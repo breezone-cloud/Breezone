@@ -264,6 +264,10 @@ pub async fn act(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
         return Err(ApiError::not_found("device not found"));
     }
     devices::check_action(&view, &input)?;
+    // Adding or removing devices of a network is more than driving them.
+    if input.trait_name == "network.mesh" && !access.is_admin() {
+        return Err(ApiError::forbidden("administrators only"));
+    }
     // Given to the user by itself, its room, its part or its whole home (a zone too).
     access.control_module(&devices::module_device(&view))?;
     devices::apply(&state, &view, &input, &user.username).await?;
