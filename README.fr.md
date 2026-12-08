@@ -130,6 +130,19 @@ Ouvrez ensuite `http://<votre-serveur>:8427` : la première page crée le compte
 | Sans Docker (Linux, systemd) | [docs/installation/linux.fr.md](docs/installation/linux.fr.md) |
 | Tout le reste : réseau, accès à distance sans VPN, proxy inversé, mises à jour, sauvegarde, réglages | [docs/installation](docs/installation/README.fr.md) |
 
+### Zigbee (alpha)
+
+Depuis un clone de la branche `alpha-gde`, avec un coordinateur réseau (un SMLIGHT SLZB, par
+exemple) :
+
+1. Mettez `ZIGBEE_COORDINATOR=<adresse du coordinateur>` dans `.env`.
+2. Lancez `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+3. Dans Breezone, ajoutez le module Zigbee2MQTT avec l'adresse `zigbee:8080` et le jeton donné par
+   `docker logs breezone-zigbee`.
+
+Pas encore essayé avec un vrai coordinateur. Détails (en anglais) dans
+[zigbee/README.md](zigbee/README.md).
+
 ## Application mobile
 
 Une application Android et iOS (français, anglais, espagnol) pour piloter vos maisons depuis le
