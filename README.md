@@ -124,6 +124,17 @@ Then open `http://<your-server>:8427`: the first page creates the administrator 
 | Without Docker (Linux, systemd) | [docs/installation/linux.md](docs/installation/linux.md) |
 | Everything else: network, remote access without VPN, reverse proxy, updates, backup, settings | [docs/installation](docs/installation/README.md) |
 
+### Zigbee (alpha)
+
+From a clone of the `alpha-gde` branch, with a network coordinator (such as a SMLIGHT SLZB):
+
+1. Set `ZIGBEE_COORDINATOR=<address of the coordinator>` in `.env`.
+2. Run `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+3. In Breezone, add the Zigbee2MQTT module with the address `zigbee:8080` and the token given by
+   `docker logs breezone-zigbee`.
+
+Not yet tried with a real coordinator. Details in [zigbee/README.md](zigbee/README.md).
+
 ## Mobile app
 
 An Android and iOS app (English, French, Spanish) to drive your homes from your phone: the same pages
