@@ -134,7 +134,6 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 | `BREEZONE_JWT_SECRET` | generated in `jwt.secret` of the data folder | Signing secret |
 | `BREEZONE_SELF_UPDATE` | `true` | Updates installed from the web UI |
 | `BREEZONE_WEATHER` | `true` | Weather and cities looked up on the internet (Open-Meteo, MeteoAlarm) |
-| `BREEZONE_MATTER` / `BREEZONE_MATTER_PORT` / `BREEZONE_MATTER_INTERFACE` | off / `5540` / found | Matter bridge (Google Home, Apple Home, Alexa) |
 | `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/dev.sh`; ignored by the releases): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
 | `BREEZONE_AMBIANCE_MUSIC` | — | A folder of albums the « Ambience » page plays on the speakers, read only. See [Table of ambience](#table-of-ambience-playing-your-albums) |
 | `RUST_LOG` | `info,…` | Log level |

@@ -139,7 +139,6 @@ chacune.
 | `BREEZONE_JWT_SECRET` | généré dans `jwt.secret` du dossier de données | Secret de signature |
 | `BREEZONE_SELF_UPDATE` | `true` | Mises à jour installées depuis l'interface |
 | `BREEZONE_WEATHER` | `true` | Météo et villes consultées sur Internet (Open-Meteo, MeteoAlarm) |
-| `BREEZONE_MATTER` / `BREEZONE_MATTER_PORT` / `BREEZONE_MATTER_INTERFACE` | coupé / `5540` / trouvée | Pont Matter (Google Home, Apple Maison, Alexa) |
 | `BREEZONE_MODULES_DEV` | — | **Builds de développement seulement** (`cargo run`, `scripts/dev.sh` ; ignoré par les versions publiées) : un dossier de modules en cours d'écriture, installés à chaque démarrage sans signature. Voir [Écrire un module](../../modules/README.md) |
 | `BREEZONE_AMBIANCE_MUSIC` | — | Un dossier d'albums que la page « Ambiance » joue sur les enceintes, en lecture seule. Voir [Table d'ambiance](#table-dambiance--jouer-vos-albums) |
 | `RUST_LOG` | `info,…` | Niveau des journaux |
