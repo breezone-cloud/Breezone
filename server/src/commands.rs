@@ -46,6 +46,14 @@ impl DeviceCommand {
             None => devices::act(state, self.device_id, &self.input(), actor).await,
         }
     }
+
+    /// Like [`Self::run`], for a scene: a device kept on stays on.
+    pub async fn run_unless_kept(&self, state: &AppState, actor: &str) -> ApiResult<()> {
+        match self.for_ms {
+            Some(ms) => crate::pulse::act(state, self.device_id, &self.input(), ms, self.then.unwrap_or_default(), actor).await,
+            None => devices::act_unless_kept(state, self.device_id, &self.input(), actor).await,
+        }
+    }
 }
 
 /// The same action on every device of a module of a type, in a room or anywhere ("les volets du
@@ -89,7 +97,8 @@ impl GroupCommand {
         members.into_iter().try_for_each(|d| check_action(d, &input))
     }
 
-    /// Drives each of its devices, even after one fails: one result per device.
+    /// Drives each of its devices, even after one fails: one result per device. A device kept on
+    /// stays on.
     pub async fn run(&self, state: &AppState, ctx: &Context, actor: &str) -> Vec<ApiResult<()>> {
         let input = self.input();
         let members: Vec<i64> = self.members(ctx).iter().map(|d| d.id).collect();
@@ -98,7 +107,7 @@ impl GroupCommand {
         }
         let mut out = Vec::with_capacity(members.len());
         for id in members {
-            out.push(devices::act(state, id, &input, actor).await);
+            out.push(devices::act_unless_kept(state, id, &input, actor).await);
         }
         out
     }

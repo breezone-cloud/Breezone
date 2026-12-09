@@ -213,7 +213,7 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
     for a in &now {
         let r = match a {
             RoutineAction::Zone(z) => hub.control(z.installation_id, z.system_id, z.zone_id, &z.command, &who).await.map(|_| ()),
-            RoutineAction::Device(d) => d.command.run(state, &who).await,
+            RoutineAction::Device(d) => d.command.run_unless_kept(state, &who).await,
         };
         results.push(ActionResult::of(r));
     }

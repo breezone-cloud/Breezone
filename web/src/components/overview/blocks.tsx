@@ -91,6 +91,7 @@ import {
   PlugRemotesBlock,
   PlugRoomBlock,
   PlugSummaryBlock,
+  FavoritesBlock,
 } from "@/pages/plugs"
 import { useOverview } from "./context"
 import type { EnergyFlow, GroupConfig } from "./model"
@@ -1284,6 +1285,8 @@ export function BlockView({
       return <PlugButtonsBlock />
     case "plug_remotes":
       return <PlugRemotesBlock />
+    case "favorites":
+      return <FavoritesBlock />
     case "shutter_room":
       return (
         <ShutterRoomBlock
