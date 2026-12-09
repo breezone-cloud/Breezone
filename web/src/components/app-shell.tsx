@@ -16,6 +16,7 @@ import {
   Blinds,
   Fan,
   Lightbulb,
+  Power,
   Thermometer,
   LogOut,
   Maximize,
@@ -36,6 +37,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { LiveState } from "@/hooks/use-live"
 import { ANDROID_APP_URL, api, currentUser, hasLiveFigure } from "@/lib/api"
 import { appUrl } from "@/lib/base"
+import { deviceType } from "@/lib/device-icons"
 import { cn } from "@/lib/utils"
 import { useLogout } from "@/lib/use-logout"
 import {
@@ -72,7 +74,7 @@ type NavItem = {
   end: boolean
   /** Shown only when a module provides it (`page:` a page of `PAGE_TRAITS`), or to
    * administrators. */
-  when?: "climate" | "energy" | `page:${string}` | "admin"
+  when?: "climate" | "energy" | "plug" | `page:${string}` | "admin"
 }
 
 /** The menu, in sections as in the mockups; a section without an item is not shown. */
@@ -114,6 +116,13 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
         icon: Blinds,
         end: false,
         when: "page:shutters",
+      },
+      {
+        to: "/prises",
+        label: t("Prises et télécommandes"),
+        icon: Power,
+        end: false,
+        when: "plug",
       },
       {
         to: "/ventilation",
@@ -228,6 +237,12 @@ function useModules() {
   return {
     ours: goes({ installation_id: null }),
     gives: (page: string) => givesPage(devices, page),
+    plug: !!devices?.some(
+      (d) =>
+        deviceType(d).id === "switch" ||
+        d.traits.includes("button@1") ||
+        d.traits.includes("remote.codes@1")
+    ),
   }
 }
 
@@ -385,6 +400,7 @@ export function AppShell({
     (n.when === "climate" && climate) ||
     (n.when === "energy" && modules.ours && energy) ||
     (!!n.when?.startsWith("page:") && modules.gives(n.when.slice(5))) ||
+    (n.when === "plug" && modules.plug) ||
     // This server's modules, only while the installation chosen is its own.
     (n.when === "admin" && user?.role === "admin" && modules.ours)
   // The pages of this server's modules (an « Ambiance » page…), with its installations.
