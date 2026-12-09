@@ -1930,6 +1930,10 @@ export type ZigbeeSetup = {
   configured: boolean
   host: string
   token: string | null
+  /** Address of the coordinator in use, when it is on the network. */
+  coordinator: string | null
+  /** A new address waits for the container to take it. */
+  moving: boolean
   coordinators: { name: string; address: string }[]
 }
 
@@ -2262,6 +2266,10 @@ export const api = {
     request<MqttBroker>("PUT", "/api/mqtt/broker", { on }),
   startZigbee: (coordinator: string) =>
     request<ZigbeeSetup>("POST", "/api/zigbee/setup", { coordinator }),
+  moveZigbeeCoordinator: (coordinator: string) =>
+    request<ZigbeeSetup>("PUT", "/api/zigbee/setup/coordinator", {
+      coordinator,
+    }),
   createSource: (input: SourceInput) =>
     request<SourceView>("POST", "/api/sources", input),
   updateSource: (id: number, input: SourceInput) =>
