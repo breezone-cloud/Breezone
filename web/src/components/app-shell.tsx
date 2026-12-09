@@ -16,6 +16,7 @@ import {
   Blinds,
   Fan,
   Lightbulb,
+  Power,
   Thermometer,
   LogOut,
   Maximize,
@@ -36,6 +37,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { LiveState } from "@/hooks/use-live"
 import { ANDROID_APP_URL, api, currentUser, hasLiveFigure } from "@/lib/api"
 import { appUrl } from "@/lib/base"
+import { deviceType } from "@/lib/device-icons"
 import { cn } from "@/lib/utils"
 import { useLogout } from "@/lib/use-logout"
 import {
@@ -77,6 +79,7 @@ type NavItem = {
     | "charger"
     | "light"
     | "cover"
+    | "plug"
     | "ventilation"
     | "camera"
     | "admin"
@@ -121,6 +124,13 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
         icon: Blinds,
         end: false,
         when: "cover",
+      },
+      {
+        to: "/prises",
+        label: t("Prises et télécommandes"),
+        icon: Power,
+        end: false,
+        when: "plug",
       },
       {
         to: "/ventilation",
@@ -246,6 +256,12 @@ function useModules() {
       d.traits.includes("ventilation.unit@1")
     ),
     camera: !!devices?.some((d) => d.traits.includes("camera@1")),
+    plug: !!devices?.some(
+      (d) =>
+        deviceType(d).id === "switch" ||
+        d.traits.includes("button@1") ||
+        d.traits.includes("remote.codes@1")
+    ),
   }
 }
 
@@ -405,6 +421,7 @@ export function AppShell({
     (n.when === "solar" && modules.solar) ||
     (n.when === "light" && modules.light) ||
     (n.when === "cover" && modules.cover) ||
+    (n.when === "plug" && modules.plug) ||
     (n.when === "ventilation" && modules.ventilation) ||
     (n.when === "camera" && modules.camera) ||
     (n.when === "charger" && modules.charger) ||
