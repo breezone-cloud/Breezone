@@ -88,6 +88,7 @@ fun uiIcon(name: String): ImageVector = when (name) {
     "gauge" -> FzIcons.Gauge
     "cctv" -> FzIcons.Cctv
     "speaker" -> FzIcons.Speaker
+    "tv" -> FzIcons.Tv
     "gamepad" -> FzIcons.Gamepad2
     else -> FzIcons.Box
 }

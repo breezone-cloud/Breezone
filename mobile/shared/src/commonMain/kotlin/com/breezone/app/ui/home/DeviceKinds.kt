@@ -124,7 +124,7 @@ fun DeviceEntry(d: DeviceView, ctx: HomeContext) {
                 })
             }
         }
-        DeviceKind.Speaker, DeviceKind.Other -> GenericEntry(d, ctx)
+        DeviceKind.Speaker, DeviceKind.Tv, DeviceKind.Other -> GenericEntry(d, ctx)
         else -> InfoLine(d, ctx)
     }
 }

@@ -597,6 +597,9 @@
     <string name="automations_skipped">Did not run</string>
 
     <!-- Home of the app: cards each user arranges -->
+    <string name="remote_open">Remote</string>
+    <string name="remote_volume">Vol</string>
+    <string name="remote_channel">Ch</string>
     <string name="module_page_gone">This page no longer exists: its module was removed or switched off.</string>
     <string name="module_page_update">This part of the page needs a newer version of the app.</string>
     <string name="module_pad">Pad %1$d</string>

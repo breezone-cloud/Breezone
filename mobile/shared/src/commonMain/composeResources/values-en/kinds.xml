@@ -16,6 +16,7 @@
     <string name="device_kind_sensor">Sensors</string>
     <string name="device_kind_camera">Cameras</string>
     <string name="device_kind_speaker">Speakers</string>
+    <string name="device_kind_tv">TVs</string>
     <string name="device_kind_remote">Remotes</string>
     <string name="device_kind_other">Others</string>
 </resources>

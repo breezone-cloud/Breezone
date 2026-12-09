@@ -25,6 +25,7 @@ enum class DeviceKind(val id: String, val label: StringResource, val iconName: S
     Sensor("sensor", Res.string.device_kind_sensor, "gauge", null),
     Camera("camera", Res.string.device_kind_camera, "cctv", "cameras"),
     Speaker("speaker", Res.string.device_kind_speaker, "speaker", null),
+    Tv("tv", Res.string.device_kind_tv, "tv", null),
     Remote("remote", Res.string.device_kind_remote, "gamepad", null),
     Other("other", Res.string.device_kind_other, "box", null),
     ;
