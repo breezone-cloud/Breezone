@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The address of a Zigbee network coordinator can be changed from the module's page: the radio
+  container takes the new one and keeps the Zigbee network and its devices.
 ## [0.19.1] - 2026-12-17
 
 ### Fixed
