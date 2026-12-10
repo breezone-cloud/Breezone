@@ -61,6 +61,8 @@ l'hôte de Docker (`network_mode: host`) ou [sans Docker](linux.fr.md), il les t
   réseau `bridge`.
 - Les appareils **Tuya** et Smart Life en local aussi : Breezone entend leurs annonces sur les ports
   UDP 6666, 6667 et 7000 (sans, ils passent par le cloud de Tuya).
+- Les appareils **Sonoff** et eWeLink aussi : Breezone entend leurs annonces mDNS (sans, ils
+  passent par le cloud d'eWeLink).
 - Certains appareils ne se joignent que par le cloud de leur marque : Breezone utilise alors votre
   compte de l'application de la marque, et a besoin d'Internet. Chaque
   [page de marque](../brands/README.fr.md) dit si elle marche en local ou par le cloud.
