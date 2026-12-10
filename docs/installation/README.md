@@ -59,6 +59,8 @@ network (`network_mode: host`) or [without Docker](linux.md), it finds them by i
   the host network: they are not seen from Docker Desktop or a `bridge` network.
 - **Tuya** and Smart Life devices on the local network also need it: Breezone hears their
   announces on UDP ports 6666, 6667 and 7000 (without it they go through Tuya's cloud).
+- **Sonoff** and the other eWeLink devices too: Breezone hears their mDNS announces (without it
+  they go through eWeLink's cloud).
 - Some devices are only reachable through the cloud of their brand: Breezone then uses your account
   of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
   it works locally or through the cloud.
