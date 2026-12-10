@@ -63,6 +63,8 @@ l'hôte de Docker (`network_mode: host`) ou [sans Docker](linux.fr.md), il les t
   UDP 6666, 6667 et 7000 (sans, ils passent par le cloud de Tuya).
 - Les appareils **Sonoff** et eWeLink aussi : Breezone entend leurs annonces mDNS (sans, ils
   passent par le cloud d'eWeLink).
+- Les lumières **Govee** répondent sur le port UDP 4002 du serveur ; les adaptateurs **SMLIGHT** et
+  les enceintes **HEOS** s'annoncent en mDNS.
 - Certains appareils ne se joignent que par le cloud de leur marque : Breezone utilise alors votre
   compte de l'application de la marque, et a besoin d'Internet. Chaque
   [page de marque](../brands/README.fr.md) dit si elle marche en local ou par le cloud.
