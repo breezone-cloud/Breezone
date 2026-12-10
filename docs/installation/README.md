@@ -61,6 +61,8 @@ network (`network_mode: host`) or [without Docker](linux.md), it finds them by i
   announces on UDP ports 6666, 6667 and 7000 (without it they go through Tuya's cloud).
 - **Sonoff** and the other eWeLink devices too: Breezone hears their mDNS announces (without it
   they go through eWeLink's cloud).
+- **Govee** lights answer on UDP port 4002 of the server; **SMLIGHT** adapters and **HEOS**
+  speakers announce themselves by mDNS.
 - Some devices are only reachable through the cloud of their brand: Breezone then uses your account
   of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
   it works locally or through the cloud.
