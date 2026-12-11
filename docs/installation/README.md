@@ -63,6 +63,8 @@ network (`network_mode: host`) or [without Docker](linux.md), it finds them by i
   they go through eWeLink's cloud).
 - **Govee** lights answer on UDP port 4002 of the server; **SMLIGHT** adapters and **HEOS**
   speakers announce themselves by mDNS.
+- **Xiaomi** devices answer on their UDP port 54321, and **Roborock** vacuums announce themselves
+  on UDP port 58866.
 - Some devices are only reachable through the cloud of their brand: Breezone then uses your account
   of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
   it works locally or through the cloud.
