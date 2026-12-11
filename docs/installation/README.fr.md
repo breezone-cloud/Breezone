@@ -65,6 +65,8 @@ l'hôte de Docker (`network_mode: host`) ou [sans Docker](linux.fr.md), il les t
   passent par le cloud d'eWeLink).
 - Les lumières **Govee** répondent sur le port UDP 4002 du serveur ; les adaptateurs **SMLIGHT** et
   les enceintes **HEOS** s'annoncent en mDNS.
+- Les appareils **Xiaomi** répondent sur leur port UDP 54321, et les aspirateurs **Roborock**
+  s'annoncent sur le port UDP 58866.
 - Certains appareils ne se joignent que par le cloud de leur marque : Breezone utilise alors votre
   compte de l'application de la marque, et a besoin d'Internet. Chaque
   [page de marque](../brands/README.fr.md) dit si elle marche en local ou par le cloud.
