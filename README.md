@@ -58,7 +58,7 @@ is probably supported and what is coming. A common device is missing? Open an is
 ## Features
 
 - **A page per kind of device**: climate (zones, setpoint, mode, fan speed, sleep, groups), lights
-  (brightness, white, colours, Hue scenes), shutters (open, close, position), plugs and remotes (what is plugged in, a timer,
+  (brightness, white, colours, Hue scenes), openings: shutters, blinds, curtains, awnings, gates and garage doors (open, close, position, a button per sort, gates kept out of « open all »), plugs and remotes (what is plugged in, a timer,
   a safety stop, plugs never switched off by scenes, favourites), energy (the home now,
   the day, use by use), solar (each panel), charging, ventilation.
 - **Rooms**: the same rooms for every module; those of the Hue and Renson apps can be taken as they

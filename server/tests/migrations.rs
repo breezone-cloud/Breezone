@@ -68,6 +68,7 @@ const APPLIED: &[(&str, &str)] = &[
     ("0061_web_theme_unchecked.sql", "efd5e20d7ccfb9502d30d7060d1a7650019a38816dceb6a2560d382454e5cc5c"),
     ("0060_plug_settings.sql", "832aa3763145d9d2de71b8ee79bd78acd90dabe742111febca885e76b89e29a2"),
     ("0061_weather_primary.sql", "9a87f8bc62da5930f7754ffad4338bd460c70138e824eedc53391c9865087c1c"),
+    ("0062_cover_apart.sql", "889b8e8618cea178cacfaa1205b857c50390e29b6bbda3e8de5803294b1693b2"),
 ];
 
 #[test]
