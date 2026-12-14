@@ -57,7 +57,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { lang, t } from "@/lib/i18n"
 import { uiIcon } from "@/lib/ui-icons"
-import { isModuleClimate } from "@/components/overview/model"
+import { isThermal } from "@/components/overview/model"
 import { useProfileLanguage } from "@/hooks/use-profile-language"
 import { useProfilePalette } from "@/hooks/use-profile-palette"
 import {
@@ -403,7 +403,7 @@ export function AppShell({
     staleTime: 60_000,
   }).data
   // Confort thermique as soon as an installation has Airzone (its own or through another server),
-  // or a module has a device that heats or cools (a pellet stove).
+  // or a module has a device that heats or cools (a pellet stove, an electric heater).
   const airzone = !!useQuery({
     queryKey: ["status"],
     queryFn: api.status,
@@ -413,7 +413,7 @@ export function AppShell({
     queryKey: ["devices"],
     queryFn: api.devices,
     staleTime: 60_000,
-  }).data?.some(isModuleClimate)
+  }).data?.some(isThermal)
   const climate = airzone || heaters
   const location = useLocation()
   const shown = (n: NavItem) =>
