@@ -208,10 +208,11 @@ function available(home: Home): BlockType[] {
     if (b === "ventilation_valves") return has("ventilation.room@1")
     if (b === "climate_zones") return (home.installation?.zones.length ?? 0) > 0
     if (b === "climate_devices") return home.devices.some(isModuleClimate)
-    if (b === "charger" || b === "charger_curve") return has(TRAIT.evCharger)
-    if (b === "solar_forecast") return has(TRAIT.solarForecast)
-    if (b.startsWith("solar_")) return has(TRAIT.solarInverter)
-    if (b === "ventilation_house") return has(TRAIT.ventilationUnit)
+    if (b === "climate_heaters") return has("climate.heater@1")
+    if (b === "charger" || b === "charger_curve") return has("ev.charger@1")
+    if (b === "solar_forecast") return has("solar.forecast@1")
+    if (b.startsWith("solar_")) return has("solar.inverter@1")
+    if (b === "ventilation_house") return has("ventilation.unit@1")
     if (b === "ventilation_rooms") return ventilationFields(home).length > 0
     if (b === "linky") return !!home.linky
     return true
