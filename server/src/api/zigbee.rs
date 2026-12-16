@@ -117,13 +117,16 @@ struct Candidate {
     announced: Option<(u16, Option<String>)>,
 }
 
-/// The coordinators on the network: those that announce themselves, and the SMLIGHT adapters
+/// The coordinators on the network: those that announce themselves, and the radio adapters
 /// already added (an announcement may not reach a container), each radio of an adapter on its own.
 async fn coordinators(db: &crate::db::Db) -> Vec<Coordinator> {
     let found = crate::mdns::browse(&SERVICES, Duration::from_secs(3), &[]).await;
     let mut hosts: Vec<Candidate> =
         found.into_iter().map(|s| Candidate { host: s.ip.to_string(), name: s.name, announced: Some((s.port, s.txt.get("radio_type").cloned())) }).collect();
-    for source in crate::db::list_sources(db).await.unwrap_or_default().into_iter().filter(|s| s.driver == "smlight") {
+    // The sources that provide a radio adapter, whatever their module.
+    let adapters: std::collections::HashSet<i64> =
+        crate::db::list_devices(db).await.unwrap_or_default().into_iter().filter(|d| d.kind == "radio.adapter").filter_map(|d| d.source_id).collect();
+    for source in crate::db::list_sources(db).await.unwrap_or_default().into_iter().filter(|s| adapters.contains(&s.id)) {
         let config: serde_json::Value = serde_json::from_str(&source.config).unwrap_or_default();
         if let Some(h) = config["host"].as_str().map(str::trim).filter(|h| fits(h) && !h.contains(':')) {
             if !hosts.iter().any(|c| c.host == h) {

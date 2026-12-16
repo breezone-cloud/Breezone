@@ -185,6 +185,22 @@ const es: Record<string, string> = {
   "Recherche en cours · {s} s": "Buscando · {s} s",
   "Recherche en cours": "Buscando",
   "Aucun appareil pour l'instant.": "Ningún dispositivo por ahora.",
+  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cet adaptateur ne peut pas servir au Zigbee. Lancez son service zigbee, comme le décrit la documentation d'installation.":
+    "El contenedor de radio de Breezone no está en marcha: sin él, este adaptador no puede usarse para Zigbee. Inicie su servicio zigbee, como indica la guía de instalación.",
+  "Le Zigbee de Breezone utilise sa radio {chip} ({address}).":
+    "El Zigbee de Breezone usa su radio {chip} ({address}).",
+  "Le Zigbee de Breezone utilise cet adaptateur ({address}).":
+    "El Zigbee de Breezone usa este adaptador ({address}).",
+  "Le Zigbee de Breezone utilise déjà un autre coordinateur ({address}).":
+    "El Zigbee de Breezone ya usa otro coordinador ({address}).",
+  "Le Zigbee de Breezone utilise déjà un autre coordinateur.":
+    "El Zigbee de Breezone ya usa otro coordinador.",
+  "Aucune de ses radios n'est réglée en coordinateur Zigbee : changez son mode dans l'interface web de l'adaptateur.":
+    "Ninguna de sus radios está configurada como coordinador Zigbee: cambie su modo en la interfaz web del adaptador.",
+  "Utiliser pour le Zigbee": "Usar para Zigbee",
+  "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio.":
+    "Breezone inicia Zigbee en esta radio y añade el módulo Zigbee: se crea una nueva red Zigbee, su clave se queda en el contenedor de radio.",
+  Zigbee: "Zigbee",
   Conseillée: "Recomendada",
   "Coordinateur (la radio Zigbee)": "Coordinador (la radio Zigbee)",
   "Adresse du coordinateur": "Dirección del coordinador",
