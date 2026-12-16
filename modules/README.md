@@ -197,6 +197,9 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   `contracts/ui.json` (`devices`, `console`, `deck`, `mixer`, `pads`, `library`), which each client
   draws with its own components (`GET /api/ui/pages`). No HTML, no code of interface: a client that
   does not know a block says so in its place.
+- A link to the hardware's own web interface (its settings page) in its detail of Settings ›
+  Modules: `"web_ui": "http://{host}/"` in its manifest, `{host}` being the `host` of the source's
+  configuration (its port included); `http` or `https`, then `{host}`, then a path.
 - Screens of its own in its detail of Settings › Modules: `settings` of its manifest, blocks drawn
   there with the devices of that source only. `items` lists the entries of a list field of each
   device with a trait (the buttons of a remote), with actions on each; `flow` is a step by step

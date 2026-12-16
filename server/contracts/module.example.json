@@ -26,6 +26,7 @@
   "cloud": false,
   "internal": false,
   "oauth": null,
+  "web_ui": "http://{host}/",
   "optional_calls": ["probe", "listen", "diagnostic"],
   "conditions": [
     { "name": "overload", "type": "bool", "label": { "fr": "Tableau en surcharge", "en": "Switchboard overloaded", "es": "Cuadro sobrecargado" } },
