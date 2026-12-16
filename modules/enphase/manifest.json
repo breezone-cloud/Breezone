@@ -22,6 +22,7 @@
     "http": [{"port": 80, "path": "/info", "contains": "<envoy_info>"}],
     "mdns": [{"service": "_enphase-envoy._tcp"}]
   },
+  "web_ui": "https://{host}/",
   "permissions": {
     "network": {
       "lan": true,

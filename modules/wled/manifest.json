@@ -23,6 +23,7 @@
     "mdns": [{ "service": "_wled._tcp" }],
     "http": [{ "port": 80, "path": "/json/info", "json_has": ["leds", "ver"] }]
   },
+  "web_ui": "http://{host}/",
   "permissions": { "network": { "lan": true } },
   "optional_calls": ["identify", "probe", "diagnostic"],
   "read_every_s": 5

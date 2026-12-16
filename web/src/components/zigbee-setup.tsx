@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -286,7 +286,17 @@ function joiningLabel(status: Joining["status"]) {
 }
 
 /** Opens the Zigbee network for a minute and shows each device as it joins, to put it in a room. */
-export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
+export function ZigbeePairCard({
+  bridge,
+  title,
+  children,
+}: {
+  bridge: DeviceView
+  /** In place of « Ajouter des appareils Zigbee », when the card lists the devices too. */
+  title?: string
+  /** The devices of the network, under those joining it. */
+  children?: ReactNode
+}) {
   const qc = useQueryClient()
   const pairing = bridge.state?.pairing === true
   const joining = Array.isArray(bridge.state?.joining)
@@ -336,7 +346,7 @@ export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
     <Card className="rounded-3xl">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1.5">
-          <CardTitle>{t("Ajouter des appareils Zigbee")}</CardTitle>
+          <CardTitle>{title ?? t("Ajouter des appareils Zigbee")}</CardTitle>
           <CardDescription>
             {pairing
               ? t(
@@ -362,7 +372,7 @@ export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
           </Button>
         )}
       </CardHeader>
-      {(pairing || joining.length > 0) && (
+      {(pairing || joining.length > 0 || children) && (
         <CardContent className="grid gap-2">
           {pairing && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -413,6 +423,7 @@ export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
               </div>
             )
           })}
+          {children}
         </CardContent>
       )}
     </Card>

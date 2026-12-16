@@ -1354,6 +1354,8 @@ export type ModuleManifest = {
   discovery?: { mdns?: { service: string }[]; tcp?: number[] }
   /** Blocks it adds to its own detail in Settings › Modules (`items`, `flow`…). */
   settings?: UiBlock[]
+  /** The hardware's own web interface: `{host}` is the source's address (`http://{host}/`). */
+  web_ui?: string
 }
 
 /** A module of this server, and whether it runs now. */

@@ -186,7 +186,6 @@ const es: Record<string, string> = {
   "Recherche en cours": "Buscando",
   "Aucun appareil pour l'instant.": "Ningún dispositivo por ahora.",
   "Utiliser pour le Zigbee": "Usar para Zigbee",
-  Zigbee: "Zigbee",
   Conseillée: "Recomendada",
   "Coordinateur (la radio Zigbee)": "Coordinador (la radio Zigbee)",
   "Adresse du coordinateur": "Dirección del coordinador",
@@ -3822,10 +3821,7 @@ const es: Record<string, string> = {
   "Zigbee · {n}": "Zigbee · {n}",
   "Thread · {n}": "Thread · {n}",
   "Appareils Zigbee": "Dispositivos Zigbee",
-  "Aucun appareil Zigbee pour l'instant : ajoutez-en ci-dessus.":
-    "Aún no hay dispositivos Zigbee: añádalos arriba.",
   "Appareils Thread": "Dispositivos Thread",
-  "Les appareils Matter en Thread.": "Los dispositivos Matter en Thread.",
   "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter.":
     "Aún no hay dispositivos Matter en Thread: añada uno con su código Matter.",
   Thread: "Thread",
@@ -3873,6 +3869,8 @@ const es: Record<string, string> = {
   "Breezone ne se sert pas de ce mode : il se change dans la page Mode de l'adaptateur.":
     "Breezone no usa este modo: se cambia en la página Mode del adaptador.",
   "Radio {n} · {chip}": "Radio {n} · {chip}",
+  "Son interface web": "Su interfaz web",
+  "Aucun appareil Zigbee pour l'instant.": "Aún no hay dispositivos Zigbee.",
 }
 
 export default es

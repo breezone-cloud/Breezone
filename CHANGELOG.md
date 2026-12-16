@@ -8,6 +8,9 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- The page of a module whose hardware has a web interface of its own links to it (« Son interface
+  web »): SMLIGHT SLZB, Shelly, Tasmota, WLED, Fronius, Reolink, FRITZ!Box and Enphase; a module
+  says it with `web_ui` in its manifest.
 - SMLIGHT SLZB adapters are one device (`radio.adapter`): each radio with its chip, its role and
   its temperature, Ethernet or Wi-Fi, whether a Zigbee or Thread stack uses it, its lights, night
   mode and restarts, all on the adapter's page; the SLZB-MR1U is named among the models.

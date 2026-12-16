@@ -9,6 +9,7 @@ import {
   BatteryMedium,
   Cloud,
   Download,
+  ExternalLink,
   Blinds,
   Cctv,
   Cpu,
@@ -1902,40 +1903,65 @@ function WithNetwork({
 }
 
 /**
- * On the page of a radio adapter, the devices of the networks its radios carry, a tab each: the
- * Zigbee devices of its coordinator, the Matter devices on the Thread network of its border
- * router, and the map of these networks.
+ * On the page of a radio adapter, a tab per network its radios carry: Zigbee (its coordinator) and
+ * Thread (Matter on its border router), each with how to add a device, its devices and its map.
  */
 function AdapterNetworks({
   zigbee,
+  zigbeeBridge,
   zigbeeDevices,
   thread,
   threadDevices,
   all,
   rooms,
 }: {
+  /** The Zigbee network map (the module's `network.mesh` device). */
   zigbee?: DeviceView
+  /** The Zigbee bridge, to open the network to new devices. */
+  zigbeeBridge?: DeviceView
   zigbeeDevices: DeviceView[]
+  /** The Matter server, whose Thread devices are those of the border router. */
   thread?: DeviceView
   threadDevices: DeviceView[]
   all: DeviceView[]
   rooms: Room[]
 }) {
-  const [map, setMap] = useState<"zigbee" | "thread">(
-    zigbee ? "zigbee" : "thread"
-  )
+  // Zigbee first; chosen once both are known (they load one after the other).
+  const [tab, setTab] = useState<string>()
   if (!zigbee && !thread) return null
-  const shown = map === "zigbee" ? (zigbee ?? thread) : (thread ?? zigbee)
-  const list = (devices: DeviceView[], empty: string) =>
-    devices.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{empty}</p>
-    ) : (
-      devices.map((x) => (
-        <DeviceRow key={x.id} device={x} devices={all} rooms={rooms} />
-      ))
-    )
+  const devicesCard = (
+    title: string,
+    devices: DeviceView[],
+    empty: string,
+    add?: ReactNode
+  ) => (
+    <Card className="rounded-3xl">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1.5">
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>
+            {t("Nommez chaque appareil et choisissez sa pièce.")}
+          </CardDescription>
+        </div>
+        {add}
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        {devices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{empty}</p>
+        ) : (
+          devices.map((x) => (
+            <DeviceRow key={x.id} device={x} devices={all} rooms={rooms} />
+          ))
+        )}
+      </CardContent>
+    </Card>
+  )
   return (
-    <Tabs defaultValue={zigbee ? "zigbee" : "thread"} className="gap-4">
+    <Tabs
+      value={tab ?? (zigbee ? "zigbee" : "thread")}
+      onValueChange={setTab}
+      className="gap-4"
+    >
       <TabsList>
         {zigbee && (
           <TabsTrigger value="zigbee">
@@ -1947,79 +1973,56 @@ function AdapterNetworks({
             {t("Thread · {n}", { n: threadDevices.length })}
           </TabsTrigger>
         )}
-        <TabsTrigger value="network">{t("Réseau")}</TabsTrigger>
       </TabsList>
       {zigbee && (
-        <TabsContent value="zigbee">
-          <Card className="rounded-3xl">
-            <CardHeader>
-              <CardTitle>{t("Appareils Zigbee")}</CardTitle>
-              <CardDescription>
-                {t("Nommez chaque appareil et choisissez sa pièce.")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {list(
-                zigbeeDevices,
-                t(
-                  "Aucun appareil Zigbee pour l'instant : ajoutez-en ci-dessus."
-                )
+        <TabsContent value="zigbee" className="grid gap-4">
+          {zigbeeBridge ? (
+            <ZigbeePairCard bridge={zigbeeBridge} title={t("Appareils Zigbee")}>
+              {zigbeeDevices.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("Aucun appareil Zigbee pour l'instant.")}
+                </p>
+              ) : (
+                zigbeeDevices.map((x) => (
+                  <DeviceRow
+                    key={x.id}
+                    device={x}
+                    devices={all}
+                    rooms={rooms}
+                  />
+                ))
               )}
-            </CardContent>
-          </Card>
+            </ZigbeePairCard>
+          ) : (
+            devicesCard(
+              t("Appareils Zigbee"),
+              zigbeeDevices,
+              t("Aucun appareil Zigbee pour l'instant.")
+            )
+          )}
+          <NetworkView
+            gateway={zigbee}
+            devices={all.filter((x) => x.source_id === zigbee.source_id)}
+          />
         </TabsContent>
       )}
       {thread && (
-        <TabsContent value="thread">
-          <Card className="rounded-3xl">
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-              <div className="grid gap-1.5">
-                <CardTitle>{t("Appareils Thread")}</CardTitle>
-                <CardDescription>
-                  {t("Les appareils Matter en Thread.")}
-                </CardDescription>
-              </div>
-              <AddNetworkDevice gateway={thread} />
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {list(
-                threadDevices,
-                t(
-                  "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter."
-                )
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="thread" className="grid gap-4">
+          {devicesCard(
+            t("Appareils Thread"),
+            threadDevices,
+            t(
+              "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter."
+            ),
+            <AddNetworkDevice gateway={thread} />
+          )}
+          {holdsThread(thread) && <ThreadCard />}
+          <NetworkView
+            gateway={thread}
+            devices={all.filter((x) => x.source_id === thread.source_id)}
+          />
         </TabsContent>
       )}
-      <TabsContent value="network" className="grid gap-4">
-        {zigbee && thread && (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant={shown === zigbee ? "default" : "outline"}
-              onClick={() => setMap("zigbee")}
-            >
-              {t("Zigbee")}
-            </Button>
-            <Button
-              size="sm"
-              variant={shown === thread ? "default" : "outline"}
-              onClick={() => setMap("thread")}
-            >
-              {t("Thread")}
-            </Button>
-          </div>
-        )}
-        {shown && shown === thread && holdsThread(shown) && <ThreadCard />}
-        {shown && (
-          <NetworkView
-            key={shown.id}
-            gateway={shown}
-            devices={all.filter((x) => x.source_id === shown.source_id)}
-          />
-        )}
-      </TabsContent>
     </Tabs>
   )
 }
@@ -2209,6 +2212,11 @@ function SourceDetail({
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
     cloud || (manifest?.config ?? []).some((f) => f.name === "host")
+  // The hardware's own settings page, when it has one (an SLZB, a Shelly…).
+  const webUi =
+    manifest?.web_ui && host && /^[\w.:[\]-]+$/.test(host)
+      ? manifest.web_ui.replace("{host}", host)
+      : undefined
   const rename = useMutation({
     mutationFn: (name: string) =>
       api.updateSource(source.id, {
@@ -2315,6 +2323,14 @@ function SourceDetail({
                 )}
                 {t("Diagnostic")}
               </Button>
+              {webUi && (
+                <Button variant="outline" asChild>
+                  <a href={webUi} target="_blank" rel="noreferrer">
+                    <ExternalLink />
+                    {t("Son interface web")}
+                  </a>
+                </Button>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -2350,7 +2366,7 @@ function SourceDetail({
           threadDevices={threadDevices.length}
         />
       )}
-      {zigbee && <ZigbeePairCard bridge={zigbee} />}
+      {zigbee && !radioAdapter && <ZigbeePairCard bridge={zigbee} />}
       {mesh && host && <ZigbeeCoordinatorCard host={host} />}
       {manifest?.settings?.map((b, i) => (
         <SettingsBlock key={i} block={b} devices={devices} />
@@ -2364,6 +2380,7 @@ function SourceDetail({
       {radioAdapter ? (
         <AdapterNetworks
           zigbee={usedForZigbee ? network : undefined}
+          zigbeeBridge={zigbee}
           zigbeeDevices={zigbeeDevices}
           thread={matterGateway}
           threadDevices={threadDevices}

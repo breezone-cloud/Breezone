@@ -1,6 +1,6 @@
 {
   "id": "tasmota",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "name": {"fr": "Tasmota", "en": "Tasmota", "es": "Tasmota"},
   "roles": ["driver"],
   "requires": {"api": "^1.4"},
@@ -11,6 +11,7 @@
     {"name": "password", "type": "password", "optional": true, "label": {"fr": "Mot de passe de l'interface web (s'il y en a un)", "en": "Web interface password (if any)", "es": "Contraseña de la interfaz web (si la hay)"}}
   ],
   "discovery": {"tcp": [80], "http": [{"port": 80, "path": "/cm?cmnd=Status%200", "json_has": ["Status", "StatusFWR"]}]},
+  "web_ui": "http://{host}/",
   "permissions": {"network": {"lan": true}, "memory_mb": 16},
   "read_every_s": 10,
   "optional_calls": ["identify", "probe", "diagnostic", "rename"]

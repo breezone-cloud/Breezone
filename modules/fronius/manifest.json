@@ -53,6 +53,7 @@
       }
     ]
   },
+  "web_ui": "http://{host}/",
   "permissions": {
     "network": {
       "lan": true

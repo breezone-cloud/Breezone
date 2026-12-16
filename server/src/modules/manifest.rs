@@ -82,6 +82,17 @@ pub struct Manifest {
     /// learning), drawn there with the devices of that source only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<serde_json::Map<String, serde_json::Value>>,
+    /// The web interface of the hardware, its own settings: `http://{host}/`, `{host}` being the
+    /// `host` of the source's configuration. Linked from its detail in Settings › Modules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub web_ui: Option<String>,
+}
+
+/// A link to the web interface of the hardware: `http://` or `https://`, then `{host}` (the
+/// source's address, its port included), then a path.
+fn web_ui_ok(url: &str) -> bool {
+    let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://")).and_then(|r| r.strip_prefix("{host}"));
+    rest.is_some_and(|path| (path.is_empty() || path.starts_with('/') || path.starts_with(':')) && !path.contains(['{', '}', ' ', '"', '<', '>']))
 }
 
 /// A page a module adds to the menu of the web and the app.
@@ -596,6 +607,12 @@ impl Manifest {
                 fail(format!("discovery.http: {:?} does not start with /", h.path));
             }
         }
+        if let Some(url) = self.web_ui.as_deref().filter(|u| !web_ui_ok(u)) {
+            fail(format!("web_ui: {url:?} is not http(s)://{{host}} and a path"));
+        }
+        if self.web_ui.is_some() && !self.config.iter().any(|f| f.name == "host") {
+            fail("web_ui: the module has no host in its configuration".into());
+        }
         for c in &self.optional_calls {
             if !OPTIONAL_CALLS.contains(&c.as_str()) {
                 fail(format!("optional_calls: unknown call {c}"));
@@ -688,6 +705,23 @@ mod tests {
         m.permissions.folder = Some("BREEZONE_DATA_DIR".into());
         let errors = m.validate().unwrap_err();
         assert_eq!(errors.len(), 9, "{errors:#?}");
+    }
+
+    #[test]
+    fn the_web_interface_is_a_link_to_the_host() {
+        let mut m = example();
+        assert_eq!(m.web_ui.as_deref(), Some("http://{host}/"));
+        for ok in ["https://{host}", "http://{host}:8080/", "http://{host}/#/settings"] {
+            m.web_ui = Some(ok.into());
+            assert_eq!(m.validate(), Ok(()), "{ok}");
+        }
+        for bad in ["{host}", "ftp://{host}/", "http://example.com/", "http://{host}{x}", "javascript:{host}", "http://{host}.evil/"] {
+            m.web_ui = Some(bad.into());
+            assert!(m.validate().is_err(), "{bad}");
+        }
+        m.web_ui = Some("http://{host}/".into());
+        m.config.retain(|f| f.name != "host");
+        assert!(m.validate().is_err(), "no host to link to");
     }
 
     #[test]
