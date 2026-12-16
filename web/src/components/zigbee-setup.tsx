@@ -59,19 +59,27 @@ function useZigbeeStart(onDone: (s: SourceView) => void) {
       onDone(s)
     },
   })
+  const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
+  // The module may already be there: added by an earlier visit, or by hand.
+  const added =
+    !sources.data ||
+    sources.data.some(
+      (s) => s.driver === "zigbee2mqtt" && s.config.host === host
+    )
   const adding = useRef(add.mutate)
   useEffect(() => {
     adding.current = add.mutate
   })
   const [tries, setTries] = useState(0)
   useEffect(() => {
-    if (!token || !host || tries >= 30 || add.isSuccess) return
+    if (!token || !host || added || tries >= 30) return
+    if (add.isPending || add.isSuccess) return
     const timer = setTimeout(() => {
       adding.current()
       setTries((n) => n + 1)
     }, 4000)
     return () => clearTimeout(timer)
-  }, [token, host, tries, add.isSuccess])
+  }, [token, host, added, tries, add.isPending, add.isSuccess])
   return {
     setup,
     start,
@@ -79,6 +87,7 @@ function useZigbeeStart(onDone: (s: SourceView) => void) {
     waiting: tries < 30,
     retry: () => setTries(0),
     addError: add.error,
+    added,
   }
 }
 
@@ -88,13 +97,14 @@ export function ZigbeeSetupCard({
 }: {
   onDone: (s: SourceView) => void
 }) {
-  const { setup, start, waiting, retry, addError } = useZigbeeStart(onDone)
+  const { setup, start, waiting, retry, addError, added } =
+    useZigbeeStart(onDone)
   const [picked, setPicked] = useState<string>()
   const [typed, setTyped] = useState("")
 
   const data = setup.data
   // No container, or one set up by hand: the module is added by its address, below.
-  if (!data?.available || (data.configured && !data.token)) return null
+  if (!data?.available || (data.configured && !data.token) || added) return null
   const first =
     data.coordinators.find((c) => c.recommended) ?? data.coordinators[0]
   const coordinator =

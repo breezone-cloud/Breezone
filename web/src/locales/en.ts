@@ -3157,7 +3157,6 @@ const en: Record<string, string> = {
   "C'est prêt": "All set",
   "Recherche sur votre réseau…": "Searching your network…",
   "Chercher à nouveau": "Search again",
-  Ajouté: "Added",
   "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte.":
     "Nothing found yet: your devices may be on another network, or need an account.",
   "Mon appareil n'est pas dans la liste : parcourir les modules":
