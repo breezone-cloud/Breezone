@@ -200,6 +200,7 @@ const en: Record<string, string> = {
   "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio.":
     "Breezone starts Zigbee on this radio and adds the Zigbee module: a new Zigbee network is created, its key stays in the radio container.",
   Zigbee: "Zigbee",
+  "Recherche des radios de l'adaptateur…": "Looking for the adapter's radios…",
   Conseillée: "Recommended",
   "Coordinateur (la radio Zigbee)": "Coordinator (the Zigbee radio)",
   "Adresse du coordinateur": "Address of the coordinator",
