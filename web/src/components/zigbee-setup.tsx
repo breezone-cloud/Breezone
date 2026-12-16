@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -26,20 +26,17 @@ function chipMaker(chip?: string) {
   return null
 }
 
-/** Turns Zigbee on in its container: pick the coordinator, wait for it to start, add the module. */
-export function ZigbeeSetupCard({
-  onDone,
-}: {
-  onDone: (s: SourceView) => void
-}) {
+/**
+ * Asks the radio container to turn Zigbee on with a coordinator, then adds the Zigbee2MQTT module
+ * as soon as it answers (it may take a minute).
+ */
+function useZigbeeStart(onDone: (s: SourceView) => void) {
   const qc = useQueryClient()
   const setup = useQuery({
     queryKey: ["zigbee-setup"],
     queryFn: api.zigbeeSetup,
     refetchOnWindowFocus: false,
   })
-  const [picked, setPicked] = useState<string>()
-  const [typed, setTyped] = useState("")
   const start = useMutation({
     mutationFn: ({ address, adapter }: { address: string; adapter?: string }) =>
       api.startZigbee(address, adapter),
@@ -48,7 +45,6 @@ export function ZigbeeSetupCard({
   })
   const token = setup.data?.token
   const host = setup.data?.host
-  // Requested: the module is added as soon as the container answers.
   const add = useMutation({
     mutationFn: () =>
       api.createSource({
@@ -56,7 +52,12 @@ export function ZigbeeSetupCard({
         name: "Zigbee",
         config: { host: host!, token: token! },
       }),
-    onSuccess: onDone,
+    onSuccess: (s) => {
+      qc.invalidateQueries({ queryKey: ["sources"] })
+      qc.invalidateQueries({ queryKey: ["devices"] })
+      qc.invalidateQueries({ queryKey: ["zigbee-setup"] })
+      onDone(s)
+    },
   })
   const adding = useRef(add.mutate)
   useEffect(() => {
@@ -64,13 +65,32 @@ export function ZigbeeSetupCard({
   })
   const [tries, setTries] = useState(0)
   useEffect(() => {
-    if (!token || !host || tries >= 30) return
+    if (!token || !host || tries >= 30 || add.isSuccess) return
     const timer = setTimeout(() => {
       adding.current()
       setTries((n) => n + 1)
     }, 4000)
     return () => clearTimeout(timer)
-  }, [token, host, tries])
+  }, [token, host, tries, add.isSuccess])
+  return {
+    setup,
+    start,
+    /** Still waiting for Zigbee2MQTT to answer. */
+    waiting: tries < 30,
+    retry: () => setTries(0),
+    addError: add.error,
+  }
+}
+
+/** Turns Zigbee on in its container: pick the coordinator, wait for it to start, add the module. */
+export function ZigbeeSetupCard({
+  onDone,
+}: {
+  onDone: (s: SourceView) => void
+}) {
+  const { setup, start, waiting, retry, addError } = useZigbeeStart(onDone)
+  const [picked, setPicked] = useState<string>()
+  const [typed, setTyped] = useState("")
 
   const data = setup.data
   // No container, or one set up by hand: the module is added by its address, below.
@@ -90,7 +110,7 @@ export function ZigbeeSetupCard({
       <div className="text-sm font-medium">{t("Activer le Zigbee")}</div>
       {data.token ? (
         <div className="grid gap-2 text-sm text-muted-foreground">
-          {tries < 30 ? (
+          {waiting ? (
             <p className="flex items-center gap-2">
               <Loader2 className="size-4 animate-spin" />
               {t("Démarrage du Zigbee… cela peut prendre une minute.")}
@@ -101,11 +121,11 @@ export function ZigbeeSetupCard({
                 {t(
                   "Le coordinateur ne répond pas. Vérifiez son adresse et qu'aucun autre logiciel ne l'utilise."
                 )}
-                {add.error && (
-                  <span className="block">{errorText(add.error)}</span>
+                {addError && (
+                  <span className="block">{errorText(addError)}</span>
                 )}
               </p>
-              <Button variant="outline" onClick={() => setTries(0)}>
+              <Button variant="outline" onClick={retry}>
                 {t("Réessayer")}
               </Button>
             </>
@@ -385,6 +405,160 @@ export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
           })}
         </CardContent>
       )}
+    </Card>
+  )
+}
+
+/** `host` of `host:port`. */
+const hostOf = (address: string) => address.replace(/:\d+$/, "")
+
+/**
+ * Zigbee on the page of a radio adapter: each of its radios set as a coordinator, to use for
+ * Zigbee in one click (the request to the radio container, then the Zigbee2MQTT module added).
+ */
+export function AdapterZigbeeCard({
+  host,
+  adapter,
+}: {
+  /** Address of the adapter. */
+  host: string
+  /** Its device (`radio.adapter`): the names of its radios. */
+  adapter?: DeviceView
+}) {
+  const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
+  const { setup, start, waiting, retry, addError } = useZigbeeStart((s) =>
+    toast.success(t("« {name} » ajouté", { name: s.name }))
+  )
+  const data = setup.data
+  if (!data || !sources.data) return null
+  const zigbee = sources.data.find((s) => s.driver === "zigbee2mqtt")
+  const radioAt = (address: string) => {
+    const port = Number(address.split(":").pop())
+    const n = Math.round((port - 6638) / 1000) + 1
+    const chip = adapter?.state?.[`radio${n}`]
+    return typeof chip === "string" ? chip : null
+  }
+
+  let body: ReactNode
+  if (!data.available) {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {t(
+          "Le conteneur radio de Breezone n'est pas lancé : sans lui, cet adaptateur ne peut pas servir au Zigbee. Lancez son service zigbee, comme le décrit la documentation d'installation."
+        )}
+      </p>
+    )
+  } else if (data.coordinator && hostOf(data.coordinator) === host) {
+    const chip = radioAt(data.coordinator)
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {chip
+          ? t("Le Zigbee de Breezone utilise sa radio {chip} ({address}).", {
+              chip,
+              address: data.coordinator,
+            })
+          : t("Le Zigbee de Breezone utilise cet adaptateur ({address}).", {
+              address: data.coordinator,
+            })}
+      </p>
+    )
+  } else if (data.token && !zigbee) {
+    body = waiting ? (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" />
+        {t("Démarrage du Zigbee… cela peut prendre une minute.")}
+      </p>
+    ) : (
+      <div className="grid gap-2 text-sm text-muted-foreground">
+        <p>
+          {t(
+            "Le coordinateur ne répond pas. Vérifiez son adresse et qu'aucun autre logiciel ne l'utilise."
+          )}
+          {addError && <span className="block">{errorText(addError)}</span>}
+        </p>
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          onClick={retry}
+        >
+          {t("Réessayer")}
+        </Button>
+      </div>
+    )
+  } else if (data.configured) {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {data.coordinator
+          ? t(
+              "Le Zigbee de Breezone utilise déjà un autre coordinateur ({address}).",
+              { address: data.coordinator }
+            )
+          : t("Le Zigbee de Breezone utilise déjà un autre coordinateur.")}
+      </p>
+    )
+  } else {
+    const mine = data.coordinators.filter((c) => hostOf(c.address) === host)
+    body =
+      mine.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Aucune de ses radios n'est réglée en coordinateur Zigbee : changez son mode dans l'interface web de l'adaptateur."
+          )}
+        </p>
+      ) : (
+        <div className="grid gap-2">
+          {mine.map((c) => (
+            <div
+              key={c.address}
+              className={cn(
+                "flex flex-wrap items-center gap-3 rounded-2xl border p-3",
+                c.recommended && mine.length > 1 && "border-primary/40"
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <b className="text-sm">{c.chip ?? c.name}</b>
+                  {c.recommended && mine.length > 1 && (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
+                      {t("Conseillée")}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {[chipMaker(c.chip), t("Coordinateur Zigbee"), c.address]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+              <Button
+                variant={c.recommended ? "default" : "outline"}
+                disabled={start.isPending}
+                onClick={() =>
+                  start.mutate({ address: c.address, adapter: c.adapter })
+                }
+              >
+                {start.isPending && start.variables?.address === c.address && (
+                  <Loader2 className="animate-spin" />
+                )}
+                {t("Utiliser pour le Zigbee")}
+              </Button>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio."
+            )}
+          </p>
+        </div>
+      )
+  }
+
+  return (
+    <Card className="rounded-3xl">
+      <CardHeader>
+        <CardTitle>{t("Zigbee")}</CardTitle>
+      </CardHeader>
+      <CardContent>{body}</CardContent>
     </Card>
   )
 }

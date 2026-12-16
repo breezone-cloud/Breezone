@@ -66,10 +66,10 @@ const APPLIED: &[(&str, &str)] = &[
     ("0059_news_and_first_steps.sql", "48ce98d74270eb3e27e5e1a85d09ba9996b3c05b98513121f8f1284de1f8ad00"),
     ("0060_access_by_home.sql", "d69823b24c00882375b0f9c64cb74fde8dae853b244e3b608fa7291754cecff2"),
     ("0061_web_theme_unchecked.sql", "efd5e20d7ccfb9502d30d7060d1a7650019a38816dceb6a2560d382454e5cc5c"),
-    ("0060_plug_settings.sql", "832aa3763145d9d2de71b8ee79bd78acd90dabe742111febca885e76b89e29a2"),
-    ("0061_weather_primary.sql", "9a87f8bc62da5930f7754ffad4338bd460c70138e824eedc53391c9865087c1c"),
-    ("0062_cover_apart.sql", "889b8e8618cea178cacfaa1205b857c50390e29b6bbda3e8de5803294b1693b2"),
-    ("0063_contract_module.sql", "c3ee4a30b6f95fc074e11456ee13bef011baa7f21244cba660bebf55dc0d7111"),
+    ("0062_plug_settings.sql", "832aa3763145d9d2de71b8ee79bd78acd90dabe742111febca885e76b89e29a2"),
+    ("0063_weather_primary.sql", "9a87f8bc62da5930f7754ffad4338bd460c70138e824eedc53391c9865087c1c"),
+    ("0064_cover_apart.sql", "889b8e8618cea178cacfaa1205b857c50390e29b6bbda3e8de5803294b1693b2"),
+    ("0065_contract_module.sql", "c3ee4a30b6f95fc074e11456ee13bef011baa7f21244cba660bebf55dc0d7111"),
 ];
 
 #[test]

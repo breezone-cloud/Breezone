@@ -8,6 +8,17 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- SMLIGHT SLZB adapters are one device (`radio.adapter`): each radio with its chip, its role and
+  its temperature, Ethernet or Wi-Fi, whether a Zigbee or Thread stack uses it, its lights, night
+  mode and restarts, all on the adapter's page; the SLZB-MR1U is named among the models.
+- Zigbee from the adapter's page: each radio set as a coordinator can be used for Zigbee in one
+  click; Breezone picks its port and the stack its chip needs (Z-Stack for Texas Instruments,
+  EmberZNet for Silicon Labs), starts Zigbee in the radio container and adds the Zigbee module. The
+  Zigbee search also offers each radio of an adapter on its own, the Texas Instruments one first.
+- « Ajouter des appareils Zigbee »: the network opens for a minute and each device that joins shows
+  up as it gets ready (joined, being set up, added, not supported, failed), to put it in its room;
+  on the Zigbee module's page and on that of the adapter it uses, with the network map.
+
 - Moving from Home Assistant, first step: the server reads a backup as it is sent, encrypted or
   not, and reports what an import would take (rooms and floors, devices, integrations with the
   module that takes each over, radio networks, scenes, automations) without writing anything;

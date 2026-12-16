@@ -66,6 +66,7 @@ import { GenericControls } from "@/components/generic-controls"
 import { Confirm } from "@/components/confirm"
 import { MqttBrokerCard, ZWaveSetupCard } from "@/components/mqtt-broker"
 import {
+  AdapterZigbeeCard,
   ZigbeeCoordinatorCard,
   ZigbeePairCard,
   ZigbeeSetupCard,
@@ -2013,9 +2014,32 @@ function SourceDetail({
   const charger = devices.find((x) => x.traits.includes("ev.charger@1"))
   const mesh = devices.find((x) => x.traits.includes("network.mesh@1"))
   // Zigbee devices are added from the bridge's page, and from that of the adapter it uses.
-  const zigbee = (source.driver === "smlight" ? all : devices).find(
+  // A radio adapter (an SMLIGHT SLZB): Zigbee is turned on, and used, from its page too.
+  const radioAdapter = devices.find((x) => x.traits.includes("radio.adapter@1"))
+  const zigbeeSetup = useQuery({
+    queryKey: ["zigbee-setup"],
+    queryFn: api.zigbeeSetup,
+    refetchOnWindowFocus: false,
+    enabled: !!radioAdapter,
+  })
+  const usedForZigbee =
+    !!radioAdapter &&
+    !!host &&
+    zigbeeSetup.data?.coordinator?.replace(/:\d+$/, "") === host
+  const zigbee = (usedForZigbee ? all : devices).find(
     (x) => x.traits.includes("zigbee.bridge@1") && x.available && x.can_control
   )
+  // On the adapter's page, the network is that of the Zigbee bridge it carries.
+  const network = usedForZigbee
+    ? all.find(
+        (x) =>
+          x.traits.includes("network.mesh@1") &&
+          x.source_id === zigbee?.source_id
+      )
+    : mesh
+  const networkDevices = usedForZigbee
+    ? all.filter((x) => x.source_id === zigbee?.source_id)
+    : devices
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
     cloud || (manifest?.config ?? []).some((f) => f.name === "host")
@@ -2151,6 +2175,9 @@ function SourceDetail({
       {has(manifest, "schedules") && (
         <HardwareSchedulesCard sourceId={source.id} devices={devices} />
       )}
+      {radioAdapter && host && (
+        <AdapterZigbeeCard host={host} adapter={radioAdapter} />
+      )}
       {zigbee && <ZigbeePairCard bridge={zigbee} />}
       {mesh && host && <ZigbeeCoordinatorCard host={host} />}
       {manifest?.settings?.map((b, i) => (
@@ -2162,7 +2189,7 @@ function SourceDetail({
           unlocked={devices.some((x) => x.state?.sensors === true)}
         />
       )}
-      <WithNetwork gateway={mesh} devices={devices}>
+      <WithNetwork gateway={network} devices={networkDevices}>
         <Card className="rounded-3xl">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
             <div className="grid gap-1.5">

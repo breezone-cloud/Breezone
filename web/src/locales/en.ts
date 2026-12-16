@@ -184,6 +184,22 @@ const en: Record<string, string> = {
   "Recherche en cours · {s} s": "Searching · {s} s",
   "Recherche en cours": "Searching",
   "Aucun appareil pour l'instant.": "No device yet.",
+  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cet adaptateur ne peut pas servir au Zigbee. Lancez son service zigbee, comme le décrit la documentation d'installation.":
+    "Breezone's radio container is not running: without it, this adapter cannot be used for Zigbee. Start its zigbee service, as the installation guide describes.",
+  "Le Zigbee de Breezone utilise sa radio {chip} ({address}).":
+    "Breezone's Zigbee uses its {chip} radio ({address}).",
+  "Le Zigbee de Breezone utilise cet adaptateur ({address}).":
+    "Breezone's Zigbee uses this adapter ({address}).",
+  "Le Zigbee de Breezone utilise déjà un autre coordinateur ({address}).":
+    "Breezone's Zigbee already uses another coordinator ({address}).",
+  "Le Zigbee de Breezone utilise déjà un autre coordinateur.":
+    "Breezone's Zigbee already uses another coordinator.",
+  "Aucune de ses radios n'est réglée en coordinateur Zigbee : changez son mode dans l'interface web de l'adaptateur.":
+    "None of its radios is set as a Zigbee coordinator: change its mode in the adapter's web interface.",
+  "Utiliser pour le Zigbee": "Use for Zigbee",
+  "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio.":
+    "Breezone starts Zigbee on this radio and adds the Zigbee module: a new Zigbee network is created, its key stays in the radio container.",
+  Zigbee: "Zigbee",
   Conseillée: "Recommended",
   "Coordinateur (la radio Zigbee)": "Coordinator (the Zigbee radio)",
   "Adresse du coordinateur": "Address of the coordinator",
