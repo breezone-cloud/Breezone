@@ -2,71 +2,73 @@
 
 *[Version française](README.fr.md)*
 
-Breezone is one Docker image: the server, the web UI and the API of the mobile app. It runs on any
-Linux machine on your local network (a NAS, a Raspberry Pi, a mini PC), within 300 MB of memory.
+Breezone is one server for the whole home: it serves the web UI, the API of the mobile app, and
+drives your devices on the local network. It runs on a machine that stays on, in your home: a NAS, a
+mini PC, a Raspberry Pi 4 or 5. It needs little: a 64-bit processor (x86 or ARM) and a few hundred MB
+of memory.
 
-- [Docker](#docker)
-- [Synology NAS](synology.md) (step by step, in French)
+## Choose how to install it
+
+| | For whom | Guide |
+| --- | --- | --- |
+| **Docker** | The simplest, on any Linux machine or NAS with Docker | [docker.md](docker.md) |
+| **Synology NAS** | Container Manager, step by step (in French) | [synology.md](synology.md) |
+| **Without Docker** | A Linux machine (Debian, Ubuntu, Raspberry Pi OS…), as a systemd service | [linux.md](linux.md) |
+| **From the sources** | To develop or try a change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+
+Both ways run the same server and keep the same data: you can move from one to the other
+([Docker → without Docker](linux.md#6-moving-from-docker)).
+
+Which devices work, brand by brand: [docs/brands](../brands/README.md).
+
+## Contents
+
+- [First start](#first-start)
 - [Network](#network)
 - [Remote access without VPN](#remote-access-without-vpn)
+- [Behind a reverse proxy, under a sub-path](#behind-a-reverse-proxy-under-a-sub-path)
 - [Updates](#updates)
 - [Backup](#backup)
 - [Settings](#settings)
 - [Modules](#modules)
+- [Table of ambience: playing your albums](#table-of-ambience-playing-your-albums)
+- [Troubleshooting](#troubleshooting)
 
-## Docker
+## First start
 
-The image is published on GitHub Container Registry: `ghcr.io/breezone-cloud/breezone`
-(`linux/amd64` and `linux/arm64`). Tags: `latest`, the version (`0.12.0`) and the minor line
-(`0.12`), and `beta`, which follows every version, betas included (`0.12.0-beta.4`).
-
-Create a `breezone` folder with this `docker-compose.yml`, then run `docker compose up -d`:
-
-```yaml
-services:
-  breezone:
-    image: ghcr.io/breezone-cloud/breezone:latest
-    container_name: breezone
-    restart: unless-stopped
-    # Host network (Linux): Breezone finds the WebServers and devices of your LAN by itself.
-    network_mode: host
-    environment:
-      TZ: Europe/Paris
-      # BREEZONE_PORT: "8427"   # if port 8427 is already taken
-    volumes:
-      - breezone_data:/data
-    mem_limit: 300m
-
-volumes:
-  breezone_data:
-```
-
-Open `http://<your-server>:8427`: the first page creates the administrator account, then offers to
-import your Airzone account (optional) or to search for devices on the network.
-
-Without compose:
-
-```bash
-docker run -d --name breezone --restart unless-stopped --network host \
-  -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
-```
+1. Open `http://<your-server>:8427` in a browser (the address of the machine, `http://192.168.1.20:8427`
+   for instance).
+2. The first page creates the **administrator account**.
+3. Breezone then offers to **search for devices** on the network, and to import an Airzone account
+   (optional). Each device found has a button to add it; some ask for a code, a button press on the
+   device, or the account of its app: the [page of its brand](../brands/README.md) says which.
+4. **Mobile app**: install Breezone from [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
+   or the [App Store](https://apps.apple.com/app/id6837482814), then give it the same address and
+   sign in. Or, in the web UI, *Settings › Connected devices › Connect a phone* shows a QR code that
+   opens the app with the server and the user filled in.
 
 ## Network
 
-The server must reach your devices on the local network: the Airzone WebServers (port 3000), and
-the Shelly, Hue, Trydan, Hoymiles, Renson, ESPHome, Tasmota… With `network_mode: host` it finds them
-by itself. Without it (Docker Desktop, a `bridge` network with `-p 8427:8427`), it cannot guess your
-network: set it in *Settings › Installations* (e.g. `192.168.1.0/24`), type it in the search of
-*Settings › Modules*, or give the device's address.
+Breezone must reach your devices on the local network. On a Linux machine, with Docker's host
+network (`network_mode: host`) or [without Docker](linux.md), it finds them by itself.
 
-HomeKit accessories and the Matter bridge use mDNS (multicast): they need the host network.
+- The **network search** tries the addresses of the server's network (its /24 by default). Another
+  network: set it in *Settings › Installations* (`192.168.1.0/24`), type it in the search of
+  *Settings › Modules*, or give the device's address.
+- **HomeKit** accessories, **Sonos** speakers and other devices announced by mDNS (multicast) need
+  the host network: they are not seen from Docker Desktop or a `bridge` network.
+- Some devices are only reachable through the cloud of their brand: Breezone then uses your account
+  of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
+  it works locally or through the cloud.
 
 ## Remote access without VPN
 
 Use a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/):
 the repository's [full `docker-compose.yml`](../../docker-compose.yml) has a `cloudflared` service
 (`tunnel` profile, token in `.env`: `CLOUDFLARE_TUNNEL_TOKEN`). No port is opened on your router.
-**Never** expose port 3000 of the WebServers: their API has no authentication.
+Without Docker, install `cloudflared` as its own service and point it at `http://localhost:8427`.
+
+**Never** expose port 3000 of the Airzone WebServers: their API has no authentication.
 
 To drive another site from this server, see [Linking two sites](../federation.md).
 
@@ -88,34 +90,36 @@ Open the address with its trailing slash (`/breezone/`). The mobile app takes th
 
 **From Breezone itself** (*Settings › Breezone*, administrators): Breezone downloads the new version
 from the official repository, checks its signature, backs up the database, and restarts on it; a
-version that does not start is undone at once. The container is not recreated. The beta channel
-can be joined from the same page. `BREEZONE_SELF_UPDATE=false` removes the button.
+version that does not start is undone at once. It can install the new versions on its own, and the
+beta channel can be joined from the same page. `BREEZONE_SELF_UPDATE=false` removes the button.
 
 Before an update, the page says which installed modules would not work with the new version, and
 which version of the library replaces them.
 
-**With Docker**: `docker compose pull && docker compose up -d`. To stay on a given version,
-replace `latest` with its number. Pulling a new image from time to time also updates the system of
-the image (Alpine, certificates).
+The image or the archive can also be replaced by hand: [with Docker](docker.md#5-updates),
+[without Docker](linux.md#4-updates).
 
 ## Backup
 
-Everything is in the `breezone_data` volume: the SQLite database, the signing secret, `data.key`
-(the key of the stored passwords and pairings: keep it with the database), the installed versions
-and modules. *Settings › Breezone* also exports the configuration (no secret, no history).
+Everything is in one folder, the Docker volume `breezone_data` or `/var/lib/breezone` without
+Docker: the SQLite database, the signing secret, `data.key` (the key of the stored passwords and
+pairings: keep it with the database), the installed versions and modules. *Settings › Breezone*
+also exports the configuration (no secret, no history).
 
-```bash
-docker run --rm -v breezone_data:/data -v "$PWD":/backup alpine tar czf /backup/breezone.tgz -C /data .
-```
+How to copy it: [with Docker](docker.md#6-backup-and-moving), [without Docker](linux.md#5-backup).
 
 ## Settings
 
-Environment variables, all optional (see also [`.env.sample`](../../.env.sample)).
+Environment variables, all optional (see also [`.env.sample`](../../.env.sample)). With Docker, in
+`environment:` of the compose file; without Docker, one `Environment=` line of the service each.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `BREEZONE_PORT` | `8427` | Port of the web UI, the API and the WebSocket |
+| `BREEZONE_BIND` | `0.0.0.0` | Address the server listens on (`127.0.0.1`: this machine only, behind a proxy) |
 | `BREEZONE_BASE_PATH` | — | Path the UI is published under, behind a reverse proxy that keeps it in the requests (`/breezone`); see [sub-path](#behind-a-reverse-proxy-under-a-sub-path) |
+| `BREEZONE_DATA_DIR` | `/data` (image) | Folder of the data |
+| `BREEZONE_WEB_DIR` | `/app/web` (image) | Folder of the web UI; the modules that come with Breezone are in `modules/` beside it |
 | `BREEZONE_HTTP_PORT` | `8427` | Published port (repository's compose file) |
 | `BREEZONE_VERSION` | `latest` | Image tag (repository's compose file) |
 | `TZ` / `BREEZONE_TZ` | `Europe/Paris` | Time zone (schedules, sunrise and sunset) |
@@ -127,19 +131,19 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 | `BREEZONE_HISTORY_INTERVAL_SECS` | `300` | One point of history every… |
 | `BREEZONE_HISTORY_RETENTION_DAYS` / `BREEZONE_EVENTS_RETENTION_DAYS` | `90` / `30` | Default retention (can be changed in Settings › Breezone) |
 | `BREEZONE_ACCESS_TOKEN_TTL_SECS` / `BREEZONE_REFRESH_TOKEN_TTL_DAYS` | `900` / `60` | Token lifetimes (device sessions are sliding) |
-| `BREEZONE_JWT_SECRET` | generated in `/data/jwt.secret` | Signing secret |
+| `BREEZONE_JWT_SECRET` | generated in `jwt.secret` of the data folder | Signing secret |
 | `BREEZONE_SELF_UPDATE` | `true` | Updates installed from the web UI |
 | `BREEZONE_WEATHER` | `true` | Weather and cities looked up on the internet (Open-Meteo, MeteoAlarm) |
 | `BREEZONE_MATTER` / `BREEZONE_MATTER_PORT` / `BREEZONE_MATTER_INTERFACE` | off / `5540` / found | Matter bridge (Google Home, Apple Home, Alexa) |
-| `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/dev.sh`; ignored by the image): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
-| `BREEZONE_AMBIANCE_MUSIC` | — | A folder of albums (MP3, M4A, AAC, FLAC, WAV, OGG) the « Ambience » page plays on the speakers, read only: mount it in the container (`/volume1/music:/music:ro`) and give its path there (`/music`). See [Table of ambience](#table-of-ambience-playing-your-albums) |
+| `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/dev.sh`; ignored by the releases): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
+| `BREEZONE_AMBIANCE_MUSIC` | — | A folder of albums the « Ambience » page plays on the speakers, read only. See [Table of ambience](#table-of-ambience-playing-your-albums) |
 | `RUST_LOG` | `info,…` | Log level |
 
 ## Modules
 
 Breezone drives each brand through a **module**. Those of the common brands come with Breezone;
 others are installed from *Settings › Modules › Library*, and load only when a device or an
-account uses them.
+account uses them. The list, brand by brand: [docs/brands](../brands/README.md).
 
 - **The library** lists the modules published by Breezone, signed like its updates. Only those
   that work with your version can be installed; an update of a module whose devices then stop
@@ -153,16 +157,17 @@ account uses them.
   the files of the server (a folder it offers, such as the albums of the table of ambience, is
   read by Breezone itself).
 
-### Table of ambience: playing your albums
+Writing a module, publishing your own source, trying a module without signing it:
+[`modules/README.md`](../../modules/README.md).
+
+## Table of ambience: playing your albums
 
 The **Table of ambience** module (shipped with Breezone) drives the speakers from the « Ambience »
 page. Besides the Sonos favourites and the files dropped on a deck, it plays the albums of a
 folder of the server, named by the variable `BREEZONE_AMBIANCE_MUSIC`. Without it, the **Albums**
 tab of the library does not show.
 
-1. Mount the music folder in the container, **read only** (`:ro`): Breezone never writes to it.
-2. Give `BREEZONE_AMBIANCE_MUSIC` its path **inside the container** (not the one of the server).
-3. Restart the container.
+**With Docker**, mount the folder read only and give its path **inside the container**:
 
 ```yaml
 services:
@@ -174,18 +179,31 @@ services:
       - /volume1/music:/music:ro
 ```
 
+**Without Docker**, give its path on the machine (`Environment=BREEZONE_AMBIANCE_MUSIC=/srv/music`),
+and add `ReadOnlyPaths=/srv/music` to the service if it uses `ProtectHome` or `ProtectSystem`.
+
 - One folder per album (or per artist, then per album): the page browses the folders and plays a
   whole album, or a song and those after it. Formats: MP3, M4A, AAC, FLAC, WAV, OGG; hidden files
   and the NAS's own folders (`@eaDir`, `#recycle`) are skipped.
-- The container runs as user `10001`: the folder and its files must be readable by it. On a NAS,
-  give read access to « Everyone » in the permissions of the shared folder; otherwise the
-  « Ambience » page shows « Breezone cannot read… ».
+- The folder and its files must be readable by the user Breezone runs as (`10001` in the image,
+  `breezone` without Docker). On a NAS, give read access to « Everyone » in the permissions of the
+  shared folder; otherwise the « Ambience » page shows « Breezone cannot read… ».
 - The speakers fetch the songs from Breezone on the local network. Breezone finds its address
-  itself: with `network_mode: host`, the server's; on a bridge network, the one you open Breezone
-  at in the browser (`http://192.168.1.20:8427`), once checked. Otherwise, or to change it:
+  itself: on the host network, the server's; on a bridge network, the one you open Breezone at in
+  the browser (`http://192.168.1.20:8427`), once checked. Otherwise, or to change it:
   *Settings › Servers › Address on the local network*.
 - The module never opens the folder itself: Breezone reads it and serves it to the speakers through
   signed links; nothing outside the folder can be reached, not even through a symbolic link.
 
-Writing a module, publishing your own source, trying a module without signing it:
-[`modules/README.md`](../../modules/README.md).
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| The page does not open | Is Breezone running? `docker compose ps` or `systemctl status breezone`. Then `curl http://<server>:8427/health` from another machine: no answer means a firewall or another port (`BREEZONE_PORT`). |
+| The network search finds nothing | Docker Desktop or a `bridge` network: set the network to search (see [Network](#network)) or add the device by its address. Check that the device and the server are on the same network (no guest Wi-Fi). |
+| A HomeKit or mDNS device is never found | It needs the host network, see [Network](#network). |
+| A device is « unavailable » | It answered before, not any more: is it on, and has its address changed? Its module page (*Settings › Modules*) has a diagnostic and the log of the module. |
+| `denied` or `unauthorized` when pulling the image | Check the name: `ghcr.io/breezone-cloud/breezone` (lowercase). |
+| An update failed | Breezone went back to the previous version by itself; *Settings › Breezone* says why. The logs (`docker compose logs breezone`, `journalctl -u breezone`) give the detail. |
+
+A question or a device that does not work? [Open an issue](https://github.com/breezone-cloud/Breezone/issues).

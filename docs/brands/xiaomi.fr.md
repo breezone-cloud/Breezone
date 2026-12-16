@@ -1,0 +1,30 @@
+# Xiaomi
+
+*English: [xiaomi.md](xiaomi.md)*
+
+| | |
+|---|---|
+| Module | `xiaomi`, `xiaomi_cloud` |
+| Connexion | réseau local et compte cloud |
+
+## Comment l'ajouter
+
+Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Comptes et services**).
+
+## 🔜 À venir
+
+*Développés sur la branche `alpha`, dans les prochaines versions.*
+
+- Prises Xiaomi, Mijia, Cuco, Chuangmi (avec la puissance quand elles la mesurent)
+- Lumières Xiaomi, Mijia et Yeelight du protocole MIoT
+- Ventilateurs Mijia et Dmaker, purificateurs d'air Xiaomi et Zhimi
+- Rideaux Aqara et Mijia en Wi-Fi
+- Capteurs en Wi-Fi : température, humidité, CO₂, PM2,5
+
+## À savoir
+
+- Le compte Xiaomi donne les jetons des appareils ; ils sont ensuite pilotés en local. Les appareils Zigbee d'Aqara passent par [Zigbee](zigbee.fr.md).
+
+---
+
+[← Toutes les marques](README.fr.md)

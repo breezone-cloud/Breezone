@@ -17,8 +17,8 @@ ses pages sont prêtes : pas de YAML, pas de modèles, pas de tableau de bord à
   sur le web et sur le téléphone.
 - **Les appareils courants, pas tous les appareils.** Breezone prend en charge les intégrations
   qu'on trouve dans la plupart des maisons (France et Europe d'abord), et dit non à celles qui sont
-  rares ou compliquées à configurer. Il n'aura jamais autant d'intégrations que Home Assistant : ce
-  n'est pas le but.
+  rares ou compliquées à configurer. Il n'aura jamais autant d'intégrations que les grandes plateformes domotiques :
+  ce n'est pas le but.
 - **En local d'abord.** Les appareils sont pilotés sur le réseau de la maison, par leur API locale. Un
   compte dans le cloud ne sert que s'il reste simple et ponctuel (l'import du compte Airzone, par
   exemple), jamais pour piloter ce qui peut l'être en local.
@@ -35,26 +35,23 @@ que la climatisation.
 
 ## Appareils pris en charge
 
-| Type | Marques et modèles | Comment |
-| --- | --- | --- |
-| Climatisation et chauffage | **Airzone** (WebServer) | API locale du WebServer ; compte Airzone facultatif (import, programmations) |
-| Lumières | **Philips Hue** (pont) : lumières, pièces et scènes de l'application Hue | API locale du pont, ajouté avec son bouton |
-| Volets, stores, fenêtres de toit | **Legrand** Home + Control (avec Netatmo), **VELUX** App Control (KIG 300), et les autres accessoires **HomeKit** | HomeKit, en local, appairé avec le code de l'accessoire ; appuis des télécommandes affichés |
-| Prises, relais, compteurs d'énergie | **Shelly** Plus, Pro, Gen3 et Gen4 (Pro 3EM, Pro EM, relais, prises…) | API RPC locale, sans Shelly Cloud |
-| Panneaux solaires | Micro-onduleurs **Hoymiles** (DTU Wi-Fi) | API locale du DTU : production par onduleur et par panneau |
-| Recharge de voiture | **V2C Trydan** | API locale de la borne : marche, arrêt, courant, mode dynamique, verrou |
-| Enceintes | **Sonos** (S1 et S2) : lecture, volume, favoris et groupes de tout le réseau Sonos | API locale des enceintes, sans compte Sonos |
-| Ventilation | **Renson Healthbox 3.0** | API locale : débit par pièce, boost, profils ; humidité, CO₂ et COV par pièce avec la clé API Renson |
+Breezone pilote déjà, entre autres : **Airzone** (climatisation et chauffage), **Philips Hue**,
+**Legrand** Home + Control et **VELUX** (HomeKit), **Shelly**, **Hoymiles** et **Anker SOLIX**
+(solaire et batteries), **V2C Trydan** (recharge de voiture), **Sonos**, **Renson Healthbox**,
+**Delta Dore Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, des caméras (**Reolink**, **EZVIZ**,
+toute caméra RTSP), **ESPHome**, **Tasmota**, et des services comme Linky, RTE Tempo et la météo.
+Presque tout reste sur votre réseau local.
 
-**D'autres arrivent**, choisis pour leur popularité, leur accès local et leur simplicité d'ajout :
-Matter, IKEA DIRIGERA, WiZ, TP-Link Tapo / Kasa, Tuya (en local), Somfy TaHoma, Enphase, Linky, bornes
-OCPP, onduleurs Modbus SunSpec, caméras EZVIZ, arrosage du jardin… Il manque un appareil courant ?
+Beaucoup d'autres arrivent : Matter, Zigbee, Z-Wave, Tuya, WiZ, Enphase, Fronius, téléviseurs Samsung
+et LG, aspirateurs robots…
+
+**Marque par marque, avec ce qui a été validé sur le vrai matériel, ce qui est probablement pris en
+charge et ce qui arrive : [docs/brands](docs/brands/README.fr.md).** Il manque un appareil courant ?
 Ouvrez une issue.
 
-> Breezone est un projet indépendant, **sans lien avec aucun des fabricants ci-dessus**, ni approuvé
-> ni soutenu par eux. Leurs noms et marques (Airzone, Philips Hue, Legrand, Netatmo, VELUX, Shelly,
-> Hoymiles, V2C, Renson, Sonos, HomeKit…) appartiennent à leurs propriétaires et ne sont cités que pour
-> indiquer la compatibilité.
+> Breezone est un projet indépendant, **sans lien avec aucun des fabricants avec lesquels il
+> fonctionne**, ni approuvé ni soutenu par eux. Leurs noms et marques appartiennent à leurs
+> propriétaires et ne sont cités que pour indiquer la compatibilité.
 
 ## Fonctions
 
@@ -113,7 +110,9 @@ Ouvrez une issue.
 | <img src="docs/images/mobile/fr/1-home.jpg" width="200" alt="La maison d'un coup d'œil"> | <img src="docs/images/mobile/fr/2-energy.jpg" width="200" alt="L'énergie en direct : solaire, maison, réseau"> | <img src="docs/images/mobile/fr/3-zone.jpg" width="200" alt="Une zone : consigne, marche/arrêt, mode"> | <img src="docs/images/mobile/fr/4-lights.jpg" width="200" alt="Les lumières, pièce par pièce"> |
 
 
-## Installation (Docker)
+## Installation
+
+Le plus rapide, avec Docker :
 
 ```bash
 docker run -d --name breezone --restart unless-stopped --network host \
@@ -122,9 +121,12 @@ docker run -d --name breezone --restart unless-stopped --network host \
 
 Ouvrez ensuite `http://<votre-serveur>:8427` : la première page crée le compte administrateur.
 
-**Guide complet : [docs/installation](docs/installation/README.fr.md)** : Docker Compose, réseau,
-accès à distance sans VPN, mises à jour, sauvegarde, tous les réglages, modules. NAS Synology, pas
-à pas : [docs/installation/synology.md](docs/installation/synology.md).
+| Comment | Guide |
+| --- | --- |
+| Docker, Docker Compose | [docs/installation/docker.fr.md](docs/installation/docker.fr.md) |
+| NAS Synology, pas à pas | [docs/installation/synology.md](docs/installation/synology.md) |
+| Sans Docker (Linux, systemd) | [docs/installation/linux.fr.md](docs/installation/linux.fr.md) |
+| Tout le reste : réseau, accès à distance sans VPN, proxy inversé, mises à jour, sauvegarde, réglages | [docs/installation](docs/installation/README.fr.md) |
 
 ## Application mobile
 

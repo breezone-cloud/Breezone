@@ -20,7 +20,7 @@ its pages are ready: no YAML, no templates, no dashboard to build, no broker to 
   the web and on the phone.
 - **The common devices, not every device.** Breezone supports the integrations found in most homes
   (France and Europe first), and says no to niche or complicated ones. It will never have as many
-  integrations as Home Assistant: that is not the goal.
+  integrations as the big home automation platforms: that is not the goal.
 - **Local first.** Devices are driven on your home network, through their local API. A cloud account
   is only used when it stays simple and occasional (importing your Airzone account, for instance),
   never to drive what can be driven locally.
@@ -36,25 +36,22 @@ conditioning.
 
 ## Supported devices
 
-| Kind | Brands and models | How |
-| --- | --- | --- |
-| Air conditioning and heating | **Airzone** (WebServer) | Local API of the WebServer; Airzone account optional (import, schedules) |
-| Lights | **Philips Hue** (bridge): lights, rooms and scenes of the Hue app | Local API of the bridge, added with its button |
-| Shutters, blinds, roof windows | **Legrand** Home + Control (with Netatmo), **VELUX** App Control (KIG 300), and other **HomeKit** accessories | HomeKit, locally, paired with the accessory's code; presses of remotes shown |
-| Plugs, relays, energy meters | **Shelly** Plus, Pro, Gen3 and Gen4 (Pro 3EM, Pro EM, relays, plugs…) | Local RPC API, no Shelly Cloud |
-| Solar panels | **Hoymiles** micro-inverters (Wi-Fi DTU) | Local API of the DTU: production per inverter and per panel |
-| EV charging | **V2C Trydan** | Local API of the charger: start, stop, current, dynamic mode, lock |
-| Speakers | **Sonos** (S1 and S2): playback, volume, favourites and groups of the whole Sonos household | Local API of the speakers, no Sonos account |
-| Ventilation | **Renson Healthbox 3.0** | Local API: air flow per room, boost, profiles; humidity, CO₂ and VOC per room with Renson's API key |
+Breezone already drives, among others: **Airzone** (air conditioning and heating), **Philips Hue**,
+**Legrand** Home + Control and **VELUX** (HomeKit), **Shelly**, **Hoymiles** and **Anker SOLIX**
+(solar and batteries), **V2C Trydan** (EV charging), **Sonos**, **Renson Healthbox**, **Delta Dore
+Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, cameras (**Reolink**, **EZVIZ**, any RTSP camera),
+**ESPHome**, **Tasmota**, and services such as Linky, RTE Tempo and the weather. Almost everything
+stays on your local network.
 
-**More are coming**, chosen for how common, how local and how simple to add they are: Matter, IKEA
-DIRIGERA, WiZ, TP-Link Tapo / Kasa, Tuya (local), Somfy TaHoma, Enphase, Linky, OCPP chargers,
-Modbus SunSpec inverters, EZVIZ cameras, garden watering… A common device is missing? Open an issue.
+Many more are coming: Matter, Zigbee, Z-Wave, Tuya, WiZ, Enphase, Fronius, Samsung and LG TVs, robot
+vacuums…
+
+**Brand by brand, with what was validated on real hardware, what is probably supported and what is
+coming: [docs/brands](docs/brands/README.md).** A common device is missing? Open an issue.
 
 > Breezone is an independent project, **not affiliated with, endorsed by or supported by** any of the
-> manufacturers above. Their names and trademarks (Airzone, Philips Hue, Legrand, Netatmo, VELUX,
-> Shelly, Hoymiles, V2C, Renson, Sonos, HomeKit…) belong to their owners and are used only to describe
-> compatibility.
+> manufacturers it works with. Their names and trademarks belong to their owners and are used only to
+> describe compatibility.
 
 ## Features
 
@@ -107,7 +104,9 @@ Modbus SunSpec inverters, EZVIZ cameras, garden watering… A common device is m
 | <img src="docs/images/mobile/en/1-home.jpg" width="200" alt="The home at a glance"> | <img src="docs/images/mobile/en/2-energy.jpg" width="200" alt="Live energy: solar, home, grid"> | <img src="docs/images/mobile/en/3-zone.jpg" width="200" alt="A zone: setpoint, on/off, mode"> | <img src="docs/images/mobile/en/4-lights.jpg" width="200" alt="The lights, room by room"> |
 
 
-## Install (Docker)
+## Install
+
+The quickest way, with Docker:
 
 ```bash
 docker run -d --name breezone --restart unless-stopped --network host \
@@ -116,10 +115,12 @@ docker run -d --name breezone --restart unless-stopped --network host \
 
 Then open `http://<your-server>:8427`: the first page creates the administrator account.
 
-**Full guide: [docs/installation](docs/installation/README.md)**: Docker Compose, network, remote
-access without VPN, behind a reverse proxy under a sub-path (`https://nas.local/breezone/`), updates,
-backup, every setting, modules. Synology NAS, step by step (in French):
-[docs/installation/synology.md](docs/installation/synology.md).
+| How | Guide |
+| --- | --- |
+| Docker, Docker Compose | [docs/installation/docker.md](docs/installation/docker.md) |
+| Synology NAS, step by step (in French) | [docs/installation/synology.md](docs/installation/synology.md) |
+| Without Docker (Linux, systemd) | [docs/installation/linux.md](docs/installation/linux.md) |
+| Everything else: network, remote access without VPN, reverse proxy, updates, backup, settings | [docs/installation](docs/installation/README.md) |
 
 ## Mobile app
 

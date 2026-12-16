@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Loader2,
   RefreshCw,
+  Sparkles,
   TriangleAlert,
 } from "lucide-react"
 import Markdown from "react-markdown"
@@ -15,6 +16,7 @@ import { api } from "@/lib/api"
 import { errorText, relativeTime } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { ConfirmDialog } from "@/components/confirm"
+import { openWhatsNew } from "@/components/whats-new"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -313,7 +315,7 @@ export function UpdateTab() {
             />
           </div>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-wrap gap-2">
           <Button
             variant="outline"
             onClick={() => check.mutate()}
@@ -325,6 +327,10 @@ export function UpdateTab() {
               <RefreshCw />
             )}
             {t("Rechercher une mise à jour")}
+          </Button>
+          <Button variant="ghost" onClick={openWhatsNew}>
+            <Sparkles />
+            {t("Quoi de neuf")}
           </Button>
         </CardFooter>
       </Card>

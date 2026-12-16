@@ -23,6 +23,29 @@ import {
 
 const RELEASES_URL = "https://github.com/breezone-cloud/breezone/releases"
 
+const OPEN_EVENT = "breezone:whats-new"
+
+/** Opens « Quoi de neuf » (every version) from anywhere in the app. */
+export function openWhatsNew() {
+  window.dispatchEvent(new Event(OPEN_EVENT))
+}
+
+/** Calls [open] whenever some screen asks for « Quoi de neuf ». */
+export function onWhatsNewAsked(open: () => void) {
+  window.addEventListener(OPEN_EVENT, open)
+  return () => window.removeEventListener(OPEN_EVENT, open)
+}
+
+/** Whether news the user has not seen yet are waiting. */
+export function useUnseenNews() {
+  const unseen = useQuery({
+    queryKey: ["news"],
+    queryFn: () => api.news(),
+    staleTime: Infinity,
+  })
+  return (unseen.data?.releases.length ?? 0) > 0
+}
+
 /** At most this many points at first; the others on demand. */
 const SHOWN = 4
 

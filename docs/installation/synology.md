@@ -5,7 +5,7 @@ Intel, AMD ou ARM 64 bits). Deux cas :
 
 - **DSM 7.2 ou plus récent**, paquet **Container Manager** : suivez les étapes 1 à 3.
 - **Ancien paquet « Docker »** (DSM 6, DSM 7.0/7.1) : suivez l'étape 1, puis
-  [l'étape 2 bis](#2-bis-avec-lancien-paquet-docker).
+  [l'étape 2 bis](#2-bis-avec-lancien-paquet--docker-).
 
 > **À savoir : n'utilisez pas l'onglet « Registre ».** Il ne sait chercher que sur Docker Hub et
 > affiche « Registry returned bad result » avec GitHub Container Registry (`ghcr.io`), où Breezone
@@ -90,7 +90,7 @@ Validez, sélectionnez la tâche et cliquez sur **Exécuter**. Après une minute
 1. **Network** : choisissez **Use the same network as Docker Host**, pour que Breezone trouve tout
    seul les WebServers du réseau local.
 
-   ![Réseau : Use the same network as Docker Host](images/synology/docker-network.png)
+   ![Réseau : Use the same network as Docker Host](../images/synology/docker-network.png)
 
 2. **General Settings** :
    - **Container Name** : `breezone` ;
@@ -99,7 +99,7 @@ Validez, sélectionnez la tâche et cliquez sur **Exécuter**. Après une minute
    - **Enable auto-restart** : **coché** ;
    - « Enable web portal via Web Station » : décoché.
 
-   ![Réglages généraux](images/synology/docker-general.png)
+   ![Réglages généraux](../images/synology/docker-general.png)
 
 3. **Advanced Settings › Environment** : cliquez sur **Add** et ajoutez `TZ` = `Europe/Paris`. Ne
    touchez pas aux autres variables. Si la ligne `RUST_LOG` apparaît mal découpée (nom
@@ -110,7 +110,7 @@ Validez, sélectionnez la tâche et cliquez sur **Exécuter**. Après une minute
    indiquez le chemin de montage **`/data`**, sans cocher « Read-Only ». **Ne sautez pas cette
    étape** : sans ce dossier, la base et les réglages sont perdus à chaque mise à jour.
 
-   ![Volume : docker/breezone monté sur /data](images/synology/docker-volume.png)
+   ![Volume : docker/breezone monté sur /data](../images/synology/docker-volume.png)
 
    **Droits du dossier — indispensable.** Breezone ne tourne pas en root mais avec l'utilisateur
    `10001`, qui ne peut pas écrire dans un dossier créé avec File Station. Sans cette étape, le
@@ -155,13 +155,13 @@ Ouvrez `http://192.168.1.20:8427` (l'IP de votre NAS) :
    caractères. Cette page ne s'affiche qu'une fois, tant qu'aucun compte n'existe : faites-le dès
    l'installation, avant d'exposer Breezone sur Internet ;
 
-   ![Création du compte administrateur](images/first-run.png)
+   ![Création du compte administrateur](../images/first-run.png)
 
 2. connectez votre compte Airzone (facultatif) : Breezone retrouve vos WebServers sur le réseau
    par leur adresse MAC et importe les noms, la ville et les groupes de zones. Sinon, laissez-le
    rechercher les WebServers sur le réseau (*Réglages › Installations*).
 
-   ![Compte Airzone connecté](images/web/airzone-account.webp)
+   ![Compte Airzone connecté](../images/web/airzone-account.webp)
 
 Pour piloter un autre site depuis ce NAS, voir [Relier deux sites](../federation.md).
 
@@ -262,7 +262,7 @@ Ajoutez alors au projet la variable `BREEZONE_BASE_PATH: /breezone` (dans `envir
 ### Cloudflare Tunnel
 
 Sans ouvrir aucun port sur la box : ajoutez au projet le service `cloudflared` décrit dans le
-[docker-compose.yml](../docker-compose.yml) du dépôt, avec le jeton de votre tunnel pointant vers
+[docker-compose.yml](../../docker-compose.yml) du dépôt, avec le jeton de votre tunnel pointant vers
 `http://localhost:8427`.
 
 ## 6. Mettre à jour

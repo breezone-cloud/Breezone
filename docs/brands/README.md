@@ -1,0 +1,139 @@
+# Supported brands and devices
+
+*Français : [README.fr.md](README.fr.md)*
+
+Breezone talks to devices through modules. This page lists, brand by brand, what was **validated** on real hardware, what is **probably supported** by a published module, and what is **coming** in the next versions.
+
+Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on your network, no cloud; *cloud* = through the maker's account.
+
+## Heating, cooling and ventilation
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Airzone](airzone.md) | local network and cloud account | ✅ |
+| [Daikin](daikin.md) | local network | 🔜 |
+| [Gree](gree.md) | local network | 🔜 |
+| [Heatzy](heatzy.md) | cloud account | 🔜 |
+| [Hoben · Fondis](hoben.md) | local network | ✅ 🟡 |
+| [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
+| [Renson](renson.md) | local network | ✅ |
+
+## Energy: solar, batteries, meters
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Anker SOLIX](anker.md) | local network and cloud account | ✅ 🟡 |
+| [Deye](deye.md) | local network | 🟡 |
+| [Enphase](enphase.md) | local network | 🔜 |
+| [Fronius](fronius.md) | local network | 🔜 |
+| [HomeWizard](homewizard.md) | local network | 🔜 |
+| [Hoymiles](hoymiles.md) | local network | ✅ 🟡 |
+| [Shelly](shelly.md) | local network | ✅ 🟡 🔜 |
+| [SunSpec (Modbus)](sunspec.md) | local network | 🔜 |
+| [UPS (NUT)](nut.md) | local network | 🔜 |
+
+## EV charging
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Tesla Wall Connector](tesla.md) | local network | 🔜 |
+| [V2C](v2c.md) | local network | ✅ |
+
+## Lighting
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Elgato](elgato.md) | local network | 🔜 |
+| [Govee](govee.md) | local network | 🔜 |
+| [LIFX](lifx.md) | local network | 🔜 |
+| [Magic Home](magichome.md) | local network | 🔜 |
+| [Nanoleaf](nanoleaf.md) | local network | 🔜 |
+| [Philips Hue](hue.md) | local network | ✅ 🟡 |
+| [Twinkly](twinkly.md) | local network | 🔜 |
+| [WiZ](wiz.md) | local network | 🔜 |
+| [WLED](wled.md) | local network | 🔜 |
+| [Yeelight](yeelight.md) | local network | 🔜 |
+
+## Plugs, switches and remotes
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Bond](bond.md) | local network | 🔜 |
+| [Broadlink](broadlink.md) | local network | 🔜 |
+| [FRITZ!](fritzbox.md) | local network | 🔜 |
+| [Meross](meross.md) | local network and cloud account | 🔜 |
+| [Sonoff · eWeLink](sonoff.md) | local network and cloud account | 🔜 |
+| [SwitchBot](switchbot.md) | cloud account | 🔜 |
+| [TP-Link Kasa · Tapo](tplink.md) | local network | 🟡 |
+| [Tuya · Smart Life](tuya.md) | local network and cloud account | 🔜 |
+| [WeMo](wemo.md) | local network | 🔜 |
+| [Xiaomi](xiaomi.md) | local network and cloud account | 🔜 |
+
+## Shutters and openings
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Delta Dore Tydom](deltadore.md) | local network and cloud account | ✅ 🟡 |
+| [Somfy · Rexel (Overkiz)](somfy.md) | local network | 🟡 🔜 |
+| [VELUX](velux.md) | local network | ✅ |
+
+## TV and audio
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Android TV · Google TV](androidtv.md) | local network | 🔜 |
+| [Apple TV](appletv.md) | local network | 🔜 |
+| [Denon · Marantz · HEOS](denon.md) | local network | 🔜 |
+| [LG](lg.md) | local network and cloud account | 🔜 |
+| [Roku](roku.md) | local network | 🔜 |
+| [Samsung TV](samsung.md) | local network | ✅ 🔜 |
+| [Sonos](sonos.md) | local network | ✅ 🟡 |
+| [Yamaha MusicCast](yamaha.md) | local network | 🔜 |
+
+## Cameras
+
+| Brand | Connection | Status |
+|---|---|---|
+| [EZVIZ](ezviz.md) | cloud account | 🟡 |
+| [IP cameras (generic)](camera.md) | local network | ✅ 🟡 |
+| [Reolink](reolink.md) | local network | 🟡 |
+| [UniFi Protect](unifi.md) | local network | 🔜 |
+
+## Appliances and robot vacuums
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Ecovacs](ecovacs.md) | cloud account | 🔜 |
+| [Home Connect (Bosch, Siemens, Neff)](homeconnect.md) | cloud account | 🔜 |
+| [Roborock](roborock.md) | local network and cloud account | 🔜 |
+
+## Sensors and weather stations
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Ecowitt](ecowitt.md) | local network | 🔜 |
+
+## Protocols and bridges
+
+| Brand | Connection | Status |
+|---|---|---|
+| [ESPHome](esphome.md) | local network | 🟡 |
+| [HomeKit](homekit.md) | local network | ✅ 🟡 🔜 |
+| [Matter · Thread](matter.md) | local network | 🔜 |
+| [MQTT](mqtt.md) | local network | 🔜 |
+| [SMLIGHT](smlight.md) | local network | 🔜 |
+| [Tasmota](tasmota.md) | local network | 🟡 |
+| [Z-Wave](zwave.md) | local network | 🔜 |
+| [Zigbee](zigbee.md) | local network | 🟡 🔜 |
+
+## Online services: prices, weather
+
+| Brand | Connection | Status |
+|---|---|---|
+| [Electricity prices and grid](energy-prices.md) | online service | ✅ 🔜 |
+| [Table of ambience](ambience.md) | built in | ✅ |
+| [Weather and solar forecast](weather.md) | online service | ✅ 🔜 |
+
+---
+
+A device is missing, or works for you while marked 🟡? Say it in an [issue](https://github.com/breezone-cloud/breezone/issues): it is how 🟡 becomes ✅.
