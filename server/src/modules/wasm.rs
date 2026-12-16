@@ -704,7 +704,7 @@ impl breezone::module::host::Host for HostState {
 struct Opening<'a> {
     headers: &'a [Header],
     binary: bool,
-    /// A certificate and its key (PEM) Breezone shows the device (`tls://` only, 1.11).
+    /// A certificate and its key (PEM) Breezone shows the device (`tls://` only, 1.12).
     identity: Option<(&'a str, &'a str)>,
 }
 
@@ -847,7 +847,7 @@ fn broadcast(ip: IpAddr) -> bool {
     matches!(ip, IpAddr::V4(v4) if v4.is_broadcast() || (v4.is_private() && v4.octets()[3] == 255))
 }
 
-/// A `udp://host:port` subscription (1.10): each `send` is one datagram; each datagram received
+/// A `udp://host:port` subscription (1.11): each `send` is one datagram; each datagram received
 /// goes to `on-message`. To a broadcast address only with `udp_broadcast`: what is sent then goes
 /// to the whole local network, and the answers of every device come.
 async fn udp(
@@ -911,7 +911,7 @@ static LISTENING: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap
 /// How often a port nobody listens to any more is checked, to close it.
 const LISTEN_CHECK: Duration = Duration::from_secs(30);
 
-/// A `udp://0.0.0.0:<port>` subscription (1.12): what the devices of the local network send to
+/// A `udp://0.0.0.0:<port>` subscription (1.13): what the devices of the local network send to
 /// this port of the server (their announces, broadcast every few seconds), each datagram to
 /// `on-message` after the 4 bytes of the IPv4 address that sent it. Only to a port of
 /// `permissions.network.udp_listen`, and only what comes from the local network. Nothing is sent
@@ -987,7 +987,7 @@ static WATCHING: std::sync::LazyLock<std::sync::Mutex<Watches>> = std::sync::Laz
 const MDNS_ASK: Duration = Duration::from_secs(60);
 const MDNS_ASK_DEAF: Duration = Duration::from_secs(10);
 
-/// A `mdns://<service>` subscription (1.12): each instance of the service (`_ewelink._tcp`) heard on
+/// A `mdns://<service>` subscription (1.13): each instance of the service (`_ewelink._tcp`) heard on
 /// the local network, as it announces itself when its state changes or as it answers the question
 /// asked every minute: `{"name", "ip", "port", "txt": {…}}` (TXT keys lowercase, values as they
 /// are) to `on-message`. Only a service of `permissions.network.mdns`, and only the devices of the

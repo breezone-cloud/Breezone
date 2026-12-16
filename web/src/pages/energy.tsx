@@ -170,7 +170,13 @@ export function EnergyPage() {
         shows={(b) =>
           (b.type !== "price" || home.priced) &&
           // Linky alone gives no live figure: nothing to show there.
-          (b.type !== "energy_flow" || (!!live && hasLiveFigure(live)))
+          (b.type !== "energy_flow" || (!!live && hasLiveFigure(live))) &&
+          (b.type !== "energy_shedding" || !!home.page.shedding)
+        }
+        ensure={
+          home.page.shedding
+            ? generated.filter((b) => b.type === "energy_shedding")
+            : []
         }
         actions={() => (
           <>

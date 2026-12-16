@@ -52,6 +52,8 @@ import com.breezone.app.data.Hub
 import com.breezone.app.data.Periods
 import com.breezone.app.data.Room
 import com.breezone.app.data.ServerDevices
+import com.breezone.app.data.SheddingView
+import com.breezone.app.ui.home.AppPage
 import com.breezone.app.data.TraitIds
 import com.breezone.app.resources.*
 import com.breezone.app.ui.components.PeriodChips
@@ -72,7 +74,7 @@ import kotlin.math.roundToInt
 /** The modes of the cards and of « Tous »; Confort -1 and -2 are on the screen of the room. */
 private val MAIN_MODES = listOf(ClimateHeaterMode.Schedule, ClimateHeaterMode.Comfort, ClimateHeaterMode.Eco, ClimateHeaterMode.Frost, ClimateHeaterMode.Off)
 
-private val ClimateHeaterMode.wire get() = when (this) {
+internal val ClimateHeaterMode.wire get() = when (this) {
     ClimateHeaterMode.Schedule -> "schedule"
     ClimateHeaterMode.Comfort -> "comfort"
     ClimateHeaterMode.Comfort1 -> "comfort_1"
@@ -82,7 +84,7 @@ private val ClimateHeaterMode.wire get() = when (this) {
     ClimateHeaterMode.Off -> "off"
 }
 
-private val ClimateHeaterMode.text: StringResource get() = when (this) {
+internal val ClimateHeaterMode.text: StringResource get() = when (this) {
     ClimateHeaterMode.Schedule -> Res.string.heater_mode_schedule
     ClimateHeaterMode.Comfort -> Res.string.heater_mode_comfort
     ClimateHeaterMode.Comfort1 -> Res.string.heater_mode_comfort_1
@@ -98,6 +100,19 @@ private val ClimateHeaterMode.icon: ImageVector get() = when (this) {
     ClimateHeaterMode.Eco -> FzIcons.Moon
     ClimateHeaterMode.Frost -> FzIcons.Snowflake
     ClimateHeaterMode.Off -> FzIcons.Power
+}
+
+internal fun heaterModeOf(wire: String) = ClimateHeaterMode.entries.firstOrNull { it.wire == wire }
+
+/** Why the heaters of a room are held (an open window first), and the mode chosen for them. */
+private data class RoomHold(val window: Boolean, val chosen: ClimateHeaterMode?, val since: Long)
+
+private fun roomHold(heaters: List<DeviceView>, view: SheddingView?): RoomHold? {
+    val held = view?.holds.orEmpty().filter { h -> heaters.any { it.id == h.deviceId } }
+    if (held.isEmpty()) return null
+    val chosen = heaters.map { d -> held.firstOrNull { it.deviceId == d.id }?.let { heaterModeOf(it.chosen) } ?: d.heater().mode }.distinct().singleOrNull()
+    val window = held.any { it.reason == "window" }
+    return RoomHold(window, chosen, held.filter { (it.reason == "window") == window }.minOf { it.since })
 }
 
 /** The tones of the zones: heat for Confort, the purple of the fan for Éco, cool for Hors-gel. */
@@ -202,9 +217,11 @@ private val CardShape = RoundedCornerShape(26.dp)
 
 /** A room heated by electric heaters: the look of a zone, its modes under the temperature. */
 @Composable
-private fun HeaterRoomCard(ctx: HomeContext, room: HeaterRoom) {
+private fun HeaterRoomCard(ctx: HomeContext, room: HeaterRoom, shedding: SheddingView?, onChanged: () -> Unit) {
     val r = readings(room, ctx.server)
     val mode = sharedMode(room.heaters)
+    // Held: the colour says what it does, the chips what was chosen.
+    val hold = roomHold(room.heaters, shedding)
     val tone = mode?.takeIf { it != ClimateHeaterMode.Off }?.color()
     var trend by remember(r.reader?.id) { mutableStateOf<List<List<Double>>?>(null) }
     LaunchedEffect(ctx.serverId, r.reader?.id) {
@@ -226,6 +243,10 @@ private fun HeaterRoomCard(ctx: HomeContext, room: HeaterRoom) {
             Icon(FzIcons.ChevronRight, null, Modifier.size(16.dp), tint = Fz.colors.muted)
         }
         HeaterStatus(room.heaters)
+        if (hold != null) {
+            Spacer(Modifier.height(4.dp))
+            HoldFlag(hold.window, mode?.let { stringResource(it.text) })
+        }
         trend?.takeIf { it.size > 1 }?.let {
             Spacer(Modifier.height(8.dp))
             Sparkline(it, tone ?: Fz.colors.muted.copy(alpha = 0.7f), Modifier.fillMaxWidth().height(28.dp))
@@ -240,7 +261,10 @@ private fun HeaterRoomCard(ctx: HomeContext, room: HeaterRoom) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        HeaterModeChips(mode, MAIN_MODES, commonModes(room.heaters), room.heaters.any { it.usable }) { setMode(ctx.hub, ctx.serverId, room.heaters, it) }
+        HeaterModeChips(if (hold != null) hold.chosen else mode, MAIN_MODES, commonModes(room.heaters), room.heaters.any { it.usable }) {
+            setMode(ctx.hub, ctx.serverId, room.heaters, it)
+            onChanged()
+        }
     }
 }
 
@@ -251,7 +275,10 @@ internal fun HeatersBlock(ctx: HomeContext) {
     if (rooms.isEmpty()) return
     val heaters = rooms.flatMap { it.heaters }
     val power = heaters.mapNotNull { it.heater().power }.takeIf { it.isNotEmpty() }?.sum()
+    var refresh by remember { mutableIntStateOf(0) }
+    val shedding = rememberShedding(ctx.hub, ctx.serverId, refresh)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SheddingBanner(shedding, heaters) { ctx.nav.openPage(AppPage.Energy) }
         Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(Res.string.heaters_title), style = MaterialTheme.typography.titleMedium)
             Caption((listOf(pluralStringResource(Res.plurals.heaters_rooms, rooms.size, rooms.size)) + listOfNotNull(power?.let(::formatPower))).joinToString(" · "))
@@ -263,9 +290,12 @@ internal fun HeatersBlock(ctx: HomeContext) {
                 MAIN_MODES,
                 MAIN_MODES.filter { m -> heaters.any { m in it.heaterModes() } },
                 heaters.any { it.usable },
-            ) { setMode(ctx.hub, ctx.serverId, heaters, it) }
+            ) {
+                setMode(ctx.hub, ctx.serverId, heaters, it)
+                refresh++
+            }
         }
-        rooms.forEach { HeaterRoomCard(ctx, it) }
+        rooms.forEach { HeaterRoomCard(ctx, it, shedding) { refresh++ } }
     }
 }
 
@@ -278,6 +308,8 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
     val server = all[serverId] ?: ServerDevices()
     val room = heaterRooms(server).firstOrNull { it.key == key }
     var hours by remember { mutableIntStateOf(Periods.DAY) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val shedding = rememberShedding(hub, serverId, refresh)
     val r = room?.let { readings(it, server) }
     var history by remember(r?.reader?.id) { mutableStateOf<DeviceHistory?>(null) }
     LaunchedEffect(serverId, r?.reader?.id, hours) {
@@ -297,6 +329,8 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
         }
         val mode = sharedMode(room.heaters)
         val allowed = commonModes(room.heaters)
+        val hold = roomHold(room.heaters, shedding)
+        val chosen = if (hold != null) hold.chosen else mode
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 24.dp),
@@ -308,6 +342,14 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                         Caption(stringResource(Res.string.heater_room_ambient))
                         Text(formatTemp(r.temp), style = TempStyle, fontSize = 64.sp, letterSpacing = (-2).sp)
                         HeaterStatus(room.heaters)
+                        if (hold != null) {
+                            Spacer(Modifier.height(6.dp))
+                            HoldFlag(hold.window, null, if (hold.window) minutesSince(hold.since) else null)
+                            hold.chosen?.let {
+                                Spacer(Modifier.height(4.dp))
+                                Caption(stringResource(if (hold.window) Res.string.heater_room_back_window else Res.string.heater_room_back_shed, stringResource(it.text)))
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Tile(stringResource(Res.string.heater_room_power), formatPower(r.power), Modifier.weight(1f))
@@ -320,11 +362,29 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                     SectionTitle(stringResource(Res.string.heater_room_mode))
                     if (room.heaters.size > 1) Caption(stringResource(Res.string.heater_room_mode_all))
                     if (ClimateHeaterMode.Comfort1 in allowed) Caption(stringResource(Res.string.heater_room_comfort_minus))
+                    if (hold != null && chosen != null) {
+                        Caption(stringResource(if (hold.window) Res.string.heater_room_chosen_window else Res.string.heater_room_chosen_shed, stringResource(chosen.text)))
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ClimateHeaterMode.entries.filter { it in allowed }.forEach { m ->
-                            HeaterModeChip(m, m == mode, room.heaters.any { it.usable }) { setMode(hub, serverId, room.heaters, it) }
+                            HeaterModeChip(m, m == chosen, room.heaters.any { it.usable }) {
+                                setMode(hub, serverId, room.heaters, it)
+                                refresh++
+                            }
                         }
                     }
+                }
+            }
+            if (shedding?.windows?.any { it.roomId == room.room?.id } == true) {
+                item(key = "window", contentType = "window") {
+                    RoomWindowCard(
+                        hub,
+                        serverId,
+                        room.room?.id,
+                        shedding,
+                        server.modules.filter { it.roomId == room.room?.id && it.has(TraitIds.CONTACT) },
+                        room.heaters.any { it.usable },
+                    ) { refresh++ }
                 }
             }
             item(key = "heaters", contentType = "heaters") {

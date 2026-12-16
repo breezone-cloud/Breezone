@@ -65,7 +65,7 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   service's real certificate checked; interface 1.9: `"api": "^1.9"`, `modules/hoben/` as an
   example). A `code` pairing asks HomeKit's 8 digits unless the manifest says which code:
   `"pairing_code": {"length": 6, "alphabet": "hex", "help": {"fr": …, "en": …, "es": …}}`.
-- A device that knows its clients by their certificate (interface 1.11: `"api": "^1.11"`):
+- A device that knows its clients by their certificate (interface 1.12: `"api": "^1.12"`):
   `host::tls_identity(name)` makes a certificate of the module's own (RSA 2048, signed by itself,
   in PEM), which the module keeps in its source's secret; `host::subscribe_tls(url, certificate,
   key)` opens `tls://host:port` showing it, to a device of the local network only;
@@ -130,7 +130,7 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   reference it did not describe, Breezone describes the source again, once for that reference, so
   that a device just paired shows up by itself. `modules/tasmota/` is an example.
 - A camera whose live video comes from its service or has an address of the moment lists
-  `live_stream` in `optional_calls` (interface 1.13: `"api": "^1.13"`) and implements
+  `live_stream` in `optional_calls` (interface 1.14: `"api": "^1.14"`) and implements
   `Driver::live_stream(config, secret, reference)`: `{"url", "username"?, "password"?}`, an RTSP
   stream Breezone reads or an HLS playlist (`https://…m3u8`) it relays, on a host the manifest lets
   the module reach (checked by Breezone), never shown to the viewers. Its state says `live: true`
@@ -158,7 +158,7 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   `host::send` one datagram; `host::ticks(ms)` gives a beat, `on_message` every `ms` (20 ms at
   least) with the time in milliseconds (`host::tick_ms(data)`), from which each frame is worked out.
   The Hue module streams its entertainment areas so (`light.show@1`, 25 frames a second).
-- UDP (interface 1.10: `"api": "^1.10"`): `host::udp("udp://host:port")`, each `host::send` one
+- UDP (interface 1.11: `"api": "^1.11"`): `host::udp("udp://host:port")`, each `host::send` one
   datagram, each datagram received to `on_message` (or `host::receive` during a call). A broadcast
   address (`udp://255.255.255.255:port`, or the `.255` of a private network) needs
   `"permissions": {"network": {"udp_broadcast": true}}`; `host::wake_on_lan(mac, near)` sends the
@@ -166,13 +166,13 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   of the device's network and to the device itself. A broadcast reaches the local network only from
   the host's network (`network_mode: host`): from Docker's own network, only what is sent to an
   address gets through. The bench keeps the addresses opened (`testing::subscribed`).
-- Announces broadcast by the devices on a fixed port (interface 1.12: `"api": "^1.12"`):
+- Announces broadcast by the devices on a fixed port (interface 1.13: `"api": "^1.13"`):
   `host::listen_udp(port)` listens on that port of the server, declared in
   `"permissions": {"network": {"udp_listen": [6667]}}` (1024 and up). Each datagram from the local
   network comes to `on_message`, after the 4 bytes of the address that sent it
   (`host::heard(data)`). Several sources may listen on one port: each gets every datagram. Nothing
   is sent on it. Like a broadcast, it works from the host's network only (`modules/tuya/`).
-- Devices that announce themselves by mDNS, their state in their TXT (interface 1.12):
+- Devices that announce themselves by mDNS, their state in their TXT (interface 1.13):
   `host::watch_mdns("_ewelink._tcp")`, the service declared in
   `"permissions": {"network": {"mdns": ["_ewelink._tcp"]}}`. Each instance comes to `on_message`
   as the device announces it (at each change of its TXT) or answers the question Breezone asks

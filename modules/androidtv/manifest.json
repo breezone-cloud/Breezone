@@ -15,7 +15,7 @@
     "driver"
   ],
   "requires": {
-    "api": "^1.11"
+    "api": "^1.12"
   },
   "provides": {
     "traits": [

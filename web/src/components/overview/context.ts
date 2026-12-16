@@ -20,6 +20,8 @@ export type OverviewData = {
   live: EnergyLive | undefined
   today: EnergyDay | undefined
   surplus: SurplusView | undefined
+  /** Load shedding is switched on (this server's home). */
+  shedding?: boolean
   routines: Routine[]
   traits: TraitInfo[]
   /** The devices with a history, and its fields. */

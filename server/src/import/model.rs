@@ -1,0 +1,137 @@
+//! What a reader takes out of another box, whatever the box: every source fills this same model,
+//! and the report and the import only ever read it.
+
+use zeroize::Zeroize;
+
+/// Where the home comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    HomeAssistant,
+}
+
+/// A home read from another box.
+#[derive(Debug, Default)]
+pub struct Home {
+    /// The name the box gives the home.
+    pub name: Option<String>,
+    /// Its version (`2026.12.1`).
+    pub version: Option<String>,
+    /// When the backup was made (RFC 3339, as the box writes it).
+    pub made_at: Option<String>,
+    /// The backup was encrypted.
+    pub encrypted: bool,
+    pub floors: Vec<Floor>,
+    pub rooms: Vec<Room>,
+    pub devices: Vec<Device>,
+    pub entities: Vec<Entity>,
+    pub integrations: Vec<Integration>,
+    pub scenes: Vec<Scene>,
+    pub automations: Vec<Automation>,
+    /// The add-ons of the box (Home Assistant), by name.
+    pub addons: Vec<Addon>,
+    /// The history of the box is in the backup (it is never read).
+    pub history: bool,
+    /// Zigbee2MQTT keeps its configuration beside that of the box.
+    pub zigbee2mqtt_config: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Floor {
+    pub id: String,
+    pub name: String,
+    pub level: Option<i64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Room {
+    pub id: String,
+    pub name: String,
+    pub floor: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub room: Option<String>,
+    /// The integration that brings it (its main one when several do).
+    pub integration: Option<String>,
+    pub manufacturer: Option<String>,
+    pub model: Option<String>,
+    /// What identifies it to its integration (its domain and an id: `zha`, `00:17:88:…`).
+    pub identifiers: Vec<(String, String)>,
+    /// Its network addresses (`["mac", "aa:bb:…"]`).
+    pub connections: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Entity {
+    pub id: String,
+    pub device: Option<String>,
+    pub name: Option<String>,
+    pub room: Option<String>,
+}
+
+/// An integration of the box: a brand, a bridge, an account.
+pub struct Integration {
+    pub id: String,
+    /// What kind (the domain in Home Assistant: `hue`, `shelly`).
+    pub kind: String,
+    pub title: String,
+    /// The address it reaches, when it has one.
+    pub host: Option<String>,
+    /// What it was set up with, addresses and secrets included: only ever kept in memory.
+    pub settings: Secret,
+}
+
+impl std::fmt::Debug for Integration {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Integration").field("id", &self.id).field("kind", &self.kind).field("title", &self.title).field("host", &self.host).finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Scene {
+    pub name: String,
+    /// The entities it sets.
+    pub entities: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Automation {
+    pub name: String,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Addon {
+    pub slug: String,
+    pub name: String,
+}
+
+/// Text that must not outlive the import: wiped from memory when dropped, never printed.
+#[derive(Default)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn new(text: String) -> Self {
+        Secret(text)
+    }
+
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secret(…)")
+    }
+}

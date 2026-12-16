@@ -8,7 +8,7 @@
     "es": "Enchufes, luces, ventiladores, purificadores de aire, cortinas y sensores Xiaomi (Mi Home) por Wi-Fi, leídos y controlados en la red local, incluso sin Internet; el token viene de la cuenta Xiaomi, una sola vez"
   },
   "roles": ["driver"],
-  "requires": {"api": "^1.10", "accounts": ["xiaomi_cloud"]},
+  "requires": {"api": "^1.11", "accounts": ["xiaomi_cloud"]},
   "provides": {"traits": ["switch.relay@1.0", "energy.power@1.0", "light@1.1", "fan@1.0", "cover.position@1.0", "environment.sensor@1.0", "generic.sensor@1.0"]},
   "models": [
     "Prises Xiaomi, Mijia, Cuco, Chuangmi (avec la puissance quand elles la mesurent)",

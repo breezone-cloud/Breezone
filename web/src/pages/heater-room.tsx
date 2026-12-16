@@ -15,8 +15,11 @@ import {
   HEATER_MODE_TONE,
   HeaterModeToggle,
   HeaterStatus,
+  HoldFlag,
   useHeaterModes,
 } from "@/components/heaters"
+import { RoomWindowCard } from "@/components/shedding"
+import { roomHold, useHolds, useShedding } from "@/lib/shedding"
 import {
   HEATER_MODES,
   commonModes,
@@ -54,16 +57,30 @@ import {
 /** The mode of the room: every mode its heaters all take, with their names. */
 function RoomModes({ room }: { room: HeaterRoom }) {
   const setModes = useHeaterModes()
-  const current = sharedMode(room.heaters)
+  const hold = roomHold(room.heaters, useHolds())
+  const current = hold ? hold.chosen : sharedMode(room.heaters)
   const allowed = commonModes(room.heaters)
   const canDrive = room.heaters.some((d) => d.can_control && d.available)
   return (
     <Card className="rounded-3xl">
       <CardHeader>
         <CardTitle>{t("Mode")}</CardTitle>
-        {(room.heaters.length > 1 || allowed.includes("comfort_1")) && (
+        {(hold || room.heaters.length > 1 || allowed.includes("comfort_1")) && (
           <CardDescription>
             {[
+              ...(hold && current
+                ? [
+                    hold.reason === "window"
+                      ? t(
+                          "Choisi : {mode}. Appliqué de nouveau quand la fenêtre se ferme.",
+                          { mode: HEATER_MODE_LABEL[current] }
+                        )
+                      : t(
+                          "Choisi : {mode}. Appliqué de nouveau à la fin du délestage.",
+                          { mode: HEATER_MODE_LABEL[current] }
+                        ),
+                  ]
+                : []),
               ...(room.heaters.length > 1
                 ? [t("Le mode s'applique à tous les radiateurs de la pièce.")]
                 : []),
@@ -295,6 +312,14 @@ function RoomDetail({
   const mode: HeaterMode | null = sharedMode(room.heaters)
   const tone = mode && mode !== "off" ? HEATER_MODE_TONE[mode] : null
   const { temp, humidity, power } = roomReadings(room, devices)
+  const hold = roomHold(room.heaters, useHolds())
+  const rule = useShedding().data?.windows.find(
+    (w) => w.room_id === room.room?.id
+  )
+  const since = useHolds().find(
+    (h) =>
+      h.reason === "window" && room.heaters.some((d) => d.id === h.device_id)
+  )?.since
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
       <Card className="relative self-start overflow-hidden rounded-3xl">
@@ -317,6 +342,25 @@ function RoomDetail({
             <div className="mt-3 flex justify-center text-sm">
               <HeaterStatus heaters={room.heaters} />
             </div>
+            {hold && (
+              <div className="mt-2 flex flex-col items-center gap-2">
+                <HoldFlag
+                  reason={hold.reason}
+                  since={rule?.held ? since : undefined}
+                />
+                {hold.chosen && (
+                  <div className="text-sm text-muted-foreground">
+                    {hold.reason === "window"
+                      ? t("Reprend {mode} à la fermeture", {
+                          mode: HEATER_MODE_LABEL[hold.chosen],
+                        })
+                      : t("Reprend {mode} à la fin du délestage", {
+                          mode: HEATER_MODE_LABEL[hold.chosen],
+                        })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="grid w-full grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl bg-muted/50 p-3">
@@ -340,6 +384,7 @@ function RoomDetail({
       </Card>
       <div className="flex flex-col gap-6">
         <RoomModes room={room} />
+        <RoomWindowCard roomId={room.room?.id ?? null} devices={devices} />
         <RoomHeaters room={room} />
         <RoomHistory room={room} devices={devices} />
       </div>

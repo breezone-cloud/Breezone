@@ -3731,6 +3731,77 @@ const es: Record<string, string> = {
   "Pièce introuvable.": "Habitación no encontrada.",
   "{n} radiateur": "{n} radiador",
   "{n} radiateurs": "{n} radiadores",
+  "Voir le délestage": "Ver el deslastre",
+  "Un radiateur cède en Éco, Hors-gel ou Arrêt ; un relais s'arrête. Une pièce compte pour un seul appareil.":
+    "Un radiador cede a Eco, Antihielo o Apagado; un relé se apaga. Una habitación cuenta como un solo aparato.",
+  Seuil: "Umbral",
+  "seuil {kw}": "umbral {kw}",
+  "Sans compteur de la maison, Breezone ne voit pas la puissance tirée : rien ne sera délesté.":
+    "Sin contador de la casa, Breezone no ve la potencia consumida: no se deslastrará nada.",
+  "Rien n'a été délesté aujourd'hui.": "Hoy no se ha deslastrado nada.",
+  "Reprend {mode} à la fin du délestage":
+    "Vuelve a {mode} al terminar el deslastre",
+  "Reprend {mode} à la fermeture": "Vuelve a {mode} al cerrarse",
+  "Régler le délestage": "Ajustar el deslastre",
+  "Quand la maison approche de la puissance souscrite, Breezone baisse des radiateurs et coupe des relais, dans l'ordre choisi, pour éviter que le compteur ne disjoncte.":
+    "Cuando la casa se acerca a la potencia contratada, Breezone baja radiadores y apaga relés, en el orden elegido, para que el contador no salte.",
+  "Puissance tirée": "Potencia consumida",
+  "Puissance tirée maintenant": "Potencia consumida ahora",
+  "Pas de mesure du réseau pour l'instant": "Aún no hay medida de la red",
+  Ouverte: "Abierta",
+  "Ordre de délestage": "Orden de deslastre",
+  "Ne chauffe pas": "No calienta",
+  "Marge revenue : {name} reprend": "Margen recuperado: {name} vuelve",
+  "Marge revenue : {name} reprend {mode}":
+    "Margen recuperado: {name} vuelve a {mode}",
+  "Le premier cède en premier, il reprend en dernier":
+    "El primero cede primero y vuelve el último",
+  "La maison tire {kw} pour {kva} kVA souscrits.":
+    "La casa consume {kw} para {kva} kVA contratados.",
+  "La borne de recharge garde son propre délestage (sa pince) ; Breezone ne la compte pas ici.":
+    "El cargador mantiene su propio deslastre (su pinza); Breezone no lo cuenta aquí.",
+  "Indiquez la puissance souscrite du contrat pour pouvoir activer le délestage.":
+    "Indique la potencia contratada para poder activar el deslastre.",
+  "Hors-gel tant qu'une fenêtre de la pièce reste ouverte.":
+    "Antihielo mientras una ventana de la habitación siga abierta.",
+  Fermée: "Cerrada",
+  "Fenêtre ouverte": "Ventana abierta",
+  "Fenêtre ouverte depuis {n} min": "Ventana abierta desde hace {n} min",
+  "Fenêtre ouverte : hors-gel": "Ventana abierta: antihielo",
+  "Entre 70 et 100 %. Le compteur coupe vers 100 % : garder une marge.":
+    "Entre 70 y 100 %. El contador corta cerca del 100 %: deje un margen.",
+  "En cours depuis {time}": "En curso desde las {time}",
+  "Désactivé : Breezone ne touche à rien et le délestage n'apparaît nulle part.":
+    "Desactivado: Breezone no toca nada y el deslastre no aparece en ningún sitio.",
+  "Déplacer {name}": "Mover {name}",
+  "Délester au-delà de": "Deslastrar por encima de",
+  "Délester au-delà de {n} %": "Deslastrar por encima del {n} %",
+  Délesté: "Deslastrado",
+  Délestage: "Deslastre",
+  "Délestage enregistré": "Deslastre guardado",
+  "Délestage en cours": "Deslastre en curso",
+  "Délai avant le hors-gel": "Retraso antes del antihielo",
+  "Choisi : {mode}. Appliqué de nouveau quand la fenêtre se ferme.":
+    "Elegido: {mode}. Se aplica de nuevo al cerrarse la ventana.",
+  "Choisi : {mode}. Appliqué de nouveau à la fin du délestage.":
+    "Elegido: {mode}. Se aplica de nuevo al terminar el deslastre.",
+  "Aucun appareil dans la liste.": "Ningún aparato en la lista.",
+  Après: "Después de",
+  "Appareils, dans l'ordre": "Aparatos, en orden",
+  "Action de {name}": "Acción de {name}",
+  "Abonnement {kva} kVA": "Potencia contratada {kva} kVA",
+  "Abonnement {kva} kVA, lu dans le contrat d'électricité.":
+    "Potencia contratada {kva} kVA, leída del contrato de electricidad.",
+  "{room} : fenêtre ouverte, Hors-gel": "{room}: ventana abierta, Antihielo",
+  "{room} : fenêtre fermée": "{room}: ventana cerrada",
+  "{names} cèdent depuis {time} et reprennent leur mode dès que la marge revient.":
+    "{names} ceden desde las {time} y vuelven a su modo en cuanto vuelve el margen.",
+  "{name} en {mode}": "{name} a {mode}",
+  "{name} coupé": "{name} apagado",
+  "{n} appareils délestés": "{n} aparatos deslastrados",
+  "{n} appareil délesté": "{n} aparato deslastrado",
+  "{kw} tirés, seuil {limit}": "{kw} consumidos, umbral {limit}",
+  "{kva} kVA": "{kva} kVA",
 }
 
 export default es

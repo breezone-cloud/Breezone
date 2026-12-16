@@ -29,6 +29,7 @@ export type BlockType =
   | "energy_breakdown"
   | "energy_measures"
   | "energy_surplus"
+  | "energy_shedding"
   | "zone_history"
   | "air_quality"
   | "light_scenes"
@@ -78,6 +79,7 @@ export const BLOCK_LABEL: Record<BlockType, string> = {
   energy_breakdown: t("Répartition par usage"),
   energy_measures: t("Appareils mesurés"),
   energy_surplus: t("Pilotage sur le surplus"),
+  energy_shedding: t("Délestage"),
   zone_history: t("Historique d'une zone"),
   air_quality: t("Qualité de l'air d'une zone"),
   light_scenes: t("Scènes des lumières"),
@@ -127,6 +129,7 @@ export const BLOCK_GROUP: Record<BlockType, string> = {
   energy_breakdown: t("Énergie"),
   energy_measures: t("Énergie"),
   energy_surplus: t("Énergie"),
+  energy_shedding: t("Énergie"),
   zone_history: t("Confort thermique"),
   air_quality: t("Confort thermique"),
   light_scenes: t("Lumières"),
@@ -189,6 +192,7 @@ export const DEFAULT_SIZE: Record<BlockType, DashboardSize> = {
   energy_breakdown: "half",
   energy_measures: "full",
   energy_surplus: "full",
+  energy_shedding: "full",
   zone_history: "half",
   air_quality: "half",
   light_scenes: "full",
@@ -395,6 +399,7 @@ export function energyLayout(
     block("energy_breakdown"),
     block("energy_measures"),
     block("energy_surplus"),
+    block("energy_shedding"),
   ]
 }
 

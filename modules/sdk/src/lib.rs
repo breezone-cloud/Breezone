@@ -121,8 +121,8 @@ pub trait Driver: Sized + 'static {
     fn rename(_config: Value, _secret: Option<Value>, _reference: &str, _name: &str) -> Result<()> {
         unsupported("rename")
     }
-    /// Where the live video of a camera is now (`live_stream` in `optional_calls`, interface 1.13:
-    /// `"requires": {"api": "^1.13"}`): `{"url", "username"?, "password"?}`, an RTSP stream or an
+    /// Where the live video of a camera is now (`live_stream` in `optional_calls`, interface 1.14:
+    /// `"requires": {"api": "^1.14"}`): `{"url", "username"?, "password"?}`, an RTSP stream or an
     /// HLS playlist on a host the module may reach. From the source's configuration and secret, in
     /// an instance of its own.
     fn live_stream(_config: Value, _secret: Option<Value>, _reference: &str) -> Result<Value> {
@@ -513,7 +513,7 @@ pub mod host {
     /// UDP with a device (`url`: `udp://host:port`): each [`send`] is one datagram, each datagram
     /// received comes to [`super::Driver::on_message`] (or [`receive`] during a call). To a
     /// broadcast address (`udp://255.255.255.255:port`) only with `permissions.network.udp_broadcast`
-    /// in the manifest. Interface 1.10.
+    /// in the manifest. Interface 1.11.
     pub fn udp(url: &str) -> Result<u32> {
         subscribe(url)
     }
@@ -522,7 +522,7 @@ pub mod host {
     /// manifest): each datagram a device of the local network sends there (its announce, broadcast
     /// every few seconds) comes to [`super::Driver::on_message`] (or [`receive`] during a call),
     /// after the 4 bytes of the address that sent it: see [`heard`]. Other sources may listen on
-    /// the same port: each gets every datagram. Interface 1.12.
+    /// the same port: each gets every datagram. Interface 1.13.
     pub fn listen_udp(port: u16) -> Result<u32> {
         subscribe(&format!("udp://0.0.0.0:{port}"))
     }
@@ -530,7 +530,7 @@ pub mod host {
     /// Hears the instances of an mDNS service (`_ewelink._tcp`, one of `permissions.network.mdns`
     /// in the manifest) on the local network: each, as it announces itself (its TXT changed) or
     /// answers the question Breezone asks every minute, comes to [`super::Driver::on_message`]:
-    /// see [`announced`]. Interface 1.12.
+    /// see [`announced`]. Interface 1.13.
     pub fn watch_mdns(service: &str) -> Result<u32> {
         subscribe(&format!("mdns://{service}"))
     }
@@ -574,7 +574,7 @@ pub mod host {
     /// address, sends it also to the broadcast address of its network (`192.168.1.255`) and to that
     /// address itself: from a container on Docker's own network no broadcast reaches the local
     /// network, but the packet sent to the device does while the network still knows its MAC.
-    /// Needs `permissions.network.udp_broadcast`; interface 1.10.
+    /// Needs `permissions.network.udp_broadcast`; interface 1.11.
     pub fn wake_on_lan(mac: &str, near: Option<&str>) -> Result<()> {
         let packet = magic_packet(mac).ok_or_else(|| Error::Invalid(format!("{mac}: not a MAC address")))?;
         let mut targets = vec!["255.255.255.255".to_string()];
@@ -706,24 +706,24 @@ pub mod host {
     /// A certificate of the module's own to show a device that knows its clients so (an Android
     /// TV): an RSA key of 2048 bits and its certificate signed by itself, named `name`, in PEM:
     /// (certificate, key). Made anew at each call: keep it (in the secret of the source) for as
-    /// long as the device must know it. Interface 1.11: `"requires": {"api": "^1.11"}`.
+    /// long as the device must know it. Interface 1.12: `"requires": {"api": "^1.12"}`.
     pub fn tls_identity(name: &str) -> Result<(String, String)> {
         imp::tls_identity(name).map_err(Error::Unreachable)
     }
 
     /// A `tls://host:port` subscription to a device of the local network where the module shows
-    /// its certificate (`tls_identity`). Interface 1.11.
+    /// its certificate (`tls_identity`). Interface 1.12.
     pub fn subscribe_tls(url: &str, certificate: &str, key: &str) -> Result<u32> {
         imp::subscribe_tls(url, certificate, key).map_err(Error::Unreachable)
     }
 
     /// The RSA public key (modulus, exponent: big-endian, without leading zeros) of the
-    /// certificate the device showed on a `subscribe_tls` subscription. Interface 1.11.
+    /// certificate the device showed on a `subscribe_tls` subscription. Interface 1.12.
     pub fn peer_rsa_key(subscription: u32) -> Result<(Vec<u8>, Vec<u8>)> {
         imp::rsa_key(subscription, "").map_err(Error::Invalid)
     }
 
-    /// The RSA public key of a certificate in PEM (one of `tls_identity`). Interface 1.11.
+    /// The RSA public key of a certificate in PEM (one of `tls_identity`). Interface 1.12.
     pub fn rsa_key(certificate: &str) -> Result<(Vec<u8>, Vec<u8>)> {
         imp::rsa_key(0, certificate).map_err(Error::Invalid)
     }

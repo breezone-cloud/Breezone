@@ -78,6 +78,8 @@ type Home = {
   charted: Charted[]
   live: EnergyLive | undefined
   surplus: SurplusView | undefined
+  /** Load shedding is switched on. */
+  shedding?: boolean
   priced: boolean
   /** This server measures energy (the parts of the energy page have something to show). */
   energy: boolean
@@ -182,6 +184,7 @@ function available(home: Home): BlockType[] {
   return (Object.keys(BLOCK_LABEL) as BlockType[]).filter((b) => {
     if (b === "energy") return measuredFlows(home.live?.roles).length > 0
     if (b === "surplus") return (home.surplus?.loads.length ?? 0) > 0
+    if (b === "energy_shedding") return !!home.shedding
     if (b === "chart") return home.charted.length > 0
     if (b === "scenes") return home.routines.length > 0
     if (b === "price" || b === "price_now") return home.priced

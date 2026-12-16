@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
+  AppWindow,
   CalendarClock,
   ChevronRight,
   Droplet,
@@ -9,6 +11,7 @@ import {
   Moon,
   Power,
   Snowflake,
+  ZapOff,
   type LucideIcon,
 } from "lucide-react"
 import { api, type DeviceView } from "@/lib/api"
@@ -21,6 +24,7 @@ import {
   type HeaterMode,
   type HeaterRoom,
 } from "@/lib/heaters"
+import { roomHold, useHolds } from "@/lib/shedding"
 import { errorText, formatTemp, stateNumber } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -128,7 +132,11 @@ export function useHeaterModes() {
         targets.map((d) => api.act(d.id, "climate.heater", "set", { mode }))
       )
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["devices"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["devices"] })
+      // A heater held keeps the mode chosen for later.
+      qc.invalidateQueries({ queryKey: ["shedding"] })
+    },
     onError: (e) => toast.error(errorText(e)),
   })
 }
@@ -226,6 +234,8 @@ export function HeaterRoomCard({
   const setModes = useHeaterModes()
   const mode = sharedMode(room.heaters)
   const tone = mode && mode !== "off" ? HEATER_MODE_TONE[mode] : null
+  // Held (load shedding, an open window): the colour says what it does, the toggle what was chosen.
+  const hold = roomHold(room.heaters, useHolds())
   const { temp, humidity } = roomReadings(room, devices)
   const canDrive = room.heaters.some((d) => d.can_control && d.available)
   // The curve of the first heater that reads the room, else of a sensor of the room.
@@ -272,6 +282,9 @@ export function HeaterRoomCard({
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           <HeaterStatus heaters={room.heaters} />
         </div>
+        {hold && (
+          <HoldFlag reason={hold.reason} mode={mode} className="mt-1.5" />
+        )}
       </div>
 
       {trend.length > 1 && (
@@ -306,7 +319,7 @@ export function HeaterRoomCard({
           )}
         </div>
         <HeaterModeToggle
-          value={mode}
+          value={hold ? hold.chosen : mode}
           allowed={commonModes(room.heaters)}
           disabled={!canDrive || setModes.isPending}
           onChange={(m) => setModes.mutate({ heaters: room.heaters, mode: m })}
@@ -316,5 +329,49 @@ export function HeaterRoomCard({
         />
       </div>
     </div>
+  )
+}
+
+/** « Délesté · Éco », « Fenêtre ouverte · Hors-gel »: why a room is held. */
+export function HoldFlag({
+  reason,
+  mode,
+  since,
+  className,
+}: {
+  reason: "shed" | "window"
+  mode?: HeaterMode | null
+  /** The window has been open since then. */
+  since?: number
+  className?: string
+}) {
+  const Icon = reason === "shed" ? ZapOff : AppWindow
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!since) return
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [since])
+  const label =
+    reason === "shed"
+      ? t("Délesté")
+      : since
+        ? t("Fenêtre ouverte depuis {n} min", {
+            n: Math.max(1, Math.round((now / 1000 - since) / 60)),
+          })
+        : t("Fenêtre ouverte")
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+        reason === "shed"
+          ? "bg-warning/15 text-warning"
+          : "bg-cool/15 text-cool",
+        className
+      )}
+    >
+      <Icon className="size-3" />
+      {mode ? `${label} · ${HEATER_MODE_LABEL[mode]}` : label}
+    </span>
   )
 }

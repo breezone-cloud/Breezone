@@ -1,0 +1,182 @@
+//! Which Breezone module takes over an integration of Home Assistant (its domain), from the
+//! survey of the 100 most used integrations.
+
+/// What becomes of an integration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fate {
+    /// This module takes it over.
+    Module(&'static str),
+    /// A radio network: moved or paired again, never copied (see `Radio`).
+    Radio(Radio),
+    /// Breezone itself does it (Airzone).
+    Builtin,
+    /// Nothing to take over: a tool of the box, not a device.
+    Ignored,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Radio {
+    Zigbee2mqtt,
+    Zha,
+    ZwaveJs,
+    Matter,
+}
+
+const MODULES: &[(&str, &str)] = &[
+    // Weather, energy, services
+    ("met", "met"),
+    ("open_meteo", "weather"),
+    ("openweathermap", "openweathermap"),
+    ("forecast_solar", "forecast_solar"),
+    ("co2signal", "electricity_maps"),
+    ("nordpool", "nordpool"),
+    ("octopus_energy", "octopus"),
+    ("pvpc_hourly_pricing", "pvpc"),
+    ("entsoe", "entsoe"),
+    ("linky", "linky"),
+    // Protocols and hubs
+    ("mqtt", "mqtt"),
+    ("tuya", "tuya"),
+    ("localtuya", "tuya"),
+    ("tuya_local", "tuya"),
+    ("homekit_controller", "homekit"),
+    ("overkiz", "overkiz"),
+    ("fritzbox", "fritzbox"),
+    ("xiaomi_home", "xiaomi"),
+    ("xiaomi_miot", "xiaomi"),
+    ("xiaomi_miio", "xiaomi"),
+    ("deltadore_tydom", "tydom"),
+    ("bond", "bond"),
+    // Plugs, lights, DIY
+    ("esphome", "esphome"),
+    ("shelly", "shelly"),
+    ("tplink", "tplink"),
+    ("tasmota", "tasmota"),
+    ("sonoff", "sonoff"),
+    ("meross_lan", "meross"),
+    ("meross_cloud", "meross_cloud"),
+    ("wemo", "wemo"),
+    ("broadlink", "broadlink"),
+    ("hue", "hue"),
+    ("wled", "wled"),
+    ("wiz", "wiz"),
+    ("lifx", "lifx"),
+    ("yeelight", "yeelight"),
+    ("nanoleaf", "nanoleaf"),
+    ("elgato", "elgato"),
+    ("twinkly", "twinkly"),
+    ("flux_led", "magichome"),
+    ("govee_light_local", "govee"),
+    ("switchbot", "switchbot"),
+    ("switchbot_cloud", "switchbot"),
+    ("ecowitt", "ecowitt"),
+    ("homewizard", "homewizard"),
+    ("nut", "nut"),
+    ("smlight", "smlight"),
+    // TV and audio
+    ("sonos", "sonos"),
+    ("androidtv_remote", "androidtv"),
+    ("braviatv", "androidtv"),
+    ("philips_js", "androidtv"),
+    ("samsungtv", "samsungtv"),
+    ("webostv", "webos"),
+    ("apple_tv", "appletv"),
+    ("roku", "roku"),
+    ("denonavr", "denonavr"),
+    ("heos", "heos"),
+    ("yamaha_musiccast", "musiccast"),
+    // Cameras
+    ("generic", "generic_camera"),
+    ("onvif", "generic_camera"),
+    ("mjpeg", "generic_camera"),
+    ("tapo_control", "generic_camera"),
+    ("reolink", "reolink"),
+    ("ezviz", "ezviz"),
+    ("unifiprotect", "unifiprotect"),
+    // Heating, appliances
+    ("netatmo", "netatmo"),
+    ("gree", "gree"),
+    ("daikin", "daikin"),
+    ("renson", "renson"),
+    ("heatzy", "heatzy"),
+    ("home_connect", "homeconnect"),
+    ("lg_thinq", "lg_thinq"),
+    ("smartthinq_sensors", "lg_thinq"),
+    ("roborock", "roborock"),
+    ("ecovacs", "ecovacs"),
+    // Solar and charging
+    ("enphase_envoy", "enphase"),
+    ("fronius", "fronius"),
+    ("solarman", "deye"),
+    ("modbus", "sunspec"),
+    ("hoymiles_wifi", "hoymiles"),
+    ("anker_solix", "anker_cloud"),
+    ("tesla_wall_connector", "tesla_wall_connector"),
+];
+
+/// The box's own tools, its hardware, its phones: nothing to take over.
+const IGNORED: &[&str] = &[
+    "backup",
+    "bluetooth",
+    "cloud",
+    "go2rtc",
+    "google_translate",
+    "hacs",
+    "hassio",
+    "homeassistant_green",
+    "homeassistant_hardware",
+    "homeassistant_sky_connect",
+    "homeassistant_yellow",
+    "ibeacon",
+    "mobile_app",
+    "otbr",
+    "radio_browser",
+    "shopping_list",
+    "sun",
+    "thread",
+    "usb",
+];
+
+pub fn fate(domain: &str) -> Option<Fate> {
+    match domain {
+        "zha" => return Some(Fate::Radio(Radio::Zha)),
+        "zwave_js" => return Some(Fate::Radio(Radio::ZwaveJs)),
+        "matter" => return Some(Fate::Radio(Radio::Matter)),
+        "airzone" | "airzone_cloud" => return Some(Fate::Builtin),
+        _ => {}
+    }
+    if IGNORED.contains(&domain) {
+        return Some(Fate::Ignored);
+    }
+    MODULES.iter().find(|(d, _)| *d == domain).map(|(_, m)| Fate::Module(m))
+}
+
+/// A device that Zigbee2MQTT gives Home Assistant through MQTT (`zigbee2mqtt_0x…`).
+pub fn is_zigbee2mqtt(identifiers: &[(String, String)]) -> bool {
+    identifiers.iter().any(|(domain, id)| domain == "mqtt" && id.starts_with("zigbee2mqtt_"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_module_of_the_table_exists() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../modules");
+        for (domain, module) in MODULES {
+            assert!(dir.join(module).join("manifest.json").is_file(), "{domain} → {module}: no such module");
+        }
+    }
+
+    #[test]
+    fn a_domain_has_one_fate() {
+        for (domain, _) in MODULES {
+            assert!(!IGNORED.contains(domain), "{domain}");
+            assert_eq!(MODULES.iter().filter(|(d, _)| d == domain).count(), 1, "{domain}");
+        }
+        assert_eq!(fate("zha"), Some(Fate::Radio(Radio::Zha)));
+        assert_eq!(fate("hue"), Some(Fate::Module("hue")));
+        assert_eq!(fate("ring"), None);
+    }
+}

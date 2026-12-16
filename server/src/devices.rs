@@ -455,6 +455,11 @@ mod tests {
             measures_room_id: None,
             energy_label: None,
             source_name: source_name.map(Into::into),
+            usage: None,
+            keep_on: false,
+            auto_off: None,
+            favorite: false,
+            apart: None,
         };
         let unanswered = view(row(None, Some("Hue color spot 1")), None, None);
         assert_eq!((unanswered.name.as_str(), unanswered.available), ("Hue color spot 1", false));

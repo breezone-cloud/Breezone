@@ -177,6 +177,7 @@ object TraitIds {
     const val CAMERA = "camera@1"
     const val CLIMATE = "climate.zone@1"
     const val HEATER = "climate.heater@1"
+    const val CONTACT = "sensor.contact@1"
     const val SENSOR = "generic.sensor@1"
 }
 

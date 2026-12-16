@@ -3692,6 +3692,76 @@ const en: Record<string, string> = {
   "Pièce introuvable.": "Room not found.",
   "{n} radiateur": "{n} heater",
   "{n} radiateurs": "{n} heaters",
+  "Voir le délestage": "See load shedding",
+  "Un radiateur cède en Éco, Hors-gel ou Arrêt ; un relais s'arrête. Une pièce compte pour un seul appareil.":
+    "A heater gives way to Eco, Frost guard or Off; a relay switches off. A room counts as one device.",
+  Seuil: "Threshold",
+  "seuil {kw}": "threshold {kw}",
+  "Sans compteur de la maison, Breezone ne voit pas la puissance tirée : rien ne sera délesté.":
+    "Without a meter of the home, Breezone cannot see the power drawn: nothing will be shed.",
+  "Rien n'a été délesté aujourd'hui.": "Nothing was shed today.",
+  "Reprend {mode} à la fin du délestage":
+    "Back to {mode} when load shedding ends",
+  "Reprend {mode} à la fermeture": "Back to {mode} once closed",
+  "Régler le délestage": "Set load shedding",
+  "Quand la maison approche de la puissance souscrite, Breezone baisse des radiateurs et coupe des relais, dans l'ordre choisi, pour éviter que le compteur ne disjoncte.":
+    "When the home nears its subscribed power, Breezone turns heaters down and switches relays off, in the chosen order, so the meter does not trip.",
+  "Puissance tirée": "Power drawn",
+  "Puissance tirée maintenant": "Power drawn now",
+  "Pas de mesure du réseau pour l'instant": "No grid reading yet",
+  Ouverte: "Open",
+  "Ordre de délestage": "Shedding order",
+  "Ne chauffe pas": "Not heating",
+  "Marge revenue : {name} reprend": "Margin back: {name} is back",
+  "Marge revenue : {name} reprend {mode}": "Margin back: {name} back to {mode}",
+  "Le premier cède en premier, il reprend en dernier":
+    "The first gives way first and comes back last",
+  "La maison tire {kw} pour {kva} kVA souscrits.":
+    "The home draws {kw} for {kva} kVA subscribed.",
+  "La borne de recharge garde son propre délestage (sa pince) ; Breezone ne la compte pas ici.":
+    "The charger keeps its own load shedding (its clamp); Breezone leaves it out here.",
+  "Indiquez la puissance souscrite du contrat pour pouvoir activer le délestage.":
+    "Set the subscribed power of the contract to switch load shedding on.",
+  "Hors-gel tant qu'une fenêtre de la pièce reste ouverte.":
+    "Frost guard while a window of the room stays open.",
+  Fermée: "Closed",
+  "Fenêtre ouverte": "Window open",
+  "Fenêtre ouverte depuis {n} min": "Window open for {n} min",
+  "Fenêtre ouverte : hors-gel": "Open window: frost guard",
+  "Entre 70 et 100 %. Le compteur coupe vers 100 % : garder une marge.":
+    "Between 70 and 100 %. The meter trips near 100 %: keep a margin.",
+  "En cours depuis {time}": "Under way since {time}",
+  "Désactivé : Breezone ne touche à rien et le délestage n'apparaît nulle part.":
+    "Off: Breezone touches nothing and load shedding shows nowhere.",
+  "Déplacer {name}": "Move {name}",
+  "Délester au-delà de": "Shed above",
+  "Délester au-delà de {n} %": "Shed above {n} %",
+  Délesté: "Shed",
+  Délestage: "Load shedding",
+  "Délestage enregistré": "Load shedding saved",
+  "Délestage en cours": "Load shedding under way",
+  "Délai avant le hors-gel": "Delay before frost guard",
+  "Choisi : {mode}. Appliqué de nouveau quand la fenêtre se ferme.":
+    "Chosen: {mode}. Set again when the window closes.",
+  "Choisi : {mode}. Appliqué de nouveau à la fin du délestage.":
+    "Chosen: {mode}. Set again when load shedding ends.",
+  "Aucun appareil dans la liste.": "No device in the list.",
+  Après: "After",
+  "Appareils, dans l'ordre": "Devices, in order",
+  "Action de {name}": "Action of {name}",
+  "Abonnement {kva} kVA": "Subscription {kva} kVA",
+  "Abonnement {kva} kVA, lu dans le contrat d'électricité.":
+    "Subscription {kva} kVA, read from the electricity contract.",
+  "{room} : fenêtre ouverte, Hors-gel": "{room}: window open, Frost guard",
+  "{room} : fenêtre fermée": "{room}: window closed",
+  "{names} cèdent depuis {time} et reprennent leur mode dès que la marge revient.":
+    "{names} have given way since {time} and take back their mode once the margin is back.",
+  "{name} en {mode}": "{name} to {mode}",
+  "{name} coupé": "{name} off",
+  "{n} appareils délestés": "{n} devices shed",
+  "{n} appareil délesté": "{n} device shed",
+  "{kw} tirés, seuil {limit}": "{kw} drawn, threshold {limit}",
+  "{kva} kVA": "{kva} kVA",
 }
 
 export default en

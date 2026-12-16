@@ -309,7 +309,14 @@ pub async fn act(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     }
     // Given to the user by itself, its room, its part or its whole home (a zone too).
     access.control_module(&devices::module_device(&view))?;
-    devices::apply(&state, &view, &input, &user.username).await?;
+    // A heater held by load shedding or an open window: the mode is kept, set when it is let go.
+    let held = match input.params.get("mode").and_then(serde_json::Value::as_str) {
+        Some(mode) if input.trait_name == "climate.heater" && input.action == "set" => state.shedding.choose(&state, id, mode).await,
+        _ => false,
+    };
+    if !held {
+        devices::apply(&state, &view, &input, &user.username).await?;
+    }
     // A charger driven by hand: the solar surplus no longer undoes it (until it is unplugged).
     if input.trait_name == "ev.charger" && matches!(input.action.as_str(), "start" | "stop" | "set_limit") {
         state.surplus.by_hand(id).await;
