@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { useQuery } from "@tanstack/react-query"
 import { Clock, Cloud, Hourglass, Sparkles, Sun } from "lucide-react"
@@ -84,6 +84,35 @@ function title(item: AgendaItem) {
   return `${item.name} · ${when}${item.done ? ` · ${t("déclenché")}` : ""}`
 }
 
+/** The smallest font size (px) a label shrinks to before it is cut. */
+const MIN_FONT = 8
+const FONT = 12
+
+/** A label that shrinks its font to fit its box, and is cut only below MIN_FONT. */
+function FitText({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      el.style.fontSize = `${FONT}px`
+      const room = el.clientWidth
+      const need = el.scrollWidth
+      if (need > room && room > 0)
+        el.style.fontSize = `${Math.max(MIN_FONT, Math.floor(((FONT * room) / need) * 10) / 10)}px`
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el.parentElement ?? el)
+    return () => observer.disconnect()
+  }, [children])
+  return (
+    <span ref={ref} className="min-w-0 truncate">
+      {children}
+    </span>
+  )
+}
+
 /** One thing on a line: a band for what lasts, a dot for what happened, a mark for what is planned. */
 function Mark({
   item,
@@ -131,7 +160,7 @@ function Mark({
         {labels && (
           <>
             <ItemIcon item={item} />
-            {item.name}
+            <FitText>{item.name}</FitText>
           </>
         )}
       </Link>
@@ -172,7 +201,7 @@ function Mark({
       style={{ ...box, left: `${left}%`, maxWidth: `${LABEL}%` }}
     >
       <ItemIcon item={item} />
-      <span className="truncate">{item.name}</span>
+      <FitText>{item.name}</FitText>
     </Link>
   )
 }
