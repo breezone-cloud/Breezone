@@ -1347,6 +1347,15 @@ enum class RadioAdapterRadio2Role {
     @SerialName("unknown") Unknown,
 }
 
+@Serializable
+enum class RadioAdapterThreadState {
+    @SerialName("leader") Leader,
+    @SerialName("router") Router,
+    @SerialName("child") Child,
+    @SerialName("detached") Detached,
+    @SerialName("disabled") Disabled,
+}
+
 /** Radio adapter (`radio.adapter@1`): state. */
 @Serializable
 data class RadioAdapterState(
@@ -1362,6 +1371,12 @@ data class RadioAdapterState(
     val cpuTemperature: Double? = null,
     val leds: Boolean? = null,
     val nightMode: Boolean? = null,
+    val threadRadio: String? = null,
+    val threadAddress: String? = null,
+    val threadNetwork: String? = null,
+    val threadChannel: Long? = null,
+    val threadState: RadioAdapterThreadState? = null,
+    val threadRouters: Long? = null,
 )
 
 /** Radio adapter (`radio.adapter@1`): action `set_leds`. */

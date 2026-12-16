@@ -23,6 +23,10 @@ use std::cell::RefCell;
 const TIMEOUT_MS: u32 = 5000;
 const PAGE_LED: u32 = 8;
 const ADAPTER: &str = "adapter";
+/// The radio mode "Thread + OTBR running on device": the adapter is a Thread border router itself.
+const BORDER_ROUTER: i64 = 8;
+/// Its OpenThread REST API (the one of ot-br-posix).
+const OTBR_PORT: u16 = 8080;
 
 pub struct Smlight {
     host: String,
@@ -66,6 +70,17 @@ fn radios(info: &Value) -> Vec<Value> {
 /// Its name in the list of radios, the one `restart_radio` is given back.
 fn chip(r: &Value, i: usize) -> String {
     r["zb_hw"].as_str().map(str::to_string).unwrap_or_else(|| format!("radio {}", i + 1))
+}
+
+/// The state of a Thread node, as the OpenThread REST API numbers it.
+fn thread_state(n: i64) -> &'static str {
+    match n {
+        4 => "leader",
+        3 => "router",
+        2 => "child",
+        1 => "detached",
+        _ => "disabled",
+    }
 }
 
 fn rounded(t: f64) -> f64 {
@@ -142,6 +157,38 @@ impl Smlight {
         }
     }
 
+    /// `host:8080` of its border router (the adapter's address, without a port).
+    fn border_router(&self) -> String {
+        let host = match self.host.rsplit_once(':') {
+            Some((h, p)) if !h.ends_with(']') && p.bytes().all(|b| b.is_ascii_digit()) && !h.contains(':') => h,
+            _ => self.host.as_str(),
+        };
+        format!("{host}:{OTBR_PORT}")
+    }
+
+    /// What its border router says of its Thread network: its name, channel, state and routers.
+    /// The dataset also holds the network key: only the channel is kept from it.
+    fn thread(&self, address: &str, state: &mut Map<String, Value>) {
+        let get = |path: &str| -> Option<Value> {
+            let a = host::request("GET", &format!("http://{address}{path}"), &[("Accept", "application/json")], None, TIMEOUT_MS).ok()?;
+            (a.status == 200).then(|| serde_json::from_slice(&a.body).ok()).flatten()
+        };
+        let Some(node) = get("/node") else {
+            state.insert("thread_state".into(), json!("disabled"));
+            return;
+        };
+        state.insert("thread_state".into(), json!(thread_state(node["State"].as_i64().unwrap_or(0))));
+        if let Some(name) = node["NetworkName"].as_str().filter(|n| !n.is_empty()) {
+            state.insert("thread_network".into(), json!(name));
+        }
+        if let Some(n) = node["NumOfRouter"].as_i64() {
+            state.insert("thread_routers".into(), json!(n));
+        }
+        if let Some(channel) = get("/node/dataset/active").and_then(|d| d["Channel"].as_i64()) {
+            state.insert("thread_channel".into(), json!(channel));
+        }
+    }
+
     fn devices(info: &Value) -> Vec<DeviceInfo> {
         // One device: its radios, temperatures, lights and restarts are what the adapter is, not devices of the home.
         vec![device(ADAPTER, "radio.adapter", &["radio.adapter@1"], info["model"].as_str().unwrap_or("SLZB"))]
@@ -192,6 +239,12 @@ impl Driver for Smlight {
             if let Some(t) = number(&s[if i == 0 { "zb_temp" } else { "zb_temp2" }]) {
                 state.insert(format!("radio{n}_temperature"), json!(rounded(t)));
             }
+        }
+        if let Some((i, r)) = radios.iter().enumerate().find(|(_, r)| r["zb_type"].as_i64() == Some(BORDER_ROUTER)) {
+            let address = self.border_router();
+            state.insert("thread_radio".into(), json!(chip(r, i)));
+            state.insert("thread_address".into(), json!(address));
+            self.thread(&address, &mut state);
         }
         if let Some(t) = number(&s["esp32_temp"]) {
             state.insert("cpu_temperature".into(), json!(rounded(t)));

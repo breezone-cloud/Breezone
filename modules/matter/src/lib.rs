@@ -13,6 +13,7 @@ const GATEWAY: &str = "server";
 const LISTEN: &str = "listen";
 const TOPOLOGY: &str = "topology";
 const ADD: &str = "add";
+const THREAD: &str = "thread";
 /// Without any message this long, the connection is opened again (it may be dead).
 const QUIET_S: i64 = 900;
 const ANSWER_MS: u32 = 10_000;
@@ -148,6 +149,10 @@ impl Network {
 
 pub struct Matter {
     url: String,
+    /// `host:port` of the OpenThread REST API of the border router whose Thread network new devices join.
+    border_router: Option<String>,
+    /// Its dataset was given to the Matter server on this connection.
+    thread_given: Cell<bool>,
     /// The subscription and when it last said something.
     connection: RefCell<Option<(u32, i64)>>,
     network: RefCell<Network>,
@@ -181,7 +186,26 @@ impl Matter {
         }
         *self.network.borrow_mut() = network;
         *self.connection.borrow_mut() = Some((subscription, host::now()));
+        self.thread_given.set(false);
         Ok(subscription)
+    }
+
+    /// Gives the Matter server the Thread network of the border router, read from it each time: the
+    /// network key stays between the two, never kept here nor shown.
+    fn give_thread_network(&self) {
+        let Some(address) = self.border_router.as_deref().filter(|_| !self.thread_given.get()) else { return };
+        let read = host::request("GET", &format!("http://{address}/node/dataset/active"), &[("Accept", "text/plain")], None, ANSWER_MS);
+        let dataset = match read {
+            Ok(a) if a.status == 200 => String::from_utf8_lossy(&a.body).trim().to_string(),
+            Ok(a) => return host::log("warn", &format!("Thread border router {address}: HTTP {}", a.status)),
+            Err(e) => return host::log("warn", &format!("Thread border router {address}: {e}")),
+        };
+        if dataset.is_empty() || dataset.len() % 2 != 0 || !dataset.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return host::log("warn", &format!("Thread border router {address}: no active dataset"));
+        }
+        if self.request(THREAD, "set_thread_dataset", json!({"dataset": dataset})).is_ok() {
+            self.thread_given.set(true);
+        }
     }
 
     fn send(&self, node: u64, endpoint: u32, command: nodes::Command) -> Result<()> {
@@ -232,7 +256,10 @@ impl Matter {
             }
             "add" => {
                 let code = pairing_code(text("code")?).ok_or_else(|| Error::Invalid("this is not a Matter pairing code".into()))?;
-                self.request(ADD, "commission_with_code", json!({"code": code, "network_only": true}))?;
+                // With a Thread network of its own, the server may take a new device onto it (over
+                // Bluetooth, when it has some); otherwise the device is already on the network.
+                let network_only = self.border_router.is_none();
+                self.request(ADD, "commission_with_code", json!({"code": code, "network_only": network_only}))?;
                 let mut n = self.network.borrow_mut();
                 n.adding = Some("running");
                 n.add_error = None;
@@ -263,7 +290,11 @@ fn websocket(host: &str) -> Option<String> {
 impl Driver for Matter {
     fn open(config: Value, _secret: Option<Value>) -> Result<Self> {
         let url = websocket(config["host"].as_str().unwrap_or_default()).ok_or_else(|| Error::Invalid("the address of the Matter server is required".into()))?;
-        Ok(Self { url, connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
+        let border_router = config["thread_border_router"].as_str().map(str::trim).filter(|a| !a.is_empty()).map(str::to_string);
+        if border_router.as_deref().is_some_and(|a| a.len() > 255 || !a.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'))) {
+            return Err(Error::Invalid("the address of the Thread border router is not valid".into()));
+        }
+        Ok(Self { url, border_router, thread_given: Cell::new(false), connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
     }
 
     /// A Matter server tells its version and how many nodes it has at `/health`.
@@ -291,6 +322,7 @@ impl Driver for Matter {
 
     fn read(&self) -> Result<Vec<(String, State)>> {
         self.connect()?;
+        self.give_thread_network();
         let n = self.network.borrow();
         // An unreachable node keeps no state: what it last said may be old.
         let reachable = |d: &Device| n.nodes.get(&d.node).is_some_and(|node| node["available"] != false);

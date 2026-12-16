@@ -279,3 +279,35 @@ fn a_fan_and_a_lock() {
     assert_eq!((&s["9/1"]["on"], &s["9/2"]["status"], &s["9/2"]["openable"]), (&json!(false), &json!("unlocked"), &json!(false)));
     assert!(m.act("9/2", "lock", "open", &State::new()).is_err());
 }
+
+/// With a Thread border router given, the Matter server gets its network (read from it, as hex)
+/// once per connection, and new devices may be taken onto it; the network key is never in the
+/// states nor in the logs.
+#[test]
+fn the_thread_network_of_a_border_router() {
+    testing::reset();
+    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1"})));
+    testing::incoming(1, bytes(json!({"message_id": "listen", "result": []})));
+    let dataset = "0e080000000000010000000300000f35060004001fffe00208";
+    testing::answer("GET", "http://192.168.1.62:8080/node/dataset/active", 200, format!("{dataset}\n"));
+    let m: Matter = testing::open(json!({"host": "192.168.1.40", "thread_border_router": "192.168.1.62:8080"}), None);
+    let states = m.read().unwrap();
+    m.read().unwrap();
+    let given: Vec<Value> = testing::sent().iter().map(|(_, d)| serde_json::from_slice::<Value>(d).unwrap()).filter(|m| m["command"] == "set_thread_dataset").collect();
+    assert_eq!(given.len(), 1, "once per connection");
+    assert_eq!(given[0]["args"]["dataset"], dataset);
+    m.act("server", "network.mesh", "add", &params(json!({"code": "3497-011-2332"}))).unwrap();
+    let last: Value = serde_json::from_slice(&testing::sent().last().unwrap().1).unwrap();
+    assert_eq!(last["args"]["network_only"], false);
+    assert!(!format!("{states:?}").contains(dataset));
+    assert!(!format!("{:?}", testing::logs()).contains(dataset));
+
+    // Without one, as before; a border router that answers nothing gives nothing.
+    let m = server(json!([]));
+    m.read().unwrap();
+    m.act("server", "network.mesh", "add", &params(json!({"code": "3497-011-2332"}))).unwrap();
+    let sent: Vec<Value> = testing::sent().iter().map(|(_, d)| serde_json::from_slice(d).unwrap()).collect();
+    assert!(sent.iter().all(|m| m["command"] != "set_thread_dataset"));
+    assert_eq!(sent.last().unwrap()["args"]["network_only"], true);
+    assert!(Matter::open(json!({"host": "192.168.1.40", "thread_border_router": "x y"}), None).is_err());
+}

@@ -33,7 +33,19 @@
     {"name": "radio2_temperature", "type": "number", "unit": "°C", "optional": true, "history": false, "label": {"fr": "Température de la radio 2", "en": "Temperature of radio 2", "es": "Temperatura de la radio 2"}},
     {"name": "cpu_temperature", "type": "number", "unit": "°C", "optional": true, "history": false, "label": {"fr": "Température du processeur", "en": "Processor temperature", "es": "Temperatura del procesador"}},
     {"name": "leds", "type": "bool", "optional": true, "history": false, "label": {"fr": "Voyants", "en": "Lights", "es": "Luces"}},
-    {"name": "night_mode", "type": "bool", "optional": true, "history": false, "label": {"fr": "Voyants éteints la nuit", "en": "Lights off at night", "es": "Luces apagadas de noche"}}
+    {"name": "night_mode", "type": "bool", "optional": true, "history": false, "label": {"fr": "Voyants éteints la nuit", "en": "Lights off at night", "es": "Luces apagadas de noche"}},
+    {"name": "thread_radio", "type": "string", "optional": true, "history": false, "label": {"fr": "Radio du routeur de bordure Thread", "en": "Radio of the Thread border router", "es": "Radio del router de borde Thread"}},
+    {"name": "thread_address", "type": "string", "optional": true, "history": false, "label": {"fr": "Adresse du routeur de bordure Thread", "en": "Address of the Thread border router", "es": "Dirección del router de borde Thread"}},
+    {"name": "thread_network", "type": "string", "optional": true, "history": false, "label": {"fr": "Réseau Thread", "en": "Thread network", "es": "Red Thread"}},
+    {"name": "thread_channel", "type": "integer", "optional": true, "history": false, "label": {"fr": "Canal Thread", "en": "Thread channel", "es": "Canal Thread"}},
+    {"name": "thread_state", "type": "enum", "values": ["leader", "router", "child", "detached", "disabled"], "value_labels": {
+      "leader": {"fr": "Chef du réseau", "en": "Leader of the network", "es": "Líder de la red"},
+      "router": {"fr": "Routeur", "en": "Router", "es": "Router"},
+      "child": {"fr": "Enfant", "en": "Child", "es": "Hijo"},
+      "detached": {"fr": "Détaché", "en": "Detached", "es": "Desconectado"},
+      "disabled": {"fr": "Arrêté", "en": "Stopped", "es": "Detenido"}
+    }, "optional": true, "history": false, "label": {"fr": "État du réseau Thread", "en": "State of the Thread network", "es": "Estado de la red Thread"}},
+    {"name": "thread_routers", "type": "integer", "optional": true, "history": false, "label": {"fr": "Routeurs Thread", "en": "Thread routers", "es": "Routers Thread"}}
   ],
   "actions": [
     {"name": "set_leds", "label": {"fr": "Voyants", "en": "Lights", "es": "Luces"}, "params": [
@@ -64,6 +76,9 @@
       {"widget": "value", "field": "radio2_role"},
       {"widget": "value", "field": "radio2_temperature"},
       {"widget": "value", "field": "cpu_temperature"},
+      {"widget": "value", "field": "thread_network"},
+      {"widget": "value", "field": "thread_channel"},
+      {"widget": "value", "field": "thread_state"},
       {"widget": "toggle", "field": "leds", "action": "set_leds", "param": "on"},
       {"widget": "toggle", "field": "night_mode", "action": "set_night_mode", "param": "on"},
       {"widget": "button", "action": "restart"},
