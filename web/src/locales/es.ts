@@ -3192,7 +3192,6 @@ const es: Record<string, string> = {
   "C'est prêt": "Todo listo",
   "Recherche sur votre réseau…": "Buscando en su red…",
   "Chercher à nouveau": "Buscar de nuevo",
-  Ajouté: "Añadido",
   "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte.":
     "Nada encontrado por ahora: sus aparatos quizá estén en otra red, o necesiten una cuenta.",
   "Mon appareil n'est pas dans la liste : parcourir les modules":
