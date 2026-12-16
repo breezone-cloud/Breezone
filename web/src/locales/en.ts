@@ -184,23 +184,8 @@ const en: Record<string, string> = {
   "Recherche en cours · {s} s": "Searching · {s} s",
   "Recherche en cours": "Searching",
   "Aucun appareil pour l'instant.": "No device yet.",
-  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cet adaptateur ne peut pas servir au Zigbee. Lancez son service zigbee, comme le décrit la documentation d'installation.":
-    "Breezone's radio container is not running: without it, this adapter cannot be used for Zigbee. Start its zigbee service, as the installation guide describes.",
-  "Le Zigbee de Breezone utilise sa radio {chip} ({address}).":
-    "Breezone's Zigbee uses its {chip} radio ({address}).",
-  "Le Zigbee de Breezone utilise cet adaptateur ({address}).":
-    "Breezone's Zigbee uses this adapter ({address}).",
-  "Le Zigbee de Breezone utilise déjà un autre coordinateur ({address}).":
-    "Breezone's Zigbee already uses another coordinator ({address}).",
-  "Le Zigbee de Breezone utilise déjà un autre coordinateur.":
-    "Breezone's Zigbee already uses another coordinator.",
-  "Aucune de ses radios n'est réglée en coordinateur Zigbee : changez son mode dans l'interface web de l'adaptateur.":
-    "None of its radios is set as a Zigbee coordinator: change its mode in the adapter's web interface.",
   "Utiliser pour le Zigbee": "Use for Zigbee",
-  "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio.":
-    "Breezone starts Zigbee on this radio and adds the Zigbee module: a new Zigbee network is created, its key stays in the radio container.",
   Zigbee: "Zigbee",
-  "Recherche des radios de l'adaptateur…": "Looking for the adapter's radios…",
   Conseillée: "Recommended",
   "Coordinateur (la radio Zigbee)": "Coordinator (the Zigbee radio)",
   "Adresse du coordinateur": "Address of the coordinator",
@@ -3465,8 +3450,8 @@ const en: Record<string, string> = {
     "Meross Wi-Fi plugs, power strips, switches, bulbs, roller shutters and garage doors. Thermostats and the devices linked to the Meross hub will come later.",
   "API locale de l'adaptateur (Ethernet ou Wi-Fi), sans compte ; l'utilisateur et le mot de passe de son interface web s'il en demande":
     "Local API of the adapter (Ethernet or Wi-Fi), no account; the user and password of its web interface if it asks them",
-  "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, Ethernet ou Wi-Fi, micrologiciels":
-    "temperature of each radio and of the processor, role of each radio (Zigbee coordinator, router, Thread, Z-Wave), Zigbee or Thread stack connected, Ethernet or Wi-Fi, firmware",
+  "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, réseau Thread de son routeur de bordure (nom, canal, état), Ethernet ou Wi-Fi, micrologiciels":
+    "temperature of each radio and of the processor, role of each radio (Zigbee coordinator, router, Thread, Z-Wave), Zigbee or Thread stack connected, Thread network of its border router (name, channel, state), Ethernet or Wi-Fi, firmware",
   "redémarrer l'adaptateur ou une radio, éteindre les voyants, mode nuit des voyants":
     "restart the adapter or a radio, turn the LEDs off, night mode of the LEDs",
   "Le module ne remplace pas Zigbee2MQTT ni le serveur Matter : il surveille l'adaptateur qu'ils utilisent. Un micrologiciel antérieur à 2.0 est à mettre à jour depuis l'interface web de l'adaptateur.":
@@ -3794,6 +3779,60 @@ const en: Record<string, string> = {
   "{n} appareil délesté": "{n} device shed",
   "{kw} tirés, seuil {limit}": "{kw} drawn, threshold {limit}",
   "{kva} kVA": "{kva} kVA",
+  "Zigbee · {n}": "Zigbee · {n}",
+  "Thread · {n}": "Thread · {n}",
+  "Appareils Zigbee": "Zigbee devices",
+  "Aucun appareil Zigbee pour l'instant : ajoutez-en ci-dessus.":
+    "No Zigbee device yet: add some above.",
+  "Appareils Thread": "Thread devices",
+  "Les appareils Matter en Thread.": "The Matter devices on Thread.",
+  "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter.":
+    "No Matter device on Thread yet: add one with its Matter code.",
+  Thread: "Thread",
+  Adaptateur: "Adapter",
+  "Température du processeur": "Processor temperature",
+  Voyants: "Lights",
+  "Éteindre les voyants la nuit": "Lights off at night",
+  "Redémarrer l'adaptateur": "Restart the adapter",
+  Redémarrer: "Restart",
+  "Routeur Zigbee": "Zigbee router",
+  "Hub Zigbee": "Zigbee hub",
+  "Z-Wave": "Z-Wave",
+  "Mode inconnu": "Unknown mode",
+  "Chef du réseau": "Leader of the network",
+  Routeur: "Router",
+  Enfant: "Child",
+  Détaché: "Detached",
+  "Ajoutez d'abord le module Matter.": "Add the Matter module first.",
+  "Redémarrer la radio": "Restart the radio",
+  "Ouvrir l'interface de l'adaptateur": "Open the adapter's interface",
+  Radios: "Radios",
+  "Le mode de chaque radio se règle dans l'interface de l'adaptateur.":
+    "The mode of each radio is set in the adapter's interface.",
+  "Thread · routeur de bordure de l'adaptateur (bêta)":
+    "Thread · the adapter's border router (beta)",
+  "Réseau de Breezone": "Breezone's network",
+  "Pas utilisé": "Not used",
+  "{network} · canal {channel}": "{network} · channel {channel}",
+  "{state} · {n} routeur(s)": "{state} · {n} router(s)",
+  "Ne plus l'utiliser pour Matter": "Stop using it for Matter",
+  "Utiliser pour Matter": "Use for Matter",
+  "Ajoutez d'abord le module Matter (Ajouter un module) : ses nouveaux appareils en Thread rejoindront ce réseau.":
+    "Add the Matter module first (Add a module): its new Thread devices will join this network.",
+  "Les nouveaux appareils Matter en Thread rejoindront ce réseau. Ceux ajoutés depuis l'appli d'une marque (Google Home, Apple Maison…) vont sur le réseau de cette marque.":
+    "New Matter devices on Thread will join this network. Those added from a brand's app (Google Home, Apple Home…) go on that brand's network.",
+  "Coordinateur Zigbee · Zigbee de Breezone":
+    "Zigbee coordinator · Breezone's Zigbee",
+  "Coordinateur Zigbee · libre": "Zigbee coordinator · free",
+  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cette radio ne peut pas servir au Zigbee.":
+    "Breezone's radio container is not running: without it, this radio cannot be used for Zigbee.",
+  "Pour un réseau Thread, choisissez « Thread+OTBR running on device » pour cette radio dans la page Mode de l'adaptateur.":
+    "For a Thread network, choose “Thread+OTBR running on device” for this radio on the adapter's Mode page.",
+  "Ce mode est en bêta chez SMLIGHT : il active l'IPv6 de l'adaptateur et coupe son pont Ethernet-Wi-Fi et son hub Zigbee interne.":
+    "This mode is in beta at SMLIGHT: it turns on the adapter's IPv6 and turns off its Ethernet-to-Wi-Fi bridge and its built-in Zigbee hub.",
+  "Breezone ne se sert pas de ce mode : il se change dans la page Mode de l'adaptateur.":
+    "Breezone does not use this mode: it is changed on the adapter's Mode page.",
+  "Radio {n} · {chip}": "Radio {n} · {chip}",
 }
 
 export default en

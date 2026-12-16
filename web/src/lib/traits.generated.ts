@@ -1208,6 +1208,18 @@ export type RadioAdapterState = {
   leds: boolean | null
   /** Lights off at night */
   night_mode: boolean | null
+  /** Radio of the Thread border router */
+  thread_radio: string | null
+  /** Address of the Thread border router */
+  thread_address: string | null
+  /** Thread network */
+  thread_network: string | null
+  /** Thread channel */
+  thread_channel: number | null
+  /** State of the Thread network */
+  thread_state: "leader" | "router" | "child" | "detached" | "disabled" | null
+  /** Thread routers */
+  thread_routers: number | null
 }
 
 /** Radio adapter (`radio.adapter@1`): action `set_leds`. */

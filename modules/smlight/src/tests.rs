@@ -200,6 +200,41 @@ fn an_empty_slot_is_no_radio() {
     assert!(st.get("radio2").is_none());
 }
 
+/// Radio 1 in "Thread + OTBR running on device" (as an SLZB-MR1U answers in v3.4.8): its border
+/// router is read on port 8080; of its dataset only the channel is kept, never the network key.
+#[test]
+fn a_radio_that_is_a_thread_border_router() {
+    testing::reset();
+    testing::answer_json(
+        "GET",
+        "http://10.0.0.26/ha_info",
+        &json!({"Info": {"MAC": "90:DA:72:00:00:01", "model": "SLZB-MR1U", "sw_version": "v3.4.8", "radios": [
+            {"chip_index": 0, "zb_hw": "EFR32MG21", "zb_version": 20241105, "zb_type": 8},
+            {"chip_index": 1, "zb_hw": "CC2652P7", "zb_version": 20240316, "zb_type": 0}
+        ]}}),
+    );
+    testing::answer_json("GET", "http://10.0.0.26/ha_sensors", &json!({"Sensors": {"ethernet": true, "socket2_uptime": 6, "otbr_uptime": 17, "otbr_status": 2}}));
+    testing::answer_json("GET", "http://10.0.0.26:8080/node", &json!({"NetworkName": "SLZB-a403", "ExtPanId": "5af5e4f0e40db163", "State": 4, "Rloc16": 45056, "NumOfRouter": 1}));
+    testing::answer_json(
+        "GET",
+        "http://10.0.0.26:8080/node/dataset/active",
+        &json!({"NetworkKey": "00112233445566778899aabbccddeeff", "NetworkName": "SLZB-a403", "PanId": 41987, "Channel": 15, "PSKc": "ffeeddccbbaa99887766554433221100"}),
+    );
+    let s = open(json!({"host": "10.0.0.26"}), None);
+    let st = adapter_state(&s);
+    assert_eq!(st["radio1_role"], "thread");
+    assert_eq!(
+        (&st["thread_radio"], &st["thread_address"], &st["thread_network"], &st["thread_channel"], &st["thread_state"], &st["thread_routers"]),
+        (&json!("EFR32MG21"), &json!("10.0.0.26:8080"), &json!("SLZB-a403"), &json!(15), &json!("leader"), &json!(1))
+    );
+    let all = st.to_string();
+    assert!(!all.contains("00112233") && !all.contains("ffeeddcc"), "no key of the network");
+    // Its border router stopped: the radio is still told, its network not.
+    testing::answer("GET", "http://10.0.0.26:8080/node", 503, b"");
+    let st = adapter_state(&s);
+    assert_eq!((&st["thread_state"], st.get("thread_network")), (&json!("disabled"), None));
+}
+
 #[test]
 fn found_by_the_network_search() {
     testing::reset();

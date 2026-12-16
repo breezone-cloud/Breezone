@@ -65,8 +65,8 @@ import { deviceType } from "@/lib/device-icons"
 import { GenericControls } from "@/components/generic-controls"
 import { Confirm } from "@/components/confirm"
 import { MqttBrokerCard, ZWaveSetupCard } from "@/components/mqtt-broker"
+import { AdapterCard, RadiosCard } from "@/components/radio-adapter"
 import {
-  AdapterZigbeeCard,
   ZigbeeCoordinatorCard,
   ZigbeePairCard,
   ZigbeeSetupCard,
@@ -1015,7 +1015,7 @@ const DRIVER: Record<
     ),
     every: t("toutes les 30 s"),
     reads: t(
-      "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, Ethernet ou Wi-Fi, micrologiciels"
+      "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, réseau Thread de son routeur de bordure (nom, canal, état), Ethernet ou Wi-Fi, micrologiciels"
     ),
     writes: t(
       "redémarrer l'adaptateur ou une radio, éteindre les voyants, mode nuit des voyants"
@@ -1902,6 +1902,129 @@ function WithNetwork({
   )
 }
 
+/**
+ * On the page of a radio adapter, the devices of the networks its radios carry, a tab each: the
+ * Zigbee devices of its coordinator, the Matter devices on the Thread network of its border
+ * router, and the map of these networks.
+ */
+function AdapterNetworks({
+  zigbee,
+  zigbeeDevices,
+  thread,
+  threadDevices,
+  all,
+  rooms,
+}: {
+  zigbee?: DeviceView
+  zigbeeDevices: DeviceView[]
+  thread?: DeviceView
+  threadDevices: DeviceView[]
+  all: DeviceView[]
+  rooms: Room[]
+}) {
+  const [map, setMap] = useState<"zigbee" | "thread">(
+    zigbee ? "zigbee" : "thread"
+  )
+  if (!zigbee && !thread) return null
+  const shown = map === "zigbee" ? (zigbee ?? thread) : (thread ?? zigbee)
+  const list = (devices: DeviceView[], empty: string) =>
+    devices.length === 0 ? (
+      <p className="text-sm text-muted-foreground">{empty}</p>
+    ) : (
+      devices.map((x) => (
+        <DeviceRow key={x.id} device={x} devices={all} rooms={rooms} />
+      ))
+    )
+  return (
+    <Tabs defaultValue={zigbee ? "zigbee" : "thread"} className="gap-4">
+      <TabsList>
+        {zigbee && (
+          <TabsTrigger value="zigbee">
+            {t("Zigbee · {n}", { n: zigbeeDevices.length })}
+          </TabsTrigger>
+        )}
+        {thread && (
+          <TabsTrigger value="thread">
+            {t("Thread · {n}", { n: threadDevices.length })}
+          </TabsTrigger>
+        )}
+        <TabsTrigger value="network">{t("Réseau")}</TabsTrigger>
+      </TabsList>
+      {zigbee && (
+        <TabsContent value="zigbee">
+          <Card className="rounded-3xl">
+            <CardHeader>
+              <CardTitle>{t("Appareils Zigbee")}</CardTitle>
+              <CardDescription>
+                {t("Nommez chaque appareil et choisissez sa pièce.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {list(
+                zigbeeDevices,
+                t(
+                  "Aucun appareil Zigbee pour l'instant : ajoutez-en ci-dessus."
+                )
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      )}
+      {thread && (
+        <TabsContent value="thread">
+          <Card className="rounded-3xl">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+              <div className="grid gap-1.5">
+                <CardTitle>{t("Appareils Thread")}</CardTitle>
+                <CardDescription>
+                  {t("Les appareils Matter en Thread.")}
+                </CardDescription>
+              </div>
+              <AddNetworkDevice gateway={thread} />
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {list(
+                threadDevices,
+                t(
+                  "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter."
+                )
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      )}
+      <TabsContent value="network" className="grid gap-4">
+        {zigbee && thread && (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={shown === zigbee ? "default" : "outline"}
+              onClick={() => setMap("zigbee")}
+            >
+              {t("Zigbee")}
+            </Button>
+            <Button
+              size="sm"
+              variant={shown === thread ? "default" : "outline"}
+              onClick={() => setMap("thread")}
+            >
+              {t("Thread")}
+            </Button>
+          </div>
+        )}
+        {shown && shown === thread && holdsThread(shown) && <ThreadCard />}
+        {shown && (
+          <NetworkView
+            key={shown.id}
+            gateway={shown}
+            devices={all.filter((x) => x.source_id === shown.source_id)}
+          />
+        )}
+      </TabsContent>
+    </Tabs>
+  )
+}
+
 function SourceDetail({
   source,
   devices,
@@ -2043,6 +2166,47 @@ function SourceDetail({
   const networkDevices = usedForZigbee
     ? all.filter((x) => x.source_id === zigbee?.source_id)
     : devices
+  // The Matter devices on the Thread network of its border router, when Matter uses it.
+  const sources = useQuery({
+    queryKey: ["sources"],
+    queryFn: api.sources,
+    enabled: !!radioAdapter,
+  })
+  const matterSource = sources.data?.find((x) => x.driver === "matter")
+  const threadAddress = radioAdapter?.state?.thread_address
+  const matterGateway =
+    !!threadAddress &&
+    matterSource?.config.thread_border_router === threadAddress
+      ? all.find(
+          (x) =>
+            x.source_id === matterSource.id &&
+            x.traits.includes("network.mesh@1")
+        )
+      : undefined
+  const threadNodes = new Set(
+    (Array.isArray(matterGateway?.state?.nodes)
+      ? (matterGateway.state.nodes as { ref?: string; network?: string }[])
+      : []
+    )
+      .filter((n) => n.network === "thread" && n.ref)
+      .map((n) => n.ref)
+  )
+  const threadDevices = matterGateway
+    ? all.filter(
+        (x) =>
+          x.source_id === matterGateway.source_id &&
+          x.id !== matterGateway.id &&
+          threadNodes.has(String(x.reference).split("/")[0])
+      )
+    : []
+  const zigbeeDevices = usedForZigbee
+    ? all.filter(
+        (x) =>
+          x.source_id === zigbee?.source_id &&
+          !x.traits.includes("zigbee.bridge@1") &&
+          !x.traits.includes("network.mesh@1")
+      )
+    : []
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
     cloud || (manifest?.config ?? []).some((f) => f.name === "host")
@@ -2178,8 +2342,14 @@ function SourceDetail({
       {has(manifest, "schedules") && (
         <HardwareSchedulesCard sourceId={source.id} devices={devices} />
       )}
+      {radioAdapter && <AdapterCard adapter={radioAdapter} />}
       {radioAdapter && host && (
-        <AdapterZigbeeCard host={host} adapter={radioAdapter} />
+        <RadiosCard
+          host={host}
+          adapter={radioAdapter}
+          zigbeeDevices={zigbeeDevices.length}
+          threadDevices={threadDevices.length}
+        />
       )}
       {zigbee && <ZigbeePairCard bridge={zigbee} />}
       {mesh && host && <ZigbeeCoordinatorCard host={host} />}
@@ -2192,48 +2362,64 @@ function SourceDetail({
           unlocked={devices.some((x) => x.state?.sensors === true)}
         />
       )}
-      <WithNetwork gateway={network} devices={networkDevices}>
-        <Card className="rounded-3xl">
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-            <div className="grid gap-1.5">
-              <CardTitle>{t("Appareils")}</CardTitle>
-              <CardDescription>
-                {devices.some((x) => x.traits.includes("energy.power@1"))
-                  ? t(
-                      "Nommez chaque appareil et dites ce que mesure chaque voie : la page Énergie s'en sert."
-                    )
-                  : t("Nommez chaque appareil et choisissez sa pièce.")}
-              </CardDescription>
-            </div>
-            {has(manifest, "rooms") && devices.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={takeRooms.isPending}
-                onClick={() => takeRooms.mutate()}
-              >
-                {takeRooms.isPending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <House />
-                )}
-                {t("Reprendre les pièces de son application")}
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="grid gap-2">
-            {devices.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t("Aucun appareil lu pour l'instant.")}
-              </p>
-            ) : (
-              devices.map((x) => (
-                <DeviceRow key={x.id} device={x} devices={all} rooms={rooms} />
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </WithNetwork>
+      {radioAdapter ? (
+        <AdapterNetworks
+          zigbee={usedForZigbee ? network : undefined}
+          zigbeeDevices={zigbeeDevices}
+          thread={matterGateway}
+          threadDevices={threadDevices}
+          all={all}
+          rooms={rooms}
+        />
+      ) : (
+        <WithNetwork gateway={network} devices={networkDevices}>
+          <Card className="rounded-3xl">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+              <div className="grid gap-1.5">
+                <CardTitle>{t("Appareils")}</CardTitle>
+                <CardDescription>
+                  {devices.some((x) => x.traits.includes("energy.power@1"))
+                    ? t(
+                        "Nommez chaque appareil et dites ce que mesure chaque voie : la page Énergie s'en sert."
+                      )
+                    : t("Nommez chaque appareil et choisissez sa pièce.")}
+                </CardDescription>
+              </div>
+              {has(manifest, "rooms") && devices.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={takeRooms.isPending}
+                  onClick={() => takeRooms.mutate()}
+                >
+                  {takeRooms.isPending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <House />
+                  )}
+                  {t("Reprendre les pièces de son application")}
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {devices.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("Aucun appareil lu pour l'instant.")}
+                </p>
+              ) : (
+                devices.map((x) => (
+                  <DeviceRow
+                    key={x.id}
+                    device={x}
+                    devices={all}
+                    rooms={rooms}
+                  />
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </WithNetwork>
+      )}
       {d && (
         <Card className="rounded-3xl">
           <CardHeader>

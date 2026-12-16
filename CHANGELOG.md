@@ -15,6 +15,12 @@ All notable changes are documented here. The format follows
   click; Breezone picks its port and the stack its chip needs (Z-Stack for Texas Instruments,
   EmberZNet for Silicon Labs), starts Zigbee in the radio container and adds the Zigbee module. The
   Zigbee search also offers each radio of an adapter on its own, the Texas Instruments one first.
+- Matter on the Thread network of an SMLIGHT adapter: a radio set to « Thread+OTBR running on
+  device » shows its network (name, channel, state, routers) on the adapter's page, and « Utiliser
+  pour Matter » gives that network to the Matter server, which reads it from the adapter itself (its
+  key never goes through Breezone). The adapter's page has a card for the adapter (lights, night
+  mode, restart), one per radio with what Breezone does with it, and its devices by network:
+  Zigbee, Thread, and the map.
 - « Ajouter des appareils Zigbee »: the network opens for a minute and each device that joins shows
   up as it gets ready (joined, being set up, added, not supported, failed), to put it in its room;
   on the Zigbee module's page and on that of the adapter it uses, with the network map.

@@ -185,23 +185,8 @@ const es: Record<string, string> = {
   "Recherche en cours · {s} s": "Buscando · {s} s",
   "Recherche en cours": "Buscando",
   "Aucun appareil pour l'instant.": "Ningún dispositivo por ahora.",
-  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cet adaptateur ne peut pas servir au Zigbee. Lancez son service zigbee, comme le décrit la documentation d'installation.":
-    "El contenedor de radio de Breezone no está en marcha: sin él, este adaptador no puede usarse para Zigbee. Inicie su servicio zigbee, como indica la guía de instalación.",
-  "Le Zigbee de Breezone utilise sa radio {chip} ({address}).":
-    "El Zigbee de Breezone usa su radio {chip} ({address}).",
-  "Le Zigbee de Breezone utilise cet adaptateur ({address}).":
-    "El Zigbee de Breezone usa este adaptador ({address}).",
-  "Le Zigbee de Breezone utilise déjà un autre coordinateur ({address}).":
-    "El Zigbee de Breezone ya usa otro coordinador ({address}).",
-  "Le Zigbee de Breezone utilise déjà un autre coordinateur.":
-    "El Zigbee de Breezone ya usa otro coordinador.",
-  "Aucune de ses radios n'est réglée en coordinateur Zigbee : changez son mode dans l'interface web de l'adaptateur.":
-    "Ninguna de sus radios está configurada como coordinador Zigbee: cambie su modo en la interfaz web del adaptador.",
   "Utiliser pour le Zigbee": "Usar para Zigbee",
-  "Breezone démarre le Zigbee sur cette radio et ajoute le module Zigbee : un nouveau réseau Zigbee est créé, sa clé reste dans le conteneur radio.":
-    "Breezone inicia Zigbee en esta radio y añade el módulo Zigbee: se crea una nueva red Zigbee, su clave se queda en el contenedor de radio.",
   Zigbee: "Zigbee",
-  "Recherche des radios de l'adaptateur…": "Buscando las radios del adaptador…",
   Conseillée: "Recomendada",
   "Coordinateur (la radio Zigbee)": "Coordinador (la radio Zigbee)",
   "Adresse du coordinateur": "Dirección del coordinador",
@@ -3504,8 +3489,8 @@ const es: Record<string, string> = {
     "Enchufes, regletas, interruptores, bombillas, persianas y puertas de garaje Meross por Wi-Fi. Los termostatos y los aparatos unidos al hub Meross llegarán después.",
   "API locale de l'adaptateur (Ethernet ou Wi-Fi), sans compte ; l'utilisateur et le mot de passe de son interface web s'il en demande":
     "API local del adaptador (Ethernet o Wi-Fi), sin cuenta; el usuario y la contraseña de su interfaz web si los pide",
-  "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, Ethernet ou Wi-Fi, micrologiciels":
-    "temperatura de cada radio y del procesador, función de cada radio (coordinador Zigbee, router, Thread, Z-Wave), pila Zigbee o Thread conectada, Ethernet o Wi-Fi, firmware",
+  "température de chaque radio et du processeur, rôle de chaque radio (coordinateur Zigbee, routeur, Thread, Z-Wave), pile Zigbee ou Thread connectée, réseau Thread de son routeur de bordure (nom, canal, état), Ethernet ou Wi-Fi, micrologiciels":
+    "temperatura de cada radio y del procesador, función de cada radio (coordinador Zigbee, router, Thread, Z-Wave), pila Zigbee o Thread conectada, red Thread de su router de borde (nombre, canal, estado), Ethernet o Wi-Fi, firmware",
   "redémarrer l'adaptateur ou une radio, éteindre les voyants, mode nuit des voyants":
     "reiniciar el adaptador o una radio, apagar los LED, modo noche de los LED",
   "Le module ne remplace pas Zigbee2MQTT ni le serveur Matter : il surveille l'adaptateur qu'ils utilisent. Un micrologiciel antérieur à 2.0 est à mettre à jour depuis l'interface web de l'adaptateur.":
@@ -3834,6 +3819,60 @@ const es: Record<string, string> = {
   "{n} appareil délesté": "{n} aparato deslastrado",
   "{kw} tirés, seuil {limit}": "{kw} consumidos, umbral {limit}",
   "{kva} kVA": "{kva} kVA",
+  "Zigbee · {n}": "Zigbee · {n}",
+  "Thread · {n}": "Thread · {n}",
+  "Appareils Zigbee": "Dispositivos Zigbee",
+  "Aucun appareil Zigbee pour l'instant : ajoutez-en ci-dessus.":
+    "Aún no hay dispositivos Zigbee: añádalos arriba.",
+  "Appareils Thread": "Dispositivos Thread",
+  "Les appareils Matter en Thread.": "Los dispositivos Matter en Thread.",
+  "Aucun appareil Matter en Thread pour l'instant : ajoutez-en avec son code Matter.":
+    "Aún no hay dispositivos Matter en Thread: añada uno con su código Matter.",
+  Thread: "Thread",
+  Adaptateur: "Adaptador",
+  "Température du processeur": "Temperatura del procesador",
+  Voyants: "Luces",
+  "Éteindre les voyants la nuit": "Apagar las luces de noche",
+  "Redémarrer l'adaptateur": "Reiniciar el adaptador",
+  Redémarrer: "Reiniciar",
+  "Routeur Zigbee": "Router Zigbee",
+  "Hub Zigbee": "Hub Zigbee",
+  "Z-Wave": "Z-Wave",
+  "Mode inconnu": "Modo desconocido",
+  "Chef du réseau": "Líder de la red",
+  Routeur: "Router",
+  Enfant: "Hijo",
+  Détaché: "Desconectado",
+  "Ajoutez d'abord le module Matter.": "Añada primero el módulo Matter.",
+  "Redémarrer la radio": "Reiniciar la radio",
+  "Ouvrir l'interface de l'adaptateur": "Abrir la interfaz del adaptador",
+  Radios: "Radios",
+  "Le mode de chaque radio se règle dans l'interface de l'adaptateur.":
+    "El modo de cada radio se ajusta en la interfaz del adaptador.",
+  "Thread · routeur de bordure de l'adaptateur (bêta)":
+    "Thread · router de borde del adaptador (beta)",
+  "Réseau de Breezone": "Red de Breezone",
+  "Pas utilisé": "No usado",
+  "{network} · canal {channel}": "{network} · canal {channel}",
+  "{state} · {n} routeur(s)": "{state} · {n} router(s)",
+  "Ne plus l'utiliser pour Matter": "Dejar de usarlo para Matter",
+  "Utiliser pour Matter": "Usar para Matter",
+  "Ajoutez d'abord le module Matter (Ajouter un module) : ses nouveaux appareils en Thread rejoindront ce réseau.":
+    "Añada primero el módulo Matter (Añadir un módulo): sus nuevos dispositivos Thread se unirán a esta red.",
+  "Les nouveaux appareils Matter en Thread rejoindront ce réseau. Ceux ajoutés depuis l'appli d'une marque (Google Home, Apple Maison…) vont sur le réseau de cette marque.":
+    "Los nuevos dispositivos Matter en Thread se unirán a esta red. Los añadidos desde la app de una marca (Google Home, Apple Casa…) van a la red de esa marca.",
+  "Coordinateur Zigbee · Zigbee de Breezone":
+    "Coordinador Zigbee · Zigbee de Breezone",
+  "Coordinateur Zigbee · libre": "Coordinador Zigbee · libre",
+  "Le conteneur radio de Breezone n'est pas lancé : sans lui, cette radio ne peut pas servir au Zigbee.":
+    "El contenedor de radio de Breezone no está en marcha: sin él, esta radio no puede servir para Zigbee.",
+  "Pour un réseau Thread, choisissez « Thread+OTBR running on device » pour cette radio dans la page Mode de l'adaptateur.":
+    "Para una red Thread, elija «Thread+OTBR running on device» para esta radio en la página Mode del adaptador.",
+  "Ce mode est en bêta chez SMLIGHT : il active l'IPv6 de l'adaptateur et coupe son pont Ethernet-Wi-Fi et son hub Zigbee interne.":
+    "Este modo está en beta en SMLIGHT: activa el IPv6 del adaptador y desactiva su puente Ethernet-Wi-Fi y su hub Zigbee interno.",
+  "Breezone ne se sert pas de ce mode : il se change dans la page Mode de l'adaptateur.":
+    "Breezone no usa este modo: se cambia en la página Mode del adaptador.",
+  "Radio {n} · {chip}": "Radio {n} · {chip}",
 }
 
 export default es
