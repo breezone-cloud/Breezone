@@ -155,8 +155,8 @@ private val ClassicTypography = FzTypography.let { t ->
     )
 }
 
-/** Aurora: serif headings. */
-private val AuroraTypography = FzTypography.let { t ->
+/** Aurora, Laiton and Encre: serif headings. */
+private val SerifTypography = FzTypography.let { t ->
     t.copy(
         displayLarge = t.displayLarge.copy(fontFamily = FontFamily.Serif),
         displayMedium = t.displayMedium.copy(fontFamily = FontFamily.Serif),
@@ -220,6 +220,22 @@ private val THEMES: Map<AppTheme, Pair<Neutrals, Neutrals>> = mapOf(
         Neutrals(Color(0xFF0B0C0E), Color(0xFF15171A), Color(0xFF1F2125), Color(0xFF101114), Color(0xFF1F2125), Color(0xFFEDEDEE), Color(0xFF9A9CA3), Color(0x33FFFFFF), Color(0x1AFFFFFF), Color(0xFF7AA2F7), Color(0xFF0B0C0E), Color(0xFF1F2C48), Color(0xFFC5D6FB)) to
             Neutrals(Color(0xFFF6F6F7), Color.White, Color(0xFFECECEF), Color(0xFFF0F0F2), Color(0xFFE4E4E7), Color(0xFF18181B), Color(0xFF62646B), Color(0xFFD9D9DE), Color(0xFFE4E4E7), Color(0xFF3B6FD9), Color.White, Color(0xFFDCE6FB), Color(0xFF142F66))
         ),
+    AppTheme.Laiton to (
+        Neutrals(Color(0xFF141414), Color(0xFF1D1D1C), Color(0xFF262624), Color(0xFF181817), Color(0xFF262624), Color(0xFFF3F0E8), Color(0xFFA9A59B), Color(0x33FFF5DC), Color(0x1AFFF5DC), Color(0xFFD6B26B), Color(0xFF2A1F08), Color(0xFF3D321C), Color(0xFFF3E2BD)) to
+            Neutrals(Color(0xFFF7F6F3), Color.White, Color(0xFFEFEDE8), Color(0xFFF2F0EC), Color(0xFFE8E5DE), Color(0xFF1D1C1A), Color(0xFF67645D), Color(0xFFD8D4CA), Color(0xFFE5E2DA), Color(0xFF7F6118), Color.White, Color(0xFFEFE3C6), Color(0xFF3D2D06))
+        ),
+    AppTheme.Encre to (
+        Neutrals(Color(0xFF16171C), Color(0xFF1F2027), Color(0xFF272830), Color(0xFF1A1B21), Color(0xFF272830), Color(0xFFEFEADF), Color(0xFFA7A294), Color(0x33FFFAEB), Color(0x1AFFFAEB), Color(0xFFA5B5F6), Color(0xFF121A40), Color(0xFF262E52), Color(0xFFD3DCFB)) to
+            Neutrals(Color(0xFFF8F5EE), Color(0xFFFFFDF8), Color(0xFFF1EDE3), Color(0xFFF4F0E7), Color(0xFFEBE6DA), Color(0xFF1B1E2B), Color(0xFF625F58), Color(0xFFD9D2C2), Color(0xFFE6E0D3), Color(0xFF283B8A), Color.White, Color(0xFFDDE2F4), Color(0xFF16235A))
+        ),
+    AppTheme.Marine to (
+        Neutrals(Color(0xFF08162B), Color(0xFF0F2140), Color(0xFF14294D), Color(0xFF0B1A33), Color(0xFF14294D), Color(0xFFEAF1FB), Color(0xFF93A7C6), Color(0x33A0C8FF), Color(0x1AA0C8FF), Color(0xFF5AA2FF), Color(0xFF04152E), Color(0xFF123766), Color(0xFFC4DCFF)) to
+            Neutrals(Color(0xFFF3F6FB), Color.White, Color(0xFFE8EEF7), Color(0xFFEEF2F9), Color(0xFFE1E8F3), Color(0xFF0B1F3A), Color(0xFF566985), Color(0xFFCBD6E5), Color(0xFFDCE4EF), Color(0xFF1556D4), Color.White, Color(0xFFD6E4FB), Color(0xFF0A2D73))
+        ),
+    AppTheme.Azur to (
+        Neutrals(Color(0xFF0B1A4A), Color(0xFF12235C), Color(0xFF182C6A), Color(0xFF0E1E52), Color(0xFF182C6A), Color(0xFFF4F1EA), Color(0xFFAAB4D6), Color(0x33F0E1BE), Color(0x1AF0E1BE), Color(0xFFF0DFB8), Color(0xFF0B1A4A), Color(0xFF2B3A72), Color(0xFFF6EAD0)) to
+            Neutrals(Color(0xFFFBF8F2), Color.White, Color(0xFFF2EEE6), Color(0xFFF6F2EB), Color(0xFFECE7DD), Color(0xFF10203F), Color(0xFF66665F), Color(0xFFDDD6C7), Color(0xFFEBE5D8), Color(0xFF1F3FBF), Color.White, Color(0xFFDDE3F8), Color(0xFF102878))
+        ),
 )
 
 /** The colours of a theme for its tile in the settings: background, card, accent, text. */
@@ -245,7 +261,7 @@ fun BreezoneTheme(theme: AppTheme = AppTheme.Original, dark: Boolean = isSystemI
             colorScheme = neutrals?.let(baseScheme::with) ?: baseScheme,
             typography = when (theme) {
                 AppTheme.Classic -> ClassicTypography
-                AppTheme.Aurora -> AuroraTypography
+                AppTheme.Aurora, AppTheme.Laiton, AppTheme.Encre -> SerifTypography
                 else -> FzTypography
             },
             shapes = Shapes(

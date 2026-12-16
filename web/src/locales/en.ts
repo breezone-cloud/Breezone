@@ -2855,6 +2855,17 @@ const en: Record<string, string> = {
     "Warm: sand, brown and terracotta.",
   "Sobre : gris neutres et un seul accent bleu.":
     "Plain: neutral greys and a single blue accent.",
+  Laiton: "Brass",
+  Encre: "Ink",
+  Marine: "Navy",
+  Azur: "Azure",
+  "Habillé : anthracite, pierre et laiton doré.":
+    "Dressed up: charcoal, stone and golden brass.",
+  "Papier ivoire et encre bleu nuit, titres à empattements.":
+    "Ivory paper and night-blue ink, serif headings.",
+  "Bleus marine francs et un azur vif.": "Frank navy blues and a bright azure.",
+  "Méditerranée : sable et outremer, cobalt la nuit.":
+    "Mediterranean: sand and ultramarine, cobalt at night.",
   Thème: "Theme",
   "Celui de l'interface web, gardé dans votre profil. L'application mobile a son propre réglage, sur le téléphone.":
     "The one of the web interface, kept in your profile. The mobile app has its own setting, on the phone.",

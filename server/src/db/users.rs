@@ -54,8 +54,8 @@ pub async fn update_user_language(db: &Db, id: i64, language: Option<&str>) -> s
     Ok(())
 }
 
-/// Themes of the web UI besides the original one (kept when none is chosen).
-pub const WEB_THEMES: [&str; 4] = ["classic", "breezone", "aurora", "graphite"];
+/// Themes of the web UI besides the original one (kept when none is chosen); the column has no CHECK, this list decides.
+pub const WEB_THEMES: [&str; 8] = ["classic", "breezone", "aurora", "graphite", "laiton", "encre", "marine", "azur"];
 
 pub async fn update_user_web_theme(db: &Db, id: i64, theme: Option<&str>) -> sqlx::Result<()> {
     sqlx::query("UPDATE users SET web_theme = ? WHERE id = ?").bind(theme).bind(id).execute(db).await?;

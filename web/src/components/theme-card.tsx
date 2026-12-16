@@ -74,6 +74,46 @@ const PREVIEW: Record<
       ink: "#18181b",
     },
   },
+  laiton: {
+    font: '"Playfair Display Variable", serif',
+    dark: { bg: "#141414", card: "#1d1d1c", accent: "#d6b26b", ink: "#f3f0e8" },
+    light: {
+      bg: "#f7f6f3",
+      card: "#ffffff",
+      accent: "#7f6118",
+      ink: "#1d1c1a",
+    },
+  },
+  encre: {
+    font: '"IBM Plex Serif", serif',
+    dark: { bg: "#16171c", card: "#1f2027", accent: "#a5b5f6", ink: "#efeadf" },
+    light: {
+      bg: "#f8f5ee",
+      card: "#fffdf8",
+      accent: "#283b8a",
+      ink: "#1b1e2b",
+    },
+  },
+  marine: {
+    font: '"Manrope Variable", sans-serif',
+    dark: { bg: "#08162b", card: "#0f2140", accent: "#5aa2ff", ink: "#eaf1fb" },
+    light: {
+      bg: "#f3f6fb",
+      card: "#ffffff",
+      accent: "#1556d4",
+      ink: "#0b1f3a",
+    },
+  },
+  azur: {
+    font: '"Figtree Variable", sans-serif',
+    dark: { bg: "#0b1a4a", card: "#12235c", accent: "#f0dfb8", ink: "#f4f1ea" },
+    light: {
+      bg: "#fbf8f2",
+      card: "#ffffff",
+      accent: "#1f3fbf",
+      ink: "#10203f",
+    },
+  },
 }
 
 function label(p: Palette) {
@@ -88,6 +128,14 @@ function label(p: Palette) {
       return t("Aurore")
     case "graphite":
       return t("Graphite")
+    case "laiton":
+      return t("Laiton")
+    case "encre":
+      return t("Encre")
+    case "marine":
+      return t("Marine")
+    case "azur":
+      return t("Azur")
   }
 }
 
@@ -105,6 +153,14 @@ function description(p: Palette) {
       return t("Chaleureux : sable, brun et terracotta.")
     case "graphite":
       return t("Sobre : gris neutres et un seul accent bleu.")
+    case "laiton":
+      return t("Habillé : anthracite, pierre et laiton doré.")
+    case "encre":
+      return t("Papier ivoire et encre bleu nuit, titres à empattements.")
+    case "marine":
+      return t("Bleus marine francs et un azur vif.")
+    case "azur":
+      return t("Méditerranée : sable et outremer, cobalt la nuit.")
   }
 }
 

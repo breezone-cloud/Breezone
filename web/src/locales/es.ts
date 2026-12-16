@@ -2888,6 +2888,18 @@ const es: Record<string, string> = {
     "Cálido: arena, marrón y terracota.",
   "Sobre : gris neutres et un seul accent bleu.":
     "Sobrio: grises neutros y un solo acento azul.",
+  Laiton: "Latón",
+  Encre: "Tinta",
+  Marine: "Marino",
+  Azur: "Azur",
+  "Habillé : anthracite, pierre et laiton doré.":
+    "Elegante: antracita, piedra y latón dorado.",
+  "Papier ivoire et encre bleu nuit, titres à empattements.":
+    "Papel marfil y tinta azul noche, títulos con serifa.",
+  "Bleus marine francs et un azur vif.":
+    "Azules marinos francos y un azur vivo.",
+  "Méditerranée : sable et outremer, cobalt la nuit.":
+    "Mediterráneo: arena y ultramar, cobalto de noche.",
   Thème: "Tema",
   "Celui de l'interface web, gardé dans votre profil. L'application mobile a son propre réglage, sur le téléphone.":
     "El de la interfaz web, guardado en su perfil. La aplicación móvil tiene su propio ajuste, en el teléfono.",

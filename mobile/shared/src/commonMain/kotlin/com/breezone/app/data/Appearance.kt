@@ -11,6 +11,10 @@ enum class AppTheme(val id: String) {
     Breezone("breezone"),
     Aurora("aurora"),
     Graphite("graphite"),
+    Laiton("laiton"),
+    Encre("encre"),
+    Marine("marine"),
+    Azur("azur"),
 }
 
 /** Night, day, or as the phone. */

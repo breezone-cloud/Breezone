@@ -108,6 +108,11 @@ async fn each_user_keeps_their_own_web_theme() {
     assert_eq!(theme(camille.clone()).await, "aurora");
     assert_eq!(theme(admin.clone()).await, "breezone");
 
+    for t in ["laiton", "encre", "marine", "azur"] {
+        assert_eq!(put(camille.clone(), json!({"theme": t})).await, StatusCode::NO_CONTENT);
+        assert_eq!(theme(camille.clone()).await, t);
+    }
+
     assert_eq!(put(admin.clone(), json!({"theme": "rainbow"})).await, StatusCode::BAD_REQUEST);
     assert_eq!(put(admin.clone(), json!({"theme": "original"})).await, StatusCode::NO_CONTENT);
     assert_eq!(theme(admin.clone()).await, Value::Null);

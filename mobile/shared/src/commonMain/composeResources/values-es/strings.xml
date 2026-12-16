@@ -1091,6 +1091,10 @@
     <string name="appearance_theme_breezone">Breezone</string>
     <string name="appearance_theme_aurora">Aurora</string>
     <string name="appearance_theme_graphite">Grafito</string>
+    <string name="appearance_theme_laiton">Latón</string>
+    <string name="appearance_theme_encre">Tinta</string>
+    <string name="appearance_theme_marine">Marino</string>
+    <string name="appearance_theme_azur">Azur</string>
     <string name="appearance_mode_system">Sistema</string>
     <string name="appearance_mode_dark">Oscuro</string>
     <string name="appearance_mode_light">Claro</string>

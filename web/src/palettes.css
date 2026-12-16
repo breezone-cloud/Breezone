@@ -234,6 +234,242 @@
   --sidebar-border: rgb(255 255 255 / 7%);
   --sidebar-ring: #7aa2f7;
 }
+/* Laiton: anthracite and stone, a brass accent; headings in Playfair Display. */
+:root[data-palette="laiton"]:not(.dark) {
+  --app-font: "Inter Variable", sans-serif;
+  --app-heading: "Playfair Display Variable", Georgia, serif;
+  --background: #f7f6f3;
+  --foreground: #1d1c1a;
+  --card: #ffffff;
+  --card-foreground: #1d1c1a;
+  --popover: #ffffff;
+  --popover-foreground: #1d1c1a;
+  --primary: #7f6118;
+  --primary-foreground: #ffffff;
+  --secondary: #efede8;
+  --secondary-foreground: #1d1c1a;
+  --muted: #efede8;
+  --muted-foreground: #67645d;
+  --accent: #f3ecdc;
+  --accent-foreground: #1d1c1a;
+  --border: #e5e2da;
+  --input: #d8d4ca;
+  --ring: #7f6118;
+  --sidebar: #efede7;
+  --sidebar-foreground: #1d1c1a;
+  --sidebar-primary: #7f6118;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e0d2;
+  --sidebar-accent-foreground: #1d1c1a;
+  --sidebar-border: #e5e2da;
+  --sidebar-ring: #7f6118;
+}
+:root.dark[data-palette="laiton"] {
+  --app-font: "Inter Variable", sans-serif;
+  --app-heading: "Playfair Display Variable", Georgia, serif;
+  --background: #141414;
+  --foreground: #f3f0e8;
+  --card: #1d1d1c;
+  --card-foreground: #f3f0e8;
+  --popover: #222221;
+  --popover-foreground: #f3f0e8;
+  --primary: #d6b26b;
+  --primary-foreground: #2a1f08;
+  --secondary: #262624;
+  --secondary-foreground: #f3f0e8;
+  --muted: #232321;
+  --muted-foreground: #a9a59b;
+  --accent: #2a2720;
+  --accent-foreground: #f3f0e8;
+  --border: rgb(255 245 220 / 8%);
+  --input: rgb(255 245 220 / 13%);
+  --ring: #d6b26b;
+  --sidebar: #101010;
+  --sidebar-foreground: #f3f0e8;
+  --sidebar-primary: #d6b26b;
+  --sidebar-primary-foreground: #2a1f08;
+  --sidebar-accent: #2a2720;
+  --sidebar-accent-foreground: #f3f0e8;
+  --sidebar-border: rgb(255 245 220 / 7%);
+  --sidebar-ring: #d6b26b;
+}
+/* Encre: ivory paper and a night-blue ink; IBM Plex Sans, headings in IBM Plex Serif. */
+:root[data-palette="encre"]:not(.dark) {
+  --app-font: "IBM Plex Sans Variable", sans-serif;
+  --app-heading: "IBM Plex Serif", Georgia, serif;
+  --background: #f8f5ee;
+  --foreground: #1b1e2b;
+  --card: #fffdf8;
+  --card-foreground: #1b1e2b;
+  --popover: #fffdf8;
+  --popover-foreground: #1b1e2b;
+  --primary: #283b8a;
+  --primary-foreground: #ffffff;
+  --secondary: #f1ede3;
+  --secondary-foreground: #1b1e2b;
+  --muted: #f1ede3;
+  --muted-foreground: #625f58;
+  --accent: #e7e9f4;
+  --accent-foreground: #1b1e2b;
+  --border: #e6e0d3;
+  --input: #d9d2c2;
+  --ring: #283b8a;
+  --sidebar: #f2eee4;
+  --sidebar-foreground: #1b1e2b;
+  --sidebar-primary: #283b8a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8e2d3;
+  --sidebar-accent-foreground: #1b1e2b;
+  --sidebar-border: #e6e0d3;
+  --sidebar-ring: #283b8a;
+}
+:root.dark[data-palette="encre"] {
+  --app-font: "IBM Plex Sans Variable", sans-serif;
+  --app-heading: "IBM Plex Serif", Georgia, serif;
+  --background: #16171c;
+  --foreground: #efeadf;
+  --card: #1f2027;
+  --card-foreground: #efeadf;
+  --popover: #24252d;
+  --popover-foreground: #efeadf;
+  --primary: #a5b5f6;
+  --primary-foreground: #121a40;
+  --secondary: #272830;
+  --secondary-foreground: #efeadf;
+  --muted: #24252c;
+  --muted-foreground: #a7a294;
+  --accent: #272b3b;
+  --accent-foreground: #efeadf;
+  --border: rgb(255 250 235 / 8%);
+  --input: rgb(255 250 235 / 13%);
+  --ring: #a5b5f6;
+  --sidebar: #121318;
+  --sidebar-foreground: #efeadf;
+  --sidebar-primary: #a5b5f6;
+  --sidebar-primary-foreground: #121a40;
+  --sidebar-accent: #272a36;
+  --sidebar-accent-foreground: #efeadf;
+  --sidebar-border: rgb(255 250 235 / 7%);
+  --sidebar-ring: #a5b5f6;
+}
+/* Marine: frank navy blues; by day a solid navy sidebar on a bluish white; Manrope. */
+:root[data-palette="marine"]:not(.dark) {
+  --app-font: "Manrope Variable", sans-serif;
+  --app-heading: "Manrope Variable", sans-serif;
+  --background: #f3f6fb;
+  --foreground: #0b1f3a;
+  --card: #ffffff;
+  --card-foreground: #0b1f3a;
+  --popover: #ffffff;
+  --popover-foreground: #0b1f3a;
+  --primary: #1556d4;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef7;
+  --secondary-foreground: #0b1f3a;
+  --muted: #eaf0f8;
+  --muted-foreground: #566985;
+  --accent: #e3ecfb;
+  --accent-foreground: #0b1f3a;
+  --border: #dce4ef;
+  --input: #cbd6e5;
+  --ring: #1556d4;
+  --sidebar: #0f2547;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #5aa2ff;
+  --sidebar-primary-foreground: #04152e;
+  --sidebar-accent: #1d3a66;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-ring: #5aa2ff;
+}
+:root.dark[data-palette="marine"] {
+  --app-font: "Manrope Variable", sans-serif;
+  --app-heading: "Manrope Variable", sans-serif;
+  --background: #08162b;
+  --foreground: #eaf1fb;
+  --card: #0f2140;
+  --card-foreground: #eaf1fb;
+  --popover: #132649;
+  --popover-foreground: #eaf1fb;
+  --primary: #5aa2ff;
+  --primary-foreground: #04152e;
+  --secondary: #14294d;
+  --secondary-foreground: #eaf1fb;
+  --muted: #112645;
+  --muted-foreground: #93a7c6;
+  --accent: #16305a;
+  --accent-foreground: #eaf1fb;
+  --border: rgb(160 200 255 / 10%);
+  --input: rgb(160 200 255 / 16%);
+  --ring: #5aa2ff;
+  --sidebar: #061226;
+  --sidebar-foreground: #eaf1fb;
+  --sidebar-primary: #5aa2ff;
+  --sidebar-primary-foreground: #04152e;
+  --sidebar-accent: #16305a;
+  --sidebar-accent-foreground: #eaf1fb;
+  --sidebar-border: rgb(160 200 255 / 8%);
+  --sidebar-ring: #5aa2ff;
+}
+/* Azur: sand and ultramarine by day, a deep cobalt with a sand accent at night; Figtree. */
+:root[data-palette="azur"]:not(.dark) {
+  --app-font: "Figtree Variable", sans-serif;
+  --app-heading: "Figtree Variable", sans-serif;
+  --background: #fbf8f2;
+  --foreground: #10203f;
+  --card: #ffffff;
+  --card-foreground: #10203f;
+  --popover: #ffffff;
+  --popover-foreground: #10203f;
+  --primary: #1f3fbf;
+  --primary-foreground: #ffffff;
+  --secondary: #f2eee6;
+  --secondary-foreground: #10203f;
+  --muted: #f2eee6;
+  --muted-foreground: #66665f;
+  --accent: #e6eafa;
+  --accent-foreground: #10203f;
+  --border: #ebe5d8;
+  --input: #ddd6c7;
+  --ring: #1f3fbf;
+  --sidebar: #f4efe5;
+  --sidebar-foreground: #10203f;
+  --sidebar-primary: #1f3fbf;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e3e7f5;
+  --sidebar-accent-foreground: #10203f;
+  --sidebar-border: #ebe5d8;
+  --sidebar-ring: #1f3fbf;
+}
+:root.dark[data-palette="azur"] {
+  --app-font: "Figtree Variable", sans-serif;
+  --app-heading: "Figtree Variable", sans-serif;
+  --background: #0b1a4a;
+  --foreground: #f4f1ea;
+  --card: #12235c;
+  --card-foreground: #f4f1ea;
+  --popover: #162866;
+  --popover-foreground: #f4f1ea;
+  --primary: #f0dfb8;
+  --primary-foreground: #0b1a4a;
+  --secondary: #182c6a;
+  --secondary-foreground: #f4f1ea;
+  --muted: #152866;
+  --muted-foreground: #aab4d6;
+  --accent: #1d2f6c;
+  --accent-foreground: #f4f1ea;
+  --border: rgb(240 225 190 / 10%);
+  --input: rgb(240 225 190 / 16%);
+  --ring: #f0dfb8;
+  --sidebar: #08143c;
+  --sidebar-foreground: #f4f1ea;
+  --sidebar-primary: #f0dfb8;
+  --sidebar-primary-foreground: #0b1a4a;
+  --sidebar-accent: #1d2f6c;
+  --sidebar-accent-foreground: #f4f1ea;
+  --sidebar-border: rgb(240 225 190 / 8%);
+  --sidebar-ring: #f0dfb8;
+}
 /* Classic: the night blue of the brand visuals, lit by a blue and a teal halo. */
 :root.dark[data-palette="classic"] .fz-backdrop {
   background:
@@ -256,4 +492,28 @@
 /* Graphite: no glow, the plain background. */
 :root[data-palette="graphite"] .fz-backdrop {
   background: var(--background);
+}
+/* Laiton and Encre: serif headings read better without the tight tracking. */
+:root[data-palette="laiton"] h1,
+:root[data-palette="laiton"] h2,
+:root[data-palette="encre"] h1,
+:root[data-palette="encre"] h2 {
+  letter-spacing: 0;
+}
+/* Laiton: Playfair draws old-style figures by default, its « 0 » then reads as an « o ». */
+:root[data-palette="laiton"] {
+  font-feature-settings: "lnum";
+}
+/* Marine by day: a solid navy sidebar; its texts and states take the night colours inside it. */
+:root[data-palette="marine"]:not(.dark) aside {
+  --foreground: #ffffff;
+  --muted-foreground: #a9bad6;
+  --primary: #5aa2ff;
+  --primary-foreground: #04152e;
+  --border: rgb(255 255 255 / 8%);
+  --accent: #1d3a66;
+  --accent-foreground: #ffffff;
+  --muted: #16305a;
+  background-color: var(--sidebar);
+  color: var(--foreground);
 }

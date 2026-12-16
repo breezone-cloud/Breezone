@@ -409,9 +409,9 @@ pub async fn change_web_theme(State(state): State<AppState>, user: AuthUser, Jso
         Some(t) if db::WEB_THEMES.contains(&t) => Some(t),
         Some(_) => {
             return Err(ApiError::bad_request(crate::text!(
-                "thème attendu : original, classic, breezone, aurora ou graphite",
-                "theme expected: original, classic, breezone, aurora or graphite",
-                "tema esperado: original, classic, breezone, aurora o graphite"
+                "thème attendu : original, classic, breezone, aurora, graphite, laiton, encre, marine ou azur",
+                "theme expected: original, classic, breezone, aurora, graphite, laiton, encre, marine or azur",
+                "tema esperado: original, classic, breezone, aurora, graphite, laiton, encre, marine o azur"
             )))
         }
     };

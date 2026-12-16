@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.19.0",
+    "items": [
+      {
+        "icon": "palette",
+        "target": "account",
+        "title": { "fr": "Quatre nouveaux thèmes", "en": "Four new themes", "es": "Cuatro temas nuevos" },
+        "text": {
+          "fr": "Laiton, Encre, Marine et Azur, chacun en clair et en sombre : dans « Mon compte » pour le web, dans les réglages de l'appli pour le téléphone.",
+          "en": "Brass, Ink, Navy and Azure, each in light and dark: in « My account » for the web, in the app settings for the phone.",
+          "es": "Latón, Tinta, Marino y Azur, cada uno en claro y oscuro: en « Mi cuenta » para la web, en los ajustes de la app para el teléfono."
+        }
+      },
+      {
+        "icon": "server",
+        "target": "breezone",
+        "title": { "fr": "« Quoi de neuf » dans les réglages", "en": "« What's new » in the settings", "es": "« Novedades » en los ajustes" },
+        "text": {
+          "fr": "Le bouton du menu n'apparaît plus que s'il reste des nouveautés à lire. Toutes les versions restent dans Réglages › Breezone, à côté de la mise à jour.",
+          "en": "The menu button now shows only while there are news to read. Every version stays in Settings › Breezone, next to the update.",
+          "es": "El botón del menú solo aparece si quedan novedades por leer. Todas las versiones siguen en Ajustes › Breezone, junto a la actualización."
+        }
+      }
+    ]
+  },
+  {
     "version": "0.18.0",
     "items": [
       {

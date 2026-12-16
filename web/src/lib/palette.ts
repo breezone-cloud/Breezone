@@ -5,6 +5,10 @@ export const PALETTES = [
   "breezone",
   "aurora",
   "graphite",
+  "laiton",
+  "encre",
+  "marine",
+  "azur",
 ] as const
 export type Palette = (typeof PALETTES)[number]
 

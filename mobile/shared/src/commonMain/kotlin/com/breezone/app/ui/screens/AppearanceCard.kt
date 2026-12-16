@@ -47,6 +47,10 @@ private val AppTheme.label: StringResource
         AppTheme.Breezone -> Res.string.appearance_theme_breezone
         AppTheme.Aurora -> Res.string.appearance_theme_aurora
         AppTheme.Graphite -> Res.string.appearance_theme_graphite
+        AppTheme.Laiton -> Res.string.appearance_theme_laiton
+        AppTheme.Encre -> Res.string.appearance_theme_encre
+        AppTheme.Marine -> Res.string.appearance_theme_marine
+        AppTheme.Azur -> Res.string.appearance_theme_azur
     }
 
 /** The theme and mode of the app, kept on this phone (the web UI has its own, in the profile). */

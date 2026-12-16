@@ -6,6 +6,31 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-16
+
+Four new themes, « Quoi de neuf » moves to the settings, the labels of the agenda fit, and a new
+installation guide.
+
+### Added
+
+- Themes: four more for the web UI and the app, each in dark and light: Laiton (charcoal and stone,
+  a brass accent, headings in Playfair Display), Encre (ivory paper and a night-blue ink, IBM Plex
+  with serif headings), Marine (frank navy blues, a solid navy sidebar by day, Manrope) and Azur
+  (sand and ultramarine, a deep cobalt with a sand accent at night, Figtree). `PUT /api/me/web-theme`
+  accepts `laiton`, `encre`, `marine` and `azur`.
+
+### Changed
+
+- « Quoi de neuf » shows in the menu only while news wait to be read; every version stays in
+  Settings › Breezone, next to the update.
+- Documentation: the installation guide is split by platform (Docker, Linux, Synology).
+
+### Fixed
+
+- Agenda: a label too long for its slot shrinks its font to fit instead of being cut.
+- App: the texts of « Quoi de neuf », the welcome screens and the tips no longer show a « \ » before
+  their apostrophes.
+
 ## [0.18.2] - 2026-12-16
 
 Breezone moves to the breezone-cloud organization on GitHub.
@@ -2783,7 +2808,8 @@ solar surplus for the air conditioning…), and what follows.
 - Project renamed from FreeZone to Breezone (former `FREEZONE_*` variables and `freezone.db` are
   still recognised).
 
-[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/breezone-cloud/breezone/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/breezone-cloud/breezone/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/breezone-cloud/breezone/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/breezone-cloud/breezone/compare/v0.17.1...v0.18.0
