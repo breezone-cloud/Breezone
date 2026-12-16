@@ -1,0 +1,73 @@
+{
+  "trait": "radio.adapter",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Adaptateur radio", "en": "Radio adapter", "es": "Adaptador de radio" },
+  "state": [
+    {"name": "link", "type": "enum", "values": ["ethernet", "wifi", "usb"], "value_labels": {
+      "ethernet": {"fr": "Ethernet", "en": "Ethernet", "es": "Ethernet"},
+      "wifi": {"fr": "Wi-Fi", "en": "Wi-Fi", "es": "Wi-Fi"},
+      "usb": {"fr": "USB", "en": "USB", "es": "USB"}
+    }, "history": false, "label": {"fr": "Relié par", "en": "Connected through", "es": "Conectado por"}},
+    {"name": "connected", "type": "bool", "history": false, "label": {"fr": "Utilisé par une pile Zigbee ou Thread", "en": "Used by a Zigbee or Thread stack", "es": "Usado por una pila Zigbee o Thread"}},
+    {"name": "radios", "type": "list", "history": false, "label": {"fr": "Radios", "en": "Radios", "es": "Radios"}},
+    {"name": "radio1", "type": "string", "optional": true, "history": false, "label": {"fr": "Radio 1", "en": "Radio 1", "es": "Radio 1"}},
+    {"name": "radio1_role", "type": "enum", "values": ["zigbee_coordinator", "zigbee_router", "thread", "zigbee_hub", "zwave", "unknown"], "value_labels": {
+      "zigbee_coordinator": {"fr": "Coordinateur Zigbee", "en": "Zigbee coordinator", "es": "Coordinador Zigbee"},
+      "zigbee_router": {"fr": "Routeur Zigbee", "en": "Zigbee router", "es": "Router Zigbee"},
+      "thread": {"fr": "Thread", "en": "Thread", "es": "Thread"},
+      "zigbee_hub": {"fr": "Hub Zigbee", "en": "Zigbee hub", "es": "Hub Zigbee"},
+      "zwave": {"fr": "Z-Wave", "en": "Z-Wave", "es": "Z-Wave"},
+      "unknown": {"fr": "Inconnu", "en": "Unknown", "es": "Desconocido"}
+    }, "optional": true, "history": false, "label": {"fr": "Rôle de la radio 1", "en": "Role of radio 1", "es": "Función de la radio 1"}},
+    {"name": "radio1_temperature", "type": "number", "unit": "°C", "optional": true, "history": false, "label": {"fr": "Température de la radio 1", "en": "Temperature of radio 1", "es": "Temperatura de la radio 1"}},
+    {"name": "radio2", "type": "string", "optional": true, "history": false, "label": {"fr": "Radio 2", "en": "Radio 2", "es": "Radio 2"}},
+    {"name": "radio2_role", "type": "enum", "values": ["zigbee_coordinator", "zigbee_router", "thread", "zigbee_hub", "zwave", "unknown"], "value_labels": {
+      "zigbee_coordinator": {"fr": "Coordinateur Zigbee", "en": "Zigbee coordinator", "es": "Coordinador Zigbee"},
+      "zigbee_router": {"fr": "Routeur Zigbee", "en": "Zigbee router", "es": "Router Zigbee"},
+      "thread": {"fr": "Thread", "en": "Thread", "es": "Thread"},
+      "zigbee_hub": {"fr": "Hub Zigbee", "en": "Zigbee hub", "es": "Hub Zigbee"},
+      "zwave": {"fr": "Z-Wave", "en": "Z-Wave", "es": "Z-Wave"},
+      "unknown": {"fr": "Inconnu", "en": "Unknown", "es": "Desconocido"}
+    }, "optional": true, "history": false, "label": {"fr": "Rôle de la radio 2", "en": "Role of radio 2", "es": "Función de la radio 2"}},
+    {"name": "radio2_temperature", "type": "number", "unit": "°C", "optional": true, "history": false, "label": {"fr": "Température de la radio 2", "en": "Temperature of radio 2", "es": "Temperatura de la radio 2"}},
+    {"name": "cpu_temperature", "type": "number", "unit": "°C", "optional": true, "history": false, "label": {"fr": "Température du processeur", "en": "Processor temperature", "es": "Temperatura del procesador"}},
+    {"name": "leds", "type": "bool", "optional": true, "history": false, "label": {"fr": "Voyants", "en": "Lights", "es": "Luces"}},
+    {"name": "night_mode", "type": "bool", "optional": true, "history": false, "label": {"fr": "Voyants éteints la nuit", "en": "Lights off at night", "es": "Luces apagadas de noche"}}
+  ],
+  "actions": [
+    {"name": "set_leds", "label": {"fr": "Voyants", "en": "Lights", "es": "Luces"}, "params": [
+      {"name": "on", "type": "bool", "label": {"fr": "Allumés", "en": "On", "es": "Encendidas"}}
+    ]},
+    {"name": "set_night_mode", "label": {"fr": "Voyants éteints la nuit", "en": "Lights off at night", "es": "Luces apagadas de noche"}, "params": [
+      {"name": "on", "type": "bool", "label": {"fr": "Activé", "en": "On", "es": "Activado"}}
+    ]},
+    {"name": "restart", "label": {"fr": "Redémarrer l'adaptateur", "en": "Restart the adapter", "es": "Reiniciar el adaptador"}, "params": []},
+    {"name": "restart_radio", "label": {"fr": "Redémarrer une radio", "en": "Restart a radio", "es": "Reiniciar una radio"}, "params": [
+      {"name": "radio", "type": "string", "values_from": "radios", "label": {"fr": "Radio", "en": "Radio", "es": "Radio"}}
+    ]}
+  ],
+  "ui": {
+    "kind": "other",
+    "primary": "connected",
+    "card": [
+      {"widget": "value", "field": "connected"},
+      {"widget": "value", "field": "link"}
+    ],
+    "detail": [
+      {"widget": "value", "field": "connected"},
+      {"widget": "value", "field": "link"},
+      {"widget": "value", "field": "radio1"},
+      {"widget": "value", "field": "radio1_role"},
+      {"widget": "value", "field": "radio1_temperature"},
+      {"widget": "value", "field": "radio2"},
+      {"widget": "value", "field": "radio2_role"},
+      {"widget": "value", "field": "radio2_temperature"},
+      {"widget": "value", "field": "cpu_temperature"},
+      {"widget": "toggle", "field": "leds", "action": "set_leds", "param": "on"},
+      {"widget": "toggle", "field": "night_mode", "action": "set_night_mode", "param": "on"},
+      {"widget": "button", "action": "restart"},
+      {"widget": "buttons", "field": "radios", "action": "restart_radio", "param": "radio"}
+    ]
+  }
+}

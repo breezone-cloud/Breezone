@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { api, type SourceView } from "@/lib/api"
+import { api, type DeviceView, type SourceView } from "@/lib/api"
+import { RoomSelect } from "@/components/room-select"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -15,6 +16,15 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+
+/** Who makes a radio chip, from its name. */
+function chipMaker(chip?: string) {
+  if (!chip) return null
+  const c = chip.toUpperCase()
+  if (c.startsWith("CC")) return "Texas Instruments"
+  if (c.startsWith("EFR32") || c.startsWith("MGM")) return "Silicon Labs"
+  return null
+}
 
 /** Turns Zigbee on in its container: pick the coordinator, wait for it to start, add the module. */
 export function ZigbeeSetupCard({
@@ -31,7 +41,8 @@ export function ZigbeeSetupCard({
   const [picked, setPicked] = useState<string>()
   const [typed, setTyped] = useState("")
   const start = useMutation({
-    mutationFn: (coordinator: string) => api.startZigbee(coordinator),
+    mutationFn: ({ address, adapter }: { address: string; adapter?: string }) =>
+      api.startZigbee(address, adapter),
     onSuccess: (s) => qc.setQueryData(["zigbee-setup"], s),
     onError: (e) => toast.error(errorText(e)),
   })
@@ -64,10 +75,15 @@ export function ZigbeeSetupCard({
   const data = setup.data
   // No container, or one set up by hand: the module is added by its address, below.
   if (!data?.available || (data.configured && !data.token)) return null
+  const first =
+    data.coordinators.find((c) => c.recommended) ?? data.coordinators[0]
   const coordinator =
     picked === "" || data.coordinators.length === 0
       ? typed.trim()
-      : (picked ?? data.coordinators[0].address)
+      : (picked ?? first.address)
+  const adapter = data.coordinators.find(
+    (c) => c.address === coordinator
+  )?.adapter
 
   return (
     <div className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
@@ -100,7 +116,7 @@ export function ZigbeeSetupCard({
           className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            start.mutate(coordinator)
+            start.mutate({ address: coordinator, adapter })
           }}
         >
           <p className="text-sm text-muted-foreground">
@@ -117,8 +133,17 @@ export function ZigbeeSetupCard({
                 coordinator === c.address && "border-primary bg-primary/10"
               )}
             >
-              <b className="block text-sm">{c.name}</b>
-              <span className="text-xs text-muted-foreground">{c.address}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <b className="text-sm">{c.name}</b>
+                {c.recommended && data.coordinators.length > 1 && (
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
+                    {t("Conseillée")}
+                  </span>
+                )}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {[chipMaker(c.chip), c.address].filter(Boolean).join(" · ")}
+              </span>
             </button>
           ))}
           <Input
@@ -201,6 +226,165 @@ export function ZigbeeCoordinatorCard({ host }: { host: string }) {
           </Button>
         </form>
       </CardContent>
+    </Card>
+  )
+}
+
+/** A device that joined during the last search, as the Zigbee2MQTT module tells it. */
+type Joining = {
+  id: string
+  name: string
+  model: string | null
+  status: "joined" | "interviewing" | "ready" | "unsupported" | "failed"
+}
+
+const SEARCH_S = 60
+
+function joiningLabel(status: Joining["status"]) {
+  switch (status) {
+    case "joined":
+      return t("Arrivé, en cours de présentation…")
+    case "interviewing":
+      return t("En cours de configuration…")
+    case "ready":
+      return t("Ajouté")
+    case "unsupported":
+      return t("Pas encore pris en charge")
+    case "failed":
+      return t("La configuration a échoué : rapprochez-le et recommencez")
+  }
+}
+
+/** Opens the Zigbee network for a minute and shows each device as it joins, to put it in a room. */
+export function ZigbeePairCard({ bridge }: { bridge: DeviceView }) {
+  const qc = useQueryClient()
+  const pairing = bridge.state?.pairing === true
+  const joining = Array.isArray(bridge.state?.joining)
+    ? (bridge.state.joining as Joining[])
+    : []
+  const busy = joining.some(
+    (j) => j.status === "joined" || j.status === "interviewing"
+  )
+  // While the network is open or a device gets ready, what the module says is read often.
+  const devices = useQuery({
+    queryKey: ["devices"],
+    queryFn: api.devices,
+    refetchInterval: pairing || busy ? 2000 : false,
+  })
+  const [startedAt, setStartedAt] = useState<number>()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!pairing) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [pairing])
+  const pair = useMutation({
+    mutationFn: (on: boolean) =>
+      api.act(bridge.id, "zigbee.bridge", "pair", { on }),
+    onSuccess: (_, on) => {
+      setStartedAt(on ? Date.now() : undefined)
+      setNow(Date.now())
+      qc.invalidateQueries({ queryKey: ["devices"] })
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  const left =
+    pairing && startedAt
+      ? Math.max(0, SEARCH_S - Math.floor((now - startedAt) / 1000))
+      : null
+  const all = devices.data ?? []
+  // The Breezone devices a Zigbee device became (`0x…`, `0x…/sensors`).
+  const madeOf = (j: Joining) =>
+    all.filter(
+      (d) =>
+        d.source_id === bridge.source_id &&
+        typeof d.reference === "string" &&
+        (d.reference === j.id || d.reference.startsWith(`${j.id}/`))
+    )
+
+  return (
+    <Card className="rounded-3xl">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1.5">
+          <CardTitle>{t("Ajouter des appareils Zigbee")}</CardTitle>
+          <CardDescription>
+            {pairing
+              ? t(
+                  "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois)."
+                )
+              : t(
+                  "Le réseau Zigbee s'ouvre une minute : les appareils mis en mode appairage le rejoignent et apparaissent ici."
+                )}
+          </CardDescription>
+        </div>
+        {pairing ? (
+          <Button
+            variant="outline"
+            disabled={pair.isPending}
+            onClick={() => pair.mutate(false)}
+          >
+            {t("Arrêter")}
+          </Button>
+        ) : (
+          <Button disabled={pair.isPending} onClick={() => pair.mutate(true)}>
+            {pair.isPending && <Loader2 className="animate-spin" />}
+            {t("Ajouter des appareils")}
+          </Button>
+        )}
+      </CardHeader>
+      {(pairing || joining.length > 0) && (
+        <CardContent className="grid gap-2">
+          {pairing && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              {left !== null
+                ? t("Recherche en cours · {s} s", { s: left })
+                : t("Recherche en cours")}
+            </p>
+          )}
+          {joining.length === 0 && pairing && (
+            <p className="text-sm text-muted-foreground">
+              {t("Aucun appareil pour l'instant.")}
+            </p>
+          )}
+          {joining.map((j) => {
+            const made = j.status === "ready" ? madeOf(j) : []
+            return (
+              <div key={j.id} className="grid gap-2 rounded-2xl border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{j.model ?? j.name}</div>
+                    <div
+                      className={cn(
+                        "flex items-center gap-1.5 text-xs text-muted-foreground",
+                        j.status === "failed" && "text-destructive"
+                      )}
+                    >
+                      {(j.status === "joined" ||
+                        j.status === "interviewing") && (
+                        <Loader2 className="size-3 animate-spin" />
+                      )}
+                      {joiningLabel(j.status)}
+                    </div>
+                  </div>
+                </div>
+                {made.map((d) => (
+                  <div key={d.id} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {d.name}
+                    </span>
+                    <RoomSelect
+                      deviceId={d.id}
+                      roomId={d.room_id}
+                      className="w-48"
+                    />
+                  </div>
+                ))}
+              </div>
+            )
+          })}
+        </CardContent>
+      )}
     </Card>
   )
 }

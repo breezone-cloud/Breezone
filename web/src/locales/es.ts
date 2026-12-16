@@ -170,6 +170,22 @@ const es: Record<string, string> = {
     "Arrancando Zigbee… puede tardar un minuto.",
   "Le coordinateur ne répond pas. Vérifiez son adresse et qu'aucun autre logiciel ne l'utilise.":
     "El coordinador no responde. Compruebe su dirección y que ningún otro programa lo esté usando.",
+  "Arrivé, en cours de présentation…": "Llegado, presentándose…",
+  "En cours de configuration…": "Configurándose…",
+  Ajouté: "Añadido",
+  "Pas encore pris en charge": "Aún no compatible",
+  "La configuration a échoué : rapprochez-le et recommencez":
+    "La configuración falló: acérquelo y vuelva a intentarlo",
+  "Ajouter des appareils Zigbee": "Añadir dispositivos Zigbee",
+  "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois).":
+    "Ponga el dispositivo en modo de emparejamiento (a menudo una pulsación larga, o encenderlo y apagarlo cinco veces).",
+  "Le réseau Zigbee s'ouvre une minute : les appareils mis en mode appairage le rejoignent et apparaissent ici.":
+    "La red Zigbee se abre un minuto: los dispositivos en modo de emparejamiento se unen y aparecen aquí.",
+  "Ajouter des appareils": "Añadir dispositivos",
+  "Recherche en cours · {s} s": "Buscando · {s} s",
+  "Recherche en cours": "Buscando",
+  "Aucun appareil pour l'instant.": "Ningún dispositivo por ahora.",
+  Conseillée: "Recomendada",
   "Coordinateur (la radio Zigbee)": "Coordinador (la radio Zigbee)",
   "Adresse du coordinateur": "Dirección del coordinador",
   "Appareil ajouté": "Dispositivo añadido",

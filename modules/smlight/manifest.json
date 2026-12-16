@@ -7,9 +7,9 @@
     "fr": "SMLIGHT SLZB"
   },
   "description": {
-    "en": "The SMLIGHT SLZB Zigbee, Thread and Z-Wave adapters, on the local network: the temperature of their radios, whether a Zigbee or Thread stack is connected, Ethernet or Wi-Fi, their firmware; restart, LEDs and night mode",
-    "es": "Los adaptadores Zigbee, Thread y Z-Wave SMLIGHT SLZB, en la red local: la temperatura de sus radios, si una pila Zigbee o Thread está conectada, Ethernet o Wi-Fi, su firmware; reinicio, LED y modo noche",
-    "fr": "Les adaptateurs Zigbee, Thread et Z-Wave SMLIGHT SLZB, sur le réseau local : la température de leurs radios, si une pile Zigbee ou Thread y est connectée, Ethernet ou Wi-Fi, leur micrologiciel ; redémarrage, voyants et mode nuit"
+    "en": "The SMLIGHT SLZB Zigbee, Thread and Z-Wave adapters, on the local network: their radios and what each is set to be, their temperature, whether a Zigbee or Thread stack uses them, Ethernet or Wi-Fi; restarts, lights and night mode",
+    "es": "Los adaptadores Zigbee, Thread y Z-Wave SMLIGHT SLZB, en la red local: sus radios y la función de cada una, su temperatura, si una pila Zigbee o Thread las usa, Ethernet o Wi-Fi; reinicios, luces y modo noche",
+    "fr": "Les adaptateurs Zigbee, Thread et Z-Wave SMLIGHT SLZB, sur le réseau local : leurs radios et le rôle de chacune, leur température, si une pile Zigbee ou Thread les utilise, Ethernet ou Wi-Fi ; redémarrages, voyants et mode nuit"
   },
   "roles": [
     "driver"
@@ -19,16 +19,13 @@
   },
   "provides": {
     "traits": [
-      "environment.sensor@1.0",
-      "generic.sensor@1.1",
-      "generic.switch@1.0",
-      "generic.button@1.0"
+      "radio.adapter@1.0"
     ]
   },
   "models": [
     "SLZB-06, SLZB-06M, SLZB-06Mg24, SLZB-06P7, SLZB-06P10",
     "SLZB-07, SLZB-07Mg24",
-    "SLZB-MR1, SLZB-MR2, SLZB-MR3, SLZB-MR4",
+    "SLZB-MR1, SLZB-MR1U, SLZB-MR2, SLZB-MR3, SLZB-MR4",
     "SLZB-Ultima"
   ],
   "config": [

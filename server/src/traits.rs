@@ -50,6 +50,7 @@ const FILES: &[(&str, &str)] = &[
     ("network.mesh.json", include_str!("../contracts/traits/network.mesh.json")),
     ("zigbee.bridge.json", include_str!("../contracts/traits/zigbee.bridge.json")),
     ("vacuum.json", include_str!("../contracts/traits/vacuum.json")),
+    ("radio.adapter.json", include_str!("../contracts/traits/radio.adapter.json")),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

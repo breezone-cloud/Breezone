@@ -2039,7 +2039,20 @@ export type ZigbeeSetup = {
   coordinator: string | null
   /** A new address waits for the container to take it. */
   moving: boolean
-  coordinators: { name: string; address: string }[]
+  coordinators: ZigbeeCoordinator[]
+}
+
+/** A coordinator on the network: each radio of an SMLIGHT adapter is one. */
+export type ZigbeeCoordinator = {
+  name: string
+  /** `host:port` of its Zigbee socket. */
+  address: string
+  /** Its radio chip, when the adapter says it. */
+  chip?: string
+  /** The Zigbee2MQTT adapter its chip needs (`zstack`, `ember`). */
+  adapter?: string
+  /** The one to pick first. */
+  recommended: boolean
 }
 
 export const api = {
@@ -2390,8 +2403,8 @@ export const api = {
   mqttBroker: () => request<MqttBroker>("GET", "/api/mqtt/broker"),
   setMqttBroker: (on: boolean) =>
     request<MqttBroker>("PUT", "/api/mqtt/broker", { on }),
-  startZigbee: (coordinator: string) =>
-    request<ZigbeeSetup>("POST", "/api/zigbee/setup", { coordinator }),
+  startZigbee: (coordinator: string, adapter?: string) =>
+    request<ZigbeeSetup>("POST", "/api/zigbee/setup", { coordinator, adapter }),
   moveZigbeeCoordinator: (coordinator: string) =>
     request<ZigbeeSetup>("PUT", "/api/zigbee/setup/coordinator", {
       coordinator,
