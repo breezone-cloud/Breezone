@@ -759,7 +759,8 @@ async fn a_module_that_comes_with_breezone_is_installed_with_it() {
     let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
     cfg.web_dir = dir.join("app/web");
     breezone_server::init_state(cfg).await.unwrap();
-    assert_eq!(breezone_server::modules::manifest("tasmota").map(|m| m.version.as_str()), Some("1.2.0"), "shipped with Breezone: installed again");
+    let shipped: Value = serde_json::from_str(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../modules/tasmota/manifest.json")).unwrap()).unwrap();
+    assert_eq!(breezone_server::modules::manifest("tasmota").map(|m| m.version.clone()), shipped["version"].as_str().map(String::from), "shipped with Breezone: installed again");
 }
 
 /// A service module that comes with Breezone, with an account (lot L9): its account is connected
