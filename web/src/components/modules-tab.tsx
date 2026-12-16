@@ -394,7 +394,10 @@ function DeviceRow({
         {device.available &&
           ["other", "speaker"].includes(deviceType(device).id) && (
             <div className="pt-2">
-              <GenericControls d={device} />
+              <GenericControls
+                d={device}
+                detail={deviceType(device).id === "other"}
+              />
             </div>
           )}
       </div>

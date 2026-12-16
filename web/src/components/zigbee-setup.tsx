@@ -430,7 +430,21 @@ export function AdapterZigbeeCard({
     toast.success(t("« {name} » ajouté", { name: s.name }))
   )
   const data = setup.data
-  if (!data || !sources.data) return null
+  // The search for its radios takes a few seconds (the network, then the adapter itself).
+  if (!data || !sources.data)
+    return (
+      <Card className="rounded-3xl">
+        <CardHeader>
+          <CardTitle>{t("Zigbee")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            {t("Recherche des radios de l'adaptateur…")}
+          </p>
+        </CardContent>
+      </Card>
+    )
   const zigbee = sources.data.find((s) => s.driver === "zigbee2mqtt")
   const radioAt = (address: string) => {
     const port = Number(address.split(":").pop())

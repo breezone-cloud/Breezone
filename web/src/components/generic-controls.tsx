@@ -446,13 +446,25 @@ function PieceControl({
  * The controls of a device as its traits describe them, for a kind this version does not know (a
  * module installed from a library may bring one): nothing when its traits describe none.
  */
-export function GenericControls({ d }: { d: DeviceView }) {
+export function GenericControls({
+  d,
+  detail = false,
+}: {
+  d: DeviceView
+  /** All of its controls (those of its detail), not just those of a card. */
+  detail?: boolean
+}) {
   const catalog = useQuery({
     queryKey: ["traits"],
     queryFn: api.traits,
     staleTime: Infinity,
   })
-  const pieces = cardPieces(d, catalog.data)
+  const pieces = detail
+    ? d.traits.flatMap((id) => {
+        const trait = traitOf(catalog.data, id)
+        return trait ? detailPieces(trait) : []
+      })
+    : cardPieces(d, catalog.data)
   if (!pieces.length) return null
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
