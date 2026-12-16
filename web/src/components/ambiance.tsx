@@ -818,9 +818,14 @@ export function SpeakerStage({
   const deckOf = (name: string): 0 | 1 | null =>
     zones[0].includes(name) ? 0 : zones[1].includes(name) ? 1 : null
   // A browser gone (closed, or another browser of the same computer) is no speaker of the room;
-  // still shown while a deck plays on it, to see why the deck is silent.
+  // still shown while a deck plays on it, to see why the deck is silent. Decks name their speakers,
+  // and the browsers of one computer share a name: the live one answers for the name.
+  const live = new Set(all.filter((d) => d.available).map((d) => d.name))
   const speakers = all.filter(
-    (d) => d.available || d.source !== BROWSER || deckOf(d.name) !== null
+    (d) =>
+      d.available ||
+      d.source !== BROWSER ||
+      (deckOf(d.name) !== null && !live.has(d.name))
   )
   if (!speakers.length)
     return (
