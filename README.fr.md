@@ -4,7 +4,7 @@
 lumières, volets, énergie, panneaux solaires, recharge de voiture et ventilation. En local d'abord,
 pour une maison ou plusieurs, sur le web et sur le téléphone.**
 
-🌐 [breezone.cloud](https://breezone.cloud) · 🇬🇧 [Read in English](README.md)
+🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Appareils pris en charge](docs/brands/README.fr.md) · 🇬🇧 [Read in English](README.md)
 
 ## Pourquoi Breezone
 
@@ -27,13 +27,15 @@ ses pages sont prêtes : pas de YAML, pas de modèles, pas de tableau de bord à
   lecture ou pilotage, révocable). L'interface web et l'application les montrent tous.
 - **Léger.** Un serveur de moins de 60 Mo, quelques Mo de RAM : il tourne sur un NAS ou un Raspberry Pi.
 
-Breezone est né en 2025, quand des fonctions de l'application Airzone jusque-là gratuites sont
+Breezone est né en 2026, quand des fonctions de l'application Airzone jusque-là gratuites sont
 passées sous abonnement payant
 ([Next.ink](https://next.ink/265416/airzone-withings-quand-des-fonctions-connectees-gratuites-deviennent-payantes/)),
 alors que le WebServer Airzone dispose d'une API locale documentée. Il couvre aujourd'hui bien plus
 que la climatisation.
 
 ## Appareils pris en charge
+
+**Toutes les marques, avec les appareils pris en charge et ceux à venir : [docs/brands](docs/brands/README.fr.md).**
 
 Breezone pilote déjà, entre autres : **Airzone** (climatisation et chauffage), **Philips Hue**,
 **Legrand** Home + Control et **VELUX** (HomeKit), **Shelly**, **Hoymiles** et **Anker SOLIX**
@@ -45,8 +47,8 @@ Presque tout reste sur votre réseau local.
 Beaucoup d'autres arrivent : Matter, Zigbee, Z-Wave, Tuya, WiZ, Enphase, Fronius, téléviseurs Samsung
 et LG, aspirateurs robots…
 
-**Marque par marque, avec ce qui a été validé sur le vrai matériel, ce qui est probablement pris en
-charge et ce qui arrive : [docs/brands](docs/brands/README.fr.md).** Il manque un appareil courant ?
+Marque par marque, [docs/brands](docs/brands/README.fr.md) indique ce qui a été validé sur le vrai
+matériel, ce qui est probablement pris en charge et ce qui arrive. Il manque un appareil courant ?
 Ouvrez une issue.
 
 > Breezone est un projet indépendant, **sans lien avec aucun des fabricants avec lesquels il

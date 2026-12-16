@@ -8,7 +8,7 @@ and on your phone.**
 ![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![Image](https://img.shields.io/badge/image-ghcr.io%2Fbreezone--cloud%2Fbreezone-2496ED?logo=docker&logoColor=white)
 
-🌐 [breezone.cloud](https://breezone.cloud) · 🇫🇷 [Lire en français](README.fr.md)
+🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Supported devices](docs/brands/README.md) · 🇫🇷 [Lire en français](README.fr.md)
 
 ## Why Breezone
 
@@ -29,12 +29,14 @@ its pages are ready: no YAML, no templates, no dashboard to build, no broker to 
   or control, revocable). The web UI and the app show all of them.
 - **Small.** A server under 60 MB, a few MB of RAM: it runs on a NAS or a Raspberry Pi.
 
-Breezone started in 2025, when features of the Airzone app that used to be free became part of a
+Breezone started in 2026, when features of the Airzone app that used to be free became part of a
 paid subscription ([Next.ink, in French](https://next.ink/265416/airzone-withings-quand-des-fonctions-connectees-gratuites-deviennent-payantes/))
 while the Airzone WebServer has a documented local API. It now covers much more than air
 conditioning.
 
 ## Supported devices
+
+**Every brand, with the devices supported and those to come: [docs/brands](docs/brands/README.md).**
 
 Breezone already drives, among others: **Airzone** (air conditioning and heating), **Philips Hue**,
 **Legrand** Home + Control and **VELUX** (HomeKit), **Shelly**, **Hoymiles** and **Anker SOLIX**
@@ -46,8 +48,8 @@ stays on your local network.
 Many more are coming: Matter, Zigbee, Z-Wave, Tuya, WiZ, Enphase, Fronius, Samsung and LG TVs, robot
 vacuums…
 
-**Brand by brand, with what was validated on real hardware, what is probably supported and what is
-coming: [docs/brands](docs/brands/README.md).** A common device is missing? Open an issue.
+Brand by brand, [docs/brands](docs/brands/README.md) tells what was validated on real hardware, what
+is probably supported and what is coming. A common device is missing? Open an issue.
 
 > Breezone is an independent project, **not affiliated with, endorsed by or supported by** any of the
 > manufacturers it works with. Their names and trademarks belong to their owners and are used only to
