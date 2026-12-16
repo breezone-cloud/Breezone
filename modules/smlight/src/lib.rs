@@ -17,10 +17,12 @@ mod tests;
 use base64::Engine;
 use breezone_module_sdk::{device, host, module, serde_json, Described, DeviceInfo, Driver, Error, Found, Result, State, Value};
 use serde_json::json;
+use serde_json::Map;
 use std::cell::RefCell;
 
 const TIMEOUT_MS: u32 = 5000;
 const PAGE_LED: u32 = 8;
+const ADAPTER: &str = "adapter";
 
 pub struct Smlight {
     host: String,
@@ -29,15 +31,15 @@ pub struct Smlight {
     info: RefCell<Option<Value>>,
 }
 
-/// What a radio of the adapter is set to be.
+/// What a radio of the adapter is set to be (the values of `radioN_role`).
 pub fn role(zb_type: i64) -> &'static str {
     match zb_type {
-        0 => "coordinateur Zigbee",
-        1 => "routeur Zigbee",
-        2 | 8 => "Thread",
-        4 => "hub Zigbee",
-        5..=7 => "Z-Wave",
-        _ => "inconnu",
+        0 => "zigbee_coordinator",
+        1 => "zigbee_router",
+        2 | 8 => "thread",
+        4 => "zigbee_hub",
+        5..=7 => "zwave",
+        _ => "unknown",
     }
 }
 
@@ -51,12 +53,23 @@ fn number(v: &Value) -> Option<f64> {
     v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())).filter(|n: &f64| n.is_finite())
 }
 
+/// The radios fitted (a slot left empty, the Z-Wave module of an Ultima not fitted, is left out).
 fn radios(info: &Value) -> Vec<Value> {
-    match info["radios"].as_array() {
+    let all = match info["radios"].as_array() {
         Some(r) if !r.is_empty() => r.clone(),
         // Before 2.5: one radio, at the top.
         _ => vec![json!({"chip_index": 0, "zb_hw": info["zb_hw"], "zb_version": info["zb_version"], "zb_type": info["zb_type"]})],
-    }
+    };
+    all.into_iter().enumerate().filter(|(i, r)| *i == 0 || !(r["zb_type"].as_i64() == Some(-1) && r["zb_version"].as_i64() == Some(-1))).map(|(_, r)| r).collect()
+}
+
+/// Its name in the list of radios, the one `restart_radio` is given back.
+fn chip(r: &Value, i: usize) -> String {
+    r["zb_hw"].as_str().map(str::to_string).unwrap_or_else(|| format!("radio {}", i + 1))
+}
+
+fn rounded(t: f64) -> f64 {
+    (t * 10.0).round() / 10.0
 }
 
 impl Smlight {
@@ -129,29 +142,9 @@ impl Smlight {
         }
     }
 
-    fn devices(info: &Value, sensors: Option<&Value>) -> Vec<DeviceInfo> {
-        let base = info["model"].as_str().unwrap_or("SLZB").to_string();
-        let mut out = vec![];
-        for (i, r) in radios(info).iter().enumerate() {
-            let chip = r["zb_hw"].as_str().unwrap_or("radio");
-            // A radio slot left empty (the Z-Wave module of an Ultima not fitted).
-            if r["zb_type"].as_i64() == Some(-1) && r["zb_version"].as_i64() == Some(-1) && i > 0 {
-                continue;
-            }
-            let temp = sensors.is_none_or(|s| number(&s[if i == 0 { "zb_temp" } else { "zb_temp2" }]).is_some()) && i < 2;
-            let traits: &[&str] = if temp { &["environment.sensor@1"] } else { &["generic.sensor@1"] };
-            out.push(device(format!("radio{i}"), "sensor", traits, format!("{base} – {chip} ({})", role(r["zb_type"].as_i64().unwrap_or(-1)))));
-        }
-        out.push(device("core", "sensor", &["environment.sensor@1"], format!("{base} – processeur")));
-        out.push(device("client", "sensor", &["generic.sensor@1"], format!("{base} – client connecté")));
-        out.push(device("link", "sensor", &["generic.sensor@1"], format!("{base} – réseau")));
-        out.push(device("leds", "switch", &["generic.switch@1"], format!("{base} – voyants")));
-        out.push(device("night", "switch", &["generic.switch@1"], format!("{base} – voyants en mode nuit")));
-        out.push(device("restart", "other", &["generic.button@1"], format!("{base} – redémarrer")));
-        for (i, _) in radios(info).iter().enumerate().filter(|(i, r)| *i == 0 || r["zb_type"].as_i64() != Some(-1)) {
-            out.push(device(format!("radio{i}_restart"), "other", &["generic.button@1"], format!("{base} – redémarrer la radio {}", i + 1)));
-        }
-        out
+    fn devices(info: &Value) -> Vec<DeviceInfo> {
+        // One device: its radios, temperatures, lights and restarts are what the adapter is, not devices of the home.
+        vec![device(ADAPTER, "radio.adapter", &["radio.adapter@1"], info["model"].as_str().unwrap_or("SLZB"))]
     }
 }
 
@@ -167,63 +160,66 @@ impl Driver for Smlight {
 
     fn describe(&self) -> Result<Described> {
         let info = self.info()?;
-        let sensors = self.sensors().ok();
         Ok(Described {
             model: format!("SMLIGHT {}", info["model"].as_str().unwrap_or("SLZB")),
             firmware: info["sw_version"].as_str().map(str::to_string),
             identity: mac(&info),
-            devices: Self::devices(&info, sensors.as_ref()),
+            devices: Self::devices(&info),
         })
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
         let info = self.info()?;
         let s = self.sensors()?;
-        let state = |v: Value| v.as_object().cloned().unwrap_or_default();
-        let mut out = vec![];
-        for (i, _) in radios(&info).iter().enumerate() {
-            let key = if i == 0 { "zb_temp" } else { "zb_temp2" };
-            match number(&s[key]).filter(|_| i < 2) {
-                Some(t) => out.push((format!("radio{i}"), state(json!({"temperature": (t * 10.0).round() / 10.0})))),
-                None => out.push((format!("radio{i}"), state(json!({"text": role(radios(&info)[i]["zb_type"].as_i64().unwrap_or(-1))})))),
+        let radios = radios(&info);
+        let mut state = Map::new();
+        // A Zigbee or Thread stack holds the radio's socket open: its uptime is 0 when none does.
+        let connected = ["socket_uptime", "socket2_uptime", "socket3_uptime", "otbr_uptime"].iter().any(|k| s[*k].as_i64().unwrap_or(0) > 0);
+        state.insert("connected".into(), json!(connected));
+        let link = if s["ethernet"].as_bool() == Some(true) {
+            "ethernet"
+        } else if s["wifi_connected"].as_bool() == Some(true) {
+            "wifi"
+        } else {
+            "usb"
+        };
+        state.insert("link".into(), json!(link));
+        state.insert("radios".into(), json!(radios.iter().enumerate().map(|(i, r)| chip(r, i)).collect::<Vec<_>>()));
+        for (i, r) in radios.iter().enumerate().take(2) {
+            let n = i + 1;
+            state.insert(format!("radio{n}"), json!(chip(r, i)));
+            state.insert(format!("radio{n}_role"), json!(role(r["zb_type"].as_i64().unwrap_or(-1))));
+            if let Some(t) = number(&s[if i == 0 { "zb_temp" } else { "zb_temp2" }]) {
+                state.insert(format!("radio{n}_temperature"), json!(rounded(t)));
             }
         }
         if let Some(t) = number(&s["esp32_temp"]) {
-            out.push(("core".into(), state(json!({"temperature": (t * 10.0).round() / 10.0}))));
+            state.insert("cpu_temperature".into(), json!(rounded(t)));
         }
-        // A Zigbee or Thread stack holds the radio's socket open: its uptime is 0 when none does.
-        let connected = ["socket_uptime", "socket2_uptime", "socket3_uptime", "otbr_uptime"].iter().any(|k| s[*k].as_i64().unwrap_or(0) > 0);
-        out.push(("client".into(), state(json!({"code": if connected { "yes" } else { "no" }}))));
-        let link = if s["ethernet"].as_bool() == Some(true) {
-            "Ethernet"
-        } else if s["wifi_connected"].as_bool() == Some(true) {
-            "Wi-Fi"
-        } else {
-            "USB"
-        };
-        out.push(("link".into(), state(json!({"text": link}))));
         if let Some(off) = s["disable_leds"].as_bool() {
-            out.push(("leds".into(), state(json!({"on": !off}))));
+            state.insert("leds".into(), json!(!off));
         }
         if let Some(n) = s["night_mode"].as_bool() {
-            out.push(("night".into(), state(json!({"on": n}))));
+            state.insert("night_mode".into(), json!(n));
         }
-        Ok(out)
+        Ok(vec![(ADAPTER.into(), state)])
     }
 
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
         let on = || params.get("on").and_then(Value::as_bool).ok_or_else(|| Error::Invalid("on is required".into()));
         match (reference, trait_name, action) {
-            ("restart", "generic.button", "press") => {
+            (ADAPTER, "radio.adapter", "restart") => {
                 self.command(3, 0)?;
                 *self.info.borrow_mut() = None;
             }
-            (r, "generic.button", "press") if r.starts_with("radio") && r.ends_with("_restart") => {
-                let idx: i64 = r["radio".len()..r.len() - "_restart".len()].parse().map_err(|_| Error::Unsupported(r.to_string()))?;
-                self.command(1, idx)?;
+            (ADAPTER, "radio.adapter", "restart_radio") => {
+                let wanted = params.get("radio").and_then(Value::as_str).ok_or_else(|| Error::Invalid("radio is required".into()))?;
+                let radios = radios(&self.info()?);
+                let (i, r) = radios.iter().enumerate().find(|(i, r)| chip(r, *i) == wanted).ok_or_else(|| Error::Invalid(format!("no radio {wanted}")))?;
+                self.command(1, r["chip_index"].as_i64().unwrap_or(i as i64))?;
             }
-            ("leds", "generic.switch", "set") => self.toggle("disableLeds", !on()?)?,
-            ("night", "generic.switch", "set") => self.toggle("nightMode", on()?)?,
+            (ADAPTER, "radio.adapter", "set_leds") => self.toggle("disableLeds", !on()?)?,
+            (ADAPTER, "radio.adapter", "set_night_mode") => self.toggle("nightMode", on()?)?,
             _ => return Err(Error::Unsupported(format!("{reference}: {trait_name}.{action}"))),
         }
         host::changed();

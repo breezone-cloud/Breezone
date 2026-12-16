@@ -169,6 +169,22 @@ const en: Record<string, string> = {
     "Starting Zigbee… this may take a minute.",
   "Le coordinateur ne répond pas. Vérifiez son adresse et qu'aucun autre logiciel ne l'utilise.":
     "The coordinator does not answer. Check its address and that no other software is using it.",
+  "Arrivé, en cours de présentation…": "Joined, introducing itself…",
+  "En cours de configuration…": "Being set up…",
+  Ajouté: "Added",
+  "Pas encore pris en charge": "Not supported yet",
+  "La configuration a échoué : rapprochez-le et recommencez":
+    "Setting it up failed: bring it closer and try again",
+  "Ajouter des appareils Zigbee": "Add Zigbee devices",
+  "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois).":
+    "Put the device in pairing mode (often a long press, or switching it on and off five times).",
+  "Le réseau Zigbee s'ouvre une minute : les appareils mis en mode appairage le rejoignent et apparaissent ici.":
+    "The Zigbee network opens for a minute: devices in pairing mode join it and show up here.",
+  "Ajouter des appareils": "Add devices",
+  "Recherche en cours · {s} s": "Searching · {s} s",
+  "Recherche en cours": "Searching",
+  "Aucun appareil pour l'instant.": "No device yet.",
+  Conseillée: "Recommended",
   "Coordinateur (la radio Zigbee)": "Coordinator (the Zigbee radio)",
   "Adresse du coordinateur": "Address of the coordinator",
   "Appareil ajouté": "Device added",

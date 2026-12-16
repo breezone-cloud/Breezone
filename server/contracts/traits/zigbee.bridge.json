@@ -1,11 +1,13 @@
 {
   "trait": "zigbee.bridge",
   "version": 1,
-  "revision": 0,
+  "revision": 1,
+  "since": { "joining": 1 },
   "label": { "fr": "Pont Zigbee", "en": "Zigbee bridge", "es": "Puente Zigbee" },
   "state": [
     { "name": "pairing", "type": "bool", "history": false, "label": { "fr": "Recherche d'appareils Zigbee (60 s)", "en": "Searching for Zigbee devices (60 s)", "es": "Búsqueda de dispositivos Zigbee (60 s)" } },
-    { "name": "devices", "type": "integer", "history": false, "min": 0, "label": { "fr": "Appareils Zigbee", "en": "Zigbee devices", "es": "Dispositivos Zigbee" } }
+    { "name": "devices", "type": "integer", "history": false, "min": 0, "label": { "fr": "Appareils Zigbee", "en": "Zigbee devices", "es": "Dispositivos Zigbee" } },
+    { "name": "joining", "type": "objects", "history": false, "optional": true, "label": { "fr": "Appareils arrivés pendant la dernière recherche (id, name, model, status : joined, interviewing, ready, unsupported, failed)", "en": "Devices that joined during the last search (id, name, model, status: joined, interviewing, ready, unsupported, failed)", "es": "Dispositivos llegados durante la última búsqueda (id, name, model, status: joined, interviewing, ready, unsupported, failed)" } }
   ],
   "actions": [
     {

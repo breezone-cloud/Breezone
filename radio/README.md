@@ -39,12 +39,14 @@ when it stops (an unreachable coordinator, for instance), it starts again after 
 
 From Breezone (Modules): add the Zigbee2MQTT module, "Turn Zigbee on", pick the coordinator.
 Breezone leaves a request in the folder it shares with the container (`radio_setup` volume,
-`zigbee/`); `zigbee.sh` writes the configuration once, with a token for the web interface, and
-leaves `zigbee/configured`.
+`zigbee/`): `COORDINATOR`, `CHANNEL`, `ADAPTER` (the Zigbee2MQTT adapter of its chip, `zstack` for
+Texas Instruments, `ember` for Silicon Labs: Breezone reads it from an SMLIGHT adapter, one entry
+per radio) and `TOKEN`. `zigbee.sh` writes the configuration once, with a token for the web
+interface, and leaves `zigbee/configured`.
 
 Or by hand, in `.env`: `ZIGBEE_COORDINATOR=<address>` (port 6638 unless given, `/dev/…` for a USB
 stick); the token of the web interface is then in `docker logs breezone-zigbee`. `ZIGBEE_CHANNEL`
-sets the channel of a new network.
+sets the channel of a new network, `ZIGBEE_ADAPTER` the adapter (`zstack` unless given).
 
 A USB stick is given to the `zigbee` service with `devices` in `docker-compose.yml`.
 

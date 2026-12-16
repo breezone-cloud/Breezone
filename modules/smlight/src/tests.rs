@@ -80,38 +80,37 @@ fn get<'a>(states: &'a [(String, State)], r: &str) -> &'a State {
     &states.iter().find(|(x, _)| x == r).unwrap_or_else(|| panic!("{r}")).1
 }
 
+fn adapter_state(s: &Smlight) -> Value {
+    let r = s.read().unwrap();
+    assert_eq!(r.len(), 1, "one device");
+    Value::Object(get(&r, "adapter").clone())
+}
+
+fn params(v: Value) -> State {
+    v.as_object().unwrap().clone()
+}
+
 #[test]
-fn an_adapter_its_radios_and_its_state() {
+fn an_adapter_is_one_device_with_its_radios() {
     testing::reset();
     adapter("10.0.0.20", "DD:88:FC:AA:EE:FF", None);
     let s = open(json!({"host": "10.0.0.20", "device_id": "dd88fcaaeeff"}), None);
     let d = s.describe().unwrap();
     assert_eq!((d.model.as_str(), d.firmware.as_deref(), d.identity.as_deref()), ("SMLIGHT SLZB-MR1", Some("v2.7.1"), Some("dd88fcaaeeff")));
-    let names: Vec<String> = d.devices.iter().map(|d| format!("{}={}", d.reference, d.name)).collect();
+    let devices: Vec<(String, String, Vec<String>, String)> = d.devices.into_iter().map(|d| (d.reference, d.kind, d.traits, d.name)).collect();
+    assert_eq!(devices, [("adapter".to_string(), "radio.adapter".to_string(), vec!["radio.adapter@1".to_string()], "SLZB-MR1".to_string())], "no words of a language in its name");
     assert_eq!(
-        names,
-        [
-            "radio0=SLZB-MR1 – EFR32MG21 (coordinateur Zigbee)",
-            "radio1=SLZB-MR1 – CC2652P7 (Thread)",
-            "core=SLZB-MR1 – processeur",
-            "client=SLZB-MR1 – client connecté",
-            "link=SLZB-MR1 – réseau",
-            "leds=SLZB-MR1 – voyants",
-            "night=SLZB-MR1 – voyants en mode nuit",
-            "restart=SLZB-MR1 – redémarrer",
-            "radio0_restart=SLZB-MR1 – redémarrer la radio 1",
-            "radio1_restart=SLZB-MR1 – redémarrer la radio 2",
-        ]
+        adapter_state(&s),
+        json!({
+            "connected": true, "link": "ethernet", "radios": ["EFR32MG21", "CC2652P7"],
+            "radio1": "EFR32MG21", "radio1_role": "zigbee_coordinator", "radio1_temperature": 35.8,
+            "radio2": "CC2652P7", "radio2_role": "thread", "radio2_temperature": 34.2,
+            "cpu_temperature": 39.4, "leds": true, "night_mode": false
+        }),
+        "temperatures sent as text or as numbers"
     );
-    let r = s.read().unwrap();
-    assert_eq!(Value::Object(get(&r, "radio0").clone()), json!({"temperature": 35.8}), "sent as text");
-    assert_eq!(Value::Object(get(&r, "radio1").clone()), json!({"temperature": 34.2}));
-    assert_eq!(Value::Object(get(&r, "core").clone()), json!({"temperature": 39.4}));
-    assert_eq!(get(&r, "client")["code"], json!("yes"));
-    assert_eq!(get(&r, "link")["text"], json!("Ethernet"));
-    assert_eq!((get(&r, "leds")["on"].clone(), get(&r, "night")["on"].clone()), (json!(true), json!(false)));
     let diag = s.diagnostic().unwrap();
-    assert_eq!(diag["radios"][1], json!({"chip": "CC2652P7", "firmware": 20240716, "role": "Thread"}));
+    assert_eq!(diag["radios"][1], json!({"chip": "CC2652P7", "firmware": 20240716, "role": "thread"}));
 }
 
 #[test]
@@ -120,9 +119,9 @@ fn restarts_and_lights() {
     let a = adapter("10.0.0.20", "DD:88:FC:AA:EE:FF", None);
     let s = open(json!({"host": "10.0.0.20"}), None);
     s.describe().unwrap();
-    s.act("restart", "generic.button", "press", &State::new()).unwrap();
-    s.act("radio0_restart", "generic.button", "press", &State::new()).unwrap();
-    s.act("radio1_restart", "generic.button", "press", &State::new()).unwrap();
+    s.act("adapter", "radio.adapter", "restart", &State::new()).unwrap();
+    s.act("adapter", "radio.adapter", "restart_radio", &params(json!({"radio": "EFR32MG21"}))).unwrap();
+    s.act("adapter", "radio.adapter", "restart_radio", &params(json!({"radio": "CC2652P7"}))).unwrap();
     let asked: Vec<String> = testing::requests().into_iter().filter(|r| r.contains("/api2")).collect();
     assert_eq!(
         asked,
@@ -130,14 +129,14 @@ fn restarts_and_lights() {
         "as pysmlight sends them: no idx for the first radio"
     );
     assert_eq!(a.commands.borrow().len(), 3);
-    let on = |b: bool| json!({"on": b}).as_object().unwrap().clone();
-    s.act("leds", "generic.switch", "set", &on(false)).unwrap();
-    s.act("night", "generic.switch", "set", &on(true)).unwrap();
-    let r = s.read().unwrap();
-    assert_eq!((get(&r, "leds")["on"].clone(), get(&r, "night")["on"].clone()), (json!(false), json!(true)));
+    s.act("adapter", "radio.adapter", "set_leds", &params(json!({"on": false}))).unwrap();
+    s.act("adapter", "radio.adapter", "set_night_mode", &params(json!({"on": true}))).unwrap();
+    let st = adapter_state(&s);
+    assert_eq!((st["leds"].clone(), st["night_mode"].clone()), (json!(false), json!(true)));
     assert_eq!(testing::changed_count(), 5);
-    assert!(matches!(s.act("leds", "generic.switch", "set", &State::new()), Err(Error::Invalid(_))));
-    assert!(matches!(s.act("radioX_restart", "generic.button", "press", &State::new()), Err(Error::Unsupported(_))));
+    assert!(matches!(s.act("adapter", "radio.adapter", "set_leds", &State::new()), Err(Error::Invalid(_))));
+    assert!(matches!(s.act("adapter", "radio.adapter", "restart_radio", &params(json!({"radio": "CC2674P10"}))), Err(Error::Invalid(_))));
+    assert!(matches!(s.act("adapter", "generic.button", "press", &State::new()), Err(Error::Unsupported(_))));
 }
 
 #[test]
@@ -150,7 +149,7 @@ fn its_web_interface_password() {
     assert!(matches!(wrong.describe(), Err(Error::Invalid(_))));
     let right = open(json!({"host": "10.0.0.21", "username": "admin"}), Some(json!({"password": "secret"})));
     assert_eq!(right.describe().unwrap().identity.as_deref(), Some("dd88fc000001"));
-    right.act("night", "generic.switch", "set", &json!({"on": true}).as_object().unwrap().clone()).unwrap();
+    right.act("adapter", "radio.adapter", "set_night_mode", &params(json!({"on": true}))).unwrap();
     assert!(!right.diagnostic().unwrap().to_string().contains("secret"));
 }
 
@@ -176,11 +175,29 @@ fn one_radio_before_2_5_and_on_wifi() {
         &json!({"Sensors": {"esp32_temp": 41.0, "zb_temp": 36.0, "uptime": 5, "socket_uptime": 0, "ethernet": false, "wifi_connected": true}}),
     );
     let s = open(json!({"host": "10.0.0.23"}), None);
-    let refs: Vec<String> = s.describe().unwrap().devices.into_iter().map(|d| d.reference).collect();
-    assert_eq!(refs, ["radio0", "core", "client", "link", "leds", "night", "restart", "radio0_restart"]);
-    let r = s.read().unwrap();
-    assert_eq!((get(&r, "client")["code"].clone(), get(&r, "link")["text"].clone()), (json!("no"), json!("Wi-Fi")));
-    assert!(!r.iter().any(|(x, _)| x == "leds"), "not said: not shown as off");
+    assert_eq!(s.describe().unwrap().devices.len(), 1);
+    let st = adapter_state(&s);
+    assert_eq!((st["connected"].clone(), st["link"].clone(), st["radios"].clone()), (json!(false), json!("wifi"), json!(["CC2674P10"])));
+    assert!(st.get("radio2").is_none() && st.get("leds").is_none(), "not said: not shown as off");
+}
+
+/// The Z-Wave slot of an Ultima left empty is no radio.
+#[test]
+fn an_empty_slot_is_no_radio() {
+    testing::reset();
+    testing::answer_json(
+        "GET",
+        "http://10.0.0.25/ha_info",
+        &json!({"Info": {"MAC": "DD:88:FC:AA:EE:01", "model": "SLZB-Ultima3", "sw_version": "v3.0.0", "radios": [
+            {"chip_index": 0, "zb_hw": "EFR32MG24", "zb_version": 20250101, "zb_type": 0},
+            {"chip_index": 1, "zb_hw": "", "zb_version": -1, "zb_type": -1}
+        ]}}),
+    );
+    testing::answer_json("GET", "http://10.0.0.25/ha_sensors", &json!({"Sensors": {"zb_temp": 30.0, "ethernet": true}}));
+    let s = open(json!({"host": "10.0.0.25"}), None);
+    let st = adapter_state(&s);
+    assert_eq!(st["radios"], json!(["EFR32MG24"]));
+    assert!(st.get("radio2").is_none());
 }
 
 #[test]

@@ -67,6 +67,7 @@ import { Confirm } from "@/components/confirm"
 import { MqttBrokerCard, ZWaveSetupCard } from "@/components/mqtt-broker"
 import {
   ZigbeeCoordinatorCard,
+  ZigbeePairCard,
   ZigbeeSetupCard,
 } from "@/components/zigbee-setup"
 import { AddNetworkDevice, NetworkView } from "@/components/network-view"
@@ -2011,6 +2012,10 @@ function SourceDetail({
   const cloud = withAccount(manifest)
   const charger = devices.find((x) => x.traits.includes("ev.charger@1"))
   const mesh = devices.find((x) => x.traits.includes("network.mesh@1"))
+  // Zigbee devices are added from the bridge's page, and from that of the adapter it uses.
+  const zigbee = (source.driver === "smlight" ? all : devices).find(
+    (x) => x.traits.includes("zigbee.bridge@1") && x.available && x.can_control
+  )
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
     cloud || (manifest?.config ?? []).some((f) => f.name === "host")
@@ -2146,6 +2151,7 @@ function SourceDetail({
       {has(manifest, "schedules") && (
         <HardwareSchedulesCard sourceId={source.id} devices={devices} />
       )}
+      {zigbee && <ZigbeePairCard bridge={zigbee} />}
       {mesh && host && <ZigbeeCoordinatorCard host={host} />}
       {manifest?.settings?.map((b, i) => (
         <SettingsBlock key={i} block={b} devices={devices} />

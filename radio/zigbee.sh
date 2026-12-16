@@ -25,6 +25,7 @@ if [ ! -f "$config" ] && [ -z "${ZIGBEE_COORDINATOR:-}" ]; then
             case $key in
                 COORDINATOR) ZIGBEE_COORDINATOR=$value ;;
                 CHANNEL) ZIGBEE_CHANNEL=$value ;;
+                ADAPTER) ZIGBEE_ADAPTER=$value ;;
                 TOKEN) ZIGBEE_TOKEN=$value ;;
             esac
         done < "$setup/request"

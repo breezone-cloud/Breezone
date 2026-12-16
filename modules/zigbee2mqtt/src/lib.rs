@@ -32,6 +32,24 @@ struct Network {
     links: Vec<Value>,
     scanning: bool,
     scanned_at: Option<i64>,
+    /// The devices that joined since the network was last opened, as they get ready.
+    joining: Vec<Joining>,
+}
+
+/// A device that joined while the network was open.
+#[derive(Clone, Debug, PartialEq)]
+struct Joining {
+    id: String,
+    name: String,
+    model: Option<String>,
+    /// `joined`, `interviewing`, `ready`, `unsupported` or `failed`.
+    status: &'static str,
+}
+
+/// `IKEA TRADFRI bulb E27` from the definition Zigbee2MQTT gives once it knows the device.
+fn model_of(definition: &Value) -> Option<String> {
+    let words: Vec<&str> = ["vendor", "description"].iter().filter_map(|k| definition[*k].as_str()).filter(|w| !w.is_empty()).collect();
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 impl Network {
@@ -43,8 +61,14 @@ impl Network {
             "bridge/info" => {
                 self.version = payload["version"].as_str().map(str::to_string);
                 let pairing = payload["permit_join"] == true;
-                std::mem::replace(&mut self.pairing, pairing) != pairing
+                let was = std::mem::replace(&mut self.pairing, pairing);
+                // A new search: what the last one found is no longer news.
+                if pairing && !was {
+                    self.joining.clear();
+                }
+                was != pairing
             }
+            "bridge/event" => self.joined(payload),
             "bridge/devices" => {
                 let list = payload.as_array().map(Vec::as_slice).unwrap_or_default();
                 self.devices = list.iter().flat_map(exposes::devices_of).collect();
@@ -79,6 +103,49 @@ impl Network {
         }
     }
 
+    /// What Zigbee2MQTT tells of a device joining, being interviewed or leaving.
+    fn joined(&mut self, event: &Value) -> bool {
+        let data = &event["data"];
+        let Some(id) = data["ieee_address"].as_str() else { return false };
+        let name = data["friendly_name"].as_str().unwrap_or(id).to_string();
+        if event["type"] == "device_leave" {
+            let before = self.joining.len();
+            self.joining.retain(|j| j.id != id);
+            return before != self.joining.len();
+        }
+        let status = match (event["type"].as_str(), data["status"].as_str()) {
+            (Some("device_joined" | "device_announce"), _) => "joined",
+            (Some("device_interview"), Some("started")) => "interviewing",
+            (Some("device_interview"), Some("successful")) if data["supported"] == false => "unsupported",
+            (Some("device_interview"), Some("successful")) => "ready",
+            (Some("device_interview"), Some("failed")) => "failed",
+            _ => return false,
+        };
+        // A device announcing itself again outside of a search is not a new one.
+        let known = self.joining.iter().position(|j| j.id == id);
+        if known.is_none() && !self.pairing {
+            return false;
+        }
+        let model = model_of(&data["definition"]);
+        let entry = match known {
+            Some(i) => &mut self.joining[i],
+            None => {
+                self.joining.push(Joining { id: id.to_string(), name: name.clone(), model: None, status });
+                self.joining.last_mut().unwrap()
+            }
+        };
+        let before = entry.clone();
+        // An announce during the interview says nothing new.
+        if !(status == "joined" && before.status != "joined") {
+            entry.status = status;
+        }
+        entry.name = name;
+        if model.is_some() {
+            entry.model = model;
+        }
+        *entry != before || known.is_none()
+    }
+
     fn pressed(&self, topic: &str, action: &str) {
         for device in self.devices.iter().filter(|d| d.topic == topic) {
             for part in &device.parts {
@@ -101,6 +168,8 @@ impl Network {
         if let Some(at) = self.scanned_at {
             bridge.insert("scanned_at".into(), json!(at));
         }
+        let joining: Vec<Value> = self.joining.iter().map(|j| json!({"id": j.id, "name": j.name, "model": j.model, "status": j.status})).collect();
+        bridge.insert("joining".into(), json!(joining));
         let empty = State::new();
         std::iter::once((BRIDGE.to_string(), bridge))
             .chain(self.devices.iter().filter_map(|d| Some((d.reference.clone(), d.state(self.published.get(&d.topic).unwrap_or(&empty))?))))
@@ -396,6 +465,43 @@ mod tests {
         assert_eq!(testing::presses(), vec![("0x04".to_string(), 1, "long".to_string())]);
         assert!(testing::changed_count() > 0);
         assert_eq!(testing::check(&z, MANIFEST)["0x01"]["open"], true);
+    }
+
+    /// A search: each device that joins is told as it gets ready, a new search starts afresh.
+    #[test]
+    fn the_devices_that_join_during_a_search() {
+        let z = network();
+        z.describe().unwrap();
+        let joining = |z: &Zigbee2Mqtt| testing::check(z, MANIFEST)["bridge"]["joining"].clone();
+        let event = |kind: &str, data: Value| message("bridge/event", json!({"type": kind, "data": data}));
+        // Outside of a search, an announce is no news.
+        z.on_message(1, &event("device_announce", json!({"ieee_address": "0x03", "friendly_name": "lampe"}))).unwrap();
+        assert_eq!(joining(&z), json!([]));
+
+        z.on_message(1, &message("bridge/info", json!({"version": "2.6.0", "permit_join": true}))).unwrap();
+        z.on_message(1, &event("device_joined", json!({"ieee_address": "0x10", "friendly_name": "0x10"}))).unwrap();
+        z.on_message(1, &event("device_interview", json!({"ieee_address": "0x10", "friendly_name": "0x10", "status": "started"}))).unwrap();
+        z.on_message(1, &event("device_announce", json!({"ieee_address": "0x10", "friendly_name": "0x10"}))).unwrap();
+        assert_eq!(joining(&z), json!([{"id": "0x10", "name": "0x10", "model": null, "status": "interviewing"}]), "an announce during the interview changes nothing");
+        let definition = json!({"vendor": "IKEA", "model": "LED2201G8", "description": "TRADFRI bulb E27"});
+        z.on_message(1, &event("device_interview", json!({"ieee_address": "0x10", "friendly_name": "0x10", "status": "successful", "supported": true, "definition": definition})))
+            .unwrap();
+        z.on_message(1, &event("device_joined", json!({"ieee_address": "0x11", "friendly_name": "0x11"}))).unwrap();
+        z.on_message(1, &event("device_interview", json!({"ieee_address": "0x11", "friendly_name": "0x11", "status": "successful", "supported": false}))).unwrap();
+        z.on_message(1, &event("device_joined", json!({"ieee_address": "0x12", "friendly_name": "0x12"}))).unwrap();
+        z.on_message(1, &event("device_interview", json!({"ieee_address": "0x12", "friendly_name": "0x12", "status": "failed"}))).unwrap();
+        z.on_message(1, &event("device_leave", json!({"ieee_address": "0x12", "friendly_name": "0x12"}))).unwrap();
+        // The search ends: what it found stays to be seen.
+        z.on_message(1, &message("bridge/info", json!({"version": "2.6.0", "permit_join": false}))).unwrap();
+        assert_eq!(
+            joining(&z),
+            json!([
+                {"id": "0x10", "name": "0x10", "model": "IKEA TRADFRI bulb E27", "status": "ready"},
+                {"id": "0x11", "name": "0x11", "model": null, "status": "unsupported"}
+            ])
+        );
+        z.on_message(1, &message("bridge/info", json!({"version": "2.6.0", "permit_join": true}))).unwrap();
+        assert_eq!(joining(&z), json!([]), "a new search");
     }
 
     /// The exposes Zigbee2MQTT 2.x gives for an Aqara E1 radiator valve (SRTS-A01), trimmed of
