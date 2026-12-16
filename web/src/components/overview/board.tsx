@@ -146,6 +146,7 @@ export function Board({
   data,
   generated,
   shows,
+  ensure,
   actions,
   loading,
   aside,
@@ -159,6 +160,8 @@ export function Board({
   generated: DashboardBlock[]
   /** Out of the edit mode, whether a block has something to show here. */
   shows?: (b: DashboardBlock) => boolean
+  /** Shown even in a layout arranged before they existed (a block of a feature switched on). */
+  ensure?: DashboardBlock[]
   /** Shown beside "Modifier" out of the edit mode. */
   actions?: (source: DashboardView["source"] | undefined) => ReactNode
   loading?: boolean
@@ -184,9 +187,15 @@ export function Board({
   )
   const view = dashboard.data
   const editing = draft !== null
-  const blocks = (draft ?? view?.layout?.blocks ?? generated).filter(
-    (b) => editing || !shows || shows(b)
-  )
+  const base = draft ?? view?.layout?.blocks ?? generated
+  const blocks = (
+    editing
+      ? base
+      : [
+          ...base,
+          ...(ensure ?? []).filter((e) => !base.some((b) => b.type === e.type)),
+        ]
+  ).filter((b) => editing || !shows || shows(b))
 
   const done = (v: DashboardView, message: string) => {
     qc.setQueryData(key, v)

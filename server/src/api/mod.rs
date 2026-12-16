@@ -10,6 +10,7 @@ pub(crate) mod energy;
 mod federation;
 pub(crate) mod home;
 mod hvac;
+mod import;
 mod linked;
 mod live;
 mod mcp;
@@ -19,6 +20,7 @@ mod mqtt;
 pub(crate) mod price;
 mod routines;
 mod schedules;
+mod shedding;
 mod sources;
 mod surplus;
 mod system;
@@ -61,6 +63,8 @@ pub fn router() -> Router<AppState> {
         .route("/api/media/boost", get(media::boost))
         .route("/api/media", post(media::upload).layer(axum::extract::DefaultBodyLimit::max(media::MAX_BYTES + 1)))
         .route("/api/media/settings", get(media::settings).put(media::save_settings))
+        .route("/api/import/analyze", post(import::analyze).layer(axum::extract::DefaultBodyLimit::disable()))
+        .route("/api/import/{id}", get(import::report).delete(import::forget))
         .route("/api/version", get(version))
         // First start & authentication
         .route("/api/setup", get(account::setup_status).post(account::setup))
@@ -187,6 +191,8 @@ pub fn router() -> Router<AppState> {
         .route("/api/devices/{id}/charging/now", post(charging::charge_now).delete(charging::cancel_now))
         .route("/api/devices/{id}/charging/current", put(charging::set_takes_current))
         .route("/api/surplus", get(surplus::get))
+        .route("/api/shedding", get(shedding::get).put(shedding::put))
+        .route("/api/rooms/{id}/window", axum::routing::put(shedding::put_window))
         .route("/api/energy/day", get(energy::day))
         .route("/api/energy/days", get(energy::days))
         .route("/api/energy/period", get(energy::period))

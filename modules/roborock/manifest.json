@@ -8,7 +8,7 @@
     "es": "Los robots aspiradores Roborock, controlados en la red local con la clave que da una vez la cuenta Roborock: estado, batería, potencia de aspiración, iniciar, pausar, enviar a la base, localizar"
   },
   "roles": ["account", "driver"],
-  "requires": {"api": "^1.12"},
+  "requires": {"api": "^1.13"},
   "provides": {"traits": ["vacuum@1.0"]},
   "models": ["Roborock S5 à S8, Q5 à Q8, Qrevo, Saros (appli Roborock)"],
   "permissions": {

@@ -28,12 +28,12 @@
 // Version 1.11: `udp://host:port` subscriptions (each `send` one datagram, each
 // datagram received to `on-message`; to a broadcast address only with the manifest's
 // `permissions.network.udp_broadcast`: Wake-on-LAN, devices that answer only that way). Version
-// 1.11: `host.tls-identity`, `host.subscribe-tls` and `host.rsa-key` (a device of the local network
-// that knows its clients by their certificate: an Android TV). Version 1.12: `udp://0.0.0.0:<port>`
+// 1.12: `host.tls-identity`, `host.subscribe-tls` and `host.rsa-key` (a device of the local network
+// that knows its clients by their certificate: an Android TV). Version 1.13: `udp://0.0.0.0:<port>`
 // subscriptions (listening on a port of the server of the manifest's `permissions.network.udp_listen`:
 // what the devices of the local network announce there, each datagram after the 4 bytes of the IPv4
 // address that sent it) and `mdns://<service>` subscriptions (the instances of a service of the
-// manifest's `permissions.network.mdns` heard on the local network, each as JSON). Version 1.13:
+// manifest's `permissions.network.mdns` heard on the local network, each as JSON). Version 1.14:
 // `extras.live-stream` (where the live video of a camera is, for a camera whose address comes from its
 // service).
 package breezone:module@1.0.0;
@@ -216,11 +216,11 @@ interface host {
     /// Opens a connection the host keeps: each message it receives is handed to `on-message` with
     /// the number returned here. A WebSocket (`ws://`, `wss://`) gives its text and binary frames;
     /// a TCP stream (`tcp://host:port`, or `tls://host:port` over TLS, 1.9) gives what it reads, in
-    /// pieces; UDP (`udp://host:port`, 1.10) one datagram per message, both ways. Same permissions
+    /// pieces; UDP (`udp://host:port`, 1.11) one datagram per message, both ways. Same permissions
     /// as `http`, and a broadcast address only with `permissions.network.udp_broadcast`.
-    /// `udp://0.0.0.0:<port>` (1.12) listens on a port of the server (`permissions.network.udp_listen`):
+    /// `udp://0.0.0.0:<port>` (1.13) listens on a port of the server (`permissions.network.udp_listen`):
     /// each datagram from the local network, after the 4 bytes of the IPv4 address that sent it.
-    /// `mdns://<service>` (1.12, `_ewelink._tcp`) hears a service of `permissions.network.mdns`:
+    /// `mdns://<service>` (1.13, `_ewelink._tcp`) hears a service of `permissions.network.mdns`:
     /// each instance as it announces itself (its TXT changed) or answers the question asked every
     /// minute, `{"name", "ip", "port", "txt": {…}}` (TXT keys lowercase; port 0 when not given).
     subscribe: func(url: string) -> result<u32, string>;
@@ -290,20 +290,20 @@ interface host {
     /// and for any other path (1.8).
     lan-url: func(path: string) -> result<string, string>;
 
-    /// A certificate of its own for the module to show a device (1.11): an RSA key of 2048 bits and
+    /// A certificate of its own for the module to show a device (1.12): an RSA key of 2048 bits and
     /// its certificate signed by itself, named `name`, in PEM: (certificate, key). Made anew at
     /// each call: the module keeps it (in the secret of its source) for as long as the device must
     /// know it.
     tls-identity: func(name: string) -> result<tuple<string, string>, string>;
 
     /// A `tls://host:port` subscription to a device of the local network, where the module shows
-    /// its certificate and key (`tls-identity`, in PEM) (1.11). The device's own certificate is
+    /// its certificate and key (`tls-identity`, in PEM) (1.12). The device's own certificate is
     /// accepted, as for `tls://`.
     subscribe-tls: func(url: string, certificate: string, key: string) -> result<u32, string>;
 
     /// The RSA public key (modulus, exponent: big-endian, without leading zeros) of the certificate
     /// the device showed on a `subscribe-tls` subscription (`subscription`), or of a certificate
-    /// in PEM (`certificate`, when `subscription` is 0) (1.11).
+    /// in PEM (`certificate`, when `subscription` is 0) (1.12).
     rsa-key: func(subscription: u32, certificate: string) -> result<tuple<list<u8>, list<u8>>, string>;
 }
 
@@ -396,7 +396,7 @@ interface extras {
     /// secret, in an instance of its own.
     rename: func(config: json, secret: option<string>, reference: string, name: string) -> result<_, error>;
 
-    /// Where the live video of a camera is now (`live_stream` in `optional-calls`, interface 1.13), from
+    /// Where the live video of a camera is now (`live_stream` in `optional-calls`, interface 1.14), from
     /// the source's configuration and secret, in an instance of its own. JSON: `{"url", "username"?,
     /// "password"?}`: an RTSP stream (`rtsp://`, `rtsps://`) Breezone reads, or an HLS playlist
     /// (`https://…m3u8`) it relays; never shown to the viewers. Its host must be one the module may

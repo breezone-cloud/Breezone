@@ -233,6 +233,12 @@ class BreezoneApi(
     /** The devices automations put on the solar surplus, in the order it is shared. */
     suspend fun surplus(): SurplusView = call(HttpMethod.Get, "/api/surplus")
 
+    /** Load shedding and the open windows (none before Breezone 0.17.1). */
+    suspend fun shedding(): SheddingView = call(HttpMethod.Get, "/api/shedding")
+
+    suspend fun setRoomWindow(roomId: Long, enabled: Boolean, delayMinutes: Int): SheddingView =
+        call(HttpMethod.Put, "/api/rooms/$roomId/window", buildJsonObject { put("enabled", enabled); put("delay_minutes", delayMinutes) }.toString())
+
     /** The picture of a camera now (its last event's for a doorbell). */
     suspend fun picture(deviceId: Long): ByteArray {
         val response = send(HttpMethod.Get, "/api/devices/$deviceId/picture", null)

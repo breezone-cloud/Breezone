@@ -78,6 +78,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { ChartBlock, VentilationRoomsChart } from "./chart-block"
+import { SheddingBlock } from "@/components/shedding"
 import {
   EnergyBarsBlock,
   EnergyBreakdownBlock,
@@ -1267,6 +1268,8 @@ export function BlockView({
       return <EnergyMeasuresBlock config={c} />
     case "energy_surplus":
       return <EnergySurplusBlock />
+    case "energy_shedding":
+      return <SheddingBlock />
     case "zone_history":
       return <ZoneHistoryBlock id={Number(c.device_id)} />
     case "air_quality":

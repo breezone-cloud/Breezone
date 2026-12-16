@@ -8,10 +8,23 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- Moving from Home Assistant, first step: the server reads a backup as it is sent, encrypted or
+  not, and reports what an import would take (rooms and floors, devices, integrations with the
+  module that takes each over, radio networks, scenes, automations) without writing anything;
+  what it read is forgotten after 30 minutes.
 - Electric heaters on the Thermal comfort page, on the web and in the app: a Heaters block with one
   card per room (temperature from the heaters or a sensor of the room, humidity, curve of the day)
   and its mode, all rooms at once, and a page for each room with its modes, each heater and its
   power, and its history.
+- Load shedding, off until an administrator switches it on in Settings › Electricity (it needs the
+  subscribed power of the contract): above a threshold of the subscription for 30 s, heaters give
+  way one by one (Eco, Frost guard or Off) and relays switch off, in the chosen order, then come
+  back the last first once the margin is back. A Load shedding block on the Energy page shows the
+  power drawn, the order and the day's events, and folds away; shed rooms carry a mark, and a mode
+  chosen meanwhile is set when they come back. Nothing shows while it is off.
+- Open window: a room with a contact sensor puts its heaters in Frost guard while a window stays
+  open past a delay (at once, 1, 2 or 5 min), then gives them back their mode; set on the page of
+  the room, on the web and in the app.
 - Matter fans and air purifiers: on and off, speed, their modes (low, medium, high, auto…),
   oscillation and direction when they have them; Matter door locks, locked and unlocked, and opened
   for those that can unlatch the door (Matter module 1.0.0-beta.2).

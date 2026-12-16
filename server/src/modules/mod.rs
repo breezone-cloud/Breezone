@@ -2,7 +2,7 @@
 //! a source or an account uses it.
 
 /// The version of the module interface this server is built against.
-pub const INTERFACE: &str = "1.13";
+pub const INTERFACE: &str = "1.14";
 
 /// Versions of the module interface (`contracts/wit/breezone-module.wit`) this server hosts: none
 /// while the WebAssembly host is not built in (only Airzone then, which is part of the core).
@@ -463,6 +463,9 @@ mod tests {
         ("energy.rs", "linky"),
         ("api/energy.rs", "linky"),
         ("api/home.rs", "linky"),
+        // Moving a home from another box: which module takes over each of its integrations, known
+        // before the module is installed (to say it is to be installed).
+        ("import/mapping.rs", "the modules of the integrations of another box"),
     ];
 
     /// The core names no module but Airzone: what a module is, does and needs is in its manifest.

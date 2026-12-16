@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { usePrice } from "@/components/electricity/hooks"
+import { useShedding } from "@/lib/shedding"
 import {
   goesWith,
   roomsOf,
@@ -46,6 +47,7 @@ export function useHomeData() {
     refetchInterval: 10_000,
   })
   const routines = useQuery({ queryKey: ["routines"], queryFn: api.routines })
+  const shedding = useShedding()
   const charted = useQuery({
     queryKey: ["charted"],
     queryFn: api.charted,
@@ -105,6 +107,7 @@ export function useHomeData() {
     charted: charted.data ?? [],
     priced,
     energy: ours && Object.values(live.data?.roles ?? {}).some(Boolean),
+    shedding: ours && !!shedding.data?.enabled,
     linky: !!linky.data?.prm,
   }
   const data: OverviewData | null = installation ? page : null

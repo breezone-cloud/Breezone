@@ -68,7 +68,7 @@
         "http": { "type": "array", "items": { "type": "object", "required": ["port", "path"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 }, "path": { "type": "string", "pattern": "^/" }, "json_has": { "type": "array", "items": { "type": "string" } }, "contains": { "type": "string" } } } },
         "tcp": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 65535 } },
         "mac_oui": { "type": "array", "items": { "type": "string", "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){2}$" } },
-        "udp": { "type": "array", "description": "A hello sent to the network during a search (interface 1.10): each answer from port is given to identify, announced = {udp: {port, reply}} (hexadecimal).", "items": { "type": "object", "required": ["port", "hello"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 }, "hello": { "type": "string", "pattern": "^([0-9A-Fa-f]{2}){1,512}$" } } } }
+        "udp": { "type": "array", "description": "A hello sent to the network during a search (interface 1.11): each answer from port is given to identify, announced = {udp: {port, reply}} (hexadecimal).", "items": { "type": "object", "required": ["port", "hello"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 }, "hello": { "type": "string", "pattern": "^([0-9A-Fa-f]{2}){1,512}$" } } } }
       }
     },
     "permissions": {
@@ -82,8 +82,8 @@
             "lan": { "type": "boolean" },
             "hosts": { "type": "array", "description": "Hosts of the Internet it may reach: a name, or *.example.com for its subdomains.", "items": { "type": "string" } },
             "udp_broadcast": { "type": "boolean" },
-            "udp_listen": { "type": "array", "description": "UDP ports of the server it may listen on (udp://0.0.0.0:<port>, interface 1.12): what devices of the local network announce there.", "items": { "type": "integer", "minimum": 1024, "maximum": 65535 } },
-            "mdns": { "type": "array", "description": "mDNS services it may hear (mdns://<service> subscriptions, interface 1.12).", "items": { "$ref": "#/$defs/mdns" } }
+            "udp_listen": { "type": "array", "description": "UDP ports of the server it may listen on (udp://0.0.0.0:<port>, interface 1.13): what devices of the local network announce there.", "items": { "type": "integer", "minimum": 1024, "maximum": 65535 } },
+            "mdns": { "type": "array", "description": "mDNS services it may hear (mdns://<service> subscriptions, interface 1.13).", "items": { "$ref": "#/$defs/mdns" } }
           }
         },
         "memory_mb": { "type": "integer", "minimum": 1, "maximum": 64 },

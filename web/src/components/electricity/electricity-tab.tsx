@@ -27,6 +27,7 @@ import type {
 } from "@/lib/api"
 import { api } from "@/lib/api"
 import { useChosenInstallation } from "@/lib/selected-installation"
+import { SheddingSettingsCard } from "@/components/shedding"
 import { useOffers, usePrice, useTariff } from "./hooks"
 import { DAY_LABEL, errorText, time } from "@/lib/format"
 import { lang, locale, t } from "@/lib/i18n"
@@ -569,6 +570,8 @@ export function ElectricityTab() {
     },
     onSuccess: (v) => {
       if (v) done(v)
+      // The subscribed power is the one load shedding follows.
+      if (contract) qc.invalidateQueries({ queryKey: ["shedding"] })
       setContract(null)
       setEdit(null)
       toast.success(t("Prix de l'électricité enregistrés"))
@@ -835,6 +838,8 @@ export function ElectricityTab() {
           )}
         </CardContent>
       </Card>
+
+      <SheddingSettingsCard installationId={installation.id} />
 
       {!tariff ? (
         <Card className="rounded-3xl">

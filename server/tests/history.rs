@@ -147,8 +147,8 @@ async fn a_removed_source_takes_its_blocks_off_the_pages() {
     let home = db::insert_installation(&db, "Maison", "127.0.0.1", 1, false).await.unwrap().id;
     let tv = db::insert_source(&db, "samsungtv", "Salon", "{}").await.unwrap();
     let plug = db::insert_source(&db, "shelly", "Prise", "{}").await.unwrap();
-    db::ensure_source_device(&db, tv, "samsungtv", "tv", "media.tv").await.unwrap();
-    db::ensure_source_device(&db, plug, "shelly", "switch:0", "switch").await.unwrap();
+    db::ensure_source_device(&db, tv, "samsungtv", "tv", "media.tv", "TV").await.unwrap();
+    db::ensure_source_device(&db, plug, "shelly", "switch:0", "switch", "Prise").await.unwrap();
     let id = |source: i64| {
         let db = db.clone();
         async move { sqlx::query_scalar::<_, i64>("SELECT id FROM devices WHERE source_id = ?").bind(source).fetch_one(&db).await.unwrap() }

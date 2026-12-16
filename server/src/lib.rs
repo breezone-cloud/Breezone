@@ -32,6 +32,7 @@ pub mod federation;
 pub mod hub;
 pub mod i18n;
 pub mod idempotency;
+pub mod import;
 pub mod incidents;
 pub mod live;
 pub mod mdns;
@@ -48,6 +49,7 @@ pub mod retention;
 pub mod rollup;
 pub mod routines;
 pub mod services;
+pub mod shedding;
 pub mod stats;
 pub mod surplus;
 pub mod tempo;
@@ -89,6 +91,8 @@ pub struct AppState {
     pub automations: Arc<automations::Runs>,
     /// The solar surplus steering (roadmap E6).
     pub surplus: Arc<surplus::Surplus>,
+    /// Load shedding and the open windows of the electric heaters.
+    pub shedding: Arc<shedding::Shedding>,
     /// The library of modules (docs/roadmap/modules.md).
     pub library: Arc<modules::library::Library>,
     /// The live views of the cameras open now.
@@ -150,6 +154,7 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
         weather,
         automations,
         surplus,
+        shedding: Arc::new(shedding::Shedding::default()),
         library,
         live: live::Live::new(),
         pulses: pulse::Pulses::new(),
@@ -348,6 +353,7 @@ pub fn spawn_background(state: &AppState) {
     tokio::spawn(Arc::clone(&state.updater).run_checks(state.db.clone(), Arc::clone(&state.hub)));
     tokio::spawn(Arc::clone(&state.weather).run());
     tokio::spawn(tempo::run_loop(state.clone()));
+    tokio::spawn(shedding::run_loop(state.clone()));
     tokio::spawn(modules::conditions::run_loop(state.clone()));
     tokio::spawn(accounts::linky::run_loop(state.clone()));
     tokio::spawn(Arc::clone(&state.live).run_reaper());

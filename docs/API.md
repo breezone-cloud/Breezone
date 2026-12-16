@@ -738,6 +738,36 @@ zone : pas besoin, ou mode du système contraire), `manual` (réglée à la main
 jusqu'au débranchement), `held` (un automatisme de plus haute priorité la pilote), `no_charge`,
 `charging`, `now` (une borne que les automatismes pilotent, voir ci-dessous).
 
+## Délestage et fenêtre ouverte
+
+Le **délestage** est coupé par défaut ; un administrateur l'active (il faut la puissance souscrite
+du contrat de la maison de ce serveur). Au-delà du seuil (`threshold` % de l'abonnement) pendant
+30 s, le premier appareil de la liste qui consomme encore cède (un radiateur `climate.heater` passe
+en `eco`, `frost` ou `off` — `off` absent de ses modes : `frost` —, un relais `switch.relay`
+s'arrête), puis le suivant 30 s plus tard ; sous `restore` % (80 %, et au moins 10 points sous le
+seuil) pendant 2 min, ils reprennent un par un, le dernier d'abord. Sans liste réglée : tous les
+radiateurs, en Éco. La borne n'y est pas (sa pince la déleste). Seuls les appareils de ce serveur
+comptent.
+
+La **fenêtre ouverte** : une pièce avec un capteur d'ouverture (`sensor.contact`) et un radiateur
+passe ses radiateurs en Hors-gel quand un capteur reste ouvert `delay_minutes` (0, 1, 2 ou 5 ;
+activée, 1 min par défaut), puis reprend leur mode à la fermeture. Elle passe avant le délestage.
+Un mode choisi pour un radiateur tenu (par la page ou l'appli du radiateur) est gardé et appliqué
+quand il est relâché : `POST /api/devices/{id}/actions` ne l'envoie pas tout de suite.
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET 🔒 | `/api/shedding` | L'état : `{enabled, threshold, restore, power_kva, installation_id, meter, grid, devices:[Line], candidates:[Line], holds:[Hold], journal:[Event], windows:[Window]}` |
+| PUT 🔒 | `/api/shedding` | `{enabled, threshold?, devices?: [{device_id, action: "eco"\|"frost"\|"off"}]}` (administrateurs ; dans l'ordre où ils cèdent) |
+| PUT 🔒 | `/api/rooms/{id}/window` | `{enabled, delay_minutes}` (qui pilote un radiateur de la pièce) |
+
+`Line` : `{device_id, name, room_id, kind: "heater"|"relay", action, state: "shed"|"window"|"ready"|"idle"|"offline", power}` ;
+`candidates` : ce qui peut entrer dans la liste (administrateurs, vide sinon). `Hold` :
+`{device_id, reason: "shed"|"window", chosen, since}` (`chosen` : le mode remis au relâchement).
+`Event` : `{at, kind: "shed"|"restored"|"window_open"|"window_closed", device_id, room_id, name,
+mode}` (les dernières 24 h, le plus récent d'abord). `Window` : `{room_id, enabled, delay_minutes,
+open, held}`. `grid` : la puissance tirée (W), quand le délestage est activé.
+
 ## Profils de recharge
 
 Un **profil** est une puissance : charger jusqu'à `kw` (le maximum de la borne sans `kw`), avec une
@@ -957,6 +987,29 @@ appareils des modules (borne, relais, lumières…) sont réservés aux administ
 | PUT 👑 | `/api/cloud/installations/{cloud_id}/access` | `{host: string\|null, port?}` : adresse locale fixe du WebServer (vide = recherche réseau) ; vérifie la MAC et rattache l'installation → `{result:{attached, installation_id, message, report}, status}` |
 
 Le rapport de synchronisation contient `notes` : pourquoi une installation n'a pas été jointe.
+
+## Importer depuis une autre box 👑
+
+La sauvegarde d'une autre box est envoyée telle quelle et lue au passage : rien n'est écrit sur
+le disque ni dans Breezone. Ce qui est lu reste en mémoire 30 min au plus, pour l'administrateur
+qui l'a envoyée (une nouvelle lecture remplace la précédente) ; les secrets des intégrations n'en
+sortent jamais. Source lue : `homeassistant` (sauvegarde `.tar`, chiffrée ou non : SecureTar v2 et
+v3 ; le chiffrement le plus ancien, sans en-tête, est refusé).
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| POST 👑 | `/api/import/analyze?source=homeassistant` | Corps : la sauvegarde, brute (64 Go au plus) ; sa clé dans l'en-tête `Breezone-Backup-Key`, jamais dans l'adresse → le rapport. `400` avec `reason: key_needed` (chiffrée, sans clé) ou `wrong_key` ; `400` si ce n'est pas une sauvegarde complète ou si elle est abîmée ; `413` si un fichier lu dépasse sa limite |
+| GET 👑 | `/api/import/{id}` | Le rapport de nouveau ; `404` une fois expiré ou oublié |
+| DELETE 👑 | `/api/import/{id}` | Oublie la lecture et ses secrets → `204` |
+
+Le rapport : `{id, source, home:{name, version, made_at, encrypted}, floors:[{id, name}]` (du plus
+bas au plus haut), `rooms:[{id, name, floor, devices}]`, `devices:{total, taken}` (`taken` : ceux
+qu'un module, un réseau radio ou Breezone reprend), `integrations:[{id, domain, title, host, devices,
+module, module_name, radio, status}]`, `radios:{zigbee2mqtt, zha, zwave_js, matter,
+zigbee2mqtt_config}`, `scenes:[{name, entities}]`, `automations:[{name, enabled}]`,
+`left:{history, addons}}`. `status` ∈ `ready` (module installé) `| install` (module à installer)
+`| reconnect` (module à compte, ou Airzone : à reconnecter) `| radio | unsupported`. Les intégrations
+outils de la box (`sun`, `backup`…) et celles sans module ni appareil ne sont pas listées.
 
 ## Comptes et services liés 👑
 

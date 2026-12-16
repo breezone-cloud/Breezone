@@ -79,6 +79,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { t, tn } from "@/lib/i18n"
+import { SheddingBanner } from "@/components/shedding"
 
 /** A stable hue per installation, like the colored cards of the official app. */
 function hue(seed: string) {
@@ -462,6 +463,7 @@ export function HeatersBlock() {
     .filter((p): p is number => p !== null)
   return (
     <section className="mb-8">
+      <SheddingBanner heaters={heaters} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">{t("Radiateurs")}</h2>

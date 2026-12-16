@@ -17,7 +17,7 @@ const ICONS = [
   "settings", "cloud", "cloud-off", "refresh-cw", "play", "trash-2", "pencil", "log-out", "server",
   "battery-warning", "triangle-alert", "check", "x", "search", "clock", "radar", "user", "eye", "eye-off",
   "circle-check", "shield-check", "shield-alert", "wifi-off", "activity", "list-plus", "leaf",
-  "lightbulb", "lightbulb-off", "zap", "plug-zap", "battery-medium", "solar-panel", "cloud-sun", "cloud-rain", "cloud-snow", "cloud-fog", "cloud-drizzle", "cloud-lightning", "sunrise", "sunset", "blinds", "chevron-up", "chevron-down", "square", "palette", "sun", "app-window", "workflow", "history", "car", "plug",
+  "lightbulb", "lightbulb-off", "zap", "zap-off", "plug-zap", "battery-medium", "solar-panel", "cloud-sun", "cloud-rain", "cloud-snow", "cloud-fog", "cloud-drizzle", "cloud-lightning", "sunrise", "sunset", "blinds", "chevron-up", "chevron-down", "square", "palette", "sun", "app-window", "workflow", "history", "car", "plug",
   "door-open", "gamepad-2", "speaker", "box", "arrow-up", "arrow-down", "layout-grid", "chart-line", "maximize-2", "minimize-2", "rotate-ccw", "users", "euro", "scissors", "merge", "qr-code", "key-round",
   "cctv", "gauge", "image", "image-off", "hourglass",
 ]

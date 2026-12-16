@@ -1803,6 +1803,68 @@ export type SurplusView = {
   loads: SurplusLoad[]
 }
 
+/** What a device does while shed. */
+export type ShedAction = "eco" | "frost" | "off"
+
+/** A device of load shedding: in its list, or one that may be put there. */
+export type ShedDevice = {
+  device_id: number
+  name: string
+  room_id: number | null
+  kind: "heater" | "relay"
+  action: ShedAction | null
+  /** "ready": would give way; "idle": nothing to shed. */
+  state: "shed" | "window" | "ready" | "idle" | "offline"
+  power: number | null
+}
+
+/** A device held by load shedding or an open window, and the mode set back when let go. */
+export type ShedHold = {
+  device_id: number
+  reason: "shed" | "window"
+  chosen: string
+  since: number
+}
+
+export type ShedEvent = {
+  at: number
+  kind: "shed" | "restored" | "window_open" | "window_closed"
+  device_id: number | null
+  room_id: number | null
+  name: string
+  mode: string | null
+}
+
+/** The open window of a room with a contact sensor and a heater. */
+export type RoomWindow = {
+  room_id: number
+  enabled: boolean
+  delay_minutes: number
+  open: boolean
+  held: boolean
+}
+
+export type SheddingView = {
+  enabled: boolean
+  /** Not to go over, and to come back under (% of the subscribed power). */
+  threshold: number
+  restore: number
+  power_kva: number | null
+  /** The installation whose contract it follows. */
+  installation_id: number | null
+  meter: boolean
+  /** Drawn from the grid now (W). */
+  grid: number | null
+  /** In the order they give way. */
+  devices: ShedDevice[]
+  /** What may be put in the list (administrators). */
+  candidates: ShedDevice[]
+  holds: ShedHold[]
+  /** Today's events, the last first. */
+  journal: ShedEvent[]
+  windows: RoomWindow[]
+}
+
 /** A linked account (Settings › Accounts): never its secrets. */
 export type AccountKind =
   | "airzone"
@@ -2007,6 +2069,16 @@ export const api = {
       on,
     }),
   surplus: () => request<SurplusView>("GET", "/api/surplus"),
+  shedding: () => request<SheddingView>("GET", "/api/shedding"),
+  setShedding: (body: {
+    enabled: boolean
+    threshold?: number
+    devices?: { device_id: number; action: ShedAction }[]
+  }) => request<SheddingView>("PUT", "/api/shedding", body),
+  setRoomWindow: (
+    roomId: number,
+    body: { enabled: boolean; delay_minutes: number }
+  ) => request<SheddingView>("PUT", `/api/rooms/${roomId}/window`, body),
   traits: () => request<TraitInfo[]>("GET", "/api/traits"),
   uiPages: () => request<UiPage[]>("GET", "/api/ui/pages"),
   /** A song dropped on a deck: kept a day by the server, its signed path there (`/media/…`). */

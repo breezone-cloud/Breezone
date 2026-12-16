@@ -139,6 +139,7 @@ internal fun Stat(label: String, value: String, color: Color = MaterialTheme.col
 fun EnergyScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (() -> Unit)? = null) {
     val hub = koinInject<Hub>()
     val (live, _) = rememberEnergy(hub, serverId)
+    val shedding = rememberShedding(hub, serverId)
     PageBoard(
         serverId = serverId,
         installationId = installationId,
@@ -160,6 +161,7 @@ fun EnergyScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: 
         header = {
             if (live?.linky == "grid" && live.grid == null) item(key = "linky", contentType = "note") { SectionCard { Muted(stringResource(Res.string.energy_linky_only)) } }
             else if (live != null && !live.roles.any) item(key = "empty", contentType = "note") { SectionCard { Muted(stringResource(Res.string.energy_empty)) } }
+            if (shedding?.enabled == true) item(key = "shedding", contentType = "shedding") { SheddingCard(shedding, it.server.rooms) }
         },
     )
 }

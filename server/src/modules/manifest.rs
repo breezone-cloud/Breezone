@@ -381,11 +381,11 @@ pub struct Network {
     pub hosts: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub udp_broadcast: bool,
-    /// UDP ports of the server it may listen on (`udp://0.0.0.0:<port>`, interface 1.12): what the
+    /// UDP ports of the server it may listen on (`udp://0.0.0.0:<port>`, interface 1.13): what the
     /// devices of the local network announce there (a broadcast every few seconds).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub udp_listen: Vec<u16>,
-    /// mDNS services it may hear (`mdns://<service>`, interface 1.12): the instances announced on
+    /// mDNS services it may hear (`mdns://<service>`, interface 1.13): the instances announced on
     /// the local network.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mdns: Vec<String>,
