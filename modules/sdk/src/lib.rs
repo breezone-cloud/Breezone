@@ -269,7 +269,7 @@ impl<T: Driver> bindings::exports::breezone::module::driver::GuestSource for Ada
     fn open(config: String, secret: Option<String>) -> Result<bindings::exports::breezone::module::driver::Source> {
         // A secret that is not JSON (a key on its own) comes as a string.
         let secret = secret.map(|s| serde_json::from_str(&s).unwrap_or(Value::String(s)));
-        Ok(bindings::exports::breezone::module::driver::Source::new(Adapter(T::open(parsed(&config)?, secret)?)))
+        Ok(bindings::exports::breezone::module::driver::Source::new(Self(T::open(parsed(&config)?, secret)?)))
     }
 
     fn describe(&self) -> Result<Described> {
@@ -281,9 +281,8 @@ impl<T: Driver> bindings::exports::breezone::module::driver::GuestSource for Ada
     }
 
     fn act(&self, reference: String, trait_name: String, action: String, params: String) -> Result<()> {
-        let params = match parsed(&params)? {
-            Value::Object(m) => m,
-            _ => return Err(Error::Invalid("the parameters are not an object".into())),
+        let Value::Object(params) = parsed(&params)? else {
+            return Err(Error::Invalid("the parameters are not an object".into()));
         };
         self.0.act(&reference, &trait_name, &action, &params)
     }
@@ -333,7 +332,7 @@ impl<T: Driver> bindings::exports::breezone::module::driver::GuestSource for Ada
     }
 
     fn close(&self) {
-        self.0.close()
+        self.0.close();
     }
 }
 
@@ -412,7 +411,7 @@ pub mod host {
 
     /// "debug" | "info" | "warn" | "error"
     pub fn log(level: &str, message: &str) {
-        imp::log(level, message)
+        imp::log(level, message);
     }
 
     /// Unix time, in seconds.
@@ -422,7 +421,7 @@ pub mod host {
 
     /// Waits without computing (a device that wants time between two requests): 10 s at most.
     pub fn wait(ms: u32) {
-        imp::wait(ms)
+        imp::wait(ms);
     }
 
     /// An HTTP answer.
@@ -505,7 +504,7 @@ pub mod host {
     }
 
     pub fn unsubscribe(subscription: u32) {
-        imp::unsubscribe(subscription)
+        imp::unsubscribe(subscription);
     }
 
     /// The store of this source (small values, kept across restarts).
@@ -514,7 +513,7 @@ pub mod host {
     }
 
     pub fn store_set(key: &str, value: Option<&[u8]>) {
-        imp::store_set(key, value)
+        imp::store_set(key, value);
     }
 
     /// The secret of an account the manifest requires, as JSON.
@@ -538,12 +537,12 @@ pub mod host {
 
     /// A button of a remote was pressed: "single" | "double" | "long".
     pub fn pressed(reference: &str, button: u32, press: &str) {
-        imp::pressed(reference, button, press)
+        imp::pressed(reference, button, press);
     }
 
     /// Asks Breezone to read this source again now (the hardware said something changed).
     pub fn changed() {
-        imp::changed()
+        imp::changed();
     }
 
     /// The devices of other modules this module may drive (`permissions.devices` of its
@@ -690,7 +689,7 @@ pub mod host {
 
     #[cfg(not(target_arch = "wasm32"))]
     mod imp {
-        pub use crate::testing::host::*;
+        pub(super) use crate::testing::host::*;
     }
 }
 
@@ -868,8 +867,9 @@ pub mod testing {
         let dir = std::env::var("BREEZONE_TRAITS_DIR").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../../server/contracts/traits").to_string());
         let mut out = vec![];
         for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{dir}: {e} (set BREEZONE_TRAITS_DIR)")).flatten() {
-            let text = std::fs::read_to_string(entry.path()).unwrap();
-            out.push(serde_json::from_str(&text).unwrap());
+            let path = entry.path();
+            let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            out.push(serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display())));
         }
         out
     }
@@ -970,7 +970,7 @@ pub mod testing {
         }
 
         pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&[u8]>, _timeout_ms: u32, _insecure: bool) -> Result<crate::host::Answer, String> {
-            let responder = with(|b| b.responders.iter().rev().find(|(m, u, _)| m == method && url.contains(u.as_str())).map(|(.., f)| f.clone()));
+            let responder = with(|b| b.responders.iter().rev().find(|(m, u, _)| m == method && url.contains(u.as_str())).map(|(.., f)| std::rc::Rc::clone(f)));
             if let Some(f) = responder {
                 with(|b| b.requests.push(format!("{method} {url}")));
                 return Ok(f(headers, body.unwrap_or_default()));

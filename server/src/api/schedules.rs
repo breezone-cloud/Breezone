@@ -47,23 +47,23 @@ async fn change(state: &AppState, linked: Option<db::Installation>, cloud_id: &s
     Ok(Json(visible(schedules, access)))
 }
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SchedulesState>> {
+pub(super) async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SchedulesState>> {
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(visible(airzone_schedules::list(&state).await?, &access)))
 }
 
-pub async fn sync(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SchedulesState>> {
+pub(super) async fn sync(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SchedulesState>> {
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(visible(airzone_schedules::sync(&state).await?, &access)))
 }
 
-pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<ScheduleInput>) -> ApiResult<Json<SchedulesState>> {
+pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<ScheduleInput>) -> ApiResult<Json<SchedulesState>> {
     let cloud_id = input.cloud_id.clone().unwrap_or_default();
     let (access, linked) = may_change(&state, &user, &cloud_id, true).await?;
     change(&state, linked, &cloud_id, ScheduleOp::Create { input }, &user.username, &access).await
 }
 
-pub async fn update(
+pub(super) async fn update(
     State(state): State<AppState>,
     user: AuthUser,
     Path((cloud_id, id)): Path<(String, String)>,
@@ -74,11 +74,11 @@ pub async fn update(
 }
 
 #[derive(Deserialize)]
-pub struct EnabledInput {
+pub(super) struct EnabledInput {
     pub enabled: bool,
 }
 
-pub async fn set_enabled(
+pub(super) async fn set_enabled(
     State(state): State<AppState>,
     user: AuthUser,
     Path((cloud_id, id)): Path<(String, String)>,
@@ -88,14 +88,14 @@ pub async fn set_enabled(
     change(&state, linked, &cloud_id, ScheduleOp::Enable { schedule_id: id, enabled: input.enabled }, &user.username, &access).await
 }
 
-pub async fn delete(State(state): State<AppState>, user: AuthUser, Path((cloud_id, id)): Path<(String, String)>) -> ApiResult<Json<SchedulesState>> {
+pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path((cloud_id, id)): Path<(String, String)>) -> ApiResult<Json<SchedulesState>> {
     let (access, linked) = may_change(&state, &user, &cloud_id, true).await?;
     change(&state, linked, &cloud_id, ScheduleOp::Delete { schedule_id: id }, &user.username, &access).await
 }
 
 /// Switches all the Airzone schedules off, so that Breezone's own do not compete with them, or on
 /// again: only those it switched off, as they were (one switched off in the Airzone app stays off).
-pub async fn set_all_enabled(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<EnabledInput>) -> ApiResult<Json<SchedulesState>> {
+pub(super) async fn set_all_enabled(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<EnabledInput>) -> ApiResult<Json<SchedulesState>> {
     let access = Access::of(&state.db, &user).await?;
     let installations = db::list_installations(&state.db).await?;
     let linked = |cloud_id: &str| installations.iter().find(|i| i.cloud_id.as_deref() == Some(cloud_id)).cloned();

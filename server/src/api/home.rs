@@ -132,7 +132,7 @@ pub async fn update_device(State(state): State<AppState>, user: AuthUser, Path(i
         Some(n) => n.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(|n| n.chars().take(60).collect()),
         None => device.name.clone(),
     };
-    let role_input = input.role.clone().unwrap_or(device.role.clone());
+    let role_input = input.role.clone().unwrap_or_else(|| device.role.clone());
     let role = role_input.as_deref().filter(|r| !r.is_empty());
     if let Some(r) = role {
         if !ROLES.contains(&r) {

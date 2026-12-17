@@ -25,40 +25,40 @@ pub enum Lang {
 }
 
 impl Lang {
-    pub const ALL: [Lang; 3] = [Lang::Fr, Lang::En, Lang::Es];
+    pub const ALL: [Self; 3] = [Self::Fr, Self::En, Self::Es];
 
     /// `fr`, `fr-FR`, `EN_us`… → the language, if supported.
-    pub fn parse(code: &str) -> Option<Lang> {
+    pub fn parse(code: &str) -> Option<Self> {
         let primary = code.trim().split(['-', '_']).next()?.to_ascii_lowercase();
         match primary.as_str() {
-            "fr" => Some(Lang::Fr),
-            "en" => Some(Lang::En),
-            "es" => Some(Lang::Es),
+            "fr" => Some(Self::Fr),
+            "en" => Some(Self::En),
+            "es" => Some(Self::Es),
             _ => None,
         }
     }
 
     /// The preferred supported language of an `Accept-Language` header (English otherwise).
-    pub fn from_accept_language(header: &str) -> Lang {
-        let mut ranges: Vec<(f32, Lang)> = header
+    pub fn from_accept_language(header: &str) -> Self {
+        let mut ranges: Vec<(f32, Self)> = header
             .split(',')
             .filter_map(|range| {
                 let mut parts = range.split(';');
-                let lang = Lang::parse(parts.next()?)?;
+                let lang = Self::parse(parts.next()?)?;
                 let q = parts.find_map(|p| p.trim().strip_prefix("q=")?.parse::<f32>().ok()).unwrap_or(1.0);
                 Some((q, lang))
             })
             .collect();
         // Stable sort: equal weights keep the order of the header.
         ranges.sort_by(|a, b| b.0.total_cmp(&a.0));
-        ranges.first().map_or(Lang::En, |(_, lang)| *lang)
+        ranges.first().map_or(Self::En, |(_, lang)| *lang)
     }
 
     pub fn code(self) -> &'static str {
         match self {
-            Lang::Fr => "fr",
-            Lang::En => "en",
-            Lang::Es => "es",
+            Self::Fr => "fr",
+            Self::En => "en",
+            Self::Es => "es",
         }
     }
 }
@@ -93,14 +93,14 @@ pub struct Text {
 
 impl Text {
     /// Builds a message from a function giving it in a language.
-    pub fn build(f: impl Fn(Lang) -> String) -> Text {
-        Text { fr: f(Lang::Fr), en: f(Lang::En), es: f(Lang::Es) }
+    pub fn build(f: impl Fn(Lang) -> String) -> Self {
+        Self { fr: f(Lang::Fr), en: f(Lang::En), es: f(Lang::Es) }
     }
 
     /// The same words in every language (a name, an error coming from elsewhere).
-    pub fn plain(s: impl Into<String>) -> Text {
+    pub fn plain(s: impl Into<String>) -> Self {
         let s = s.into();
-        Text { fr: s.clone(), en: s.clone(), es: s }
+        Self { fr: s.clone(), en: s.clone(), es: s }
     }
 
     pub fn get(&self, lang: Lang) -> &str {
@@ -124,31 +124,31 @@ impl Text {
     }
 
     /// Reads back [`Text::store`]; anything else (an older plain message) is the same in every language.
-    pub fn load(stored: &str) -> Text {
+    pub fn load(stored: &str) -> Self {
         let parsed: Option<serde_json::Value> = serde_json::from_str(stored).ok();
         match parsed.as_ref().and_then(|v| Some((v["fr"].as_str()?, v["en"].as_str()?, v["es"].as_str()?))) {
-            Some((fr, en, es)) => Text { fr: fr.into(), en: en.into(), es: es.into() },
-            None => Text::plain(stored),
+            Some((fr, en, es)) => Self { fr: fr.into(), en: en.into(), es: es.into() },
+            None => Self::plain(stored),
         }
     }
 }
 
 impl From<&str> for Text {
     /// A fixed message of the code: its translations if known, the same words otherwise.
-    fn from(s: &str) -> Text {
-        catalog::lookup(s).unwrap_or_else(|| Text::plain(s))
+    fn from(s: &str) -> Self {
+        catalog::lookup(s).unwrap_or_else(|| Self::plain(s))
     }
 }
 
 impl From<String> for Text {
-    fn from(s: String) -> Text {
-        catalog::lookup(&s).unwrap_or_else(|| Text::plain(s))
+    fn from(s: String) -> Self {
+        catalog::lookup(&s).unwrap_or_else(|| Self::plain(s))
     }
 }
 
 impl From<&String> for Text {
-    fn from(s: &String) -> Text {
-        Text::from(s.as_str())
+    fn from(s: &String) -> Self {
+        Self::from(s.as_str())
     }
 }
 
@@ -161,8 +161,8 @@ impl Serialize for Text {
 
 /// Read back as the same words in every language (it came from elsewhere, already translated).
 impl<'de> Deserialize<'de> for Text {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Text, D::Error> {
-        String::deserialize(d).map(Text::plain)
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        String::deserialize(d).map(Self::plain)
     }
 }
 
@@ -203,7 +203,7 @@ macro_rules! text {
         $crate::i18n::Text { fr: format!($fr), en: format!($en), es: format!($es) }
     };
     ($fr:literal, $en:literal, $es:literal, $($arg:expr),+ $(,)?) => {{
-        #[allow(unused_imports)]
+        #[allow(unused_imports, reason = "macro output: the trait is only needed by some expansions")]
         use $crate::i18n::Localize as _;
         $crate::i18n::Text::build(|lang| match lang {
             $crate::i18n::Lang::Fr => format!($fr, $(($arg).localize(lang)),+),

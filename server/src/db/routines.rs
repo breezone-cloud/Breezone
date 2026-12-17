@@ -1,6 +1,6 @@
 //! Routines.
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct RoutineRow {

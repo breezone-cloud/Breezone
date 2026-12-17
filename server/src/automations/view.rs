@@ -1,6 +1,9 @@
 //! What a rule looks like to the clients, and the checks of a rule before it is stored.
 
-use super::*;
+use super::{
+    devices, time_of, ActionInput, ApiError, ApiResult, Automation, AutomationInput, AutomationRow, Condition, Conflict, Context, DeviceView, Match, Measure, RunMode, Serialize,
+    Step, TempoDay, Text, Trigger, Value, ZoneCommand, MAX_ACTIONS, MAX_CONDITIONS, MAX_FOR_MINUTES, MAX_MESSAGE, MAX_SUN_OFFSET, MAX_TRIGGERS, MAX_WAIT, PRESSES,
+};
 
 /// The rule as a sentence: "Quand {when}, si {conditions}, alors {actions}, sinon {else}".
 #[derive(Debug, Clone, Serialize)]
@@ -287,7 +290,7 @@ impl Context {
                     return Err(ApiError::bad_request(crate::text!("cet appareil n'a pas de boutons", "this device has no buttons", "este dispositivo no tiene botones")));
                 }
                 let buttons = device.state.get("buttons").and_then(Value::as_u64).unwrap_or(u64::MAX);
-                if button.is_some_and(|b| b == 0 || b as u64 > buttons) || press.as_deref().is_some_and(|p| !PRESSES.contains(&p)) {
+                if button.is_some_and(|b| b == 0 || u64::from(b) > buttons) || press.as_deref().is_some_and(|p| !PRESSES.contains(&p)) {
                     return Err(ApiError::bad_request(crate::text!("bouton ou appui inconnu", "unknown button or press", "botón o pulsación desconocidos")));
                 }
                 Ok(())

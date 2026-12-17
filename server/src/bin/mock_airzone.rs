@@ -21,7 +21,7 @@ async fn main() -> anyhow::Result<()> {
     let port: u16 = std::env::var("MOCK_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(3000);
     let preset = std::env::var("MOCK_PRESET").unwrap_or_else(|_| "maison".into());
     let state = Arc::new(Mutex::new(mock::preset(&preset)));
-    mock::spawn_simulation(state.clone(), Duration::from_secs(5));
+    mock::spawn_simulation(Arc::clone(&state), Duration::from_secs(5));
     if let Some(cloud_port) = std::env::var("MOCK_CLOUD_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
         let cloud = mock::cloud_router(mock::cloud_account(mock::MOCK_MAC));
         let cloud_listener = tokio::net::TcpListener::bind(("0.0.0.0", cloud_port)).await?;

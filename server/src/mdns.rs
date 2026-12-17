@@ -154,7 +154,7 @@ async fn listen(socket: &UdpSocket, within: Duration, records: &mut Records) {
     while let Ok(Ok((n, from))) = tokio::time::timeout_at(deadline, socket.recv_from(&mut buf)).await {
         let ip = match from.ip() {
             std::net::IpAddr::V4(ip) => Some(ip),
-            _ => None,
+            std::net::IpAddr::V6(_) => None,
         };
         let _ = read(&buf[..n], records, ip);
     }

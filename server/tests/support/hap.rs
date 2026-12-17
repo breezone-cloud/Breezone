@@ -1,7 +1,7 @@
 //! A HomeKit accessory for the tests (it pairs, serves its database on an encrypted session and
 //! sends events), with the pieces of HAP it needs: TLV8, the accessory's side of SRP, the
 //! encryption of the sessions.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test binary uses a different part")]
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
@@ -282,13 +282,13 @@ pub mod fake {
         let port = listener.local_addr().unwrap().port();
         let state = Arc::new(Mutex::new(State { position: 40, ..Default::default() }));
         let key = SigningKey::from_bytes(&[42; 32]);
-        let st = state.clone();
+        let st = Arc::clone(&state);
         let (events, _) = tokio::sync::broadcast::channel(16);
         let tx = events.clone();
         tokio::spawn(async move {
             loop {
                 let Ok((socket, _)) = listener.accept().await else { return };
-                tokio::spawn(serve(socket, key.clone(), st.clone(), tx.clone()));
+                tokio::spawn(serve(socket, key.clone(), Arc::clone(&st), tx.clone()));
             }
         });
         Fake { port, state, events }

@@ -1,6 +1,6 @@
 //! Which rules start: the triggers looked at, and what is remembered of those that hold.
 
-use super::*;
+use super::{Automation, AutomationRow, Context, HashMap, Look, Text, MIN_GAP};
 
 /// What is remembered of a trigger that holds, between two looks.
 #[derive(Debug, Clone, Copy)]
@@ -29,9 +29,9 @@ pub enum Branch {
 impl Branch {
     pub(super) fn as_str(self) -> &'static str {
         match self {
-            Branch::Then => "then",
-            Branch::Else => "else",
-            Branch::Skipped => "skipped",
+            Self::Then => "then",
+            Self::Else => "else",
+            Self::Skipped => "skipped",
         }
     }
 }

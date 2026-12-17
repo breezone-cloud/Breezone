@@ -302,7 +302,7 @@ impl Needed {
             None => (version.parse().ok()?, 0),
         };
         let valid = !name.is_empty() && name.split('.').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'));
-        (valid && major >= 1).then(|| Needed { name: name.to_string(), major, revision })
+        (valid && major >= 1).then(|| Self { name: name.to_string(), major, revision })
     }
 
     /// `x.<module>.<name>`: a trait a module adds while the catalog has none for it.
@@ -330,7 +330,7 @@ fn label_ok(l: &Label) -> bool {
 
 impl Manifest {
     pub fn parse(json: &str) -> Result<Self, Vec<String>> {
-        let m: Manifest = serde_json::from_str(json).map_err(|e| vec![e.to_string()])?;
+        let m: Self = serde_json::from_str(json).map_err(|e| vec![e.to_string()])?;
         m.validate()?;
         Ok(m)
     }
@@ -382,7 +382,7 @@ impl Manifest {
             match Needed::parse(t) {
                 None => fail(format!("provides.traits: {t:?} is not name@major[.revision]")),
                 Some(n) if n.is_extension() && !n.name.starts_with(&format!("x.{}.", self.id)) => {
-                    fail(format!("provides.traits: {t}: an extension trait is named x.{}.<name>", self.id))
+                    fail(format!("provides.traits: {t}: an extension trait is named x.{}.<name>", self.id));
                 }
                 Some(_) => {}
             }

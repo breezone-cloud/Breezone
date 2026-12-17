@@ -1,6 +1,6 @@
 //! Linked accounts (see `accounts`), and what Enedis measured through one (Linky).
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct AccountRow {

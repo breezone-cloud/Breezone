@@ -209,13 +209,13 @@ impl ZoneCommand {
     /// Reads a command sent by a client or another node. A field this server does not know gives
     /// a 422 `unsupported` (with the fields), not a command applied in part: the sender learns
     /// that this server must be updated instead of believing it was done.
-    pub fn parse_strict(body: &[u8]) -> ApiResult<ZoneCommand> {
+    pub fn parse_strict(body: &[u8]) -> ApiResult<Self> {
         let value: Value =
             serde_json::from_slice(body).map_err(|e| ApiError::bad_request(crate::text!("commande invalide : {0}", "invalid command: {0}", "orden no válida: {0}", e)))?;
         Self::from_value_strict(value)
     }
 
-    pub fn from_value_strict(value: Value) -> ApiResult<ZoneCommand> {
+    pub fn from_value_strict(value: Value) -> ApiResult<Self> {
         let Some(fields) = value.as_object() else {
             return Err(ApiError::bad_request("invalid command"));
         };
@@ -239,7 +239,7 @@ impl ZoneCommand {
     }
 
     pub fn is_empty(&self) -> bool {
-        *self == ZoneCommand::default()
+        *self == Self::default()
     }
 
     /// Human readable summary, used in the activity feed.
@@ -678,7 +678,7 @@ impl Hub {
     }
 
     pub fn node_devices(&self) -> Arc<crate::node_devices::NodeDevices> {
-        self.node_devices.clone()
+        Arc::clone(&self.node_devices)
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<HubMessage> {
@@ -876,11 +876,11 @@ impl Hub {
         // their link need none.
         let node_ids: Vec<i64> = self.nodes.read().await.iter().filter(|(_, n)| !n.watching).map(|(id, _)| *id).collect();
         let polls = ids.into_iter().map(|id| {
-            let hub = self.clone();
+            let hub = Arc::clone(self);
             async move { hub.poll_one(id).await }
         });
         let node_polls = node_ids.into_iter().map(|id| {
-            let hub = self.clone();
+            let hub = Arc::clone(self);
             async move { hub.poll_node(id).await }
         });
         futures_util::future::join(futures_util::future::join_all(polls), futures_util::future::join_all(node_polls)).await;
@@ -1292,7 +1292,7 @@ mod tests {
     }
 
     fn demanding(on: bool) -> Vec<ZoneData> {
-        vec![ZoneData { on: Some(1), setpoint: Some(20.0), air_demand: Some(on as i64), ..zone() }]
+        vec![ZoneData { on: Some(1), setpoint: Some(20.0), air_demand: Some(i64::from(on)), ..zone() }]
     }
 
     #[test]

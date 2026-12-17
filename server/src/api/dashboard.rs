@@ -12,7 +12,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
-pub struct DashboardView {
+pub(super) struct DashboardView {
     /// `None`: no layout yet, the clients compose one.
     pub layout: Option<Layout>,
     pub source: Source,
@@ -29,7 +29,7 @@ fn read(stored: Option<String>) -> Option<Layout> {
 
 /// Which page: the overview when not given.
 #[derive(Deserialize)]
-pub struct PageQuery {
+pub(super) struct PageQuery {
     #[serde(default = "overview")]
     pub page: String,
 }
@@ -57,7 +57,7 @@ async fn view_of(state: &AppState, access: &Access, user: &AuthUser, id: i64, pa
     Ok(DashboardView { layout, source, has_default, can_set_default: access.manages(id) })
 }
 
-pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
+pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
     let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
@@ -65,7 +65,7 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
 }
 
 /// The user's own overview of this installation.
-pub async fn save_mine(
+pub(super) async fn save_mine(
     State(state): State<AppState>,
     user: AuthUser,
     Path(id): Path<i64>,
@@ -80,7 +80,7 @@ pub async fn save_mine(
 }
 
 /// Back to the installation's default.
-pub async fn delete_mine(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
+pub(super) async fn delete_mine(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
     let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
@@ -89,7 +89,7 @@ pub async fn delete_mine(State(state): State<AppState>, user: AuthUser, Path(id)
 }
 
 /// The overview everyone sees (who has none of their own): the installation's administrators.
-pub async fn save_default(
+pub(super) async fn save_default(
     State(state): State<AppState>,
     user: AuthUser,
     Path(id): Path<i64>,
@@ -105,7 +105,7 @@ pub async fn save_default(
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
-pub async fn delete_default(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_default(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<StatusCode> {
     let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.manage(id)?;

@@ -404,8 +404,8 @@ async fn session(state: &AppState) -> ApiResult<CloudSession> {
     CloudSession::login(&state.cfg.airzone_cloud_url, &state.cfg.cloud_ctrl_url(), &creds.email, &creds.password).await
 }
 
-fn schedules_of(v: &Option<Value>) -> Option<Vec<Value>> {
-    let v = v.as_ref()?;
+fn schedules_of(v: Option<&Value>) -> Option<Vec<Value>> {
+    let v = v?;
     if let Some(a) = v.as_array() {
         return Some(a.clone());
     }
@@ -437,7 +437,7 @@ pub async fn sync(state: &AppState) -> ApiResult<SchedulesState> {
             if let Some(r) = &c.routines {
                 db::set_airzone_routines(&state.db, &c.cloud_id, &r.to_string()).await?;
             }
-            let Some(list) = schedules_of(&c.schedules) else {
+            let Some(list) = schedules_of(c.schedules.as_ref()) else {
                 errors.push(crate::text!("{0} : programmations illisibles", "{0}: unreadable schedules", "{0}: programaciones ilegibles", c.name));
                 continue;
             };
@@ -595,7 +595,7 @@ pub async fn set_enabled(state: &AppState, cloud_id: &str, id: &str, enabled: bo
         "name": name,
         "device_ids": current.get("device_ids").cloned().unwrap_or(json!([])),
         "prog_enabled": enabled,
-        "type": current.get("type").cloned().unwrap_or(json!("week")),
+        "type": current.get("type").cloned().unwrap_or_else(|| json!("week")),
         "start_conf": start,
     });
     let body = json!({ "schedule": schedule, "opts": { "units": 0 } });

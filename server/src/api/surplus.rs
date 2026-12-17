@@ -13,7 +13,7 @@ use axum::Json;
 use serde::Serialize;
 
 #[derive(Serialize)]
-pub struct LoadView {
+pub(super) struct LoadView {
     pub device_id: i64,
     pub name: String,
     pub kind: Kind,
@@ -36,7 +36,7 @@ pub struct LoadView {
 }
 
 #[derive(Serialize)]
-pub struct SurplusView {
+pub(super) struct SurplusView {
     /// The home has a grid meter (`null`: not looked at yet).
     pub meter: Option<bool>,
     /// What goes back to the grid now (W; negative: drawn from it).
@@ -104,7 +104,7 @@ async fn view(state: &AppState) -> ApiResult<SurplusView> {
     Ok(SurplusView { meter: looked.then_some(snapshot.meter), export: snapshot.export, loads })
 }
 
-pub async fn get(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SurplusView>> {
+pub(super) async fn get(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SurplusView>> {
     crate::api::energy::reads_energy(&state, &user).await?;
     Ok(Json(view(&state).await?))
 }

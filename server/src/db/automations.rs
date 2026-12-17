@@ -1,6 +1,6 @@
 //! Automations.
 
-use super::*;
+use super::{now, Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct AutomationRow {
@@ -238,8 +238,8 @@ pub struct SurplusLoadRow {
 impl SurplusLoadRow {
     /// A charger as the surplus takes it by default (its own limits), for one that follows a
     /// charging profile without being in the list of the surplus.
-    pub fn charger(device_id: i64) -> SurplusLoadRow {
-        SurplusLoadRow {
+    pub fn charger(device_id: i64) -> Self {
+        Self {
             device_id,
             position: i64::MAX,
             enabled: true,

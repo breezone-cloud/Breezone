@@ -274,7 +274,7 @@ pub struct DriverInfo {
 
 impl DriverInfo {
     fn of(m: &'static crate::modules::manifest::Manifest) -> Self {
-        DriverInfo {
+        Self {
             id: &m.id,
             label: &m.name.fr,
             provides: m.provides.traits.iter().filter_map(|t| crate::modules::manifest::Needed::parse(t)).map(|t| format!("{}@{}", t.name, t.major)).collect(),
@@ -720,7 +720,7 @@ impl Runtime {
 
     /// The browsers that play music.
     pub fn players(&self) -> Arc<crate::web_players::WebPlayers> {
-        self.players.clone()
+        Arc::clone(&self.players)
     }
 
     /// The source of the browsers that play: made the first time one offers itself.
@@ -808,10 +808,10 @@ impl Runtime {
                     let created = if !source.enabled {
                         Err(String::new())
                     } else if source.driver == crate::web_players::PLAYER_DRIVER {
-                        Ok(Arc::new(crate::web_players::WebPlayerDriver { players: self.players.clone() }) as Arc<dyn Driver>)
+                        Ok(Arc::new(crate::web_players::WebPlayerDriver { players: Arc::clone(&self.players) }) as Arc<dyn Driver>)
                     } else if source.driver == crate::node_devices::NODE_DRIVER {
                         match config["node"].as_i64() {
-                            Some(node_id) => Ok(Arc::new(crate::node_devices::NodeDriver { node_id, nodes: self.nodes.clone() }) as Arc<dyn Driver>),
+                            Some(node_id) => Ok(Arc::new(crate::node_devices::NodeDriver { node_id, nodes: Arc::clone(&self.nodes) }) as Arc<dyn Driver>),
                             None => Err("no node".to_string()),
                         }
                     } else {
@@ -1108,7 +1108,7 @@ impl Runtime {
             }
             if checked.elapsed() >= RELOCATE_CHECK {
                 checked = Instant::now();
-                let me = self.clone();
+                let me = Arc::clone(&self);
                 let scan = scan.clone();
                 // A network scan takes a few seconds: the readings go on meanwhile.
                 tokio::spawn(async move { me.relocate_lost(scan.as_deref(), airzone_port).await });
@@ -1259,7 +1259,7 @@ impl Runtime {
             .filter_map(|(key, fields)| ids.get(&key).map(|id| (*id, fields)))
             .flat_map(|(device_id, fields)| {
                 fields.into_iter().map(move |(field, p)| {
-                    let value = if crate::traits::is_counter(&field) { p.last } else { p.sum / p.count as f64 };
+                    let value = if crate::traits::is_counter(&field) { p.last } else { p.sum / f64::from(p.count) };
                     db::DeviceSample { device_id, ts, field, value }
                 })
             })
@@ -1461,7 +1461,7 @@ impl Runtime {
         self.poll(source_id).await;
         // The state follows at once, a measure a little later (a plug switched off still tells
         // its power before for a second or two): read again a little after.
-        let me = self.clone();
+        let me = Arc::clone(self);
         tokio::spawn(async move {
             tokio::time::sleep(READ_AGAIN_AFTER_ACT).await;
             me.poll(source_id).await;
@@ -1624,7 +1624,7 @@ mod tests {
             (local_id, false, vec![device("2.8", "Volet salon", "shutter")]),
             (cloud_id, true, vec![device("h/v1", "Volet Salon", "shutter"), device("h/e1", "Chauffage", "energy.power")]),
         ] {
-            let driver: Arc<dyn Driver> = Arc::new(Fake { cloud, devices, done: done.clone() });
+            let driver: Arc<dyn Driver> = Arc::new(Fake { cloud, devices, done: Arc::clone(&done) });
             let source = sources.iter().find(|s| s.id == id).unwrap().clone();
             let running = Running {
                 source,
@@ -1766,7 +1766,7 @@ mod tests {
         let id = db::insert_source(&db, "hue", "Pont", "{}").await.unwrap();
         let source = db::list_sources(&db).await.unwrap().into_iter().find(|s| s.id == id).unwrap();
         let flaky = Arc::new(Flaky { sent: std::sync::Mutex::new(vec![]) });
-        let driver: Arc<dyn Driver> = flaky.clone();
+        let driver: Arc<dyn Driver> = Arc::<Flaky>::clone(&flaky);
         let running = Running {
             source,
             driver: Some(driver),
@@ -1824,7 +1824,7 @@ mod tests {
         let id = db::insert_source(&db, "tasmota", "Pont Zigbee", "{}").await.unwrap();
         let source = db::list_sources(&db).await.unwrap().into_iter().find(|s| s.id == id).unwrap();
         let bridge = Arc::new(Bridge { described: std::sync::Mutex::new(vec!["zigbee"]), read: std::sync::Mutex::new(vec!["zigbee"]), descriptions: Default::default() });
-        let driver: Arc<dyn Driver> = bridge.clone();
+        let driver: Arc<dyn Driver> = Arc::<Bridge>::clone(&bridge);
         let running = Running {
             source,
             driver: Some(driver),
@@ -1901,7 +1901,7 @@ mod tests {
         let source = db::list_sources(&db).await.unwrap().into_iter().find(|s| s.id == id).unwrap();
         let end = (db::now() - 3600).div_euclid(1800) * 1800;
         let meter = Arc::new(LateMeter { end: std::sync::Mutex::new(end) });
-        let driver: Arc<dyn Driver> = meter.clone();
+        let driver: Arc<dyn Driver> = Arc::<LateMeter>::clone(&meter);
         let running = Running {
             source,
             driver: Some(driver),

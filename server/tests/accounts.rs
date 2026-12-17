@@ -11,6 +11,7 @@ use axum::{Json, Router};
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 
 /// The tests of this file run one at a time: the modules reach the database of the last server
@@ -122,7 +123,7 @@ fn netatmo(used: Arc<Mutex<Vec<String>>>, set: Arc<Mutex<Vec<Value>>>) -> Router
         .route(
             "/oauth2/token",
             post(move |Form(f): Form<HashMap<String, String>>| {
-                let used = used.clone();
+                let used = Arc::clone(&used);
                 async move {
                     let mut used = used.lock().unwrap();
                     let token = f.get("refresh_token").cloned().unwrap_or_default();
@@ -175,7 +176,7 @@ fn netatmo(used: Arc<Mutex<Vec<String>>>, set: Arc<Mutex<Vec<Value>>>) -> Router
         .route(
             "/api/setstate",
             post(move |Json(body): Json<Value>| {
-                let set = set.clone();
+                let set = Arc::clone(&set);
                 async move {
                     set.lock().unwrap().push(body);
                     Json(json!({"status": "ok"}))
@@ -195,7 +196,7 @@ async fn accounts_are_linked_used_and_removed() {
     let redirect = breezone_server::modules::wasm::redirect_for_tests;
     redirect("digital.iservices.rte-france.com", &format!("127.0.0.1:{}", serve(rte()).await));
     redirect("conso.boris.sh", &format!("127.0.0.1:{}", serve(conso()).await));
-    redirect("api.netatmo.com", &format!("127.0.0.1:{}", serve(netatmo(used.clone(), set.clone())).await));
+    redirect("api.netatmo.com", &format!("127.0.0.1:{}", serve(netatmo(Arc::clone(&used), Arc::clone(&set))).await));
     let state = breezone_server::init_state(cfg).await.unwrap();
     let port = serve(breezone_server::app(state)).await;
     let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
@@ -249,7 +250,7 @@ async fn accounts_are_linked_used_and_removed() {
     let mut csv = String::from("debut;kW\n");
     for i in 0..48 {
         let t = chrono::NaiveDate::from_ymd_opt(2024, 1, 15).unwrap().and_hms_opt(0, 0, 0).unwrap() + chrono::Duration::minutes(30 * i);
-        csv.push_str(&format!("{};0,25\n", t.format("%Y-%m-%dT%H:%M:%S+01:00")));
+        let _ = writeln!(csv, "{};0,25", t.format("%Y-%m-%dT%H:%M:%S+01:00"));
     }
     let upload = |name: &str, body: String| {
         c.http.post(format!("{}/api/energy/linky/csv?name={name}", c.base)).bearer_auth(c.token.clone().unwrap()).header("content-type", "text/csv").body(body).send()

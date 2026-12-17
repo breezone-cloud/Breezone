@@ -188,7 +188,7 @@ async fn a_group_drives_every_device_of_a_type() {
     let http = reqwest::Client::new();
     let admin = Client { token: token(&http, &base, "/api/setup", "admin").await, base: base.clone(), http: http.clone() };
     let relay = Arc::new(Mutex::new(false));
-    let port = fake_shelly(relay.clone()).await;
+    let port = fake_shelly(Arc::clone(&relay)).await;
     let (s, v) = admin.call(Method::POST, "/api/sources", Some(json!({"driver": "shelly", "name": "Tableau", "config": {"host": format!("127.0.0.1:{port}")}}))).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
 

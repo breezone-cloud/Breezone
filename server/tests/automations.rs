@@ -30,7 +30,7 @@ async fn serve(router: axum::Router) -> u16 {
 #[tokio::test]
 async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
     let maison: MockState = Arc::new(Mutex::new(mock::preset("maison")));
-    let ws = serve(mock::router(maison.clone())).await;
+    let ws = serve(mock::router(Arc::clone(&maison))).await;
     let dir = std::env::temp_dir().join(format!("breezone-automations-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
@@ -214,11 +214,11 @@ async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
     // Presence, a notification to ntfy, and the holiday pause.
     let received: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
     let ntfy = {
-        let received = received.clone();
+        let received = Arc::clone(&received);
         serve(axum::Router::new().route(
             "/breezone",
             axum::routing::post(move |query: axum::extract::Query<std::collections::HashMap<String, String>>, body: String| {
-                let received = received.clone();
+                let received = Arc::clone(&received);
                 async move {
                     let title = query.get("title").cloned().unwrap_or_default();
                     received.lock().unwrap().push((title, body));
@@ -291,7 +291,7 @@ async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
 #[tokio::test]
 async fn while_a_trigger_holds_then_as_before() {
     let maison: MockState = Arc::new(Mutex::new(mock::preset("maison")));
-    let ws = serve(mock::router(maison.clone())).await;
+    let ws = serve(mock::router(Arc::clone(&maison))).await;
     let dir = std::env::temp_dir().join(format!("breezone-automations-over-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
@@ -370,7 +370,7 @@ async fn while_a_trigger_holds_then_as_before() {
     // Another action on zone 2 while the rule holds it, even one that leaves it as the rule set it
     // (off): the rule has lost it and leaves it at the end, put back or driven.
     let episode = |over: Value| {
-        let (state, call, maison, actions, one) = (state.clone(), &call, maison.clone(), switch_off_2.clone(), device(1)["id"].clone());
+        let (state, call, maison, actions, one) = (state.clone(), &call, Arc::clone(&maison), switch_off_2.clone(), device(1)["id"].clone());
         let is_on = move |z: i64| maison.lock().unwrap().iter().find(|x| x.zone_id == z).unwrap().is_on();
         async move {
             let (s, _) = call(

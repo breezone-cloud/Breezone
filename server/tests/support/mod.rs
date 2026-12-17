@@ -1,6 +1,6 @@
 //! What the tests share: a server set up as the image is, with the modules shipped with Breezone
 //! (they drive the hardware: there are no drivers compiled in any more), and the fakes they need.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test binary uses a different part")]
 
 pub mod hap;
 

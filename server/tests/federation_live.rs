@@ -36,14 +36,14 @@ async fn serve(router: axum::Router) -> u16 {
 struct Relay(JoinHandle<()>);
 
 impl Relay {
-    async fn start(port: u16, target: u16) -> Relay {
+    async fn start(port: u16, target: u16) -> Self {
         let listener = loop {
             match TcpListener::bind(("127.0.0.1", port)).await {
                 Ok(l) => break l,
                 Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
             }
         };
-        Relay(tokio::spawn(async move {
+        Self(tokio::spawn(async move {
             let mut conns = tokio::task::JoinSet::new();
             while let Ok((mut inbound, _)) = listener.accept().await {
                 conns.spawn(async move {
@@ -75,18 +75,10 @@ struct Server {
 }
 
 impl Server {
-    async fn new(name: &str) -> Server {
+    async fn new(name: &str) -> Self {
         let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
-        let mut server = Server {
-            dir: temp_dir(name),
-            port,
-            base: format!("http://127.0.0.1:{port}"),
-            http: reqwest::Client::new(),
-            token: String::new(),
-            state: None,
-            relay: None,
-            links: None,
-        };
+        let mut server =
+            Self { dir: temp_dir(name), port, base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: String::new(), state: None, relay: None, links: None };
         server.start().await;
         let v: Value =
             server.http.post(format!("{}/api/setup", server.base)).json(&json!({"username": "admin", "password": "motdepasse1"})).send().await.unwrap().json().await.unwrap();
@@ -101,7 +93,7 @@ impl Server {
         let state = breezone_server::init_state(cfg).await.unwrap();
         let app_port = serve(breezone_server::app(state.clone())).await;
         self.relay = Some(Relay::start(self.port, app_port).await);
-        self.links = Some(tokio::spawn(state.hub.clone().run_node_links()));
+        self.links = Some(tokio::spawn(Arc::clone(&state.hub).run_node_links()));
         self.state = Some(state);
     }
 
@@ -150,9 +142,9 @@ struct Sites {
 }
 
 impl Sites {
-    async fn new(name: &str) -> Sites {
+    async fn new(name: &str) -> Self {
         let mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));
-        let ws = serve(mock::router_with_mac(mock.clone(), "AA:BB:CC:DD:EE:FF")).await;
+        let ws = serve(mock::router_with_mac(Arc::clone(&mock), "AA:BB:CC:DD:EE:FF")).await;
         let office = Server::new(&format!("{name}-office")).await;
         let home = Server::new(&format!("{name}-home")).await;
 
@@ -169,7 +161,7 @@ impl Sites {
         tokio::time::sleep(Duration::from_millis(500)).await;
         office.call(Method::POST, &format!("/api/shares/{share_id}/approve"), None).await;
         office.hub().poll_all().await;
-        let sites = Sites { office, home, mock, node_id };
+        let sites = Self { office, home, mock, node_id };
         // …and comes up by itself once accepted.
         assert!(sites.online(25).await, "the link comes up once the share is accepted");
         sites

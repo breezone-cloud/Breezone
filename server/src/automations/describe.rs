@@ -1,6 +1,6 @@
 //! The words of the rules: how a trigger, a condition or a step reads, in every language.
 
-use super::*;
+use super::{join, Automation, Condition, Context, Flow, Label, Map, Match, Measure, OnTimeout, Op, Step, SunEvent, TempoDay, Text, Trigger, Value, WeatherField, ZoneCommand};
 
 pub(super) fn label(l: &Label) -> Text {
     Text { fr: l.fr.clone(), en: l.en.clone(), es: l.es.clone() }
@@ -131,7 +131,7 @@ pub(super) fn day_list(days: &[u32]) -> Text {
 }
 
 pub(super) fn facing(degrees: u32) -> Text {
-    named(&FACINGS, ((degrees as f64 / 45.0).round() as u32) % 8 + 1)
+    named(&FACINGS, ((f64::from(degrees) / 45.0).round() as u32) % 8 + 1)
 }
 
 impl Context {

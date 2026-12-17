@@ -71,26 +71,26 @@ pub enum Mode {
 
 impl Mode {
     /// The mode of an action: written, or the form of before (a profile, or none).
-    pub fn of_step(mode: Option<Mode>, profile_id: Option<i64>) -> Mode {
-        mode.unwrap_or(if profile_id.is_some() { Mode::Profile } else { Mode::Free })
+    pub fn of_step(mode: Option<Self>, profile_id: Option<i64>) -> Self {
+        mode.unwrap_or(if profile_id.is_some() { Self::Profile } else { Self::Free })
     }
 
     fn stored(self) -> Option<&'static str> {
         match self {
-            Mode::Profile => Some("profile"),
-            Mode::Off => Some("off"),
-            Mode::Solar => Some("solar"),
-            Mode::Free => None,
+            Self::Profile => Some("profile"),
+            Self::Off => Some("off"),
+            Self::Solar => Some("solar"),
+            Self::Free => None,
         }
     }
 
     /// What a charger follows by its stored row.
-    pub fn of_row(row: &ChargerPlanRow) -> Mode {
+    pub fn of_row(row: &ChargerPlanRow) -> Self {
         match row.mode.as_deref() {
-            Some("profile") => Mode::Profile,
-            Some("off") => Mode::Off,
-            Some("solar") => Mode::Solar,
-            _ => Mode::Free,
+            Some("profile") => Self::Profile,
+            Some("off") => Self::Off,
+            Some("solar") => Self::Solar,
+            _ => Self::Free,
         }
     }
 }
@@ -120,7 +120,7 @@ impl Solar {
         Ok(())
     }
 
-    pub fn of(row: &ChargerPlanRow) -> Solar {
+    pub fn of(row: &ChargerPlanRow) -> Self {
         row.solar.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default()
     }
 
@@ -170,9 +170,9 @@ pub struct Charger {
 }
 
 impl Charger {
-    pub fn of(d: &DeviceView) -> Charger {
+    pub fn of(d: &DeviceView) -> Self {
         let num = |f: &str| d.state.get(f).and_then(Value::as_f64);
-        Charger {
+        Self {
             online: d.available,
             plugged: matches!(d.state.get("status").and_then(Value::as_str), Some("plugged" | "charging")),
             session_energy: num("session_energy").unwrap_or(0.0),
@@ -311,7 +311,7 @@ pub async fn set(state: &AppState, device_id: i64, choice: Choice, automation: O
     if let Some(s) = &choice.solar {
         s.validate().map_err(ApiError::bad_request)?;
     }
-    let row = db::charger_plan(&state.db, device_id).await?.unwrap_or(ChargerPlanRow { device_id, ..Default::default() });
+    let row = db::charger_plan(&state.db, device_id).await?.unwrap_or_else(|| ChargerPlanRow { device_id, ..Default::default() });
     let solar = (choice.mode == Mode::Solar).then(|| serde_json::to_string(&choice.solar.unwrap_or_default()).unwrap_or_default());
     let profile_id = choice.profile_id.filter(|_| choice.mode == Mode::Profile);
     // During a charge now, its own schedule waits for it to be over.
@@ -405,7 +405,7 @@ pub async fn adopt_surplus_chargers(state: &AppState) -> anyhow::Result<()> {
     let chargers = db::chargers(&state.db).await?;
     for row in db::list_surplus_loads(&state.db).await? {
         let Some((_, name)) = chargers.iter().find(|(id, _)| *id == row.device_id) else { continue };
-        let plan = db::charger_plan(&state.db, row.device_id).await?.unwrap_or(ChargerPlanRow { device_id: row.device_id, ..Default::default() });
+        let plan = db::charger_plan(&state.db, row.device_id).await?.unwrap_or_else(|| ChargerPlanRow { device_id: row.device_id, ..Default::default() });
         let given = row.enabled && Mode::of_row(&plan) == Mode::Free;
         if given {
             // Its currents as powers (230 V, one phase: what it said is not known here).
@@ -474,7 +474,7 @@ pub async fn charge_now(state: &AppState, d: &DeviceView, input: &NowInput) -> c
         return Err(ApiError::conflict(crate::text!("Branchez d'abord la voiture", "Plug the car in first", "Conecte primero el coche")));
     }
     let amps = c.amps(input.kw);
-    let row = db::charger_plan(&state.db, d.id).await?.unwrap_or(ChargerPlanRow { device_id: d.id, ..Default::default() });
+    let row = db::charger_plan(&state.db, d.id).await?.unwrap_or_else(|| ChargerPlanRow { device_id: d.id, ..Default::default() });
     // Its own schedule would keep it from charging outside its hours, its power profiles would
     // hold it under their power (down to nothing): off, and they stay off.
     if c.own_schedule {

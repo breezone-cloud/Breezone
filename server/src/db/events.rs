@@ -1,6 +1,6 @@
 //! Events (activity feed).
 
-use super::*;
+use super::{now, Db, Deserialize, FromRow, Serialize, Text};
 
 /// An entry of the activity feed; its message is serialized in the reader's language.
 #[derive(Debug, Clone, Serialize)]
@@ -30,9 +30,9 @@ struct EventRow {
 }
 
 impl From<EventRow> for Event {
-    fn from(r: EventRow) -> Event {
+    fn from(r: EventRow) -> Self {
         let message = Text { en: r.message_en.unwrap_or_else(|| r.message.clone()), es: r.message_es.unwrap_or_else(|| r.message.clone()), fr: r.message };
-        Event { id: r.id, ts: r.ts, kind: r.kind, level: r.level, installation_id: r.installation_id, actor: r.actor, message, data: r.data }
+        Self { id: r.id, ts: r.ts, kind: r.kind, level: r.level, installation_id: r.installation_id, actor: r.actor, message, data: r.data }
     }
 }
 

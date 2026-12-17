@@ -364,7 +364,7 @@ impl Driver for Deye {
         };
         let password = secret.and_then(|s| s["password"].as_str().map(str::to_string)).filter(|p| !p.is_empty()).unwrap_or_else(|| "admin".into());
         let device_id = config["device_id"].as_str().map(str::trim).filter(|d| !d.is_empty()).map(str::to_string);
-        Ok(Deye {
+        Ok(Self {
             host: host.to_string(),
             password,
             device_id,

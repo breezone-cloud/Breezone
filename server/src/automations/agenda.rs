@@ -51,7 +51,7 @@ fn on_facade(facing: u32, day: NaiveDate, ctx: &Context) -> Vec<Slot> {
     let (Some((lat, lon)), Some((start, end))) = (ctx.coords, bounds(day, ctx)) else { return vec![] };
     let lit = |ts: i64| {
         let (elevation, azimuth) = crate::weather::position(ts, lat, lon);
-        let off = (azimuth - facing as f64).rem_euclid(360.0);
+        let off = (azimuth - f64::from(facing)).rem_euclid(360.0);
         elevation >= FACADE_MIN_ELEVATION && off.min(360.0 - off) <= FACADE_HALF_WIDTH
     };
     let mut out = vec![];

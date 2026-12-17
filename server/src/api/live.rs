@@ -29,7 +29,7 @@ async fn source_of(state: &AppState, source_id: i64) -> ApiResult<Option<crate::
 
 /// Opens the live view of a camera (or joins it): the link of its playlist, once the first
 /// seconds are there.
-pub async fn open(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<crate::live::Opened>> {
+pub(super) async fn open(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<crate::live::Opened>> {
     let access = Access::of(&state.db, &user).await?;
     let view = devices::get(&state, id).await?.ok_or_else(|| ApiError::not_found("device not found"))?;
     if view.installation_id.is_some() || !access.can_view_module(&devices::module_device(&view)) {
@@ -75,7 +75,7 @@ fn no_store(kind: &'static str, body: impl IntoResponse) -> Response {
 }
 
 /// `/live/{token}/{file}`: `index.m3u8`, `init.mp4` or `{n}.m4s`.
-pub async fn file(State(state): State<AppState>, Path((token, file)): Path<(String, String)>) -> Response {
+pub(super) async fn file(State(state): State<AppState>, Path((token, file)): Path<(String, String)>) -> Response {
     let found = match file.as_str() {
         "index.m3u8" => state.live.playlist(&token).map(|p| no_store("application/vnd.apple.mpegurl", p)),
         "init.mp4" => state.live.init(&token).map(|b| no_store("video/mp4", b)),

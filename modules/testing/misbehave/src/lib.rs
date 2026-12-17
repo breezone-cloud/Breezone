@@ -44,7 +44,7 @@ impl GuestSource for Source {
             editable: false,
             note: Some("in the app".into()),
         }];
-        Ok(SourceHandle::new(Source { mode, subscription, last: Default::default(), schedules: std::cell::RefCell::new(schedules) }))
+        Ok(SourceHandle::new(Self { mode, subscription, last: Default::default(), schedules: std::cell::RefCell::new(schedules) }))
     }
 
     fn describe(&self) -> Result<Described, Error> {

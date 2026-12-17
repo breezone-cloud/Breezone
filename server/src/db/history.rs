@@ -1,6 +1,6 @@
 //! History.
 
-use super::*;
+use super::{now, Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct Reading {
@@ -16,7 +16,7 @@ pub struct Reading {
     pub air_quality: Option<i64>,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per column of the row")]
 pub async fn insert_reading(
     db: &Db,
     installation_id: i64,

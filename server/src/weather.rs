@@ -43,7 +43,7 @@ pub fn twilight(day: NaiveDate, lat: f64, lon: f64) -> SunTimes {
 fn sun_at(day: NaiveDate, lat: f64, lon: f64, altitude: f64) -> SunTimes {
     let rad = PI / 180.0;
     // Julian day at noon UTC, then the mean solar noon at this longitude.
-    let jd = day.num_days_from_ce() as f64 + 1_721_424.5 + 0.5;
+    let jd = f64::from(day.num_days_from_ce()) + 1_721_424.5 + 0.5;
     let n = (jd - 2_451_545.0 + 0.0008).round();
     let j_star = n - lon / 360.0;
     let m = (357.5291 + 0.985_600_28 * j_star).rem_euclid(360.0);

@@ -49,7 +49,7 @@ impl Module {
 /// The hour of the day, local, with its fraction.
 fn hour() -> f64 {
     let t = Local::now();
-    t.hour() as f64 + t.minute() as f64 / 60.0 + t.second() as f64 / 3600.0
+    f64::from(t.hour()) + f64::from(t.minute()) / 60.0 + f64::from(t.second()) / 3600.0
 }
 
 /// Solar production (W) at an hour: a bell from 7:30 to 18:30, a few clouds.
@@ -129,7 +129,7 @@ struct Relays(Arc<Mutex<HashMap<u32, bool>>>);
 
 fn shelly() -> Router {
     let relays = Relays::default();
-    relays.0.lock().unwrap().insert(1, true);
+    relays.0.lock().expect("mock state lock poisoned").insert(1, true);
     Router::new()
         .route("/rpc/Shelly.GetDeviceInfo", get(|| async { Json(json!({"id": "shellyproem50-demo01", "app": "ProEM", "ver": "1.4.4", "gen": 2, "mac": "A0DD6C000001"})) }))
         .route(
@@ -138,7 +138,7 @@ fn shelly() -> Router {
                 let h = hour();
                 let (sun, house) = (solar(h), home(h));
                 let heater = heater_on(h);
-                let plug = *r.0.lock().unwrap().get(&1).unwrap_or(&false);
+                let plug = *r.0.lock().expect("mock state lock poisoned").get(&1).unwrap_or(&false);
                 let day = h * 1000.0;
                 Json(json!({
                     "em1:0": {"id": 0, "voltage": 231.2, "current": ((house - sun).abs() / 231.2 * 100.0).round() / 100.0, "act_power": house - sun},
@@ -155,7 +155,7 @@ fn shelly() -> Router {
             "/rpc/Switch.Set",
             get(|State(r): State<Relays>, Query(q): Query<HashMap<String, String>>| async move {
                 let id = q.get("id").and_then(|i| i.parse().ok()).unwrap_or(0);
-                r.0.lock().unwrap().insert(id, q.get("on").map(String::as_str) == Some("true"));
+                r.0.lock().expect("mock state lock poisoned").insert(id, q.get("on").map(String::as_str) == Some("true"));
                 Json(json!({"was_on": false}))
             }),
         )
@@ -191,7 +191,7 @@ fn hue() -> Router {
         .route("/api/config", get(move || async move { Json(c1) }))
         .route("/api", post(|| async { Json(json!([{"success": {"username": "breezone-demo-key"}}])) }))
         .route("/api/{key}/config", get(move || async move { Json(config) }))
-        .route("/api/{key}/lights", get(|State(l): State<Arc<Mutex<Value>>>| async move { Json(l.lock().unwrap().clone()) }))
+        .route("/api/{key}/lights", get(|State(l): State<Arc<Mutex<Value>>>| async move { Json(l.lock().expect("mock state lock poisoned").clone()) }))
         .route(
             "/api/{key}/groups",
             get(|| async {
@@ -225,7 +225,7 @@ fn hue() -> Router {
         .route(
             "/api/{key}/lights/{id}/state",
             put(|State(l): State<Arc<Mutex<Value>>>, Path((_, id)): Path<(String, String)>, Json(cmd): Json<Value>| async move {
-                let mut lights = l.lock().unwrap();
+                let mut lights = l.lock().expect("mock state lock poisoned");
                 for (k, v) in cmd.as_object().into_iter().flatten() {
                     lights[&id]["state"][k] = v.clone();
                     if k == "xy" || k == "ct" {
@@ -254,7 +254,7 @@ pub fn trydan() -> Router {
             "/RealTimeData",
             get(|State(d): State<Arc<Mutex<Value>>>| async move {
                 let h = hour();
-                let mut d = d.lock().unwrap();
+                let mut d = d.lock().expect("mock state lock poisoned");
                 let on = charging(h) && d["Paused"] == 0;
                 d["ChargeState"] = json!(if on { 2 } else { 1 });
                 d["ChargePower"] = json!(if on { 3700.0 } else { 0.0 });
@@ -269,7 +269,7 @@ pub fn trydan() -> Router {
             "/write/{kv}",
             get(|State(d): State<Arc<Mutex<Value>>>, Path(kv): Path<String>| async move {
                 if let Some((k, v)) = kv.split_once('=') {
-                    d.lock().unwrap()[k] = json!(v.parse::<i64>().unwrap_or(0));
+                    d.lock().expect("mock state lock poisoned")[k] = json!(v.parse::<i64>().unwrap_or(0));
                 }
                 "OK"
             }),
@@ -317,11 +317,11 @@ fn healthbox() -> Router {
         .route(
             "/v2/api/boost/{room}",
             get(|State(b): State<Arc<Mutex<HashMap<String, Value>>>>, Path(room): Path<String>| async move {
-                let on = b.lock().unwrap().get(&room).is_some_and(|v| v["enable"] == true);
+                let on = b.lock().expect("mock state lock poisoned").get(&room).is_some_and(|v| v["enable"] == true);
                 Json(json!({"default_level": 100.0, "default_timeout": 900, "enable": on, "remaining": if on { 1800 } else { 0 }}))
             })
             .put(|State(b): State<Arc<Mutex<HashMap<String, Value>>>>, Path(room): Path<String>, Json(body): Json<Value>| async move {
-                b.lock().unwrap().insert(room, body);
+                b.lock().expect("mock state lock poisoned").insert(room, body);
                 "OK"
             }),
         )
@@ -340,7 +340,7 @@ fn tasmota() -> Router {
             "/cm",
             get(|State(s): State<Arc<Mutex<Value>>>, Query(q): Query<HashMap<String, String>>| async move {
                 let cmnd = q.get("cmnd").cloned().unwrap_or_default();
-                let mut s = s.lock().unwrap();
+                let mut s = s.lock().expect("mock state lock poisoned");
                 let (name, arg) = cmnd.split_once(' ').unwrap_or((cmnd.as_str(), ""));
                 match name {
                     "Power1" | "Power2" => s[name.to_uppercase()] = json!(if arg.eq_ignore_ascii_case("on") { "ON" } else { "OFF" }),
@@ -390,7 +390,7 @@ pub fn zigbee_bridge() -> Router {
             get(|State(n): State<Arc<Mutex<Vec<Value>>>>, Query(q): Query<HashMap<String, String>>| async move {
                 let cmnd = q.get("cmnd").cloned().unwrap_or_default();
                 let (name, arg) = cmnd.split_once(' ').unwrap_or((cmnd.as_str(), ""));
-                let mut n = n.lock().unwrap();
+                let mut n = n.lock().expect("mock state lock poisoned");
                 let h = hour();
                 let now = Local::now().timestamp();
                 for d in n.iter_mut().filter(|d| d["ModelId"] == "SNZB-02D") {
@@ -454,7 +454,7 @@ async fn esphome_node(listener: tokio::net::TcpListener) {
     let valve = Arc::new(Mutex::new(false));
     loop {
         let Ok((stream, _)) = listener.accept().await else { continue };
-        let (covers, valve) = (covers.clone(), valve.clone());
+        let (covers, valve) = (Arc::clone(&covers), Arc::clone(&valve));
         tokio::spawn(async move {
             let mut frames = Frames::plain(stream);
             let mut tick = tokio::time::interval(Duration::from_secs(10));
@@ -491,11 +491,11 @@ async fn esphome_node(listener: tokio::net::TcpListener) {
                             30 => {
                                 let key = f.fixed32(1);
                                 if f.bool(4) {
-                                    covers.lock().unwrap().insert(key, f.float(5).unwrap_or(0.0));
+                                    covers.lock().expect("mock state lock poisoned").insert(key, f.float(5).unwrap_or(0.0));
                                 }
                                 push(&mut frames, &covers, &valve).await
                             }
-                            33 => { *valve.lock().unwrap() = f.bool(2); push(&mut frames, &covers, &valve).await }
+                            33 => { *valve.lock().expect("mock state lock poisoned") = f.bool(2); push(&mut frames, &covers, &valve).await }
                             _ => Ok(()),
                         };
                         if sent.is_err() { return }
@@ -512,11 +512,11 @@ async fn esphome_node(listener: tokio::net::TcpListener) {
 /// The states of the node's entities.
 async fn push(frames: &mut Frames<tokio::net::TcpStream>, covers: &Mutex<HashMap<u32, f32>>, valve: &Mutex<bool>) -> std::io::Result<()> {
     let h = hour();
-    let covers: Vec<(u32, f32)> = covers.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
+    let covers: Vec<(u32, f32)> = covers.lock().expect("mock state lock poisoned").iter().map(|(k, v)| (*k, *v)).collect();
     for (key, position) in covers {
         frames.send(22, &Msg::default().fixed32(1, key).float(3, position).varint(5, 0).0).await?;
     }
-    let on = *valve.lock().unwrap();
+    let on = *valve.lock().expect("mock state lock poisoned");
     frames.send(26, &Msg::default().fixed32(1, 3).bool(2, on).0).await?;
     let sensors = [(4u32, 620.0 + 180.0 * (h * 0.9).sin()), (5, 20.6 + 0.5 * (h / 3.0).sin()), (6, 51.0 + 4.0 * (h / 2.0).cos()), (7, (solar(h) / 8.0).max(3.0))];
     for (key, v) in sensors {
@@ -538,7 +538,7 @@ fn forecast() -> Router {
             let (mut watts, mut wh) = (serde_json::Map::new(), serde_json::Map::new());
             let mut total = 0.0;
             for quarter in 0..96 {
-                let h = quarter as f64 / 4.0;
+                let h = f64::from(quarter) / 4.0;
                 let w = (solar(h) * 1.05).round();
                 total += w / 4.0;
                 let at = format!("{today} {:02}:{:02}:00", quarter / 4, (quarter % 4) * 15);

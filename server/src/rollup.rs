@@ -272,9 +272,9 @@ pub enum Level {
 impl Level {
     pub fn for_bucket(bucket: i64) -> Self {
         match bucket {
-            b if b >= 86_400 => Level::Daily,
-            b if b >= HOUR => Level::Hourly,
-            _ => Level::Detail,
+            b if b >= 86_400 => Self::Daily,
+            b if b >= HOUR => Self::Hourly,
+            _ => Self::Detail,
         }
     }
 }

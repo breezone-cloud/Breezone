@@ -11,6 +11,7 @@ use retina::client::{Credentials, PlayOptions, Session, SessionOptions, SetupOpt
 use retina::codec::{CodecItem, ParametersRef};
 use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -51,10 +52,10 @@ pub enum Failure {
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Failure::Unreachable(m) => write!(f, "unreachable: {m}"),
-            Failure::Refused => write!(f, "refused"),
-            Failure::NoVideo => write!(f, "no video"),
-            Failure::Codec(c) => write!(f, "codec {c}"),
+            Self::Unreachable(m) => write!(f, "unreachable: {m}"),
+            Self::Refused => write!(f, "refused"),
+            Self::NoVideo => write!(f, "no video"),
+            Self::Codec(c) => write!(f, "codec {c}"),
         }
     }
 }
@@ -111,24 +112,22 @@ fn new_token() -> String {
 }
 
 impl Live {
-    pub fn new() -> Arc<Live> {
-        Arc::new(Live::default())
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self::default())
     }
 
     /// Opens (or joins) the stream of `device`, and waits for its first segment.
     pub async fn open(&self, device: i64, source: Source) -> Result<Opened, Failure> {
         let stream = {
             let mut streams = self.streams.lock().unwrap_or_else(|e| e.into_inner());
-            streams
-                .entry(device)
-                .or_insert_with(|| {
-                    let stream =
-                        Arc::new(Stream { shared: Mutex::default(), changed: tokio::sync::Notify::new(), last_seen: AtomicI64::new(crate::db::now()), task: Mutex::new(None) });
-                    let task = tokio::spawn(run(stream.clone(), source));
-                    *stream.task.lock().unwrap_or_else(|e| e.into_inner()) = Some(task);
-                    stream
-                })
-                .clone()
+            let stream = streams.entry(device).or_insert_with(|| {
+                let stream =
+                    Arc::new(Stream { shared: Mutex::default(), changed: tokio::sync::Notify::new(), last_seen: AtomicI64::new(crate::db::now()), task: Mutex::new(None) });
+                let task = tokio::spawn(run(Arc::clone(&stream), source));
+                *stream.task.lock().unwrap_or_else(|e| e.into_inner()) = Some(task);
+                stream
+            });
+            Arc::clone(stream)
         };
         stream.touch();
         let ready = tokio::time::timeout(READY_WAIT, async {
@@ -232,7 +231,7 @@ fn playlist(segments: &VecDeque<Segment>) -> String {
     let first = segments.front().map_or(0, |s| s.seq);
     let mut out = format!("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-TARGETDURATION:{target}\n#EXT-X-MEDIA-SEQUENCE:{first}\n#EXT-X-MAP:URI=\"init.mp4\"\n");
     for s in segments {
-        out += &format!("#EXTINF:{:.3},\n{}.m4s\n", s.duration, s.seq);
+        let _ = write!(out, "#EXTINF:{:.3},\n{}.m4s\n", s.duration, s.seq);
     }
     out
 }
@@ -431,7 +430,7 @@ struct Muxer {
 
 impl Muxer {
     fn new(clock: u32) -> Self {
-        Muxer { clock, sequence: 0, frames: vec![] }
+        Self { clock, sequence: 0, frames: vec![] }
     }
 
     /// Adds a frame; gives the segment it closes, if it closes one (its duration in seconds).

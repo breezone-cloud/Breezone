@@ -1,7 +1,10 @@
 //! The installations this server reaches through other nodes (ADR 0008): the live link to each
 //! node, what it shares, and the commands sent to it.
 
-use super::*;
+use super::{
+    db, json, node_retry_secs, normalize_mac, ApiError, ApiResult, Arc, Backend, Capabilities, ConnectionView, Duration, FedInstallation, FedSnapshot, HashMap, Hub, InstState,
+    Installation, Instant, Local, NodeError, NodeStatus, OfferedInstallation, Text, ZoneCommand, ZoneView, OFFLINE_AFTER_FAILURES,
+};
 
 impl Hub {
     // -----------------------------------------------------------------------------------
@@ -330,7 +333,7 @@ impl Hub {
             let ids: Vec<i64> = self.nodes.read().await.keys().copied().collect();
             links.retain(|id, link| ids.contains(id) && !link.0.is_finished());
             for id in ids {
-                links.entry(id).or_insert_with(|| Link(tokio::spawn(self.clone().node_link(id))));
+                links.entry(id).or_insert_with(|| Link(tokio::spawn(Arc::clone(&self).node_link(id))));
             }
         }
     }
@@ -564,7 +567,7 @@ impl Hub {
     }
 
     /// Sends a command to the node exposing the installation; it validates and applies it.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "mirrors the fields of the remote control request")]
     pub(super) async fn control_remote(
         &self,
         id: i64,

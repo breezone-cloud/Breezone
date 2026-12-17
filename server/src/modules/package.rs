@@ -59,11 +59,11 @@ pub enum PackageError {
 impl Package {
     /// Reads `bytes`, signed by `signature` with `public_key`, as the package of module `id` at
     /// `version` (when they are known beforehand, from the library).
-    pub fn open(bytes: &[u8], signature: &str, public_key: &str, expected: Option<(&str, &str)>) -> Result<Package, PackageError> {
+    pub fn open(bytes: &[u8], signature: &str, public_key: &str, expected: Option<(&str, &str)>) -> Result<Self, PackageError> {
         if bytes.len() > MAX_PACKAGE {
             return Err(PackageError::Unreadable("too large".into()));
         }
-        let package = Package::read(bytes)?;
+        let package = Self::read(bytes)?;
         let (id, version) = (package.manifest.id.as_str(), package.manifest.version.as_str());
         if let Some((want_id, want_version)) = expected {
             if (id, version) != (want_id, want_version) {
@@ -78,15 +78,15 @@ impl Package {
 
     /// Reads a package that comes with Breezone (beside it in the image, or in its archive, signed
     /// as a whole): same checks as [`Package::open`] but the signature.
-    pub fn trusted(bytes: &[u8]) -> Result<Package, PackageError> {
+    pub fn trusted(bytes: &[u8]) -> Result<Self, PackageError> {
         if bytes.len() > MAX_PACKAGE {
             return Err(PackageError::Unreadable("too large".into()));
         }
-        Package::read(bytes)
+        Self::read(bytes)
     }
 
     /// Reads the files of a package (its signature is checked by [`Package::open`]).
-    fn read(bytes: &[u8]) -> Result<Package, PackageError> {
+    fn read(bytes: &[u8]) -> Result<Self, PackageError> {
         let unreadable = |e: std::io::Error| PackageError::Unreadable(e.to_string());
         let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
         let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -114,7 +114,7 @@ impl Package {
         }
         let icon = files.remove("icon.svg");
         let i18n = files.into_iter().filter_map(|(path, data)| Some((path.strip_prefix("i18n/")?.trim_end_matches(".json").to_string(), data))).collect();
-        Ok(Package { manifest, wasm, i18n, icon })
+        Ok(Self { manifest, wasm, i18n, icon })
     }
 
     /// Writes it in `<modules>/<id>/<version>/`, through a folder that is renamed once complete.

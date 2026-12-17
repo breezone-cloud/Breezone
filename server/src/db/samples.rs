@@ -1,6 +1,6 @@
 //! Device history.
 
-use super::*;
+use super::{Db, FromRow, HashMap};
 
 /// A number of a device's state at a point of its history.
 #[derive(Debug, Clone, PartialEq, FromRow)]

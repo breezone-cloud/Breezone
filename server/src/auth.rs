@@ -382,7 +382,7 @@ impl FromRequestParts<AppState> for AdminUser {
         if !user.is_admin() {
             return Err(ApiError::forbidden("administrator role required"));
         }
-        Ok(AdminUser(user))
+        Ok(Self(user))
     }
 }
 

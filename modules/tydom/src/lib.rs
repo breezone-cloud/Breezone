@@ -21,6 +21,7 @@ use breezone_module_sdk::{device, host, json, module, Described, DeviceInfo, Dri
 use md5::{Digest, Md5};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 pub mod cloud;
 
@@ -80,9 +81,9 @@ pub fn digest(user: &str, password: &str, uri: &str, chal: &HashMap<String, Stri
     let response = md5_hex(&format!("{ha1}:{nonce}:{nc}:{cnonce}:auth:{ha2}"));
     let mut out = format!(r#"Digest username="{user}", realm="{realm}", nonce="{nonce}", uri="{uri}", response="{response}""#);
     if let Some(o) = chal.get("opaque") {
-        out += &format!(r#", opaque="{o}""#);
+        let _ = write!(out, r#", opaque="{o}""#);
     }
-    out += &format!(r#", algorithm="MD5", qop="auth", nc={nc}, cnonce="{cnonce}""#);
+    let _ = write!(out, r#", algorithm="MD5", qop="auth", nc={nc}, cnonce="{cnonce}""#);
     out
 }
 
@@ -433,7 +434,7 @@ impl Driver for Tydom {
             Some(p) => p,
             None => password_from_account(&mac)?,
         };
-        Ok(Tydom {
+        Ok(Self {
             host: host.to_string(),
             mac,
             password,

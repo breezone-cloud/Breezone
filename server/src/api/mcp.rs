@@ -48,14 +48,14 @@ struct Call {
 }
 
 impl Call {
-    fn get(path: impl Into<String>) -> Result<Call, String> {
-        Ok(Call { method: Method::GET, path: path.into(), body: None })
+    fn get(path: impl Into<String>) -> Result<Self, String> {
+        Ok(Self { method: Method::GET, path: path.into(), body: None })
     }
-    fn with(method: Method, path: impl Into<String>, body: Value) -> Result<Call, String> {
-        Ok(Call { method, path: path.into(), body: Some(body) })
+    fn with(method: Method, path: impl Into<String>, body: Value) -> Result<Self, String> {
+        Ok(Self { method, path: path.into(), body: Some(body) })
     }
-    fn delete(path: impl Into<String>) -> Result<Call, String> {
-        Ok(Call { method: Method::DELETE, path: path.into(), body: None })
+    fn delete(path: impl Into<String>) -> Result<Self, String> {
+        Ok(Self { method: Method::DELETE, path: path.into(), body: None })
     }
 }
 
@@ -551,7 +551,7 @@ fn tool_result(text: String, is_error: bool) -> Value {
 }
 
 async fn call_tool(state: &AppState, headers: &HeaderMap, params: &Value) -> Result<Value, (i64, String)> {
-    let name = params.get("name").and_then(Value::as_str).ok_or((-32602, "`name` is missing".to_string()))?;
+    let name = params.get("name").and_then(Value::as_str).ok_or_else(|| (-32602, "`name` is missing".to_string()))?;
     let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
     if !args.is_object() {
         return Err((-32602, "`arguments` must be an object".into()));
@@ -631,7 +631,7 @@ fn error(id: Value, code: i64, message: &str) -> Value {
 }
 
 /// `POST /mcp`: one JSON-RPC message, or a batch of them.
-pub async fn handle(State(state): State<AppState>, user: Result<AuthUser, ApiError>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+pub(super) async fn handle(State(state): State<AppState>, user: Result<AuthUser, ApiError>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
     if let Err(e) = user {
         let mut resp = e.into_response();
         resp.headers_mut().insert(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer realm=\"breezone\""));
@@ -663,7 +663,7 @@ pub async fn handle(State(state): State<AppState>, user: Result<AuthUser, ApiErr
 }
 
 /// `GET` / `DELETE /mcp`: no stream of messages from the server, no session to end.
-pub async fn no_stream() -> Response {
+pub(super) async fn no_stream() -> Response {
     let mut resp = (StatusCode::METHOD_NOT_ALLOWED, Json(Map::from_iter([("error".to_string(), json!("POST only"))]))).into_response();
     resp.headers_mut().insert(ALLOW, HeaderValue::from_static("POST"));
     resp

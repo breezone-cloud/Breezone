@@ -22,7 +22,7 @@ async fn a_poll_in_flight_does_not_undo_a_command() {
         }
         response
     });
-    let router = mock::router(state.clone()).layer(slow_reads);
+    let router = mock::router(Arc::clone(&state)).layer(slow_reads);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let ws = listener.local_addr().unwrap().port();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });

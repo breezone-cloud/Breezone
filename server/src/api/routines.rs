@@ -11,13 +11,13 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde_json::{json, Value};
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RoutineView>>> {
+pub(super) async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RoutineView>>> {
     let access = Access::of(&state.db, &user).await?;
     let scopes = DeviceScopes::load(&state).await?;
     Ok(Json(db::list_routines(&state.db).await?.iter().map(routines::to_view).filter(|r| access.sees_scopes(&scopes.of(&r.actions))).collect()))
 }
 
-pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<RoutineView>> {
+pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<RoutineView>> {
     let row = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let view = routines::to_view(&row);
     let scopes = DeviceScopes::load(&state).await?;
@@ -27,7 +27,7 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     Ok(Json(view))
 }
 
-pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<RoutineInput>) -> ApiResult<(StatusCode, Json<RoutineView>)> {
+pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<RoutineInput>) -> ApiResult<(StatusCode, Json<RoutineView>)> {
     let (name, actions) = routines::validate(&input)?;
     let scopes = DeviceScopes::load(&state).await?;
     Access::of(&state.db, &user).await?.edit_routine(&scopes.of(&input.actions))?;
@@ -48,7 +48,7 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): 
     Ok((StatusCode::CREATED, Json(routines::to_view(&row))))
 }
 
-pub async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<RoutineInput>) -> ApiResult<Json<RoutineView>> {
+pub(super) async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<RoutineInput>) -> ApiResult<Json<RoutineView>> {
     let before = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let (name, actions) = routines::validate(&input)?;
     let access = Access::of(&state.db, &user).await?;
@@ -73,7 +73,7 @@ pub async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Pat
     Ok(Json(routines::to_view(&row)))
 }
 
-pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let scopes = DeviceScopes::load(&state).await?;
     Access::of(&state.db, &user).await?.edit_routine(&scopes.of(&routines::to_view(&row).actions))?;
@@ -88,7 +88,7 @@ pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Pat
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
+pub(super) async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let row = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let scopes = DeviceScopes::load(&state).await?;
     Access::of(&state.db, &user).await?.control_scopes(&scopes.of(&routines::to_view(&row).actions))?;

@@ -47,12 +47,12 @@ struct Fake {
 
 fn ezviz(f: Arc<Fake>) -> Router {
     let session_ok = |f: &Fake, h: &HeaderMap| h.get("sessionId").and_then(|v| v.to_str().ok()) == Some(f.session.lock().unwrap().as_str()) && !f.expired.load(Ordering::SeqCst);
-    let (f1, f2, f3, f4, f5) = (f.clone(), f.clone(), f.clone(), f.clone(), f);
+    let (f1, f2, f3, f4, f5) = (Arc::clone(&f), Arc::clone(&f), Arc::clone(&f), Arc::clone(&f), f);
     Router::new()
         .route(
             "/v3/users/login/v5",
             post(move |h: HeaderMap, Form(form): Form<HashMap<String, String>>| {
-                let f = f1.clone();
+                let f = Arc::clone(&f1);
                 async move {
                     assert_eq!(h.get("featureCode").unwrap().to_str().unwrap(), form["featureCode"]);
                     if form["password"] != md5_hex(b"motdepasse") {
@@ -71,7 +71,7 @@ fn ezviz(f: Arc<Fake>) -> Router {
         .route(
             "/v3/sms/nologin/checkcode",
             post(move |Form(form): Form<HashMap<String, String>>| {
-                let f = f2.clone();
+                let f = Arc::clone(&f2);
                 async move {
                     assert_eq!((form["from"].as_str(), form["bizType"].as_str()), ("moi@exemple.fr", "TERMINAL_BIND"));
                     f.codes_sent.fetch_add(1, Ordering::SeqCst);
@@ -82,7 +82,7 @@ fn ezviz(f: Arc<Fake>) -> Router {
         .route(
             "/v3/apigateway/login",
             put(move |Form(form): Form<HashMap<String, String>>| {
-                let f = f3.clone();
+                let f = Arc::clone(&f3);
                 async move {
                     assert_eq!(form["refreshSessionId"], "r1");
                     f.expired.store(false, Ordering::SeqCst);
@@ -94,7 +94,7 @@ fn ezviz(f: Arc<Fake>) -> Router {
         .route(
             "/v3/userdevices/v1/resources/pagelist",
             get(move |h: HeaderMap, Query(q): Query<HashMap<String, String>>| {
-                let f = f4.clone();
+                let f = Arc::clone(&f4);
                 async move {
                     if !session_ok(&f, &h) {
                         return (Code::UNAUTHORIZED, Json(json!({"meta": {"code": 401}})));
@@ -114,7 +114,7 @@ fn ezviz(f: Arc<Fake>) -> Router {
         .route(
             "/v3/unifiedmsg/list",
             get(move |h: HeaderMap, Query(q): Query<HashMap<String, String>>| {
-                let f = f5.clone();
+                let f = Arc::clone(&f5);
                 async move {
                     if !session_ok(&f, &h) {
                         return (Code::UNAUTHORIZED, Json(json!({"meta": {"code": 401}})));
@@ -158,7 +158,7 @@ impl Client {
 #[tokio::test]
 async fn an_ezviz_doorbell_rings_and_shows_its_picture() {
     let fake = Arc::new(Fake::default());
-    let port = serve(ezviz(fake.clone())).await;
+    let port = serve(ezviz(Arc::clone(&fake))).await;
     *fake.base.lock().unwrap() = format!("http://127.0.0.1:{port}");
     let dir = std::env::temp_dir().join(format!("breezone-ezviz-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

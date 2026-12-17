@@ -49,11 +49,11 @@ fn local() -> Permissions {
 /// the commands it is sent.
 async fn fake_tasmota() -> (String, Arc<Mutex<Vec<String>>>) {
     let commands = Arc::new(Mutex::new(vec![]));
-    let seen = commands.clone();
+    let seen = Arc::clone(&commands);
     let app = Router::new().route(
         "/cm",
         get(move |Query(q): Query<HashMap<String, String>>| {
-            let seen = seen.clone();
+            let seen = Arc::clone(&seen);
             async move {
                 let cmnd = q.get("cmnd").cloned().unwrap_or_default();
                 seen.lock().unwrap().push(cmnd);
@@ -260,11 +260,11 @@ async fn an_installed_module_runs_its_sources() {
         out.insert("index.json".into(), index);
     };
     publish(1, vec![manifest.clone()]);
-    let served = files.clone();
+    let served = Arc::clone(&files);
     let app = Router::new().route(
         "/{file}",
         get(move |axum::extract::Path(f): axum::extract::Path<String>| {
-            let files = served.clone();
+            let files = Arc::clone(&served);
             async move { files.lock().unwrap().get(&f).cloned().ok_or(axum::http::StatusCode::NOT_FOUND) }
         }),
     );
@@ -369,10 +369,10 @@ async fn subscriptions_store_and_accounts() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let received = Arc::new(Mutex::new(vec![]));
-    let seen = received.clone();
+    let seen = Arc::clone(&received);
     tokio::spawn(async move {
         while let Ok((tcp, _)) = listener.accept().await {
-            let seen = seen.clone();
+            let seen = Arc::clone(&seen);
             tokio::spawn(async move {
                 let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
                 ws.send(tokio_tungstenite::tungstenite::Message::Text("hello".into())).await.unwrap();
@@ -476,10 +476,10 @@ async fn a_stream_in_tls_is_heard() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let received = Arc::new(Mutex::new(vec![]));
-    let seen = received.clone();
+    let seen = Arc::clone(&received);
     tokio::spawn(async move {
         while let Ok((tcp, _)) = listener.accept().await {
-            let (acceptor, seen) = (acceptor.clone(), seen.clone());
+            let (acceptor, seen) = (acceptor.clone(), Arc::clone(&seen));
             tokio::spawn(async move {
                 let Ok(mut tls) = acceptor.accept(tcp).await else { return };
                 tls.write_all(b"hello").await.unwrap();
@@ -546,11 +546,11 @@ async fn a_service_module_answers_its_contract() {
 async fn an_oauth_access_is_renewed_by_the_host() {
     let _serial = SERIAL.lock().await;
     let asked = Arc::new(Mutex::new(vec![]));
-    let seen = asked.clone();
+    let seen = Arc::clone(&asked);
     let app = axum::Router::new().route(
         "/token",
         axum::routing::post(move |body: String| {
-            let seen = seen.clone();
+            let seen = Arc::clone(&seen);
             async move {
                 seen.lock().unwrap().push(body.clone());
                 if body.contains("refresh_token=old") {
@@ -913,21 +913,21 @@ async fn the_shelly_module_hears_its_websocket() {
     let relay = Arc::new(Mutex::new(false));
     let (tell, _) = tokio::sync::broadcast::channel::<()>(4);
     let fake = {
-        let (r1, r2, r3) = (relay.clone(), relay.clone(), relay.clone());
+        let (r1, r2, r3) = (Arc::clone(&relay), Arc::clone(&relay), Arc::clone(&relay));
         let tell = tell.clone();
         Router::new()
             .route("/rpc/Shelly.GetDeviceInfo", get(|| async { Json(json!({"id": "shellyplus1pm-a1b2", "app": "Plus1PM", "ver": "1.4.4", "gen": 2})) }))
             .route(
                 "/rpc/Shelly.GetStatus",
                 get(move || {
-                    let r = r1.clone();
+                    let r = Arc::clone(&r1);
                     async move { Json(json!({"switch:0": {"id": 0, "output": *r.lock().unwrap(), "apower": 12.5}})) }
                 }),
             )
             .route(
                 "/rpc/Switch.Set",
                 get(move |Query(q): Query<HashMap<String, String>>| {
-                    let r = r2.clone();
+                    let r = Arc::clone(&r2);
                     async move {
                         *r.lock().unwrap() = q.get("on").map(String::as_str) == Some("true");
                         Json(json!({"was_on": false}))
@@ -938,7 +938,7 @@ async fn the_shelly_module_hears_its_websocket() {
                 "/rpc",
                 get(move |ws: WebSocketUpgrade| {
                     let mut told = tell.subscribe();
-                    let _ = r3.clone();
+                    let _ = Arc::clone(&r3);
                     async move {
                         ws.on_upgrade(move |mut socket| async move {
                             // Answers the first request, then tells each change.
@@ -965,7 +965,7 @@ async fn the_shelly_module_hears_its_websocket() {
     let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
     cfg.web_dir = dir.join("app/web");
     let state = breezone_server::init_state(cfg).await.unwrap();
-    state.drivers.clone().hear();
+    Arc::clone(&state.drivers).hear();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, breezone_server::app(state)).await.unwrap() });

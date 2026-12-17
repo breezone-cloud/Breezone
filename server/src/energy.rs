@@ -32,13 +32,13 @@ pub enum Role {
 }
 
 impl Role {
-    pub fn parse(s: &str) -> Option<Role> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
-            "grid" => Some(Role::Grid),
-            "grid_backup" => Some(Role::GridBackup),
-            "solar" => Some(Role::Solar),
-            "battery" => Some(Role::Battery),
-            "consumption" => Some(Role::Consumption),
+            "grid" => Some(Self::Grid),
+            "grid_backup" => Some(Self::GridBackup),
+            "solar" => Some(Self::Solar),
+            "battery" => Some(Self::Battery),
+            "consumption" => Some(Self::Consumption),
             _ => None,
         }
     }

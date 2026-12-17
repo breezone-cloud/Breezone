@@ -1,6 +1,6 @@
 //! Settings (key/value).
 
-use super::*;
+use super::Db;
 
 pub async fn get_setting(db: &Db, key: &str) -> sqlx::Result<Option<String>> {
     sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(key).fetch_optional(db).await

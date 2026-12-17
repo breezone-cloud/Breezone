@@ -54,7 +54,7 @@ pub struct CertificateInfo {
 pub fn describe_certificate(der: &[u8]) -> CertificateInfo {
     let mut info = CertificateInfo { fingerprint: fingerprint(der), subject: None, names: vec![], issuer: None, not_before: None, not_after: None, self_signed: false };
     if let Ok((_, cert)) = x509_parser::parse_x509_certificate(der) {
-        let cn = |name: &x509_parser::x509::X509Name| name.iter_common_name().next().and_then(|a| a.as_str().ok()).map(str::to_string);
+        let cn = |name: &x509_parser::x509::X509Name<'_>| name.iter_common_name().next().and_then(|a| a.as_str().ok()).map(str::to_string);
         info.subject = cn(cert.subject()).or_else(|| Some(cert.subject().to_string()).filter(|s| !s.is_empty()));
         info.issuer = cn(cert.issuer()).or_else(|| Some(cert.issuer().to_string()).filter(|s| !s.is_empty()));
         info.self_signed = cert.subject() == cert.issuer();
@@ -96,7 +96,7 @@ impl Pinned {
 
     fn with_roots(fingerprint: &str, roots: rustls::RootCertStore) -> Self {
         let provider = provider();
-        let usual = rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider.clone()).build().ok();
+        let usual = rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), Arc::clone(&provider)).build().ok();
         Self { fingerprint: fingerprint.to_string(), provider, usual }
     }
 }
@@ -197,7 +197,7 @@ pub async fn fetch_der(url: &str) -> Option<Vec<u8>> {
         return None;
     }
     let seen = Arc::new(Mutex::new(None));
-    let tls = custom_tls(Arc::new(Recorder { seen: seen.clone(), provider: provider() }))?;
+    let tls = custom_tls(Arc::new(Recorder { seen: Arc::clone(&seen), provider: provider() }))?;
     let client = builder().use_preconfigured_tls(tls).build().ok()?;
     let _ = client.get(format!("{}/health", url.trim_end_matches('/'))).send().await;
     let der = seen.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn fingerprints_are_normalised() {
-        let fp = "AB:".repeat(31) + "AB";
+        let fp = format!("{}AB", "AB:".repeat(31));
         assert_eq!(normalize_fingerprint(&fp), Some("ab".repeat(32)));
         assert_eq!(normalize_fingerprint("abc"), None);
     }
@@ -334,7 +334,7 @@ mod device_tests {
 
     /// What ring says of a signature, with its usual algorithm or its legacy one.
     fn ring_accepts(algorithm: &'static dyn ring::signature::VerificationAlgorithm, cert: &[u8], sig: &[u8]) -> bool {
-        let key = x509_parser::parse_x509_certificate(cert).unwrap().1.public_key().subject_public_key.data.to_vec();
+        let key = x509_parser::parse_x509_certificate(cert).expect("test certificate parses").1.public_key().subject_public_key.data.to_vec();
         ring::signature::UnparsedPublicKey::new(algorithm, key).verify(b"handshake", sig).is_ok()
     }
 

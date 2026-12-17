@@ -18,7 +18,7 @@ use crate::db::Db;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 /// The official repository, the only source of updates.
@@ -65,9 +65,9 @@ pub enum Stage {
 impl Stage {
     fn label(self) -> &'static str {
         match self {
-            Stage::Alpha => "alpha",
-            Stage::Beta => "beta",
-            Stage::Rc => "rc",
+            Self::Alpha => "alpha",
+            Self::Beta => "beta",
+            Self::Rc => "rc",
         }
     }
 }
@@ -87,14 +87,14 @@ impl Version {
         Self { major, minor, patch, pre: None }
     }
 
-    pub fn parse(s: &str) -> Option<Version> {
+    pub fn parse(s: &str) -> Option<Self> {
         let s = s.trim().trim_start_matches('v');
         let (core, pre) = match s.split_once('-') {
             Some((core, pre)) => (core, Some(pre)),
             None => (s, None),
         };
         let mut parts = core.split('.');
-        let mut v = Version::new(parts.next()?.parse().ok()?, parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+        let mut v = Self::new(parts.next()?.parse().ok()?, parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
         if parts.next().is_some() {
             return None;
         }
@@ -383,9 +383,9 @@ pub fn restore_database(data_dir: &Path, backup: &Path) -> std::io::Result<()> {
 
 /// A consistent copy of the database, taken while it is in use.
 pub async fn backup_database(db: &Db, data_dir: &Path, version: Version) -> anyhow::Result<PathBuf> {
-    std::fs::create_dir_all(backups_dir(data_dir))?;
+    tokio::fs::create_dir_all(backups_dir(data_dir)).await?;
     let path = backups_dir(data_dir).join(format!("breezone-{}-{version}.db", chrono::Utc::now().format("%Y%m%d-%H%M%S")));
-    let _ = std::fs::remove_file(&path);
+    let _ = tokio::fs::remove_file(&path).await;
     sqlx::query("VACUUM INTO ?").bind(path.to_string_lossy().into_owned()).execute(db).await?;
     let written = path.clone();
     let _ = tokio::task::spawn_blocking(move || out_of_cache(&written)).await;
@@ -728,7 +728,7 @@ impl Updater {
                     Ok(view) => {
                         if self.auto() && view.can_install && view.state == "idle" {
                             tracing::info!("installing Breezone {} on its own", view.latest.as_deref().unwrap_or("?"));
-                            let _ = self.start_install(db.clone(), hub.clone(), "Breezone".into());
+                            let _ = self.start_install(db.clone(), Arc::clone(&hub), "Breezone".into());
                         }
                     }
                     Err(e) => tracing::info!("cannot check for a Breezone update: {e}"),
@@ -794,7 +794,7 @@ impl Updater {
             s.error = None;
             s.progress = Some(0.0);
         }
-        let me = self.clone();
+        let me = Arc::clone(self);
         tokio::spawn(async move {
             match me.install(&db).await {
                 Ok(version) => {
@@ -849,7 +849,7 @@ impl Updater {
         let data_dir = self.data_dir.clone();
         let (binary, web) = tokio::task::spawn_blocking(move || unpack(&archive, &data_dir, version)).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
         if binary_version(&binary).await != Some(version) {
-            let _ = std::fs::remove_dir_all(versions_dir(&self.data_dir).join(version.to_string()));
+            let _ = tokio::fs::remove_dir_all(versions_dir(&self.data_dir).join(version.to_string())).await;
             return Err("the new version does not run on this system".into());
         }
         let backup = backup_database(db, &self.data_dir, current).await.map_err(|e| format!("database backup: {e}"))?;
@@ -867,7 +867,7 @@ impl Updater {
 
     /// Resolves once an update is installed: the server then stops and calls [`Updater::switch`].
     pub async fn restart_requested(&self) {
-        self.restart.notified().await
+        self.restart.notified().await;
     }
 
     /// The binary and web UI to switch to, once the server has stopped.

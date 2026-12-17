@@ -99,7 +99,7 @@ struct Server {
 }
 
 impl Server {
-    async fn start(library: String) -> Server {
+    async fn start(library: String) -> Self {
         let dir = std::env::temp_dir().join(format!("breezone-library-{}-{}", std::process::id(), library.rsplit(':').next().unwrap()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
@@ -110,7 +110,7 @@ impl Server {
         tokio::spawn(async move { axum::serve(listener, breezone_server::app(state)).await.unwrap() });
         let http = reqwest::Client::new();
         let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
-        Server { base, http, token: v["access_token"].as_str().unwrap().to_string() }
+        Self { base, http, token: v["access_token"].as_str().unwrap().to_string() }
     }
 
     async fn call(&self, method: &str, path: &str, body: Option<Value>) -> (StatusCode, Value) {
@@ -130,7 +130,7 @@ async fn modules_come_from_the_signed_library() {
     let files: Files = Arc::default();
     // 2.0 needs an interface no server has: 1.1 is the one that fits.
     publish(&files, 3, &[("2.0.0", "^9.0"), ("1.1.0", "^1.0"), ("1.0.0", "^1.0")]);
-    let server = Server::start(serve_library(files.clone()).await).await;
+    let server = Server::start(serve_library(Arc::clone(&files)).await).await;
 
     let (code, lib) = server.call("GET", "/api/modules/library", None).await;
     assert_eq!(code, StatusCode::OK, "{lib}");
@@ -209,11 +209,11 @@ async fn other_sources_of_modules() {
     let _serial = SERIAL.lock().await;
     let official: Files = Arc::default();
     publish(&official, 1, &[("1.0.0", "^1.0")]);
-    let server = Server::start(serve_library(official.clone()).await).await;
+    let server = Server::start(serve_library(Arc::clone(&official)).await).await;
     let other_key = SigningKey::from_bytes(&[8; 32]);
     let other: Files = Arc::default();
     publish_with(&other, &other_key, 1, &[("chauffeau", "0.3.0", "^1.0"), ("plugdemo", "9.0.0", "^1.0"), ("shelly", "9.0.0", "^1.0")]);
-    let other_url = serve_library(other.clone()).await;
+    let other_url = serve_library(Arc::clone(&other)).await;
     let other_public = STANDARD.encode(other_key.verifying_key().to_bytes());
 
     // Refused: not on the local network in HTTP, a key that is not one, a key that does not sign it.
@@ -282,7 +282,7 @@ async fn the_scan_proposes_modules_of_the_library() {
         out.insert("index.json.sig".into(), sign(&library::signed_message(1, &index)));
         out.insert("index.json".into(), index);
     }
-    let server = Server::start(serve_library(files.clone()).await).await;
+    let server = Server::start(serve_library(Arc::clone(&files)).await).await;
     let found = |v: &Value| v["products"].as_array().unwrap().iter().find(|p| p["driver"] == "plugscan").cloned();
 
     let (code, scan) = server.call("POST", "/api/discovery/products", Some(json!({"subnet": "127.0.0.0/30"}))).await;

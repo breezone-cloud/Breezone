@@ -13,12 +13,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The drivers this server has, with their configuration form.
-pub async fn drivers(_admin: AdminUser) -> Json<Vec<DriverInfo>> {
+pub(super) async fn drivers(_admin: AdminUser) -> Json<Vec<DriverInfo>> {
     Json(crate::drivers::available())
 }
 
 #[derive(Serialize)]
-pub struct SourceView {
+pub(super) struct SourceView {
     pub id: i64,
     pub driver: String,
     pub name: String,
@@ -44,7 +44,7 @@ async fn view(state: &AppState, s: db::Source) -> SourceView {
     }
 }
 
-pub async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<SourceView>>> {
+pub(super) async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<SourceView>>> {
     let mut out = vec![];
     // The sources holding what other nodes share are set in Settings › Servers; the browsers that
     // play come and go by themselves.
@@ -55,7 +55,7 @@ pub async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult
 }
 
 #[derive(Deserialize)]
-pub struct SourceInput {
+pub(super) struct SourceInput {
     pub driver: String,
     pub name: String,
     #[serde(default)]
@@ -149,7 +149,7 @@ async fn polled(state: &AppState, id: i64) -> ApiResult<SourceView> {
     Ok(view(state, s).await)
 }
 
-pub async fn create(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<SourceInput>) -> ApiResult<(StatusCode, Json<SourceView>)> {
+pub(super) async fn create(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<SourceInput>) -> ApiResult<(StatusCode, Json<SourceView>)> {
     if crate::accounts::comes_with_account(&input.driver) {
         return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Comptes et services)"));
     }
@@ -165,7 +165,7 @@ pub async fn create(State(state): State<AppState>, _admin: AdminUser, Json(input
     Ok((StatusCode::CREATED, Json(polled(&state, id).await?)))
 }
 
-pub async fn update(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<SourceInput>) -> ApiResult<Json<SourceView>> {
+pub(super) async fn update(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<SourceInput>) -> ApiResult<Json<SourceView>> {
     let current = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     if current.driver != input.driver {
         return Err(ApiError::bad_request("the driver of a source cannot change"));
@@ -185,7 +185,7 @@ pub async fn update(State(state): State<AppState>, _admin: AdminUser, Path(id): 
 
 /// Removes the source and its devices, after what its module does then (a HomeKit accessory is
 /// unpaired from Breezone, so that it can be paired again).
-pub async fn delete(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     if let Some(source) = db::source_by_id(&state.db, id).await? {
         let forgets = crate::modules::manifest(&source.driver).is_some_and(|m| m.optional_calls.iter().any(|c| c == "forget"));
         if forgets && crate::modules::installed_dir(&source.driver).is_some() {
@@ -208,7 +208,7 @@ pub async fn delete(State(state): State<AppState>, _admin: AdminUser, Path(id): 
 }
 
 #[derive(Deserialize)]
-pub struct PairingInput {
+pub(super) struct PairingInput {
     pub step: String,
     #[serde(default)]
     pub input: Value,
@@ -219,7 +219,7 @@ pub struct PairingInput {
 
 /// A step of the appairage of a module (its manifest's `pairing`): `204` while it goes on, the
 /// source added (`201`) once done.
-pub async fn pairing(State(state): State<AppState>, _admin: AdminUser, Path(module): Path<String>, Json(input): Json<PairingInput>) -> ApiResult<axum::response::Response> {
+pub(super) async fn pairing(State(state): State<AppState>, _admin: AdminUser, Path(module): Path<String>, Json(input): Json<PairingInput>) -> ApiResult<axum::response::Response> {
     use axum::response::IntoResponse;
     let (config, secret, default) = match crate::modules::pair(&module, input.step, input.input).await? {
         crate::modules::Paired::Done { config, secret, name } => (config, secret, name),
@@ -252,13 +252,13 @@ pub async fn pairing(State(state): State<AppState>, _admin: AdminUser, Path(modu
 }
 
 /// Reads the source now (« Tester » / « Actualiser »).
-pub async fn refresh(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<SourceView>> {
+pub(super) async fn refresh(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<SourceView>> {
     db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     Ok(Json(polled(&state, id).await?))
 }
 
 #[derive(Serialize)]
-pub struct LocateView {
+pub(super) struct LocateView {
     #[serde(flatten)]
     pub source: SourceView,
     #[serde(flatten)]
@@ -267,20 +267,20 @@ pub struct LocateView {
 
 /// Looks for the source's hardware on the network by its identity (« Rechercher »), and follows it
 /// if its address changed.
-pub async fn locate(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<LocateView>> {
+pub(super) async fn locate(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<LocateView>> {
     db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     let located = state.drivers.locate(id, state.cfg.scan_subnet.as_deref(), state.cfg.scan_port).await.map_err(ApiError::bad_request)?;
     Ok(Json(LocateView { source: polled(&state, id).await?, located }))
 }
 
 #[derive(Deserialize, Default)]
-pub struct ScanInput {
+pub(super) struct ScanInput {
     #[serde(default)]
     pub subnet: Option<String>,
 }
 
 #[derive(Serialize)]
-pub struct FoundProduct {
+pub(super) struct FoundProduct {
     #[serde(flatten)]
     pub product: crate::discovery::Product,
     /// Already in Breezone: an installation (Airzone) or a source with this address or id.
@@ -320,7 +320,7 @@ async fn candidates(state: &AppState) -> Vec<crate::discovery::Candidate> {
 /// Every supported product on the network (Airzone WebServers, Shelly…), identified down to the
 /// model, and whether each one is already added; the hardware of the modules of the library not
 /// installed is found too, with where to install its module from.
-pub async fn scan(State(state): State<AppState>, _admin: AdminUser, body: Option<Json<ScanInput>>) -> ApiResult<Json<Value>> {
+pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body: Option<Json<ScanInput>>) -> ApiResult<Json<Value>> {
     let req = body.map(|Json(b)| b).unwrap_or_default();
     let subnet = match req.subnet.filter(|s| !s.trim().is_empty()) {
         Some(s) => Some(s),
@@ -358,7 +358,7 @@ fn driver_error(e: crate::drivers::DriverError) -> ApiError {
 }
 
 #[derive(Debug, Serialize)]
-pub struct SceneView {
+pub(super) struct SceneView {
     pub source_id: i64,
     pub id: String,
     pub name: String,
@@ -370,7 +370,7 @@ pub struct SceneView {
 
 /// The scenes of the modules that have some (Hue), with the devices they set. A module that does
 /// not answer is left out.
-pub async fn scenes(State(state): State<AppState>, _user: crate::auth::AuthUser) -> ApiResult<Json<Vec<SceneView>>> {
+pub(super) async fn scenes(State(state): State<AppState>, _user: crate::auth::AuthUser) -> ApiResult<Json<Vec<SceneView>>> {
     let ids = db::source_device_ids(&state.db).await?;
     let mut out = vec![];
     for source in db::list_sources(&state.db).await?.into_iter().filter(|s| s.enabled) {
@@ -388,13 +388,13 @@ pub async fn scenes(State(state): State<AppState>, _user: crate::auth::AuthUser)
 }
 
 /// Activates a scene of a module (administrators, as for the other devices of modules).
-pub async fn activate_scene(State(state): State<AppState>, _admin: AdminUser, Path((source_id, scene)): Path<(i64, String)>) -> ApiResult<StatusCode> {
+pub(super) async fn activate_scene(State(state): State<AppState>, _admin: AdminUser, Path((source_id, scene)): Path<(i64, String)>) -> ApiResult<StatusCode> {
     state.drivers.activate_scene(source_id, &scene).await.map_err(driver_error)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Debug, Serialize)]
-pub struct RoomsTaken {
+pub(super) struct RoomsTaken {
     /// Rooms created in Breezone.
     pub created: Vec<String>,
     /// Devices put in a room (those already in one stay where they are).
@@ -403,7 +403,7 @@ pub struct RoomsTaken {
 
 /// Takes the rooms of the module's own app (Hue): the missing ones are created, by name, and the
 /// devices not in a room yet go in theirs.
-pub async fn take_rooms(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<RoomsTaken>> {
+pub(super) async fn take_rooms(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<RoomsTaken>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
     let rooms = driver.rooms().await.map_err(driver_error)?;
     let ids = db::source_device_ids(&state.db).await?;
@@ -442,19 +442,19 @@ pub async fn take_rooms(State(state): State<AppState>, _admin: AdminUser, Path(i
 }
 
 #[derive(Deserialize)]
-pub struct KeyInput {
+pub(super) struct KeyInput {
     pub key: String,
 }
 
 #[derive(Serialize)]
-pub struct KeyView {
+pub(super) struct KeyView {
     /// The hardware accepts the key: its extra data shows from now on.
     pub accepted: bool,
 }
 
 /// Gives a module the key of its maker that unlocks more data (the measures of each room of a
 /// Renson Healthbox). The hardware keeps the key; it is not stored nor logged here.
-pub async fn unlock(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<KeyInput>) -> ApiResult<Json<KeyView>> {
+pub(super) async fn unlock(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<KeyInput>) -> ApiResult<Json<KeyView>> {
     let key = input.key.trim();
     if key.is_empty() || key.len() > 200 {
         return Err(ApiError::bad_request("clé invalide"));
@@ -469,7 +469,7 @@ pub async fn unlock(State(state): State<AppState>, _admin: AdminUser, Path(id): 
 
 /// What a module's hardware says about itself, raw (the database of a HomeKit accessory…), with
 /// what Breezone reads of it: to understand how a model behaves. No secret is in it.
-pub async fn diagnostic(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
+pub(super) async fn diagnostic(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let source = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not configured"))?;
     let hardware = driver.diagnostic().await.map_err(driver_error)?;
@@ -488,7 +488,7 @@ pub async fn diagnostic(State(state): State<AppState>, _admin: AdminUser, Path(i
 
 /// A device of a local module a device of the cloud can be the twin of.
 #[derive(Serialize)]
-pub struct LocalChoice {
+pub(super) struct LocalChoice {
     pub source_id: i64,
     pub reference: String,
     /// Its name in Breezone.
@@ -499,14 +499,14 @@ pub struct LocalChoice {
 }
 
 #[derive(Serialize)]
-pub struct TwinsView {
+pub(super) struct TwinsView {
     pub devices: Vec<crate::drivers::CloudDevice>,
     pub locals: Vec<LocalChoice>,
 }
 
 /// What became of each device of a module (its own, the twin of a local one, ignored) with its
 /// last reading, and for a cloud module the local devices it may be linked to.
-pub async fn twins(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<TwinsView>> {
+pub(super) async fn twins(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<TwinsView>> {
     let source = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     if !crate::accounts::is_cloud(&source.driver) {
         return Ok(Json(TwinsView { devices: state.drivers.cloud_view(id).await, locals: vec![] }));
@@ -531,7 +531,7 @@ pub async fn twins(State(state): State<AppState>, _admin: AdminUser, Path(id): P
 }
 
 #[derive(Deserialize)]
-pub struct TwinInput {
+pub(super) struct TwinInput {
     /// The device of the cloud module.
     pub reference: String,
     /// "auto" (found by its name) | "link" | "own" | "ignore"
@@ -543,7 +543,7 @@ pub struct TwinInput {
 
 /// Chooses what a device of a module is: ignored or not; for a cloud module, also the twin of a
 /// local device, a device of its own, or back to what its name finds.
-pub async fn set_twin(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<TwinInput>) -> ApiResult<Json<TwinsView>> {
+pub(super) async fn set_twin(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<TwinInput>) -> ApiResult<Json<TwinsView>> {
     let source = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     if !crate::accounts::is_cloud(&source.driver) && !matches!(input.choice.as_str(), "auto" | "ignore") {
         return Err(ApiError::bad_request("choice: auto or ignore"));
@@ -631,7 +631,7 @@ async fn check_schedule(state: &AppState, source_id: i64, s: &mut crate::drivers
 }
 
 /// The schedules the hardware of a source keeps.
-pub async fn schedules(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
+pub(super) async fn schedules(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
     Ok(Json(driver.schedules().await.map_err(driver_error)?))
 }
@@ -644,7 +644,7 @@ async fn save_schedule(state: &AppState, id: i64, mut schedule: crate::drivers::
 }
 
 /// Adds a schedule to the hardware; the schedules it keeps then.
-pub async fn create_schedule(
+pub(super) async fn create_schedule(
     State(state): State<AppState>,
     _admin: AdminUser,
     Path(id): Path<i64>,
@@ -655,7 +655,7 @@ pub async fn create_schedule(
 }
 
 /// Changes a schedule of the hardware (one it lets Breezone change).
-pub async fn update_schedule(
+pub(super) async fn update_schedule(
     State(state): State<AppState>,
     _admin: AdminUser,
     Path((id, schedule_id)): Path<(i64, String)>,
@@ -670,7 +670,11 @@ pub async fn update_schedule(
     save_schedule(&state, id, schedule).await
 }
 
-pub async fn delete_schedule(State(state): State<AppState>, _admin: AdminUser, Path((id, schedule_id)): Path<(i64, String)>) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
+pub(super) async fn delete_schedule(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Path((id, schedule_id)): Path<(i64, String)>,
+) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
     driver.delete_schedule(&schedule_id).await.map_err(driver_error)?;
     Ok(Json(driver.schedules().await.map_err(driver_error)?))

@@ -213,9 +213,9 @@ pub fn validate(t: &Tariff) -> Result<(), String> {
 pub struct Tariffs(Vec<(NaiveDate, Tariff)>);
 
 impl Tariffs {
-    pub fn new(mut list: Vec<(NaiveDate, Tariff)>) -> Tariffs {
+    pub fn new(mut list: Vec<(NaiveDate, Tariff)>) -> Self {
         list.sort_by_key(|(from, _)| *from);
-        Tariffs(list)
+        Self(list)
     }
 
     pub fn is_empty(&self) -> bool {

@@ -116,7 +116,7 @@ fn fields<'a>(name: &'a str, enabled: bool, rule: &Automation, json: &'a [String
     }
 }
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<AutomationView>>> {
+pub(super) async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<AutomationView>>> {
     let access = Access::of(&state.db, &user).await?;
     let rows = db::list_automations(&state.db).await?;
     if rows.is_empty() {
@@ -161,7 +161,7 @@ pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Js
     Ok(Json(out))
 }
 
-pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<AutomationView>> {
+pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<AutomationView>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let (row, rule) = load(&state, &access, &ctx, id).await?;
@@ -170,14 +170,14 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
 }
 
 /// The last runs of a rule, those that did not happen included.
-pub async fn runs(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Vec<RunView>>> {
+pub(super) async fn runs(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Vec<RunView>>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     load(&state, &access, &ctx, id).await?;
     Ok(Json(db::automation_runs(&state.db, id).await?.into_iter().map(RunView::of).collect()))
 }
 
-pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<AutomationInput>) -> ApiResult<(StatusCode, Json<AutomationView>)> {
+pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<AutomationInput>) -> ApiResult<(StatusCode, Json<AutomationView>)> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let enabled = input.enabled;
@@ -194,7 +194,7 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): 
     Ok((StatusCode::CREATED, Json(automations::view(&row, rule, &here, false))))
 }
 
-pub async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<AutomationInput>) -> ApiResult<Json<AutomationView>> {
+pub(super) async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<AutomationInput>) -> ApiResult<Json<AutomationView>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let (_, before) = load(&state, &access, &ctx, id).await?;
@@ -215,11 +215,11 @@ pub async fn update(State(state): State<AppState>, user: AuthUser, Path(id): Pat
 }
 
 #[derive(Deserialize)]
-pub struct EnabledInput {
+pub(super) struct EnabledInput {
     pub enabled: bool,
 }
 
-pub async fn set_enabled(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<EnabledInput>) -> ApiResult<Json<AutomationView>> {
+pub(super) async fn set_enabled(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<EnabledInput>) -> ApiResult<Json<AutomationView>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let (row, rule) = load(&state, &access, &ctx, id).await?;
@@ -240,7 +240,7 @@ pub async fn set_enabled(State(state): State<AppState>, user: AuthUser, Path(id)
 
 /// A rule this version cannot read (written by a newer one, kept as it is).
 #[derive(Serialize)]
-pub struct UnreadableView {
+pub(super) struct UnreadableView {
     pub id: i64,
     pub name: String,
     pub enabled: bool,
@@ -249,13 +249,13 @@ pub struct UnreadableView {
 
 /// The rules this version cannot read: they do not run here. Administrators only, as what a rule
 /// reads or drives is not known.
-pub async fn unreadable(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<UnreadableView>>> {
+pub(super) async fn unreadable(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<UnreadableView>>> {
     let rows = db::list_automations(&state.db).await?;
     let out = rows.into_iter().filter(|r| Automation::of(r).is_none()).map(|r| UnreadableView { id: r.id, name: r.name, enabled: r.enabled, updated_at: r.updated_at }).collect();
     Ok(Json(out))
 }
 
-pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let access = Access::of(&state.db, &user).await?;
     let row = db::automation_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("automation not found"))?;
     // A rule this version cannot read: an administrator may still remove it.
@@ -286,20 +286,20 @@ pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Pat
 
 /// Runs the actions now, whatever the trigger and the conditions say (to try a rule).
 #[derive(Deserialize)]
-pub struct OrderInput {
+pub(super) struct OrderInput {
     /// The automations, the first in priority first (those left out after them, as they were).
     pub ids: Vec<i64>,
 }
 
 /// Ranks the automations: the solar surplus goes to them in this order, and the higher one wins a
 /// device two of them drive at the same time.
-pub async fn order(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<OrderInput>) -> ApiResult<StatusCode> {
+pub(super) async fn order(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<OrderInput>) -> ApiResult<StatusCode> {
     db::order_automations(&state.db, &input.ids).await?;
     state.hub.routines_changed();
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
+pub(super) async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let (row, rule) = load(&state, &access, &ctx, id).await?;
@@ -317,7 +317,7 @@ pub async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
 
 /// What the automations of this server share: the holiday pause, the ntfy topic.
 #[derive(Serialize)]
-pub struct SettingsView {
+pub(super) struct SettingsView {
     /// While set, no rule starts by itself: until this time, or until switched back on (0).
     pub paused_until: Option<i64>,
     /// Shown to administrators only (the address of the topic is enough to write to it).
@@ -325,14 +325,14 @@ pub struct SettingsView {
     pub ntfy_url: Option<String>,
 }
 
-pub async fn settings(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SettingsView>> {
+pub(super) async fn settings(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<SettingsView>> {
     let ntfy_url = if user.is_admin() { Some(db::get_setting(&state.db, automations::NTFY).await?.unwrap_or_default()) } else { None };
     Ok(Json(SettingsView { paused_until: automations::paused_until(&state.db).await?, ntfy_url }))
 }
 
 /// Only the fields given change; `null` clears.
 #[derive(Deserialize)]
-pub struct SettingsInput {
+pub(super) struct SettingsInput {
     #[serde(default, deserialize_with = "present")]
     pub paused_until: Option<Option<i64>>,
     #[serde(default, deserialize_with = "present")]
@@ -343,7 +343,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
     Ok(Some(Option::deserialize(d)?))
 }
 
-pub async fn save_settings(State(state): State<AppState>, admin: AdminUser, Json(input): Json<SettingsInput>) -> ApiResult<Json<SettingsView>> {
+pub(super) async fn save_settings(State(state): State<AppState>, admin: AdminUser, Json(input): Json<SettingsInput>) -> ApiResult<Json<SettingsView>> {
     let user = &admin.0.username;
     if let Some(paused) = input.paused_until {
         match paused {
@@ -378,7 +378,7 @@ pub async fn save_settings(State(state): State<AppState>, admin: AdminUser, Json
 }
 
 /// Sends a notification now, to try the ntfy topic.
-pub async fn notify_test(State(state): State<AppState>, admin: AdminUser) -> ApiResult<StatusCode> {
+pub(super) async fn notify_test(State(state): State<AppState>, admin: AdminUser) -> ApiResult<StatusCode> {
     let message = crate::text!("Les notifications de Breezone arrivent bien.", "Breezone notifications get through.", "Las notificaciones de Breezone llegan bien.");
     automations::notify(&state, "Test", &message.current(), &admin.0.username).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -386,7 +386,7 @@ pub async fn notify_test(State(state): State<AppState>, admin: AdminUser) -> Api
 
 /// Who is at home, as each user told it.
 #[derive(Serialize)]
-pub struct PresenceView {
+pub(super) struct PresenceView {
     /// This user (`None`: never told).
     pub me: Option<bool>,
     /// Someone is at home (`None`: nobody ever told).
@@ -395,22 +395,22 @@ pub struct PresenceView {
 }
 
 /// What the modules bring to the rules (`conditions` of their manifests), with their values now.
-pub async fn module_conditions(State(state): State<AppState>, _user: AuthUser) -> Json<Vec<crate::modules::conditions::ModuleConditions>> {
+pub(super) async fn module_conditions(State(state): State<AppState>, _user: AuthUser) -> Json<Vec<crate::modules::conditions::ModuleConditions>> {
     Json(crate::modules::conditions::view(&state.db).await)
 }
 
-pub async fn presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PresenceView>> {
+pub(super) async fn presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PresenceView>> {
     let people = db::list_presence(&state.db).await?;
     Ok(Json(PresenceView { me: people.iter().find(|p| p.user_id == user.id).map(|p| p.home), someone_home: (!people.is_empty()).then(|| people.iter().any(|p| p.home)), people }))
 }
 
 #[derive(Deserialize)]
-pub struct PresenceInput {
+pub(super) struct PresenceInput {
     pub home: bool,
 }
 
 /// A user tells whether they are at home (the app, by itself or by hand; the web, by hand).
-pub async fn set_presence(State(state): State<AppState>, user: AuthUser, Json(input): Json<PresenceInput>) -> ApiResult<Json<PresenceView>> {
+pub(super) async fn set_presence(State(state): State<AppState>, user: AuthUser, Json(input): Json<PresenceInput>) -> ApiResult<Json<PresenceView>> {
     if db::set_presence(&state.db, user.id, input.home).await? {
         let message = if input.home {
             crate::text!("{0} : à la maison", "{0}: at home", "{0}: en casa", user.username)

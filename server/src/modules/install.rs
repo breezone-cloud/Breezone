@@ -164,7 +164,7 @@ pub async fn uninstall(db: &Db, data_dir: &Path, id: &str) -> Result<(), ApiErro
     if !db::delete_module(db, id).await? {
         return Err(ApiError::not_found("unknown module"));
     }
-    let _ = std::fs::remove_dir_all(super::modules_dir(data_dir).join(id));
+    let _ = tokio::fs::remove_dir_all(super::modules_dir(data_dir).join(id)).await;
     super::unregister(id);
     tracing::info!(module = id, "module removed");
     Ok(())

@@ -1,6 +1,10 @@
 //! The runs: the steps of a rule in the background, their history, the loop of the engine.
 
-use super::*;
+use super::{
+    db, devices, json, ActionInput, ApiError, ApiResult, AppState, AtomicU64, Automation, AutomationRow, Branch, Context, Due, Duration, Engine, HashMap, Look, Map, Mutex,
+    OnTimeout, Ordering, RunMode, Serialize, Step, Text, Trigger, Value, ACTOR, CATCH_UP, CHECKED, NTFY, PAUSED, POLL,
+};
+use std::sync::Arc;
 
 pub(super) fn text_json(t: &Text) -> Value {
     json!({ "fr": t.fr, "en": t.en, "es": t.es })
@@ -23,8 +27,8 @@ impl StepDone {
         json!({ "what": text_json(&self.what), "ok": self.ok, "error": self.error.as_ref().map(text_json) })
     }
 
-    pub(super) fn load(v: &Value) -> StepDone {
-        StepDone { what: text_of(&v["what"]), ok: v["ok"].as_bool().unwrap_or(false), error: v.get("error").filter(|e| !e.is_null()).map(text_of) }
+    pub(super) fn load(v: &Value) -> Self {
+        Self { what: text_of(&v["what"]), ok: v["ok"].as_bool().unwrap_or(false), error: v.get("error").filter(|e| !e.is_null()).map(text_of) }
     }
 }
 
@@ -42,9 +46,9 @@ pub struct RunView {
 }
 
 impl RunView {
-    pub fn of(r: db::AutomationRun) -> RunView {
+    pub fn of(r: db::AutomationRun) -> Self {
         let steps: Vec<Value> = serde_json::from_str(&r.steps).unwrap_or_default();
-        RunView {
+        Self {
             started_at: r.started_at,
             finished_at: r.finished_at,
             branch: r.branch,
@@ -105,7 +109,7 @@ impl Runs {
 /// to ignore a new start (the history tells it).
 pub async fn start(state: &AppState, row: &AutomationRow, rule: &Automation, due: Due, ctx: Context, actor: &str) -> Option<tokio::task::JoinHandle<Vec<StepDone>>> {
     let Due { branch, reason, lasting, .. } = due;
-    let runs = state.automations.clone();
+    let runs = Arc::clone(&state.automations);
     if runs.is_running(row.id) {
         match rule.mode {
             RunMode::Single => {
@@ -345,7 +349,7 @@ pub(super) async fn apply(state: &AppState, ctx: &Context, device_id: i64, input
 }
 
 /// Drives a device, remembering what it was before so that "put back" can undo it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "the step, its target and its context are all needed")]
 async fn drive(state: &AppState, ctx: &Context, p: &mut Progress, device_id: i64, trait_name: &str, action: &str, params: &Map<String, Value>, who: &str) -> ApiResult<()> {
     let keys: Vec<String> = params.keys().cloned().collect();
     match p.touched.iter_mut().find(|t| t.device_id == device_id && t.trait_name == trait_name) {

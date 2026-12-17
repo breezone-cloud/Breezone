@@ -1,6 +1,6 @@
 //! Users & sessions.
 
-use super::*;
+use super::{now, Db, Deserialize, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct User {
@@ -46,7 +46,7 @@ impl Default for UserRights {
 }
 
 impl UserRights {
-    pub const NONE: UserRights = UserRights { zones: false, routines: false, schedules: false };
+    pub const NONE: Self = Self { zones: false, routines: false, schedules: false };
 }
 
 pub async fn update_user_language(db: &Db, id: i64, language: Option<&str>) -> sqlx::Result<()> {

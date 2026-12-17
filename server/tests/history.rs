@@ -37,7 +37,7 @@ async fn hours_and_days_are_summed_up_and_read_by_period() {
             for minute in (0..60).step_by(5) {
                 let Some(t) = Paris.with_ymd_and_hms(2026, 3, day, hour, minute, 0).single() else { continue };
                 let ts = t.timestamp();
-                samples.push(db::DeviceSample { device_id: device, ts, field: "power".into(), value: hour as f64 * 100.0 });
+                samples.push(db::DeviceSample { device_id: device, ts, field: "power".into(), value: f64::from(hour) * 100.0 });
                 samples.push(db::DeviceSample { device_id: device, ts, field: "energy_in".into(), value: ((ts - at(28, 0, 0)) / 3600) as f64 });
             }
         }

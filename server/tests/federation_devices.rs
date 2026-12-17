@@ -53,7 +53,7 @@ struct Server {
 }
 
 impl Server {
-    async fn start(name: &str) -> Server {
+    async fn start(name: &str) -> Self {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let dir = std::env::temp_dir().join(format!("breezone-fed-devices-{name}-{}-{n}", std::process::id()));
@@ -65,7 +65,7 @@ impl Server {
         let http = reqwest::Client::new();
         let base = format!("http://127.0.0.1:{port}");
         let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username": "admin", "password": "motdepasse1"})).send().await.unwrap().json().await.unwrap();
-        Server { base, http, token: v["access_token"].as_str().unwrap().into(), state }
+        Self { base, http, token: v["access_token"].as_str().unwrap().into(), state }
     }
 
     async fn call(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, Value) {
@@ -96,9 +96,9 @@ struct Sites {
 impl Sites {
     /// The office has a Shelly (a meter and a relay, the relay in its « Bureau »), and shares
     /// `parts` with the home.
-    async fn new(name: &str, parts: Value) -> Sites {
+    async fn new(name: &str, parts: Value) -> Self {
         let relay = Arc::new(Mutex::new(false));
-        let shelly = fake_shelly(relay.clone()).await;
+        let shelly = fake_shelly(Arc::clone(&relay)).await;
         let office = Server::start(&format!("{name}-office")).await;
         let home = Server::start(&format!("{name}-home")).await;
 
@@ -117,7 +117,7 @@ impl Sites {
         let (s, node) = home.call(Method::POST, "/api/nodes", Some(json!({"token": created["token"]}))).await;
         assert_eq!(s, StatusCode::CREATED, "{node}");
         office.call(Method::POST, &format!("/api/shares/{share_id}/approve"), None).await;
-        let sites = Sites { node_id: node["id"].as_i64().unwrap(), office, home, relay, share_id, office_room };
+        let sites = Self { node_id: node["id"].as_i64().unwrap(), office, home, relay, share_id, office_room };
         sites.sync().await;
         sites
     }
@@ -263,7 +263,7 @@ async fn removing_the_node_removes_its_devices() {
 async fn the_climate_part_gives_every_installation_of_the_node() {
     use breezone_server::mock::{self, MockState};
     let mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));
-    let ws = serve(mock::router_with_mac(mock.clone(), "AA:BB:CC:DD:EE:01")).await;
+    let ws = serve(mock::router_with_mac(Arc::clone(&mock), "AA:BB:CC:DD:EE:01")).await;
     let sites = Sites::new("climate", json!([{"part":"other","permission":"read"}])).await;
     // An installation added after the share: given as soon as the climate is.
     let (_, inst) = sites.office.call(Method::POST, "/api/installations", Some(json!({"name":"Atelier","host":"127.0.0.1","port":ws}))).await;
@@ -323,7 +323,7 @@ async fn the_picture_of_a_shared_camera_comes_through_the_node() {
 async fn what_the_accounts_read_comes_through_the_node_that_shares_them() {
     use breezone_server::mock::{self, MockState};
     let mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));
-    let ws = serve(mock::router_with_mac(mock.clone(), "AA:BB:CC:DD:EE:02")).await;
+    let ws = serve(mock::router_with_mac(Arc::clone(&mock), "AA:BB:CC:DD:EE:02")).await;
     let parts = json!([{"part":"climate","permission":"control"},{"part":"accounts","permission":"control"}]);
     let sites = Sites::new("accounts", parts.clone()).await;
     let (_, inst) = sites.office.call(Method::POST, "/api/installations", Some(json!({"name":"Atelier","host":"127.0.0.1","port":ws}))).await;

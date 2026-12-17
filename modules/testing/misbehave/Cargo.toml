@@ -10,3 +10,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wit-bindgen = "0.57"
+
+[lints]
+workspace = true

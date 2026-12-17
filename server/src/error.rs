@@ -74,23 +74,23 @@ impl From<sqlx::Error> for ApiError {
     fn from(e: sqlx::Error) -> Self {
         if let sqlx::Error::Database(db) = &e {
             if db.is_unique_violation() {
-                return ApiError::conflict("already exists");
+                return Self::conflict("already exists");
             }
         }
         tracing::error!("database error: {e}");
-        ApiError::internal("database error").with_cause(e.to_string())
+        Self::internal("database error").with_cause(e.to_string())
     }
 }
 
 impl From<anyhow::Error> for ApiError {
     fn from(e: anyhow::Error) -> Self {
         tracing::error!("internal error: {e:#}");
-        ApiError::internal(e.to_string()).with_cause(format!("{e:#}"))
+        Self::internal(e.to_string()).with_cause(format!("{e:#}"))
     }
 }
 
 impl From<crate::airzone::AirzoneError> for ApiError {
     fn from(e: crate::airzone::AirzoneError) -> Self {
-        ApiError::bad_gateway(e.to_string())
+        Self::bad_gateway(e.to_string())
     }
 }

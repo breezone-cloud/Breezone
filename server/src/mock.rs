@@ -18,7 +18,7 @@ fn zone(id: i64, name: &str, on: bool, temp: f64, humidity: i64, setpoint: f64, 
         system_id: 1,
         zone_id: id,
         name: Some(name.into()),
-        on: Some(on as i64),
+        on: Some(i64::from(on)),
         room_temp: Some(temp),
         humidity: Some(humidity),
         setpoint: Some(setpoint),
@@ -97,7 +97,7 @@ fn error(key: &str, msg: &str) -> Json<Value> {
 
 async fn read(State(state): State<MockState>, Json(body): Json<Value>) -> Json<Value> {
     let (sys, zone) = (int(&body, "systemID"), int(&body, "zoneID"));
-    let zones = state.lock().unwrap().clone();
+    let zones = state.lock().expect("mock state lock poisoned").clone();
     if sys == 0 {
         return Json(json!({ "systems": [{ "data": zones }] }));
     }
@@ -118,7 +118,7 @@ async fn write(State(state): State<MockState>, Json(body): Json<Value>) -> Json<
     if sys != 1 {
         return error("systemID", "systemid not avaiable");
     }
-    let mut zones = state.lock().unwrap();
+    let mut zones = state.lock().expect("mock state lock poisoned");
     let Some(idx) = zones.iter().position(|z| z.zone_id == zone_id) else {
         return error("zoneID", "zoneid not avaiable");
     };
@@ -169,7 +169,7 @@ pub fn spawn_simulation(state: MockState, period: Duration) {
         let mut ticker = tokio::time::interval(period);
         loop {
             ticker.tick().await;
-            let mut zones = state.lock().unwrap();
+            let mut zones = state.lock().expect("mock state lock poisoned");
             let tick = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
             for z in zones.iter_mut() {
                 // Air quality changes every minute and a half, mostly good.
@@ -184,7 +184,7 @@ pub fn spawn_simulation(state: MockState, period: Duration) {
                 let next = temp + (target - temp) * 0.08;
                 z.room_temp = Some((next * 10.0).round() / 10.0);
                 let demanding = (heating && temp < sp - 0.2) || (cooling && temp > sp + 0.2);
-                z.air_demand = Some(demanding as i64);
+                z.air_demand = Some(i64::from(demanding));
             }
         }
     });
@@ -271,8 +271,8 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
     use axum::response::IntoResponse;
     use axum::routing::get;
     let account = Arc::new(account);
-    let a1 = account.clone();
-    let a2 = account.clone();
+    let a1 = Arc::clone(&account);
+    let a2 = Arc::clone(&account);
     // Schedules are editable, like on Airzone Cloud.
     let sched = Arc::new(Mutex::new(account["schedules"].clone()));
     let a4 = account;
@@ -311,17 +311,17 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
         .route(
             "/api/v1/installations/{id}/schedules",
             get({
-                let sched = sched.clone();
+                let sched = Arc::clone(&sched);
                 move |headers: HeaderMap, Path(id): Path<String>| async move {
                     if !authorized(&headers) {
                         return StatusCode::UNAUTHORIZED.into_response();
                     }
-                    let list = sched.lock().unwrap().get(&id).cloned().unwrap_or(json!([]));
+                    let list = sched.lock().expect("mock state lock poisoned").get(&id).cloned().unwrap_or(json!([]));
                     Json(json!({ "data": list, "max_sched_num": 24 })).into_response()
                 }
             })
             .post({
-                let sched = sched.clone();
+                let sched = Arc::clone(&sched);
                 move |headers: HeaderMap, Path(id): Path<String>, Json(body): Json<Value>| async move {
                     if !authorized(&headers) {
                         return StatusCode::UNAUTHORIZED.into_response();
@@ -332,9 +332,9 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
                     let Some(mut s) = written_schedule(&body) else { return bad_input() };
                     let new_id = format!("sched-{}", rand_id());
                     s["_id"] = json!(new_id);
-                    let mut all = sched.lock().unwrap();
-                    let list = all.as_object_mut().unwrap().entry(id).or_insert(json!([]));
-                    list.as_array_mut().unwrap().push(s);
+                    let mut all = sched.lock().expect("mock state lock poisoned");
+                    let list = all.as_object_mut().expect("the schedules start as a JSON object").entry(id).or_insert(json!([]));
+                    list.as_array_mut().expect("each zone holds a JSON array").push(s);
                     Json(json!({ "_id": new_id })).into_response()
                 }
             }),
@@ -342,12 +342,12 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
         .route(
             "/api/v1/installations/{id}/schedule/{sid}",
             axum::routing::patch({
-                let sched = sched.clone();
+                let sched = Arc::clone(&sched);
                 move |headers: HeaderMap, Path((id, sid)): Path<(String, String)>, Json(body): Json<Value>| async move {
                     if !authorized(&headers) {
                         return StatusCode::UNAUTHORIZED.into_response();
                     }
-                    let mut all = sched.lock().unwrap();
+                    let mut all = sched.lock().expect("mock state lock poisoned");
                     let Some(list) = all.get_mut(&id).and_then(Value::as_array_mut) else { return StatusCode::NOT_FOUND.into_response() };
                     let Some(s) = list.iter_mut().find(|s| s["_id"] == sid.as_str()) else { return StatusCode::NOT_FOUND.into_response() };
                     if !subscribed {
@@ -368,7 +368,7 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
                     if !subscribed {
                         return payment_required();
                     }
-                    let mut all = sched.lock().unwrap();
+                    let mut all = sched.lock().expect("mock state lock poisoned");
                     if let Some(list) = all.get_mut(&id).and_then(Value::as_array_mut) {
                         list.retain(|s| s["_id"] != sid.as_str());
                     }

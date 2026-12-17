@@ -79,7 +79,7 @@ impl Host {
 impl ModuleInfo {
     fn of(m: &crate::modules::manifest::Manifest) -> Self {
         let major = |t: &String| crate::modules::manifest::Needed::parse(t).map(|n| format!("{}@{}", n.name, n.major));
-        ModuleInfo { id: m.id.clone(), version: m.version.clone(), provides: m.provides.traits.iter().chain(&m.provides.services).filter_map(major).collect() }
+        Self { id: m.id.clone(), version: m.version.clone(), provides: m.provides.traits.iter().chain(&m.provides.services).filter_map(major).collect() }
     }
 }
 
@@ -237,10 +237,10 @@ impl Capabilities {
     }
 
     /// What `self` (this server) can use with `peer`, for the settings pages.
-    pub fn compatibility(&self, peer: &Capabilities) -> Compatibility {
+    pub fn compatibility(&self, peer: &Self) -> Compatibility {
         let protocol_ok = peer.protocol.current >= self.protocol.min && self.protocol.current >= peer.protocol.min;
         // A trait version is supported or not; a feature version includes the earlier ones.
-        let lacks = |a: &Capabilities, b: &Capabilities| -> Vec<String> {
+        let lacks = |a: &Self, b: &Self| -> Vec<String> {
             let traits = a.traits.iter().flat_map(|(t, vs)| vs.iter().filter(|v| !b.has_trait(t, **v)).map(move |v| format!("{t}@{v}")));
             let features = a.features.iter().filter(|(f, v)| FEDERATION_FEATURES.contains(&f.as_str()) && !b.has_feature(f, **v)).map(|(f, v)| format!("{f}@{v}"));
             traits.chain(features).collect()
@@ -285,10 +285,10 @@ pub struct PeerView {
 
 impl PeerView {
     /// From the stored capabilities of a peer (`None`: no exchange yet).
-    pub fn of(stored: Option<&str>, checked_at: Option<i64>) -> Option<PeerView> {
+    pub fn of(stored: Option<&str>, checked_at: Option<i64>) -> Option<Self> {
         let peer: Capabilities = serde_json::from_str(stored?).ok()?;
         let compatibility = Capabilities::local().compatibility(&peer);
-        Some(PeerView {
+        Some(Self {
             version: Some(peer.breezone.clone()).filter(|v| !v.is_empty()),
             channel: peer.channel.clone(),
             legacy: peer.is_legacy(),

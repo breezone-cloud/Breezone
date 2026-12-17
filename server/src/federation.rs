@@ -359,21 +359,21 @@ impl NodeError {
     /// What went wrong, for people.
     pub fn text(&self) -> Text {
         match self {
-            NodeError::Rejected { message, .. } => message.clone(),
-            NodeError::Unreachable(reason) => crate::text!("injoignable : {0}", "unreachable: {0}", "inaccesible: {0}", reason.arg()),
-            NodeError::Certificate(reason) => reason.clone(),
+            Self::Rejected { message, .. } => message.clone(),
+            Self::Unreachable(reason) => crate::text!("injoignable : {0}", "unreachable: {0}", "inaccesible: {0}", reason.arg()),
+            Self::Certificate(reason) => reason.clone(),
         }
     }
 
     /// Connection state shown for the node.
     pub fn state(&self) -> &'static str {
         match self {
-            NodeError::Rejected { status: 401, message } if message.en.contains("expired") => "expired",
-            NodeError::Rejected { status: 401, .. } => "revoked",
-            NodeError::Rejected { status: 403, message } if message.en.contains("pending") => "pending",
-            NodeError::Rejected { .. } => "error",
-            NodeError::Unreachable(_) => "offline",
-            NodeError::Certificate(_) => "certificate",
+            Self::Rejected { status: 401, message } if message.en.contains("expired") => "expired",
+            Self::Rejected { status: 401, .. } => "revoked",
+            Self::Rejected { status: 403, message } if message.en.contains("pending") => "pending",
+            Self::Rejected { .. } => "error",
+            Self::Unreachable(_) => "offline",
+            Self::Certificate(_) => "certificate",
         }
     }
 }
@@ -381,15 +381,15 @@ impl NodeError {
 impl From<NodeError> for ApiError {
     fn from(e: NodeError) -> Self {
         match e {
-            NodeError::Rejected { status: 400, message } => ApiError::bad_request(message),
+            NodeError::Rejected { status: 400, message } => Self::bad_request(message),
             NodeError::Rejected { status: 401, message } => {
-                ApiError::bad_gateway(crate::text!("le nœud a refusé l'accès ({0})", "the node refused access ({0})", "el nodo rechazó el acceso ({0})", message.arg()))
+                Self::bad_gateway(crate::text!("le nœud a refusé l'accès ({0})", "the node refused access ({0})", "el nodo rechazó el acceso ({0})", message.arg()))
             }
-            NodeError::Rejected { status: 403, message } => ApiError::forbidden(message),
-            NodeError::Rejected { status: 404, message } => ApiError::not_found(message),
+            NodeError::Rejected { status: 403, message } => Self::forbidden(message),
+            NodeError::Rejected { status: 404, message } => Self::not_found(message),
             // A command the other node does not know (ADR 0012): said as such, with its words.
-            NodeError::Rejected { status: 422, message } => ApiError::new(axum::http::StatusCode::UNPROCESSABLE_ENTITY, message).with_detail("code", "unsupported"),
-            other => ApiError::bad_gateway(other.text()),
+            NodeError::Rejected { status: 422, message } => Self::new(axum::http::StatusCode::UNPROCESSABLE_ENTITY, message).with_detail("code", "unsupported"),
+            other => Self::bad_gateway(other.text()),
         }
     }
 }

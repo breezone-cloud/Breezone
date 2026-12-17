@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 #[derive(Deserialize)]
-pub struct Credentials {
+pub(super) struct Credentials {
     pub username: String,
     pub password: String,
     #[serde(default)]
@@ -21,17 +21,17 @@ pub struct Credentials {
 }
 
 #[derive(Deserialize)]
-pub struct RefreshRequest {
+pub(super) struct RefreshRequest {
     pub refresh_token: String,
 }
 
-pub async fn setup_status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+pub(super) async fn setup_status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let needs_setup = db::count_users(&state.db).await? == 0;
     Ok(Json(json!({ "needs_setup": needs_setup })))
 }
 
 /// First start: creates the administrator account. Only allowed while no user exists.
-pub async fn setup(State(state): State<AppState>, Json(req): Json<Credentials>) -> ApiResult<Json<TokenPair>> {
+pub(super) async fn setup(State(state): State<AppState>, Json(req): Json<Credentials>) -> ApiResult<Json<TokenPair>> {
     if db::count_users(&state.db).await? > 0 {
         return Err(ApiError::conflict("Breezone is already set up"));
     }
@@ -48,7 +48,7 @@ pub async fn setup(State(state): State<AppState>, Json(req): Json<Credentials>) 
     Ok(Json(state.auth.open_session(&state.db, &user, device).await?))
 }
 
-pub async fn login(
+pub(super) async fn login(
     State(state): State<AppState>,
     connect: Option<axum::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
     headers: axum::http::HeaderMap,
@@ -79,16 +79,16 @@ pub async fn login(
     Ok(Json(pair))
 }
 
-pub async fn refresh(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<Json<TokenPair>> {
+pub(super) async fn refresh(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<Json<TokenPair>> {
     Ok(Json(state.auth.refresh(&state.db, req.refresh_token.trim()).await?))
 }
 
-pub async fn logout(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<StatusCode> {
+pub(super) async fn logout(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<StatusCode> {
     state.auth.revoke(&state.db, req.refresh_token.trim()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn me(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
+pub(super) async fn me(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
     // Installations this user can see and whether they can drive them (null: all, administrator).
     let a = Access::of(&state.db, &user).await?;
     let access = a.entries();
@@ -111,12 +111,12 @@ pub async fn me(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json
 }
 
 #[derive(Deserialize)]
-pub struct LanguageChange {
+pub(super) struct LanguageChange {
     /// "fr" | "en" | "es", or null to follow the browser.
     pub language: Option<String>,
 }
 
-pub async fn change_language(State(state): State<AppState>, user: AuthUser, Json(req): Json<LanguageChange>) -> ApiResult<StatusCode> {
+pub(super) async fn change_language(State(state): State<AppState>, user: AuthUser, Json(req): Json<LanguageChange>) -> ApiResult<StatusCode> {
     let language = match req.language.as_deref() {
         None | Some("") => None,
         Some(code) => Some(
@@ -130,13 +130,13 @@ pub async fn change_language(State(state): State<AppState>, user: AuthUser, Json
 }
 
 #[derive(Deserialize)]
-pub struct PasswordChange {
+pub(super) struct PasswordChange {
     pub current_password: String,
     pub new_password: String,
 }
 
 /// Changes the password and signs out every *other* device.
-pub async fn change_password(State(state): State<AppState>, user: AuthUser, Json(req): Json<PasswordChange>) -> ApiResult<StatusCode> {
+pub(super) async fn change_password(State(state): State<AppState>, user: AuthUser, Json(req): Json<PasswordChange>) -> ApiResult<StatusCode> {
     if user.token_id.is_some() {
         return Err(ApiError::forbidden("an access token cannot change the password"));
     }
@@ -153,7 +153,7 @@ pub async fn change_password(State(state): State<AppState>, user: AuthUser, Json
 }
 
 #[derive(Serialize)]
-pub struct SessionView {
+pub(super) struct SessionView {
     pub id: i64,
     pub device_name: String,
     pub created_at: i64,
@@ -162,7 +162,7 @@ pub struct SessionView {
     pub current: bool,
 }
 
-pub async fn list_sessions(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<SessionView>>> {
+pub(super) async fn list_sessions(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<SessionView>>> {
     let sessions = db::list_sessions(&state.db, user.id).await?;
     Ok(Json(
         sessions
@@ -180,7 +180,7 @@ pub async fn list_sessions(State(state): State<AppState>, user: AuthUser) -> Api
 }
 
 /// Revokes a device. Its refresh token stops working and it is cut off immediately.
-pub async fn delete_session(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_session(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let session = db::session_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("session not found"))?;
     if session.user_id != user.id && !user.is_admin() {
         return Err(ApiError::not_found("session not found"));
@@ -205,7 +205,7 @@ pub async fn delete_session(State(state): State<AppState>, user: AuthUser, Path(
 // ---------------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-pub struct UserDetails {
+pub(super) struct UserDetails {
     #[serde(flatten)]
     pub user: UserView,
     pub created_at: i64,
@@ -275,7 +275,7 @@ async fn save_grants(state: &AppState, user_id: i64, grants: &[db::DeviceGrant],
     Ok(())
 }
 
-pub async fn list_users(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<UserDetails>>> {
+pub(super) async fn list_users(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<UserDetails>>> {
     let mut out = vec![];
     for u in db::list_users(&state.db).await? {
         out.push(user_details(&state, &u).await?);
@@ -284,7 +284,7 @@ pub async fn list_users(State(state): State<AppState>, _admin: AdminUser) -> Api
 }
 
 #[derive(Deserialize)]
-pub struct NewUser {
+pub(super) struct NewUser {
     pub username: String,
     pub password: String,
     #[serde(default = "default_role")]
@@ -308,7 +308,7 @@ fn check_role(role: &str) -> ApiResult<()> {
     Ok(())
 }
 
-pub async fn create_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<NewUser>) -> ApiResult<(StatusCode, Json<UserDetails>)> {
+pub(super) async fn create_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<NewUser>) -> ApiResult<(StatusCode, Json<UserDetails>)> {
     let username = req.username.trim();
     auth::validate_username(username)?;
     auth::validate_password(&req.password)?;
@@ -334,7 +334,7 @@ pub async fn create_user(State(state): State<AppState>, AdminUser(admin): AdminU
 }
 
 #[derive(Deserialize)]
-pub struct UserUpdate {
+pub(super) struct UserUpdate {
     #[serde(default)]
     pub role: Option<String>,
     #[serde(default)]
@@ -347,7 +347,7 @@ pub struct UserUpdate {
     pub routines: Option<Vec<i64>>,
 }
 
-pub async fn update_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<UserUpdate>) -> ApiResult<Json<UserDetails>> {
+pub(super) async fn update_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<UserUpdate>) -> ApiResult<Json<UserDetails>> {
     let user = db::user_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("user not found"))?;
     if let Some(role) = &req.role {
         check_role(role)?;
@@ -382,7 +382,7 @@ pub async fn update_user(State(state): State<AppState>, AdminUser(admin): AdminU
     Ok(Json(user_details(&state, &updated).await?))
 }
 
-pub async fn delete_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let user = db::user_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("user not found"))?;
     if user.id == admin.id {
         return Err(ApiError::bad_request("you cannot delete your own account"));
@@ -398,12 +398,12 @@ pub async fn delete_user(State(state): State<AppState>, AdminUser(admin): AdminU
 }
 
 #[derive(Deserialize)]
-pub struct WebThemeChange {
+pub(super) struct WebThemeChange {
     /// One of [`db::WEB_THEMES`], or null for the original theme.
     pub theme: Option<String>,
 }
 
-pub async fn change_web_theme(State(state): State<AppState>, user: AuthUser, Json(req): Json<WebThemeChange>) -> ApiResult<StatusCode> {
+pub(super) async fn change_web_theme(State(state): State<AppState>, user: AuthUser, Json(req): Json<WebThemeChange>) -> ApiResult<StatusCode> {
     let theme = match req.theme.as_deref() {
         None | Some("") | Some("original") => None,
         Some(t) if db::WEB_THEMES.contains(&t) => Some(t),
@@ -420,7 +420,7 @@ pub async fn change_web_theme(State(state): State<AppState>, user: AuthUser, Jso
 }
 
 #[derive(Deserialize)]
-pub struct NewsQuery {
+pub(super) struct NewsQuery {
     /// Every version up to the one running, not only those not seen yet.
     #[serde(default)]
     pub all: bool,
@@ -428,7 +428,7 @@ pub struct NewsQuery {
 
 /// What is new since the user last looked (`?all=true`: everything up to now). A user who never
 /// saw any (one brought by a configuration file) has none to catch up on.
-pub async fn news(State(state): State<AppState>, user: AuthUser, axum::extract::Query(q): axum::extract::Query<NewsQuery>) -> ApiResult<Json<Value>> {
+pub(super) async fn news(State(state): State<AppState>, user: AuthUser, axum::extract::Query(q): axum::extract::Query<NewsQuery>) -> ApiResult<Json<Value>> {
     let current = crate::update::current_version();
     let seen = db::user_by_id(&state.db, user.id).await?.and_then(|u| u.news_seen).map(|s| crate::update::Version::parse(&s).unwrap_or(current));
     let releases = if q.all {
@@ -440,18 +440,18 @@ pub async fn news(State(state): State<AppState>, user: AuthUser, axum::extract::
 }
 
 /// The news up to the version running have been seen.
-pub async fn news_seen(State(state): State<AppState>, user: AuthUser) -> ApiResult<StatusCode> {
+pub(super) async fn news_seen(State(state): State<AppState>, user: AuthUser) -> ApiResult<StatusCode> {
     db::update_user_news_seen(&state.db, user.id, env!("CARGO_PKG_VERSION")).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]
-pub struct FirstStepsChange {
+pub(super) struct FirstStepsChange {
     pub hidden: bool,
 }
 
 /// Hides (or shows again) the « Premiers pas » card of the user.
-pub async fn change_first_steps(State(state): State<AppState>, user: AuthUser, Json(req): Json<FirstStepsChange>) -> ApiResult<StatusCode> {
+pub(super) async fn change_first_steps(State(state): State<AppState>, user: AuthUser, Json(req): Json<FirstStepsChange>) -> ApiResult<StatusCode> {
     db::update_user_first_steps_hidden(&state.db, user.id, req.hidden).await?;
     Ok(StatusCode::NO_CONTENT)
 }

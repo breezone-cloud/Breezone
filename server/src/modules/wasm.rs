@@ -10,6 +10,7 @@
 
 use crate::drivers::{Described, DeviceInfo, Driver, DriverError, DriverFuture, Forecast, HardwareRoom, Scene, Sink, State};
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
@@ -382,7 +383,7 @@ impl breezone::module::host::Host for HostState {
                 return Err("unknown subscription".into());
             }
             let deadline = tokio::time::Instant::now() + Duration::from_millis(u64::from(timeout_ms.clamp(100, 30_000)));
-            let inbox = self.ctx.inbox.clone();
+            let inbox = Arc::clone(&self.ctx.inbox);
             loop {
                 let arrived = inbox.arrived.notified();
                 if let Some(data) = inbox.take(subscription) {
@@ -599,7 +600,7 @@ impl breezone::module::host::Host for HostState {
 
     async fn devices(&mut self) -> Result<String, String> {
         let started = std::time::Instant::now();
-        let (module, kinds) = (self.ctx.module.clone(), self.permissions.devices.clone());
+        let (module, kinds) = (Arc::clone(&self.ctx.module), self.permissions.devices.clone());
         let r: Result<String, String> = async move {
             if kinds.is_empty() {
                 return Err("this module drives no device of others (permissions.devices)".into());
@@ -623,7 +624,7 @@ impl breezone::module::host::Host for HostState {
 
     async fn act(&mut self, device: i64, trait_name: String, action: String, params: String) -> Result<(), String> {
         let started = std::time::Instant::now();
-        let (module, kinds) = (self.ctx.module.clone(), self.permissions.devices.clone());
+        let (module, kinds) = (Arc::clone(&self.ctx.module), self.permissions.devices.clone());
         let r: Result<(), String> = async move {
             let app = app().ok_or("no devices here")?;
             let view = crate::devices::get(&app, device).await.map_err(|e| e.message.en)?.ok_or_else(|| format!("device {device}: not found"))?;
@@ -784,7 +785,7 @@ const MIN_TICK_MS: u64 = 20;
 /// time it was sent, in milliseconds since 1970 (8 bytes, big-endian): what a module that streams
 /// frames computes each frame from. A beat the host could not keep is skipped.
 fn ticks(every: &str, id: u32, messages: tokio::sync::mpsc::UnboundedSender<(u32, Vec<u8>)>) -> Result<Subscription, String> {
-    let ms = every.parse::<u64>().ok().filter(|ms| (MIN_TICK_MS..=60_000).contains(ms)).ok_or(format!("tick://<ms>: {MIN_TICK_MS} ms to 60 s"))?;
+    let ms = every.parse::<u64>().ok().filter(|ms| (MIN_TICK_MS..=60_000).contains(ms)).ok_or_else(|| format!("tick://<ms>: {MIN_TICK_MS} ms to 60 s"))?;
     let (out, _) = tokio::sync::mpsc::unbounded_channel();
     let task = tokio::spawn(async move {
         let mut beat = tokio::time::interval(Duration::from_millis(ms));
@@ -902,7 +903,7 @@ where
 /// One lock per OAuth account, held while its access is renewed.
 fn oauth_lock(kind: &str) -> Arc<tokio::sync::Mutex<()>> {
     static LOCKS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> = std::sync::LazyLock::new(Default::default);
-    LOCKS.lock().unwrap_or_else(|e| e.into_inner()).entry(kind.to_string()).or_default().clone()
+    Arc::clone(LOCKS.lock().unwrap_or_else(|e| e.into_inner()).entry(kind.to_string()).or_default())
 }
 
 /// Trades the refresh token of an account for a new access (and a new refresh token when the
@@ -1118,7 +1119,7 @@ fn chain(e: &dyn std::error::Error) -> String {
     let mut out = e.to_string();
     let mut cause = e.source();
     while let Some(c) = cause {
-        out.push_str(&format!(": {c}"));
+        let _ = write!(out, ": {c}");
         cause = c.source();
     }
     out
@@ -1235,7 +1236,7 @@ impl WasmModule {
         let memory = self.permissions.memory_mb.clamp(1, 64) << 20;
         let limits = StoreLimitsBuilder::new().memory_size(memory).instances(16).trap_on_grow_failure(true).build();
         let state = HostState {
-            permissions: self.permissions.clone(),
+            permissions: Arc::clone(&self.permissions),
             ctx,
             subscriptions: HashMap::new(),
             next_subscription: 0,
@@ -1317,14 +1318,14 @@ impl WasmModule {
     /// subscriptions receive goes to its inbox, for `receive`.
     fn one_shot(&self) -> Arc<SourceCtx> {
         let (ctx, received) = self.context(None);
-        tokio::spawn(forward(received, ctx.inbox.clone()));
+        tokio::spawn(forward(received, Arc::clone(&ctx.inbox)));
         ctx
     }
 
     fn context(&self, source_id: Option<i64>) -> (Arc<SourceCtx>, tokio::sync::mpsc::UnboundedReceiver<(u32, Vec<u8>)>) {
         let (messages, received) = tokio::sync::mpsc::unbounded_channel();
         let ctx = SourceCtx {
-            module: self.id.clone(),
+            module: Arc::clone(&self.id),
             source_id,
             sink: std::sync::Mutex::new(None),
             messages,
@@ -1358,7 +1359,7 @@ impl WasmModule {
     pub async fn check_account(&self, fields: &str) -> Result<String, DriverError> {
         let ctx = self.one_shot();
         *ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(fields.to_string());
-        let (mut store, module) = self.instantiate(ctx.clone()).await?;
+        let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
         tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_check(&mut store))
             .await
             .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
@@ -1431,12 +1432,12 @@ impl WasmModule {
     pub async fn open(self: &Arc<Self>, source_id: Option<i64>, config: &serde_json::Value, secret: Option<&str>) -> Result<Arc<WasmSource>, DriverError> {
         let (ctx, received) = self.context(source_id);
         let source =
-            Arc::new(WasmSource { module: self.clone(), config: config.to_string(), secret: secret.map(str::to_string), ctx, live: Mutex::new(None), every: self.read_every });
+            Arc::new(WasmSource { module: Arc::clone(self), config: config.to_string(), secret: secret.map(str::to_string), ctx, live: Mutex::new(None), every: self.read_every });
         // Checks the configuration at once, as the native drivers do.
         let started = source.start().await?;
         *source.live.lock().await = Some(started);
-        let inbox = source.ctx.inbox.clone();
-        tokio::spawn(forward(received, inbox.clone()));
+        let inbox = Arc::clone(&source.ctx.inbox);
+        tokio::spawn(forward(received, Arc::clone(&inbox)));
         tokio::spawn(pump(Arc::downgrade(&source), inbox));
         Ok(source)
     }
@@ -1470,7 +1471,7 @@ async fn pump(source: std::sync::Weak<WasmSource>, inbox: Arc<Inbox>) {
             continue;
         }
         let Some(source) = source.upgrade() else { break };
-        let waiting = inbox.clone();
+        let waiting = Arc::clone(&inbox);
         let result = source
             .call(move |l| {
                 Box::pin(async move {
@@ -1569,7 +1570,7 @@ fn media_type(t: &str) -> &'static str {
 
 impl WasmSource {
     async fn start(&self) -> Result<Live, DriverError> {
-        let (mut store, module) = self.module.instantiate(self.ctx.clone()).await?;
+        let (mut store, module) = self.module.instantiate(Arc::clone(&self.ctx)).await?;
         let guest = module.breezone_module_driver().source();
         let open = guest.call_open(&mut store, &self.config, self.secret.as_deref());
         let source = tokio::time::timeout(CALL_TIMEOUT, open)
@@ -1820,7 +1821,7 @@ pub async fn loaded(m: &crate::modules::manifest::Manifest, dir: &Path) -> Resul
         let mut loaded = LOADED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // Another than the one loaded: the older is dropped.
         loaded.retain(|(id, version, folder, at), _| id != &m.id || (version == &m.version && folder == dir && *at == written));
-        loaded.entry((m.id.clone(), m.version.clone(), dir.to_path_buf(), written)).or_default().clone()
+        Arc::clone(loaded.entry((m.id.clone(), m.version.clone(), dir.to_path_buf(), written)).or_default())
     };
     cell.get_or_try_init(|| async {
         // Its bytes are read once its turn comes: those of the modules waiting are not all held.

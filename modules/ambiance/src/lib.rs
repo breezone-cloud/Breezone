@@ -84,7 +84,7 @@ pub fn period(speed: &str) -> i64 {
 
 impl Default for Deck {
     fn default() -> Self {
-        Deck {
+        Self {
             zone: vec![],
             volume: 50,
             pads: vec![String::new(); PADS],
@@ -114,7 +114,7 @@ pub struct Table {
 
 impl Default for Table {
     fn default() -> Self {
-        Table { decks: [Deck::default(), Deck::default()], crossfader: 50, master: 100, fade_s: 8 }
+        Self { decks: [Deck::default(), Deck::default()], crossfader: 50, master: 100, fade_s: 8 }
     }
 }
 
@@ -128,8 +128,8 @@ fn padded(mut v: Vec<String>) -> Vec<String> {
 }
 
 impl Table {
-    pub fn from_json(v: &Value) -> Table {
-        let mut t = Table::default();
+    pub fn from_json(v: &Value) -> Self {
+        let mut t = Self::default();
         for (i, d) in v["decks"].as_array().into_iter().flatten().take(2).enumerate() {
             let ids = |k: &str| d[k].as_array().map(|z| z.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
             t.decks[i] = Deck {
@@ -183,7 +183,7 @@ impl Table {
     pub fn volumes(&self, crossfader: i64) -> Vec<(i64, usize, i64)> {
         let mut out = vec![];
         for (i, d) in self.decks.iter().enumerate() {
-            let v = d.volume as f64 * Table::gain(i, crossfader) * self.master as f64 / 100.0;
+            let v = d.volume as f64 * Self::gain(i, crossfader) * self.master as f64 / 100.0;
             out.extend(d.zone.iter().map(|id| (*id, i, v.round() as i64)));
         }
         out
@@ -237,11 +237,11 @@ pub struct Speaker {
 
 impl Speaker {
     /// A speaker (the lights the table may drive come in the same list).
-    pub fn from_json(v: &Value) -> Option<Speaker> {
+    pub fn from_json(v: &Value) -> Option<Self> {
         if v["type"].as_str().is_some_and(|t| t != "speaker") {
             return None;
         }
-        Some(Speaker {
+        Some(Self {
             id: v["id"].as_i64()?,
             name: v["name"].as_str().unwrap_or_default().to_string(),
             available: v["available"].as_bool().unwrap_or(false),
@@ -256,12 +256,12 @@ impl Speaker {
     }
 
     /// The speaker as a deck hears it: the state of the deck's stream when it plays several.
-    pub fn on(&self, deck: usize) -> Speaker {
+    pub fn on(&self, deck: usize) -> Self {
         if !self.shared() {
             return self.clone();
         }
         let state = self.state.get("stream_states").and_then(|v| v.get(deck)).and_then(Value::as_object).cloned().unwrap_or_default();
-        Speaker { state, ..self.clone() }
+        Self { state, ..self.clone() }
     }
 
     fn volume(&self) -> Option<i64> {
@@ -297,10 +297,10 @@ pub struct Light {
 }
 
 impl Light {
-    pub fn from_json(v: &Value) -> Option<Light> {
+    pub fn from_json(v: &Value) -> Option<Self> {
         (v["type"].as_str() == Some("light")).then_some(())?;
         let area = v["traits"].as_array().is_some_and(|t| t.iter().any(|x| x == "light.show@1")).then(|| strings(&v["state"]["lights"]));
-        Some(Light { id: v["id"].as_i64()?, name: v["name"].as_str().unwrap_or_default().to_string(), available: v["available"].as_bool().unwrap_or(false), area })
+        Some(Self { id: v["id"].as_i64()?, name: v["name"].as_str().unwrap_or_default().to_string(), available: v["available"].as_bool().unwrap_or(false), area })
     }
 }
 
@@ -400,7 +400,7 @@ pub fn pads_state(table: &Table, deck: usize) -> State {
 /// A colour with its hue turned by `degrees` (saturation and lightness kept).
 pub fn shift_hue(hex: &str, degrees: f64) -> String {
     let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0xffb46b);
-    let (r, g, b) = (((v >> 16) & 255) as f64 / 255.0, ((v >> 8) & 255) as f64 / 255.0, (v & 255) as f64 / 255.0);
+    let (r, g, b) = (f64::from((v >> 16) & 255) / 255.0, f64::from((v >> 8) & 255) / 255.0, f64::from(v & 255) / 255.0);
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let l = (max + min) / 2.0;
     let d = max - min;
@@ -435,7 +435,7 @@ pub fn shift_hue(hex: &str, degrees: f64) -> String {
 pub fn level_at(profile: &[u8], second: f64) -> Option<f64> {
     let at = (second.max(0.0) * 10.0) as usize;
     let window = profile.get(at..(at + 10).min(profile.len()))?;
-    window.iter().max().map(|v| *v as f64 / 255.0)
+    window.iter().max().map(|v| f64::from(*v) / 255.0)
 }
 
 fn hex_color(c: &str) -> bool {
@@ -537,7 +537,7 @@ impl Ambiance {
     fn apply_lights(&self, t: &Table, deck: usize, speakers: &[Speaker], lights: &[Light]) {
         let own = &t.decks[deck];
         // What they show: this deck, or the other when it has no lights of its own and is heard more.
-        let src = Ambiance::shown_deck(t, deck, speakers);
+        let src = Self::shown_deck(t, deck, speakers);
         let d = &t.decks[src];
         let leader = d.zone.first().and_then(|id| speakers.iter().find(|s| s.id == *id)).map(|s| s.on(src));
         let leader = leader.as_ref();
@@ -676,7 +676,7 @@ impl Ambiance {
     /// the one heard (the lights follow the mix).
     fn shown_deck(t: &Table, deck: usize, speakers: &[Speaker]) -> usize {
         let other = 1 - deck;
-        if t.decks[other].lights.is_empty() && Ambiance::heard_deck(t, speakers) == Some(other) {
+        if t.decks[other].lights.is_empty() && Self::heard_deck(t, speakers) == Some(other) {
             other
         } else {
             deck
@@ -714,14 +714,14 @@ impl Ambiance {
     }
 
     fn act_deck(deck: usize, action: &str, params: &State) -> Result<()> {
-        let mut t = Ambiance::table();
-        let speakers = Ambiance::speakers()?;
+        let mut t = Self::table();
+        let speakers = Self::speakers()?;
         match action {
             "set" => {
                 if let Some(v) = params.get("volume").and_then(Value::as_i64) {
                     t.decks[deck].volume = v.clamp(0, 100);
-                    Ambiance::save(&t);
-                    Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+                    Self::save(&t);
+                    Self::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
                 }
                 if let Some(on) = params.get("playing").and_then(Value::as_bool) {
                     // During a scenario, a deck paused pauses it all, and played, plays it on.
@@ -730,34 +730,34 @@ impl Ambiance {
                         Some(true) if on => return scenario::resume(&t, &speakers),
                         _ => {}
                     }
-                    let leader = Ambiance::group(&t, deck, &speakers)?;
+                    let leader = Self::group(&t, deck, &speakers)?;
                     send(&leader, deck, "set", json!({"playing": on}))?;
                 }
                 Ok(())
             }
             "previous" | "next" => {
-                let leader = Ambiance::group(&t, deck, &speakers)?;
+                let leader = Self::group(&t, deck, &speakers)?;
                 send(&leader, deck, action, json!({}))
             }
             "play_favorite" => {
                 let favorite = params.get("favorite").and_then(Value::as_str).ok_or_else(|| Error::Invalid("`favorite` is required".into()))?;
-                let leader = Ambiance::group(&t, deck, &speakers)?;
-                Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+                let leader = Self::group(&t, deck, &speakers)?;
+                Self::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
                 send(&leader, deck, "play_favorite", json!({"favorite": favorite}))
             }
             "toggle_speaker" => {
                 let name = params.get("speaker").and_then(Value::as_str).unwrap_or_default();
                 let s = speakers.iter().find(|s| s.name == name).ok_or_else(|| Error::Invalid(format!("no speaker « {name} »")))?;
                 let added = t.toggle(deck, s.id, |id| speakers.iter().any(|x| x.id == id && x.shared()));
-                Ambiance::save(&t);
+                Self::save(&t);
                 if added {
                     // A deck that plays takes it in its group at once.
                     let playing =
                         t.decks[deck].zone.first().and_then(|id| speakers.iter().find(|x| x.id == *id)).and_then(|l| l.on(deck).state.get("playing")?.as_bool()) == Some(true);
                     if playing && t.decks[deck].zone.len() > 1 {
-                        Ambiance::group(&t, deck, &speakers)?;
+                        Self::group(&t, deck, &speakers)?;
                     }
-                    Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+                    Self::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
                 } else if !s.shared() && !s.group().is_empty() {
                     host::act(s.id, PLAYER, "leave", &json!({}))?;
                 }
@@ -766,15 +766,15 @@ impl Ambiance {
             // Within the track its leader plays (music only: a radio has no position).
             "seek" => {
                 let at = params.get("position").and_then(Value::as_i64).ok_or_else(|| Error::Invalid("`position` is required".into()))?;
-                let leader = Ambiance::group(&t, deck, &speakers)?;
+                let leader = Self::group(&t, deck, &speakers)?;
                 send(&leader, deck, "seek", json!({"position": at.max(0)}))
             }
             // A file Breezone serves (dropped on the deck), and the queue of its leader, edited title
             // by title.
             "play_url" | "queue_url" | "play_track" | "insert_url" | "remove_track" | "move_track" | "clear_queue" => {
-                let leader = Ambiance::group(&t, deck, &speakers)?;
+                let leader = Self::group(&t, deck, &speakers)?;
                 if action == "play_url" {
-                    Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+                    Self::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
                 }
                 send(&leader, deck, action, Value::Object(params.clone()))
             }
@@ -812,7 +812,7 @@ impl Ambiance {
                 } else if params.get("color").and_then(Value::as_str) == Some("") {
                     t.decks[deck].colors[pad] = String::new();
                 }
-                Ambiance::save(&t);
+                Self::save(&t);
                 Ok(())
             }
             "toggle_light" => {
@@ -820,7 +820,7 @@ impl Ambiance {
                 let lights: Vec<Light> = host::devices()?.iter().filter_map(Light::from_json).collect();
                 let l = lights.iter().find(|l| l.name == name).ok_or_else(|| Error::Invalid(format!("no light « {name} »")))?;
                 t.toggle_light(deck, l.id);
-                Ambiance::save(&t);
+                Self::save(&t);
                 Ok(())
             }
             "set_lights" => {
@@ -852,7 +852,7 @@ impl Ambiance {
                 if let Some(ms) = params.get("offset_ms").and_then(Value::as_i64) {
                     t.decks[deck].light_offset_ms = ms.clamp(-1000, 1000);
                 }
-                Ambiance::save(&t);
+                Self::save(&t);
                 Ok(())
             }
             // An empty colour gives the track back the deck's.
@@ -867,7 +867,7 @@ impl Ambiance {
                 } else {
                     t.decks[deck].track_colors.insert(title.to_string(), color.to_lowercase());
                 }
-                Ambiance::save(&t);
+                Self::save(&t);
                 Ok(())
             }
             other => Err(Error::Unsupported(format!("audio.deck.{other}"))),
@@ -875,8 +875,8 @@ impl Ambiance {
     }
 
     fn act_table(action: &str, params: &State) -> Result<()> {
-        let mut t = Ambiance::table();
-        let speakers = Ambiance::speakers()?;
+        let mut t = Self::table();
+        let speakers = Self::speakers()?;
         let int = |k: &str| params.get(k).and_then(Value::as_i64);
         match action {
             "set" => {
@@ -889,8 +889,8 @@ impl Ambiance {
                 if let Some(v) = int("fade_s") {
                     t.fade_s = v.clamp(0, 30);
                 }
-                Ambiance::save(&t);
-                Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())
+                Self::save(&t);
+                Self::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())
             }
             // The crossfader moved step by step, every quarter of a second, during the fade.
             "fade" => {
@@ -900,13 +900,13 @@ impl Ambiance {
                 let mut last = HashMap::new();
                 for k in 1..=steps {
                     let at = from + (to - from) * k / steps;
-                    Ambiance::apply_volumes(&t, at, &speakers, &mut last)?;
+                    Self::apply_volumes(&t, at, &speakers, &mut last)?;
                     if k < steps {
                         host::wait(250);
                     }
                 }
                 t.crossfader = to;
-                Ambiance::save(&t);
+                Self::save(&t);
                 Ok(())
             }
             "save_scenario" => {
@@ -936,7 +936,7 @@ impl Ambiance {
 
 impl Driver for Ambiance {
     fn open(_config: Value, _secret: Option<Value>) -> Result<Self> {
-        Ok(Ambiance { applied: RefCell::new([None, None]), heard: RefCell::new([None, None]), profiles: RefCell::new(HashMap::new()), shown: RefCell::new([None, None]) })
+        Ok(Self { applied: RefCell::new([None, None]), heard: RefCell::new([None, None]), profiles: RefCell::new(HashMap::new()), shown: RefCell::new([None, None]) })
     }
 
     fn describe(&self) -> Result<Described> {
@@ -955,8 +955,8 @@ impl Driver for Ambiance {
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
-        let mut t = Ambiance::table();
-        let (speakers, lights) = Ambiance::home()?;
+        let mut t = Self::table();
+        let (speakers, lights) = Self::home()?;
         let now = host::now();
         scenario::tick(&mut t, &speakers, now);
         let mut out = vec![];
@@ -977,21 +977,21 @@ impl Driver for Ambiance {
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
         match (trait_name, deck_of(reference, DECKS)) {
             ("audio.deck", Some(deck)) => {
-                Ambiance::act_deck(deck, action, params)?;
+                Self::act_deck(deck, action, params)?;
                 // A change of the lights shows at once, not at the next reading.
                 if matches!(action, "toggle_light" | "set_lights" | "set_track_color" | "play_url" | "play_track" | "next" | "previous") {
-                    let (speakers, lights) = Ambiance::home()?;
-                    self.apply_lights(&Ambiance::table(), deck, &speakers, &lights);
+                    let (speakers, lights) = Self::home()?;
+                    self.apply_lights(&Self::table(), deck, &speakers, &lights);
                 }
                 Ok(())
             }
-            ("audio.mixer", _) if reference == "table" => Ambiance::act_table(action, params),
+            ("audio.mixer", _) if reference == "table" => Self::act_table(action, params),
             _ => Err(Error::Unsupported(format!("{reference}: {trait_name}.{action}"))),
         }
     }
 
     fn diagnostic(&self) -> Result<Value> {
-        Ok(Ambiance::table().to_json())
+        Ok(Self::table().to_json())
     }
 }
 

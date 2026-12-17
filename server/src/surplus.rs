@@ -423,7 +423,7 @@ impl Regulator {
                     if r.paused {
                         m.waiting = true;
                     }
-                    let per_amp = (if r.voltage > 0.0 { r.voltage } else { VOLTAGE }) * r.phases.max(1) as f64;
+                    let per_amp = (if r.voltage > 0.0 { r.voltage } else { VOLTAGE }) * f64::from(r.phases.max(1));
                     // Its plan: no charge, or a charge whatever the sun; or the surplus within its limits.
                     let solar_limits;
                     let mut start_w = None;

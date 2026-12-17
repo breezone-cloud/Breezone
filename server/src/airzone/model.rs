@@ -19,25 +19,25 @@ pub enum OperationMode {
 impl OperationMode {
     pub fn code(self) -> i64 {
         match self {
-            OperationMode::Stop => 1,
-            OperationMode::Cooling => 2,
-            OperationMode::Heating => 3,
-            OperationMode::Fan => 4,
-            OperationMode::Dry => 5,
-            OperationMode::AuxHeating => 6,
-            OperationMode::Auto => 7,
+            Self::Stop => 1,
+            Self::Cooling => 2,
+            Self::Heating => 3,
+            Self::Fan => 4,
+            Self::Dry => 5,
+            Self::AuxHeating => 6,
+            Self::Auto => 7,
         }
     }
 
-    pub fn from_code(code: i64) -> Option<OperationMode> {
+    pub fn from_code(code: i64) -> Option<Self> {
         Some(match code {
-            1 => OperationMode::Stop,
-            2 => OperationMode::Cooling,
-            3 => OperationMode::Heating,
-            4 => OperationMode::Fan,
-            5 => OperationMode::Dry,
-            6 => OperationMode::AuxHeating,
-            7 => OperationMode::Auto,
+            1 => Self::Stop,
+            2 => Self::Cooling,
+            3 => Self::Heating,
+            4 => Self::Fan,
+            5 => Self::Dry,
+            6 => Self::AuxHeating,
+            7 => Self::Auto,
             _ => return None,
         })
     }

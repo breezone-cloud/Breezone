@@ -64,13 +64,13 @@ pub struct InstallationEntry {
 }
 
 impl Access {
-    pub async fn of(db: &Db, user: &AuthUser) -> sqlx::Result<Access> {
+    pub async fn of(db: &Db, user: &AuthUser) -> sqlx::Result<Self> {
         Self::for_role(db, user.id, &user.role).await
     }
 
-    pub async fn for_role(db: &Db, user_id: i64, role: &str) -> sqlx::Result<Access> {
+    pub async fn for_role(db: &Db, user_id: i64, role: &str) -> sqlx::Result<Self> {
         if role == "admin" {
-            return Ok(Access { admin: true, ..Default::default() });
+            return Ok(Self { admin: true, ..Default::default() });
         }
         let grants = db::user_grants(db, user_id).await?;
         let routines = db::user_routine_homes(db, user_id).await?;
@@ -91,8 +91,8 @@ impl Access {
     }
 
     /// For a user given these (the tests build it so).
-    pub fn new(grants: Vec<DeviceGrant>, routines: Vec<i64>, homes: HashMap<i64, i64>, installations: HashMap<i64, i64>, zones: HashMap<(i64, i64, i64), ModuleDevice>) -> Access {
-        Access { admin: false, grants, routines, homes, installations, zones }
+    pub fn new(grants: Vec<DeviceGrant>, routines: Vec<i64>, homes: HashMap<i64, i64>, installations: HashMap<i64, i64>, zones: HashMap<(i64, i64, i64), ModuleDevice>) -> Self {
+        Self { admin: false, grants, routines, homes, installations, zones }
     }
 
     fn grant_level(g: &DeviceGrant) -> u8 {

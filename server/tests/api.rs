@@ -33,7 +33,7 @@ async fn start() -> Env {
     let mock_state: MockState = Arc::new(Mutex::new(mock::preset("maison")));
     let mock_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mock_port = mock_listener.local_addr().unwrap().port();
-    let router = mock::router(mock_state.clone());
+    let router = mock::router(Arc::clone(&mock_state));
     tokio::spawn(async move { axum::serve(mock_listener, router).await.unwrap() });
 
     // Breezone server with a throw-away data directory.
@@ -143,7 +143,7 @@ async fn full_flow() {
     assert_eq!(v["location"], "Annecy, Haute-Savoie");
 
     // --- WebSocket: auth, hello, snapshot, live update -----------------------------------
-    let ws_url = env.base.replace("http://", "ws://") + "/api/ws";
+    let ws_url = format!("{}/api/ws", env.base.replace("http://", "ws://"));
     let (mut ws, _) = tokio_tungstenite::connect_async(ws_url.as_str()).await.unwrap();
     ws.send(Message::Text(json!({"type":"auth","token":token}).to_string().into())).await.unwrap();
     assert_eq!(next_json(&mut ws).await["type"], "hello");
@@ -302,7 +302,7 @@ async fn a_websocket_message_too_large_closes_the_socket_before_anything_is_read
     let env = start().await;
     let (_, v) = env.call("POST", "/api/setup", None, Some(json!({"username":"admin","password":"motdepasse1"}))).await;
     let token = v["access_token"].as_str().unwrap().to_string();
-    let ws_url = env.base.replace("http://", "ws://") + "/api/ws";
+    let ws_url = format!("{}/api/ws", env.base.replace("http://", "ws://"));
 
     // Before authentication, a message larger than the limit: the server reads no further.
     let (mut ws, _) = tokio_tungstenite::connect_async(ws_url.as_str()).await.unwrap();

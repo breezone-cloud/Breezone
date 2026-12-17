@@ -15,7 +15,7 @@ struct Server {
 }
 
 impl Server {
-    async fn start() -> Server {
+    async fn start() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let dir = std::env::temp_dir().join(format!("breezone-backup-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         let _ = std::fs::remove_dir_all(&dir);
@@ -26,7 +26,7 @@ impl Server {
         let port = listener.local_addr().unwrap().port();
         let app = breezone_server::app(state.clone());
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let mut server = Server { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), state, token: String::new() };
+        let mut server = Self { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), state, token: String::new() };
         let (_, v) = server.call("POST", "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
         server.token = v["access_token"].as_str().unwrap().to_string();
         server

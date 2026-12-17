@@ -36,20 +36,20 @@ pub enum Usage {
 }
 
 impl Usage {
-    fn parse(s: &str) -> Option<Usage> {
+    fn parse(s: &str) -> Option<Self> {
         match s {
-            "grid" => Some(Usage::Grid),
-            "grid_backup" => Some(Usage::GridBackup),
-            "none" => Some(Usage::None),
+            "grid" => Some(Self::Grid),
+            "grid_backup" => Some(Self::GridBackup),
+            "none" => Some(Self::None),
             _ => None,
         }
     }
 
     pub fn as_str(self) -> &'static str {
         match self {
-            Usage::Grid => "grid",
-            Usage::GridBackup => "grid_backup",
-            Usage::None => "none",
+            Self::Grid => "grid",
+            Self::GridBackup => "grid_backup",
+            Self::None => "none",
         }
     }
 }
@@ -476,6 +476,7 @@ pub async fn view(state: &AppState, n: u64, installation_id: Option<i64>) -> Api
 mod tests {
     use super::*;
     use chrono_tz::Europe::Paris;
+    use std::fmt::Write as _;
 
     fn at(s: &str) -> i64 {
         Paris.from_local_datetime(&NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()).earliest().unwrap().timestamp()
@@ -494,7 +495,7 @@ mod tests {
         let mut csv = String::from("\u{feff}Identifiant PRM;12345678901234\n\ndebut;kW\n");
         for i in 0..48 {
             let t = NaiveDate::from_ymd_opt(2025, 1, 15).unwrap().and_hms_opt(0, 0, 0).unwrap() + chrono::Duration::minutes(30 * i);
-            csv.push_str(&format!("{};0,5\n", t.format("%Y-%m-%dT%H:%M:%S+01:00")));
+            let _ = writeln!(csv, "{};0,5", t.format("%Y-%m-%dT%H:%M:%S+01:00"));
         }
         let (halves, days) = parse(&csv, Paris).unwrap();
         assert_eq!(halves.len(), 48);

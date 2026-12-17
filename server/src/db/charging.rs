@@ -1,6 +1,6 @@
 //! The charging profiles and what each charger follows (see `charging`).
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow, PartialEq)]
 pub struct ChargeProfileRow {

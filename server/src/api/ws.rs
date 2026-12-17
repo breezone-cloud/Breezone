@@ -97,7 +97,7 @@ async fn session(socket: WebSocket, state: AppState, lang: Lang) {
     let token = auth.as_ref().and_then(|v| v["token"].as_str().map(String::from));
     // Messages (installation states, activity feed) are written in this language.
     let lang = auth.as_ref().and_then(|v| v["lang"].as_str()).and_then(Lang::parse).unwrap_or(lang);
-    crate::i18n::scope(lang, live(sink, stream, state, token)).await
+    crate::i18n::scope(lang, live(sink, stream, state, token)).await;
 }
 
 async fn live(mut sink: futures_util::stream::SplitSink<WebSocket, Message>, mut stream: futures_util::stream::SplitStream<WebSocket>, state: AppState, token: Option<String>) {

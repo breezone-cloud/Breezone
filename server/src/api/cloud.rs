@@ -10,7 +10,7 @@ use axum::Json;
 use serde_json::{json, Value};
 
 /// Sync status and the list of Airzone Cloud installations (incl. the ones on other sites).
-pub async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<CloudStatus>> {
+pub(super) async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<CloudStatus>> {
     let mut status = cloud::status(&state, user.is_admin()).await?;
     let access = crate::access::Access::of(&state.db, &user).await?;
     if !access.is_admin() {
@@ -20,19 +20,19 @@ pub async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<
 }
 
 /// Connects the Airzone account: imports now, then synchronises daily if `remember`.
-pub async fn connect(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<ConnectRequest>) -> ApiResult<Json<Value>> {
+pub(super) async fn connect(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<ConnectRequest>) -> ApiResult<Json<Value>> {
     let report = cloud::connect(&state, &req, &admin.username).await?;
     Ok(Json(json!({ "report": report, "status": cloud::status(&state, true).await? })))
 }
 
 /// Synchronises now with the remembered credentials.
-pub async fn sync(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<Json<Value>> {
+pub(super) async fn sync(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<Json<Value>> {
     let report = cloud::sync_stored(&state, &admin.username).await?;
     Ok(Json(json!({ "report": report, "status": cloud::status(&state, true).await? })))
 }
 
 /// Forgets the Airzone credentials and the cloud installation list.
-pub async fn disconnect(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<StatusCode> {
+pub(super) async fn disconnect(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<StatusCode> {
     cloud::forget(&state).await?;
     state
         .hub
@@ -50,7 +50,7 @@ pub async fn disconnect(State(state): State<AppState>, AdminUser(admin): AdminUs
 
 /// Sets how this server reaches the WebServer of one Airzone installation (fixed address or
 /// subnet to scan) and tries to reach it right away.
-pub async fn set_access(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(cloud_id): Path<String>, Json(input): Json<AccessInput>) -> ApiResult<Json<Value>> {
+pub(super) async fn set_access(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(cloud_id): Path<String>, Json(input): Json<AccessInput>) -> ApiResult<Json<Value>> {
     let result: AttachResult = cloud::set_access(&state, &cloud_id, &input, &admin.username).await?;
     Ok(Json(json!({ "result": result, "status": cloud::status(&state, true).await? })))
 }

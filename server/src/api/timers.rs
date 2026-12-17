@@ -71,18 +71,18 @@ pub(super) async fn visible(state: &AppState, access: &Access) -> ApiResult<Vec<
     Ok(out)
 }
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<TimerView>>> {
+pub(super) async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<TimerView>>> {
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(visible(&state, &access).await?))
 }
 
-pub async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<TimerInput>) -> ApiResult<(StatusCode, Json<TimerView>)> {
+pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<TimerInput>) -> ApiResult<(StatusCode, Json<TimerView>)> {
     let access = Access::of(&state.db, &user).await?;
     control(&state, &access, &input.target).await?;
     Ok((StatusCode::CREATED, Json(timers::create(&state, &input, &user.username).await?)))
 }
 
-pub async fn cancel(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn cancel(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let timer = timers::list(&state.db).await?.into_iter().find(|t| t.id == id).ok_or_else(|| ApiError::not_found("minuterie introuvable"))?;
     let access = Access::of(&state.db, &user).await?;
     control(&state, &access, &timer.target).await?;
@@ -91,7 +91,7 @@ pub async fn cancel(State(state): State<AppState>, user: AuthUser, Path(id): Pat
 }
 
 /// Routines of the Airzone app, as read at the last synchronisation (names and raw data).
-pub async fn airzone_routines(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
+pub(super) async fn airzone_routines(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Value>> {
     let access = Access::of(&state.db, &user).await?;
     // Airzone installation → Breezone installation (to apply the user's access).
     let linked: std::collections::HashMap<String, i64> = db::list_installations(&state.db).await?.into_iter().filter_map(|i| i.cloud_id.map(|c| (c, i.id))).collect();

@@ -1,6 +1,6 @@
 //! Airzone schedules (mirror of Airzone Cloud).
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct AirzoneScheduleRow {

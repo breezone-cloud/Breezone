@@ -1,6 +1,6 @@
 //! The electricity contract of each installation and its prices (see `price`).
 
-use super::*;
+use super::{now, Db, FromRow};
 use crate::price::Contract;
 
 #[derive(FromRow)]

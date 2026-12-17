@@ -7,6 +7,7 @@
 //!   GET  {SITES}[?gateway_mac=001A25…] (Bearer)        → {sites: [{gateway: {mac, password}}]}
 
 use breezone_module_sdk::{host, serde_json, Error, Result, Value};
+use std::fmt::Write as _;
 
 pub const DISCOVERY: &str = "https://deltadoreadb2ciot.b2clogin.com/deltadoreadb2ciot.onmicrosoft.com/v2.0/.well-known/openid-configuration?p=B2C_1_AccountProviderROPC_SignIn";
 const CLIENT_ID: &str = "8782839f-3264-472a-ab87-4d4e23524da4";
@@ -54,9 +55,9 @@ fn multipart(fields: &[(&str, &str)]) -> (String, Vec<u8>) {
     let boundary = "breezone-c7f3a1e92b4d";
     let mut body = String::new();
     for (name, value) in fields {
-        body.push_str(&format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"));
+        let _ = write!(body, "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n");
     }
-    body.push_str(&format!("--{boundary}--\r\n"));
+    let _ = write!(body, "--{boundary}--\r\n");
     (format!("multipart/form-data; boundary={boundary}"), body.into_bytes())
 }
 
@@ -120,7 +121,7 @@ mod tests {
     use super::*;
     use breezone_module_sdk::{json, testing};
 
-    pub fn cloud(mac_answered: &str) {
+    pub(super) fn cloud(mac_answered: &str) {
         testing::answer_json("GET", "openid-configuration", &json!({"token_endpoint": "https://deltadoreadb2ciot.b2clogin.com/x/oauth2/v2.0/token?p=b2c"}));
         testing::respond("POST", "oauth2/v2.0/token", |headers, body| {
             let body = String::from_utf8_lossy(body);

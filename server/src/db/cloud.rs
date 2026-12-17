@@ -1,6 +1,6 @@
 //! Airzone Cloud installations.
 
-use super::*;
+use super::{Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct CloudInstallationRow {

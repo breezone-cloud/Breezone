@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 #[derive(Deserialize)]
-pub struct AgendaQuery {
+pub(super) struct AgendaQuery {
     /// "YYYY-MM-DD", local; today when not given.
     date: Option<String>,
     /// 1 to 7.
@@ -26,7 +26,7 @@ pub struct AgendaQuery {
 }
 
 #[derive(Debug, Serialize)]
-pub struct AgendaItem {
+pub(super) struct AgendaItem {
     /// "automation" | "timer" | "airzone".
     pub source: &'static str,
     /// The id of the automation or timer (a number), or of the Airzone schedule (a string).
@@ -52,7 +52,7 @@ pub struct AgendaItem {
 }
 
 #[derive(Serialize)]
-pub struct Agenda {
+pub(super) struct Agenda {
     pub from: i64,
     pub to: i64,
     pub items: Vec<AgendaItem>,
@@ -115,7 +115,7 @@ fn scene_types(ctx: &Context, actions: &[RoutineAction], types: &mut Vec<&'stati
     }
 }
 
-pub async fn day(State(state): State<AppState>, user: AuthUser, Query(q): Query<AgendaQuery>) -> ApiResult<Json<Agenda>> {
+pub(super) async fn day(State(state): State<AppState>, user: AuthUser, Query(q): Query<AgendaQuery>) -> ApiResult<Json<Agenda>> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let first = match q.date.as_deref() {
@@ -123,7 +123,7 @@ pub async fn day(State(state): State<AppState>, user: AuthUser, Query(q): Query<
         None => chrono::DateTime::from_timestamp(ctx.now, 0).unwrap_or_default().with_timezone(&ctx.tz).date_naive(),
     };
     let count = q.days.unwrap_or(1).clamp(1, 7);
-    let days: Vec<NaiveDate> = (0..count).map(|i| first + chrono::Days::new(i as u64)).collect();
+    let days: Vec<NaiveDate> = (0..count).map(|i| first + chrono::Days::new(u64::from(i))).collect();
     let bounds = |d: &NaiveDate| agenda::bounds(*d, &ctx).ok_or_else(|| ApiError::bad_request("date"));
     let (from, _) = bounds(&days[0])?;
     let (_, to) = bounds(days.last().unwrap_or(&first))?;

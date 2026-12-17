@@ -78,11 +78,11 @@ pub enum IndexError {
 
 impl Index {
     /// Reads an index signed by `signature` with `public_key`, not older than `seen`.
-    pub fn open(bytes: &[u8], signature: &str, public_key: &str, seen: Option<u64>) -> Result<Index, IndexError> {
+    pub fn open(bytes: &[u8], signature: &str, public_key: &str, seen: Option<u64>) -> Result<Self, IndexError> {
         if bytes.len() > MAX_INDEX {
             return Err(IndexError::Unreadable("too large".into()));
         }
-        let index: Index = serde_json::from_slice(bytes).map_err(|e| IndexError::Unreadable(e.to_string()))?;
+        let index: Self = serde_json::from_slice(bytes).map_err(|e| IndexError::Unreadable(e.to_string()))?;
         if !verify_signature(public_key, &signed_message(index.seq, bytes), signature) {
             return Err(IndexError::Signature);
         }

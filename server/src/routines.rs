@@ -66,15 +66,15 @@ pub enum RoutineAction {
 impl RoutineAction {
     fn installation_id(&self) -> Option<i64> {
         match self {
-            RoutineAction::Zone(z) => Some(z.installation_id),
-            RoutineAction::Device(_) => None,
+            Self::Zone(z) => Some(z.installation_id),
+            Self::Device(_) => None,
         }
     }
 
     pub fn delay_minutes(&self) -> Option<i64> {
         match self {
-            RoutineAction::Device(d) => d.delay_minutes,
-            RoutineAction::Zone(z) => z.delay_minutes,
+            Self::Device(d) => d.delay_minutes,
+            Self::Zone(z) => z.delay_minutes,
         }
     }
 }
@@ -100,8 +100,8 @@ pub enum Scope {
 pub struct DeviceScopes(HashMap<i64, Scope>);
 
 impl DeviceScopes {
-    pub async fn load(state: &crate::AppState) -> crate::error::ApiResult<DeviceScopes> {
-        Ok(DeviceScopes(crate::devices::list(state).await?.iter().map(|d| (d.id, Scope::Module(crate::devices::module_device(d)))).collect()))
+    pub async fn load(state: &crate::AppState) -> crate::error::ApiResult<Self> {
+        Ok(Self(crate::devices::list(state).await?.iter().map(|d| (d.id, Scope::Module(crate::devices::module_device(d)))).collect()))
     }
 
     pub fn of(&self, actions: &[RoutineAction]) -> Vec<Scope> {
@@ -114,8 +114,8 @@ impl DeviceScopes {
             .collect()
     }
 
-    pub fn empty() -> DeviceScopes {
-        DeviceScopes(HashMap::new())
+    pub fn empty() -> Self {
+        Self(HashMap::new())
     }
 
     pub fn device(&self, id: i64) -> Scope {
@@ -213,8 +213,8 @@ pub struct ActionResult {
 }
 
 impl ActionResult {
-    fn of(r: ApiResult<()>) -> ActionResult {
-        ActionResult { ok: r.is_ok(), error: r.err().map(|e| e.message) }
+    fn of(r: ApiResult<()>) -> Self {
+        Self { ok: r.is_ok(), error: r.err().map(|e| e.message) }
     }
 }
 

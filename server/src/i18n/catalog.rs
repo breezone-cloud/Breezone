@@ -5,7 +5,7 @@
 
 use super::Text;
 
-pub fn lookup(source: &str) -> Option<Text> {
+pub(super) fn lookup(source: &str) -> Option<Text> {
     let (fr, en, es) = match source {
         "1 to 100 actions expected" => ("1 à 100 actions attendues", "1 to 100 actions expected", "se esperan de 1 a 100 acciones"),
         "a routine needs 1 to 100 actions" => ("une routine compte de 1 à 100 actions", "a routine needs 1 to 100 actions", "una rutina necesita de 1 a 100 acciones"),

@@ -59,7 +59,7 @@ struct Node {
 }
 
 impl Node {
-    async fn start(name: &str) -> Node {
+    async fn start(name: &str) -> Self {
         let mut cfg = support::config(&temp_dir(name));
         cfg.scan_port = 9;
         let state = breezone_server::init_state(cfg).await.unwrap();
@@ -67,7 +67,7 @@ impl Node {
         let base = format!("http://127.0.0.1:{port}");
         let http = reqwest::Client::new();
         let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
-        Node { base, http, token: v["access_token"].as_str().unwrap().into(), port }
+        Self { base, http, token: v["access_token"].as_str().unwrap().into(), port }
     }
 
     async fn call(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, Value) {

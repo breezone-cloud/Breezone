@@ -5,6 +5,7 @@
 //! `BREEZONE_WRITE_GENERATED=1 cargo test --test generated`
 
 use breezone_server::traits::{catalog, Field, Trait};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 const HEADER: &str = "Generated from server/contracts/traits by `BREEZONE_WRITE_GENERATED=1 cargo test --test generated` (in server/): do not edit.";
@@ -15,12 +16,12 @@ fn repo() -> PathBuf {
 
 /// `climate.zone` → `ClimateZone`, `air_quality` → `AirQuality`.
 fn pascal(s: &str) -> String {
-    s.split(['.', '_']).map(|w| w[..1].to_uppercase() + &w[1..]).collect()
+    s.split(['.', '_']).map(|w| format!("{}{}", w[..1].to_uppercase(), &w[1..])).collect()
 }
 
 fn camel(s: &str) -> String {
     let p = pascal(s);
-    p[..1].to_lowercase() + &p[1..]
+    format!("{}{}", p[..1].to_lowercase(), &p[1..])
 }
 
 fn ts_type(f: &Field) -> String {
@@ -41,40 +42,49 @@ fn typescript() -> String {
         ids.push(format!("\"{}\"", t.id()));
         let name = pascal(&t.name);
         if t.state.is_empty() {
-            out += &format!("/** {} (`{}`): state, without values. */\nexport type {name}State = Record<string, never>\n\n", t.label.en, t.id());
+            let _ = write!(out, "/** {} (`{}`): state, without values. */\nexport type {name}State = Record<string, never>\n\n", t.label.en, t.id());
         } else {
-            out += &format!("/** {} (`{}`): state. */\nexport type {name}State = {{\n", t.label.en, t.id());
+            let _ = write!(out, "/** {} (`{}`): state. */\nexport type {name}State = {{\n", t.label.en, t.id());
             for f in &t.state {
                 let ty = ts_type(f);
                 let ty = if f.optional { format!("{ty} | null") } else { ty };
-                out += &format!("  /** {}{} */\n  {}: {ty}\n", f.label.en, f.unit.as_deref().map(|u| format!(" ({u})")).unwrap_or_default(), f.name);
+                let _ = write!(out, "  /** {}{} */\n  {}: {ty}\n", f.label.en, f.unit.as_deref().map(|u| format!(" ({u})")).unwrap_or_default(), f.name);
             }
             out += "}\n\n";
         }
         for a in &t.actions {
             if a.params.is_empty() {
-                out +=
-                    &format!("/** {} (`{}`): action `{}`, without parameters. */\nexport type {name}{} = Record<string, never>\n\n", t.label.en, t.id(), a.name, pascal(&a.name));
+                let _ = write!(
+                    out,
+                    "/** {} (`{}`): action `{}`, without parameters. */\nexport type {name}{} = Record<string, never>\n\n",
+                    t.label.en,
+                    t.id(),
+                    a.name,
+                    pascal(&a.name)
+                );
                 continue;
             }
-            out += &format!("/** {} (`{}`): action `{}`. */\nexport type {name}{} = {{\n", t.label.en, t.id(), a.name, pascal(&a.name));
+            let _ = write!(out, "/** {} (`{}`): action `{}`. */\nexport type {name}{} = {{\n", t.label.en, t.id(), a.name, pascal(&a.name));
             for p in &a.params {
-                out += &format!("  {}{}: {}\n", p.name, if p.optional { "?" } else { "" }, ts_type(p));
+                let _ = writeln!(out, "  {}{}: {}", p.name, if p.optional { "?" } else { "" }, ts_type(p));
             }
             out += "}\n\n";
         }
     }
-    out += &format!("/** Traits described by this version (`trait@version`). */\nexport const TRAITS = [{}] as const\n", ids.join(", "));
+    let _ = write!(out, "/** Traits described by this version (`trait@version`). */\nexport const TRAITS = [{}] as const\n", ids.join(", "));
     let (revisions, kinds, order) = presentation();
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Highest revision of each trait known to this version. */\nexport const TRAIT_REVISIONS: Record<string, number> = {{ {} }}\n",
         revisions.iter().map(|(id, r)| format!("\"{id}\": {r}")).collect::<Vec<_>>().join(", ")
     );
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Kind of device each trait makes (its `ui.kind`). */\nexport const TRAIT_KINDS: Record<string, string> = {{ {} }}\n",
         kinds.iter().map(|(t, k)| format!("\"{t}\": \"{k}\"")).collect::<Vec<_>>().join(", ")
     );
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Kinds of devices, in the order of lists (`contracts/ui.json`). */\nexport const KINDS = [{}] as const\nexport type KindId = (typeof KINDS)[number]\n",
         order.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", ")
     );
@@ -131,17 +141,17 @@ fn kotlin() -> String {
             }
         }
         for e in enums {
-            out += &format!("\n@Serializable\nenum class {} {{\n", kotlin_type(t, e));
+            let _ = write!(out, "\n@Serializable\nenum class {} {{\n", kotlin_type(t, e));
             for v in &e.values {
-                out += &format!("    @SerialName(\"{v}\") {},\n", pascal(v));
+                let _ = writeln!(out, "    @SerialName(\"{v}\") {},", pascal(v));
             }
             out += "}\n";
         }
         if t.state.is_empty() {
             // Kotlin has no data class without a property.
-            out += &format!("\n/** {} (`{}`): state, without values. */\n@Serializable\nclass {name}State\n", t.label.en, t.id());
+            let _ = write!(out, "\n/** {} (`{}`): state, without values. */\n@Serializable\nclass {name}State\n", t.label.en, t.id());
         } else {
-            out += &format!("\n/** {} (`{}`): state. */\n@Serializable\ndata class {name}State(\n", t.label.en, t.id());
+            let _ = write!(out, "\n/** {} (`{}`): state. */\n@Serializable\ndata class {name}State(\n", t.label.en, t.id());
             for f in &t.state {
                 let ty = kotlin_type(t, f);
                 let decl = if f.optional {
@@ -154,33 +164,36 @@ fn kotlin() -> String {
                         _ => format!("{ty}? = null"),
                     }
                 };
-                out += &format!("    val {}: {decl},\n", camel(&f.name));
+                let _ = writeln!(out, "    val {}: {decl},", camel(&f.name));
             }
             out += ")\n";
         }
         for a in &t.actions {
             if a.params.is_empty() {
-                out += &format!("\n/** {} (`{}`): action `{}`, without parameters. */\n@Serializable\nclass {name}{}\n", t.label.en, t.id(), a.name, pascal(&a.name));
+                let _ = write!(out, "\n/** {} (`{}`): action `{}`, without parameters. */\n@Serializable\nclass {name}{}\n", t.label.en, t.id(), a.name, pascal(&a.name));
                 continue;
             }
-            out += &format!("\n/** {} (`{}`): action `{}`. */\n@Serializable\ndata class {name}{}(\n", t.label.en, t.id(), a.name, pascal(&a.name));
+            let _ = write!(out, "\n/** {} (`{}`): action `{}`. */\n@Serializable\ndata class {name}{}(\n", t.label.en, t.id(), a.name, pascal(&a.name));
             for p in &a.params {
-                out += &format!("    val {}: {}? = null,\n", camel(&p.name), kotlin_type(t, p));
+                let _ = writeln!(out, "    val {}: {}? = null,", camel(&p.name), kotlin_type(t, p));
             }
             out += ")\n";
         }
     }
-    out += &format!("\n/** Traits described by this version (`trait@version`). */\nval TRAITS = listOf({})\n", ids.join(", "));
+    let _ = write!(out, "\n/** Traits described by this version (`trait@version`). */\nval TRAITS = listOf({})\n", ids.join(", "));
     let (revisions, kinds, order) = presentation();
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Highest revision of each trait known to this version. */\nval TRAIT_REVISIONS = mapOf({})\n",
         revisions.iter().map(|(id, r)| format!("\"{id}\" to {r}")).collect::<Vec<_>>().join(", ")
     );
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Kind of device each trait makes (its `ui.kind`). */\nval TRAIT_KINDS = mapOf({})\n",
         kinds.iter().map(|(t, k)| format!("\"{t}\" to \"{k}\"")).collect::<Vec<_>>().join(", ")
     );
-    out += &format!(
+    let _ = write!(
+        out,
         "\n/** Kinds of devices, in the order of lists (`contracts/ui.json`). */\nval KIND_IDS = listOf({})\n",
         order.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", ")
     );

@@ -109,7 +109,7 @@ fn effects(steps: &[Step], device_id: i64) -> Vec<(i64, Effect)> {
 }
 
 /// Whether the conditions hold at `ts`, and whether one of them had to be taken as true.
-fn met(world: &World, joined: Match, conditions: &[Condition], ts: i64, assumed: &mut bool) -> bool {
+fn met(world: &World<'_>, joined: Match, conditions: &[Condition], ts: i64, assumed: &mut bool) -> bool {
     // Every condition is looked at (not only up to the first false one), to know if one was guessed.
     let each: Vec<bool> = conditions.iter().map(|c| one(world, c, ts, assumed)).collect();
     match joined {
@@ -118,7 +118,7 @@ fn met(world: &World, joined: Match, conditions: &[Condition], ts: i64, assumed:
     }
 }
 
-fn one(world: &World, c: &Condition, ts: i64, assumed: &mut bool) -> bool {
+fn one(world: &World<'_>, c: &Condition, ts: i64, assumed: &mut bool) -> bool {
     let at = world.local(ts);
     let mut guess = || {
         *assumed = true;
@@ -162,7 +162,7 @@ fn one(world: &World, c: &Condition, ts: i64, assumed: &mut bool) -> bool {
 }
 
 /// When a time or sun trigger happens on a day.
-fn occurrence(world: &World, t: &Trigger, day: NaiveDate) -> Option<i64> {
+fn occurrence(world: &World<'_>, t: &Trigger, day: NaiveDate) -> Option<i64> {
     let (ts, days) = match t {
         Trigger::Time { time, days } => (world.at_time(day, time_of(time)?)?, days),
         Trigger::Sun { event, offset_minutes, days } => {
@@ -182,7 +182,7 @@ fn occurrence(world: &World, t: &Trigger, day: NaiveDate) -> Option<i64> {
 
 /// One rule played: what it tells the charger and when (sorted), and whether a condition was
 /// taken as true.
-pub fn events(world: &World, rule: &Automation, device_id: i64, from: i64, until: i64) -> (Vec<(i64, Effect)>, bool) {
+pub fn events(world: &World<'_>, rule: &Automation, device_id: i64, from: i64, until: i64) -> (Vec<(i64, Effect)>, bool) {
     let mut assumed = false;
     let mut out: Vec<(i64, Effect)> = vec![];
     let fire = |ts: i64, steps: &[Step], out: &mut Vec<(i64, Effect)>| out.extend(effects(steps, device_id).into_iter().map(|(d, e)| (ts + d, e)));
@@ -223,7 +223,7 @@ pub fn events(world: &World, rule: &Automation, device_id: i64, from: i64, until
 
 /// The rules played together over `from..until`, the last started winning; what they told before
 /// `from` (a day before) holds at `from`.
-pub fn segments(world: &World, rules: &[(i64, &Automation)], device_id: i64, from: i64, until: i64) -> (Vec<Segment>, bool) {
+pub fn segments(world: &World<'_>, rules: &[(i64, &Automation)], device_id: i64, from: i64, until: i64) -> (Vec<Segment>, bool) {
     let warm = from - 24 * 3600;
     let mut all: Vec<(i64, Effect, i64)> = vec![];
     let mut assumed = false;

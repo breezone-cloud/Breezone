@@ -1,6 +1,6 @@
 //! The dashboards of the pages of the installations (see `dashboard`).
 
-use super::*;
+use super::{now, Db};
 
 /// The layout of a page of an installation: its default (`user`: `None`) or a user's own.
 pub async fn dashboard(db: &Db, installation_id: i64, page: &str, user: Option<i64>) -> sqlx::Result<Option<String>> {

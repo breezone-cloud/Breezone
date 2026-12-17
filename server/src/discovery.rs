@@ -29,7 +29,7 @@ pub fn local_ipv4() -> Option<Ipv4Addr> {
     socket.connect("192.0.2.1:9").ok()?;
     match socket.local_addr().ok()? {
         SocketAddr::V4(a) => Some(*a.ip()),
-        _ => None,
+        SocketAddr::V6(_) => None,
     }
 }
 
@@ -64,7 +64,7 @@ pub async fn scan(subnet: Option<&str>, port: u16) -> Result<Vec<Found>, String>
     let limit = Arc::new(Semaphore::new(SCAN_PARALLEL));
     let mut tasks = Vec::with_capacity(hosts.len());
     for host in hosts {
-        let limit = limit.clone();
+        let limit = Arc::clone(&limit);
         tasks.push(tokio::spawn(async move {
             let _permit = limit.acquire().await.ok()?;
             probe(&host.to_string(), port).await
@@ -225,9 +225,9 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
     let limit = Arc::new(Semaphore::new(SCAN_PARALLEL));
     let mut tasks = Vec::with_capacity(hosts.len());
     for host in hosts.into_iter().filter(|h| !quiet.contains(h)) {
-        let limit = limit.clone();
-        let ports = ports.clone();
-        let candidates = candidates.clone();
+        let limit = Arc::clone(&limit);
+        let ports = Arc::clone(&ports);
+        let candidates = Arc::clone(&candidates);
         tasks.push(tokio::spawn(async move {
             let _permit = limit.acquire().await.ok()?;
             let host = host.to_string();
@@ -303,7 +303,7 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
     found.sort_by_key(|p| (p.host.split(':').next().and_then(|h| h.parse::<Ipv4Addr>().ok()).map(u32::from).unwrap_or(0), p.brand));
     // The MAC its hardware does not tell (a Tydom asks for it): the one the network knows, now that
     // the scan has reached it.
-    let macs = parse_arp(&std::fs::read_to_string("/proc/net/arp").unwrap_or_default());
+    let macs = parse_arp(&tokio::fs::read_to_string("/proc/net/arp").await.unwrap_or_default());
     for p in found.iter_mut().filter(|p| p.mac.is_none()) {
         p.mac = macs.get(ip_of(&p.host)).cloned();
     }

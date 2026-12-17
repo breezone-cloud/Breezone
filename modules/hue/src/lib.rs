@@ -61,7 +61,7 @@ pub fn hex_to_xy(hex: &str) -> Option<[f64; 2]> {
     if h.len() != 6 {
         return None;
     }
-    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| to_linear(v as f64 / 255.0));
+    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| to_linear(f64::from(v) / 255.0));
     let (r, g, b) = (c(0)?, c(2)?, c(4)?);
     let x = r * 0.664511 + g * 0.154324 + b * 0.162028;
     let y = r * 0.283881 + g * 0.668433 + b * 0.047685;
@@ -678,7 +678,7 @@ mod tests {
         let rgb = |f: &[u8], lamp: usize| (0..3).map(|c| u16::from_be_bytes([f[16 + 9 * lamp + 3 + 2 * c], f[17 + 9 * lamp + 3 + 2 * c]])).collect::<Vec<_>>();
         let (kick, after) = (at_song(4000), at_song(4520));
         assert!(lum(kick, 0) > 55_000 && lum(kick, 1) > 55_000, "the whole room on the kick: {:?} {:?}", rgb(kick, 0), rgb(kick, 1));
-        let opposite = |f: &[u8]| (0..3).all(|c| (rgb(f, 0)[c] as i64 + rgb(f, 1)[c] as i64 - 65535).abs() < 1500);
+        let opposite = |f: &[u8]| (0..3).all(|c| (i64::from(rgb(f, 0)[c]) + i64::from(rgb(f, 1)[c]) - 65535).abs() < 1500);
         assert!(opposite(kick) && rgb(kick, 0) != rgb(kick, 1), "two opposite colours: {:?} {:?}", rgb(kick, 0), rgb(kick, 1));
         assert!(opposite(after) && rgb(after, 0) != rgb(kick, 0), "they change on the next kick: {:?} → {:?}", rgb(kick, 0), rgb(after, 0));
         let low = at_song(4400);

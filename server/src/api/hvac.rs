@@ -16,33 +16,34 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::Arc;
 
-pub async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<InstallationView>>> {
+pub(super) async fn status(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<InstallationView>>> {
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(access.filter(state.hub.snapshot().await)))
 }
 
-pub async fn get_installation(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<InstallationView>> {
+pub(super) async fn get_installation(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<InstallationView>> {
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
     state.hub.installation(id).await.map(|i| Json(access.apply(i))).ok_or_else(|| ApiError::not_found("installation not found"))
 }
 
 /// Forces an immediate poll of the installation.
-pub async fn refresh_installation(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<InstallationView>> {
+pub(super) async fn refresh_installation(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<InstallationView>> {
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
     state.hub.poll_one(id).await;
     state.hub.installation(id).await.map(|i| Json(access.apply(i))).ok_or_else(|| ApiError::not_found("installation not found"))
 }
 
-pub async fn list_installations(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Installation>>> {
+pub(super) async fn list_installations(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Installation>>> {
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(db::list_installations(&state.db).await?.into_iter().filter(|i| access.can_view(i.id)).collect()))
 }
 
 #[derive(Deserialize)]
-pub struct InstallationInput {
+pub(super) struct InstallationInput {
     pub name: String,
     pub host: String,
     #[serde(default = "default_port")]
@@ -104,7 +105,7 @@ fn validate_installation(i: &InstallationInput, without_airzone: bool) -> ApiRes
     Ok((name, host))
 }
 
-pub async fn create_installation(
+pub(super) async fn create_installation(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
     Json(req): Json<InstallationInput>,
@@ -137,7 +138,12 @@ pub async fn create_installation(
     Ok((StatusCode::CREATED, Json(Access::of(&state.db, &admin).await?.apply(view))))
 }
 
-pub async fn update_installation(State(state): State<AppState>, admin: AuthUser, Path(id): Path<i64>, Json(req): Json<InstallationInput>) -> ApiResult<Json<InstallationView>> {
+pub(super) async fn update_installation(
+    State(state): State<AppState>,
+    admin: AuthUser,
+    Path(id): Path<i64>,
+    Json(req): Json<InstallationInput>,
+) -> ApiResult<Json<InstallationView>> {
     let access = Access::of(&state.db, &admin).await?;
     access.manage(id)?;
     let current = db::installation_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("installation not found"))?;
@@ -161,7 +167,7 @@ pub async fn update_installation(State(state): State<AppState>, admin: AuthUser,
         save_place(&state, id, &req, Some(&current)).await?;
         if req.location.is_some() || req.country.is_some() {
             // The weather follows the new place at once.
-            let weather = state.weather.clone();
+            let weather = Arc::clone(&state.weather);
             tokio::spawn(async move { weather.refresh().await });
         }
     }
@@ -218,7 +224,7 @@ pub async fn update_installation(State(state): State<AppState>, admin: AuthUser,
     state.hub.installation(id).await.map(|v| Json(access.apply(v))).ok_or_else(|| ApiError::not_found("installation not found"))
 }
 
-pub async fn delete_installation(State(state): State<AppState>, admin: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_installation(State(state): State<AppState>, admin: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     Access::of(&state.db, &admin).await?.manage(id)?;
     let inst = db::installation_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("installation not found"))?;
     // The last home of this server stays (its modules belong to it): only its WebServer goes.
@@ -236,14 +242,14 @@ pub async fn delete_installation(State(state): State<AppState>, admin: AuthUser,
 }
 
 #[derive(Deserialize)]
-pub struct CloudLinkInput {
+pub(super) struct CloudLinkInput {
     /// Airzone Cloud installation this installation is (null = none).
     #[serde(default)]
     pub cloud_id: Option<String>,
 }
 
 /// Says which installation of the Airzone account an installation is.
-pub async fn link_cloud(State(state): State<AppState>, admin: AuthUser, Path(id): Path<i64>, Json(req): Json<CloudLinkInput>) -> ApiResult<Json<InstallationView>> {
+pub(super) async fn link_cloud(State(state): State<AppState>, admin: AuthUser, Path(id): Path<i64>, Json(req): Json<CloudLinkInput>) -> ApiResult<Json<InstallationView>> {
     let access = Access::of(&state.db, &admin).await?;
     access.manage(id)?;
     cloud::link(&state, id, req.cloud_id.as_deref(), &admin.username).await?;
@@ -251,14 +257,14 @@ pub async fn link_cloud(State(state): State<AppState>, admin: AuthUser, Path(id)
 }
 
 #[derive(Deserialize)]
-pub struct TestRequest {
+pub(super) struct TestRequest {
     pub host: String,
     #[serde(default = "default_port")]
     pub port: i64,
 }
 
 /// Checks that a host answers the Airzone local API, before saving it.
-pub async fn test_installation(State(state): State<AppState>, user: AuthUser, Json(req): Json<TestRequest>) -> ApiResult<Json<Value>> {
+pub(super) async fn test_installation(State(state): State<AppState>, user: AuthUser, Json(req): Json<TestRequest>) -> ApiResult<Json<Value>> {
     if !Access::of(&state.db, &user).await?.manages_any() {
         return Err(ApiError::forbidden("administrator role required"));
     }
@@ -277,7 +283,7 @@ pub async fn test_installation(State(state): State<AppState>, user: AuthUser, Js
     }
 }
 
-pub async fn control_zone(
+pub(super) async fn control_zone(
     State(state): State<AppState>,
     user: AuthUser,
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
@@ -289,7 +295,7 @@ pub async fn control_zone(
 }
 
 #[derive(Deserialize)]
-pub struct MetaInput {
+pub(super) struct MetaInput {
     #[serde(default)]
     pub display_name: Option<String>,
     #[serde(default)]
@@ -298,7 +304,7 @@ pub struct MetaInput {
     pub position: Option<i64>,
 }
 
-pub async fn update_zone_meta(
+pub(super) async fn update_zone_meta(
     State(state): State<AppState>,
     user: AuthUser,
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
@@ -312,12 +318,12 @@ pub async fn update_zone_meta(
 }
 
 #[derive(Deserialize)]
-pub struct HistoryQuery {
+pub(super) struct HistoryQuery {
     #[serde(default = "crate::api::default_hours")]
     pub hours: i64,
 }
 
-pub async fn zone_history(
+pub(super) async fn zone_history(
     State(state): State<AppState>,
     user: AuthUser,
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
@@ -334,19 +340,19 @@ pub async fn zone_history(
 }
 
 #[derive(Serialize)]
-pub struct ZoneRange {
+pub(super) struct ZoneRange {
     /// The oldest point of the zone (seconds): the periods offered stop there.
     pub oldest: Option<i64>,
 }
 
 /// How far back the history of a zone goes.
-pub async fn zone_range(State(state): State<AppState>, user: AuthUser, Path((id, system_id, zone_id)): Path<(i64, i64, i64)>) -> ApiResult<Json<ZoneRange>> {
+pub(super) async fn zone_range(State(state): State<AppState>, user: AuthUser, Path((id, system_id, zone_id)): Path<(i64, i64, i64)>) -> ApiResult<Json<ZoneRange>> {
     Access::of(&state.db, &user).await?.view(id)?;
     Ok(Json(ZoneRange { oldest: crate::rollup::zone_oldest(&state.db, id, system_id, zone_id).await? }))
 }
 
 #[derive(Deserialize)]
-pub struct TrendQuery {
+pub(super) struct TrendQuery {
     #[serde(default = "crate::api::default_hours")]
     pub hours: i64,
     /// Points per zone.
@@ -359,7 +365,7 @@ fn default_points() -> i64 {
 }
 
 #[derive(Serialize)]
-pub struct ZoneTrend {
+pub(super) struct ZoneTrend {
     pub system_id: i64,
     pub zone_id: i64,
     /// Average room temperature per time slice, oldest first: `[ts, temperature]`.
@@ -367,7 +373,7 @@ pub struct ZoneTrend {
 }
 
 /// Room temperature of every zone of an installation, a few points each (zone cards).
-pub async fn trends(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<TrendQuery>) -> ApiResult<Json<Vec<ZoneTrend>>> {
+pub(super) async fn trends(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<TrendQuery>) -> ApiResult<Json<Vec<ZoneTrend>>> {
     Access::of(&state.db, &user).await?.view(id)?;
     let span = q.hours.clamp(1, 24 * 7) * 3600;
     let bucket = span / q.points.clamp(6, 200);
@@ -383,7 +389,7 @@ pub async fn trends(State(state): State<AppState>, user: AuthUser, Path(id): Pat
 }
 
 #[derive(Deserialize)]
-pub struct DailyQuery {
+pub(super) struct DailyQuery {
     #[serde(default = "default_days")]
     pub days: i64,
 }
@@ -393,7 +399,7 @@ fn default_days() -> i64 {
 }
 
 /// Comfort of a zone day by day (local days of the server's time zone), oldest first.
-pub async fn zone_daily(
+pub(super) async fn zone_daily(
     State(state): State<AppState>,
     user: AuthUser,
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
@@ -411,12 +417,12 @@ pub async fn zone_daily(
 }
 
 #[derive(Deserialize)]
-pub struct BatchRequest {
+pub(super) struct BatchRequest {
     pub actions: Vec<Action>,
 }
 
 /// Applies several zone commands at once (e.g. switch a whole floor off).
-pub async fn batch(State(state): State<AppState>, user: AuthUser, Json(req): Json<BatchRequest>) -> ApiResult<Json<Value>> {
+pub(super) async fn batch(State(state): State<AppState>, user: AuthUser, Json(req): Json<BatchRequest>) -> ApiResult<Json<Value>> {
     if req.actions.is_empty() || req.actions.len() > 100 {
         return Err(ApiError::bad_request("1 to 100 actions expected"));
     }
@@ -426,12 +432,12 @@ pub async fn batch(State(state): State<AppState>, user: AuthUser, Json(req): Jso
 }
 
 #[derive(Deserialize, Default)]
-pub struct ScanRequest {
+pub(super) struct ScanRequest {
     #[serde(default)]
     pub subnet: Option<String>,
 }
 
-pub async fn scan(State(state): State<AppState>, _admin: AdminUser, body: Option<Json<ScanRequest>>) -> ApiResult<Json<Value>> {
+pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body: Option<Json<ScanRequest>>) -> ApiResult<Json<Value>> {
     let req = body.map(|Json(b)| b).unwrap_or_default();
     let subnet = match req.subnet.filter(|s| !s.trim().is_empty()) {
         Some(s) => Some(s),
@@ -443,7 +449,7 @@ pub async fn scan(State(state): State<AppState>, _admin: AdminUser, body: Option
 }
 
 /// Default subnet scanned to find WebServers (and the server's own guess).
-pub async fn discovery_settings(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Value>> {
+pub(super) async fn discovery_settings(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Value>> {
     let saved = db::get_setting(&state.db, "scan.subnet").await?;
     Ok(Json(json!({
         "subnet": saved,
@@ -453,12 +459,12 @@ pub async fn discovery_settings(State(state): State<AppState>, _user: AuthUser) 
 }
 
 #[derive(Deserialize)]
-pub struct DiscoverySettings {
+pub(super) struct DiscoverySettings {
     #[serde(default)]
     pub subnet: Option<String>,
 }
 
-pub async fn save_discovery_settings(State(state): State<AppState>, _admin: AdminUser, Json(req): Json<DiscoverySettings>) -> ApiResult<Json<Value>> {
+pub(super) async fn save_discovery_settings(State(state): State<AppState>, _admin: AdminUser, Json(req): Json<DiscoverySettings>) -> ApiResult<Json<Value>> {
     discovery::save_global_subnet(&state.db, req.subnet.as_deref()).await.map_err(ApiError::bad_request)?;
     Ok(Json(json!({
         "subnet": db::get_setting(&state.db, "scan.subnet").await?,
@@ -468,7 +474,7 @@ pub async fn save_discovery_settings(State(state): State<AppState>, _admin: Admi
 }
 
 #[derive(Deserialize)]
-pub struct EventsQuery {
+pub(super) struct EventsQuery {
     #[serde(default = "default_limit")]
     pub limit: i64,
     #[serde(default)]
@@ -481,7 +487,7 @@ fn default_limit() -> i64 {
     100
 }
 
-pub async fn events(State(state): State<AppState>, user: AuthUser, Query(q): Query<EventsQuery>) -> ApiResult<Json<Vec<Event>>> {
+pub(super) async fn events(State(state): State<AppState>, user: AuthUser, Query(q): Query<EventsQuery>) -> ApiResult<Json<Vec<Event>>> {
     let visible = Access::of(&state.db, &user).await?.visible();
     Ok(Json(db::list_visible_events(&state.db, q.limit.clamp(1, 500), q.before, q.installation_id, visible.as_deref()).await?))
 }

@@ -50,7 +50,7 @@ mod run;
 mod view;
 
 pub use conflicts::*;
-use describe::*;
+use describe::label;
 pub use engine::*;
 pub use run::*;
 pub use view::*;
@@ -180,23 +180,23 @@ pub enum Op {
 impl Op {
     fn holds(self, v: f64, threshold: f64) -> bool {
         match self {
-            Op::Above => v > threshold,
-            Op::Below => v < threshold,
+            Self::Above => v > threshold,
+            Self::Below => v < threshold,
         }
     }
 
     /// The measure has come back past the threshold by `margin`.
     fn released(self, v: f64, threshold: f64, margin: f64) -> bool {
         match self {
-            Op::Above => v <= threshold - margin,
-            Op::Below => v >= threshold + margin,
+            Self::Above => v <= threshold - margin,
+            Self::Below => v >= threshold + margin,
         }
     }
 
     fn sign(self) -> &'static str {
         match self {
-            Op::Above => ">",
-            Op::Below => "<",
+            Self::Above => ">",
+            Self::Below => "<",
         }
     }
 }
@@ -339,7 +339,7 @@ pub enum Condition {
     Group {
         #[serde(rename = "match")]
         joined: Match,
-        conditions: Vec<Condition>,
+        conditions: Vec<Self>,
     },
 }
 
@@ -353,24 +353,24 @@ pub enum Match {
 }
 
 impl Match {
-    pub fn parse(s: &str) -> Option<Match> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
-            "all" => Some(Match::All),
-            "any" => Some(Match::Any),
+            "all" => Some(Self::All),
+            "any" => Some(Self::Any),
             _ => None,
         }
     }
 
     pub fn as_str(self) -> &'static str {
         match self {
-            Match::All => "all",
-            Match::Any => "any",
+            Self::All => "all",
+            Self::Any => "any",
         }
     }
 
     /// Joins results that may be unknown: an unknown one decides only when the others do not.
     fn join(self, results: impl IntoIterator<Item = Option<bool>>) -> Option<bool> {
-        let (decisive, mut unknown) = (self == Match::Any, false);
+        let (decisive, mut unknown) = (self == Self::Any, false);
         for r in results {
             match r {
                 Some(b) if b == decisive => return Some(decisive),
@@ -383,8 +383,8 @@ impl Match {
 
     pub(crate) fn word(self) -> Text {
         match self {
-            Match::All => crate::text!("et", "and", "y"),
-            Match::Any => crate::text!("ou", "or", "o"),
+            Self::All => crate::text!("et", "and", "y"),
+            Self::Any => crate::text!("ou", "or", "o"),
         }
     }
 }
@@ -507,18 +507,18 @@ pub enum RunMode {
 }
 
 impl RunMode {
-    pub fn parse(s: &str) -> Option<RunMode> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
-            "single" => Some(RunMode::Single),
-            "restart" => Some(RunMode::Restart),
+            "single" => Some(Self::Single),
+            "restart" => Some(Self::Restart),
             _ => None,
         }
     }
 
     pub fn as_str(self) -> &'static str {
         match self {
-            RunMode::Single => "single",
-            RunMode::Restart => "restart",
+            Self::Single => "single",
+            Self::Restart => "restart",
         }
     }
 }
@@ -548,12 +548,12 @@ enum Triggers {
 
 impl Automation {
     /// `None` for a row this version cannot read (written by a newer one): it is left alone.
-    pub fn of(row: &AutomationRow) -> Option<Automation> {
+    pub fn of(row: &AutomationRow) -> Option<Self> {
         let triggers = match serde_json::from_str(&row.trigger_def).ok()? {
             Triggers::Many(t) => t,
             Triggers::One(t) => vec![t],
         };
-        Some(Automation {
+        Some(Self {
             triggers,
             joined: Match::parse(&row.condition_match)?,
             conditions: serde_json::from_str(&row.conditions).ok()?,
@@ -755,10 +755,10 @@ pub struct Context {
 }
 
 impl Context {
-    pub async fn load(state: &AppState) -> ApiResult<Context> {
+    pub async fn load(state: &AppState) -> ApiResult<Self> {
         let devices = devices::list(state).await?;
         let flows = crate::energy::live_of(&state.db, &devices).await?.live.flows;
-        Ok(Context {
+        Ok(Self {
             now: db::now(),
             tz: state.cfg.timezone,
             flows,
@@ -797,7 +797,7 @@ impl Context {
     }
 
     /// The price now and the colours of today and tomorrow.
-    async fn with_prices(mut self, state: &AppState) -> ApiResult<Context> {
+    async fn with_prices(mut self, state: &AppState) -> ApiResult<Self> {
         let today = crate::rollup::local_day(self.now, self.tz);
         let known = crate::tempo::colors(&state.db, today - chrono::Days::new(1), today + chrono::Days::new(1)).await?;
         let color = |d: NaiveDate| known.get(&d).copied();
@@ -847,12 +847,12 @@ impl Context {
     }
 
     /// The home as seen from an installation (its sun, its weather), or from the home.
-    pub fn at(&self, installation_id: Option<i64>) -> Context {
+    pub fn at(&self, installation_id: Option<i64>) -> Self {
         self.clone().into_at(installation_id)
     }
 
     /// The same, without a copy of the whole home (its devices, its prices).
-    pub fn into_at(mut self, installation_id: Option<i64>) -> Context {
+    pub fn into_at(mut self, installation_id: Option<i64>) -> Self {
         let id = installation_id.filter(|i| self.places.contains_key(i)).or(self.home);
         if let Some((coords, weather)) = id.and_then(|i| self.places.get(&i)) {
             self.coords = Some(*coords);
@@ -927,7 +927,7 @@ impl Context {
                     }
                     WeatherField::TomorrowMin => w.tomorrow_min,
                     WeatherField::TomorrowMax => w.tomorrow_max,
-                    WeatherField::Vigilance => w.vigilance.as_ref().map(|v| v.level as f64),
+                    WeatherField::Vigilance => w.vigilance.as_ref().map(|v| f64::from(v.level)),
                     WeatherField::Humidity => w.humidity,
                 }
             }
@@ -970,7 +970,7 @@ impl Context {
     fn on_facade(&self, facing: u32) -> Option<bool> {
         let (lat, lon) = self.coords?;
         let (elevation, azimuth) = crate::weather::position(self.now, lat, lon);
-        let off = (azimuth - facing as f64).rem_euclid(360.0);
+        let off = (azimuth - f64::from(facing)).rem_euclid(360.0);
         Some(elevation >= FACADE_MIN_ELEVATION && off.min(360.0 - off) <= FACADE_HALF_WIDTH)
     }
 }
@@ -1009,8 +1009,8 @@ impl Trigger {
     /// When a time or sun trigger happens on a local day, if it does.
     fn occurrence(&self, day: NaiveDate, ctx: &Context) -> Option<i64> {
         let (ts, days) = match self {
-            Trigger::Time { time, days } => (day.and_time(time_of(time)?).and_local_timezone(ctx.tz).earliest()?.timestamp(), days),
-            Trigger::Sun { event, offset_minutes, days } => {
+            Self::Time { time, days } => (day.and_time(time_of(time)?).and_local_timezone(ctx.tz).earliest()?.timestamp(), days),
+            Self::Sun { event, offset_minutes, days } => {
                 let (lat, lon) = ctx.coords?;
                 let at = match event {
                     SunEvent::Sunrise => crate::weather::sun(day, lat, lon).sunrise,
@@ -1040,58 +1040,49 @@ impl Trigger {
     /// It holds for a while (a measure, a state, the sun on a façade, presence): it can tell when
     /// it is over.
     pub fn lasts(&self) -> bool {
-        matches!(
-            self,
-            Trigger::Measure { .. }
-                | Trigger::State { .. }
-                | Trigger::Facade { .. }
-                | Trigger::Presence { .. }
-                | Trigger::Daylight { .. }
-                | Trigger::Tariff { .. }
-                | Trigger::Module { .. }
-        )
+        matches!(self, Self::Measure { .. } | Self::State { .. } | Self::Facade { .. } | Self::Presence { .. } | Self::Daylight { .. } | Self::Tariff { .. } | Self::Module { .. })
     }
 
     /// `None`: cannot be told now (a device that does not answer).
     fn look(&self, ctx: &Context, since: i64) -> Option<Look> {
         Some(match self {
-            Trigger::Measure { measure, op, value, for_minutes } => {
+            Self::Measure { measure, op, value, for_minutes } => {
                 let v = ctx.read(measure)?;
                 let margin = margin(ctx.unit(measure).as_deref(), *value);
                 Look::Holds { holds: op.holds(v, *value), released: op.released(v, *value, margin), edge: false, for_minutes: *for_minutes }
             }
-            Trigger::State { device_id, field, value, for_minutes } => {
+            Self::State { device_id, field, value, for_minutes } => {
                 let holds = ctx.state_of(*device_id, field)? == value;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: *for_minutes }
             }
-            Trigger::Facade { facing } => {
+            Self::Facade { facing } => {
                 let holds = ctx.on_facade(*facing)?;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
-            Trigger::Daylight { day } => {
+            Self::Daylight { day } => {
                 let holds = Condition::Daylight { day: *day }.met(ctx)?;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
-            Trigger::Presence { home } => {
+            Self::Presence { home } => {
                 let holds = ctx.presence? == *home;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
-            Trigger::Tariff { profile, slot } => {
+            Self::Tariff { profile, slot } => {
                 let holds = ctx.in_tariff(TempoDay::Today, profile.as_deref(), slot.as_deref())?;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
-            Trigger::Module { module, field, value, for_minutes } => {
+            Self::Module { module, field, value, for_minutes } => {
                 let holds = ctx.module_value(module, field)? == value;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: *for_minutes }
             }
-            Trigger::Button { device_id, button, press } => {
+            Self::Button { device_id, button, press } => {
                 let state = &ctx.device(*device_id)?.state;
                 let at = state.get("last_at").and_then(Value::as_i64).unwrap_or(0);
-                let which = button.is_none_or(|b| state.get("last_button").and_then(Value::as_u64) == Some(b as u64));
+                let which = button.is_none_or(|b| state.get("last_button").and_then(Value::as_u64) == Some(u64::from(b)));
                 let how = press.as_deref().is_none_or(|p| state.get("last_press").and_then(Value::as_str) == Some(p));
                 Look::Event(at > since && at <= ctx.now && which && how)
             }
-            Trigger::Time { .. } | Trigger::Sun { .. } => Look::Event(self.due(ctx, since, ctx.now).is_some()),
+            Self::Time { .. } | Self::Sun { .. } => Look::Event(self.due(ctx, since, ctx.now).is_some()),
         })
     }
 }
@@ -1101,26 +1092,26 @@ impl Condition {
     fn met(&self, ctx: &Context) -> Option<bool> {
         let now = ctx.local(ctx.now);
         match self {
-            Condition::Measure { measure, op, value } => ctx.read(measure).map(|v| op.holds(v, *value)),
-            Condition::State { device_id, field, value } => ctx.state_of(*device_id, field).map(|v| v == value),
-            Condition::Months { from, to } => {
+            Self::Measure { measure, op, value } => ctx.read(measure).map(|v| op.holds(v, *value)),
+            Self::State { device_id, field, value } => ctx.state_of(*device_id, field).map(|v| v == value),
+            Self::Months { from, to } => {
                 let m = now.month();
                 Some(if from <= to { (*from..=*to).contains(&m) } else { m >= *from || m <= *to })
             }
-            Condition::Hours { from, to } => {
+            Self::Hours { from, to } => {
                 let (from, to, t) = (time_of(from)?, time_of(to)?, now.time().with_second(0)?);
                 Some(if from < to { t >= from && t < to } else { from == to || t >= from || t < to })
             }
-            Condition::Days { days } => Some(on_day(days, now)),
-            Condition::Daylight { day } => {
+            Self::Days { days } => Some(on_day(days, now)),
+            Self::Daylight { day } => {
                 let sun = ctx.sun(now.date_naive())?;
                 Some((ctx.now >= sun.sunrise? && ctx.now < sun.sunset?) == *day)
             }
-            Condition::Facade { facing } => ctx.on_facade(*facing),
-            Condition::Presence { home } => ctx.presence.map(|p| p == *home),
-            Condition::Tariff { day, profile, slot } => ctx.in_tariff(*day, profile.as_deref(), slot.as_deref()),
-            Condition::Module { module, field, value } => ctx.module_value(module, field).map(|v| v == value),
-            Condition::Group { joined, conditions } => joined.join(conditions.iter().map(|c| c.met(ctx))),
+            Self::Facade { facing } => ctx.on_facade(*facing),
+            Self::Presence { home } => ctx.presence.map(|p| p == *home),
+            Self::Tariff { day, profile, slot } => ctx.in_tariff(*day, profile.as_deref(), slot.as_deref()),
+            Self::Module { module, field, value } => ctx.module_value(module, field).map(|v| v == value),
+            Self::Group { joined, conditions } => joined.join(conditions.iter().map(|c| c.met(ctx))),
         }
     }
 }

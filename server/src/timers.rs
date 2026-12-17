@@ -70,8 +70,8 @@ impl Target {
     /// Installation targeted (`None` for all installations).
     pub fn installation_id(&self) -> Option<i64> {
         match self {
-            Target::Zone { installation_id, .. } | Target::Group { installation_id, .. } | Target::Installation { installation_id } => Some(*installation_id),
-            Target::All | Target::Device { .. } | Target::Devices { .. } | Target::Scene { .. } => None,
+            Self::Zone { installation_id, .. } | Self::Group { installation_id, .. } | Self::Installation { installation_id } => Some(*installation_id),
+            Self::All | Self::Device { .. } | Self::Devices { .. } | Self::Scene { .. } => None,
         }
     }
 
@@ -81,11 +81,11 @@ impl Target {
             .iter()
             .flat_map(|i| i.zones.iter().map(move |z| (i, z)))
             .filter(|(i, z)| match self {
-                Target::Zone { installation_id, system_id, zone_id } => i.id == *installation_id && z.system_id == *system_id && z.zone_id == *zone_id,
-                Target::Group { installation_id, group } => i.id == *installation_id && z.group.as_deref() == Some(group.as_str()),
-                Target::Installation { installation_id } => i.id == *installation_id,
-                Target::All => true,
-                Target::Device { .. } | Target::Devices { .. } | Target::Scene { .. } => false,
+                Self::Zone { installation_id, system_id, zone_id } => i.id == *installation_id && z.system_id == *system_id && z.zone_id == *zone_id,
+                Self::Group { installation_id, group } => i.id == *installation_id && z.group.as_deref() == Some(group.as_str()),
+                Self::Installation { installation_id } => i.id == *installation_id,
+                Self::All => true,
+                Self::Device { .. } | Self::Devices { .. } | Self::Scene { .. } => false,
             })
             .filter(|(i, _)| i.controllable)
             .map(|(i, z)| (i.id, z.system_id, z.zone_id))
@@ -97,22 +97,22 @@ impl Target {
         let inst = |id: i64| installations.iter().find(|i| i.id == id);
         let inst_name = |id: i64| inst(id).map(|i| i.name.clone()).unwrap_or_else(|| format!("installation {id}"));
         match self {
-            Target::Zone { installation_id, system_id, zone_id } => {
+            Self::Zone { installation_id, system_id, zone_id } => {
                 let zone = inst(*installation_id)
                     .and_then(|i| i.zones.iter().find(|z| z.system_id == *system_id && z.zone_id == *zone_id))
                     .map(|z| z.name.clone())
                     .unwrap_or_else(|| format!("zone {zone_id}"));
                 Text::plain(format!("{zone} ({})", inst_name(*installation_id)))
             }
-            Target::Group { installation_id, group } => {
+            Self::Group { installation_id, group } => {
                 let name = inst_name(*installation_id);
                 crate::text!("groupe {0} ({1})", "group {0} ({1})", "grupo {0} ({1})", group, name)
             }
-            Target::Installation { installation_id } => Text::plain(inst_name(*installation_id)),
-            Target::All => crate::text!("toutes les installations", "all installations", "todas las instalaciones"),
-            Target::Device { device_id, .. } => crate::text!("appareil {0}", "device {0}", "dispositivo {0}", device_id),
-            Target::Devices { device_type, .. } => crate::text!("appareils {0}", "devices {0}", "dispositivos {0}", device_type),
-            Target::Scene { routine_id } => crate::text!("scène {0}", "scene {0}", "escena {0}", routine_id),
+            Self::Installation { installation_id } => Text::plain(inst_name(*installation_id)),
+            Self::All => crate::text!("toutes les installations", "all installations", "todas las instalaciones"),
+            Self::Device { device_id, .. } => crate::text!("appareil {0}", "device {0}", "dispositivo {0}", device_id),
+            Self::Devices { device_type, .. } => crate::text!("appareils {0}", "devices {0}", "dispositivos {0}", device_type),
+            Self::Scene { routine_id } => crate::text!("scène {0}", "scene {0}", "escena {0}", routine_id),
         }
     }
 }

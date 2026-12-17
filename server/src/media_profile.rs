@@ -56,12 +56,12 @@ struct LowPass {
 }
 
 impl LowPass {
-    fn new(cutoff: f64, rate: f64) -> LowPass {
+    fn new(cutoff: f64, rate: f64) -> Self {
         let w = std::f64::consts::TAU * cutoff / rate;
         let alpha = w.sin() / std::f64::consts::SQRT_2;
         let a0 = 1.0 + alpha;
         let c = w.cos();
-        LowPass { b: [(1.0 - c) / 2.0 / a0, (1.0 - c) / a0, (1.0 - c) / 2.0 / a0], a: [-2.0 * c / a0, (1.0 - alpha) / a0], x: [0.0; 2], y: [0.0; 2] }
+        Self { b: [(1.0 - c) / 2.0 / a0, (1.0 - c) / a0, (1.0 - c) / 2.0 / a0], a: [-2.0 * c / a0, (1.0 - alpha) / a0], x: [0.0; 2], y: [0.0; 2] }
     }
 
     fn next(&mut self, v: f64) -> f64 {
@@ -102,7 +102,7 @@ pub fn analyze(file: &Path) -> anyhow::Result<Analysis> {
     let rate = track.codec_params.sample_rate.unwrap_or(44_100);
     let window = (rate / RATE).max(1) as usize;
     let bass_window = (rate / BASS_RATE).max(1) as usize;
-    let mut low = LowPass::new(BASS_HZ, rate as f64);
+    let mut low = LowPass::new(BASS_HZ, f64::from(rate));
     let (mut sum, mut count) = (0f64, 0usize);
     let (mut bass_sum, mut bass_count) = (0f64, 0usize);
     let mut energy: Vec<f64> = vec![];
@@ -126,7 +126,7 @@ pub fn analyze(file: &Path) -> anyhow::Result<Analysis> {
         }
         b.copy_interleaved_ref(decoded);
         for frame in b.samples().chunks(channels) {
-            let v = frame.iter().map(|x| *x as f64).sum::<f64>() / channels as f64;
+            let v = frame.iter().map(|x| f64::from(*x)).sum::<f64>() / channels as f64;
             sum += v * v;
             count += 1;
             let l = low.next(v);
@@ -188,7 +188,7 @@ pub fn kicks(bass: &[f64]) -> Vec<u32> {
     }
     rise.iter_mut().for_each(|x| *x /= spread);
     // The tempo: the lag (in values) at which the rises repeat best, the likely tempos preferred.
-    let rate = BASS_RATE as f64;
+    let rate = f64::from(BASS_RATE);
     let (shortest, longest) = ((60.0 * rate / TEMPO_RANGE.1) as usize, (60.0 * rate / TEMPO_RANGE.0) as usize);
     if n <= longest * 2 {
         return vec![];
@@ -354,7 +354,7 @@ mod tests {
 
     /// A WAV file of `seconds`, quiet then loud.
     fn wav(path: &Path, seconds: u32) {
-        write_wav(path, 8000 * seconds, |i, n| if i < n / 2 { 0.05 } else { 0.8 } * (i as f64 * 440.0 * std::f64::consts::TAU / 8000.0).sin());
+        write_wav(path, 8000 * seconds, |i, n| if i < n / 2 { 0.05 } else { 0.8 } * (f64::from(i) * 440.0 * std::f64::consts::TAU / 8000.0).sin());
     }
 
     /// A WAV file of `n` samples at 8000 Hz, each sample given by `sample(i, n)`, -1 to 1.
@@ -362,7 +362,7 @@ mod tests {
         let rate = 8000u32;
         let mut data = vec![];
         for i in 0..n {
-            let v = (sample(i, n).clamp(-1.0, 1.0) * i16::MAX as f64) as i16;
+            let v = (sample(i, n).clamp(-1.0, 1.0) * f64::from(i16::MAX)) as i16;
             data.extend_from_slice(&v.to_le_bytes());
         }
         let mut f = vec![];
@@ -406,7 +406,7 @@ mod tests {
         // tone that falls away fast.
         let tau = std::f64::consts::TAU;
         write_wav(&song, 8000 * 6, |i, _| {
-            let t = i as f64 / 8000.0;
+            let t = f64::from(i) / 8000.0;
             let hat = 0.15 * (t * 3000.0 * tau).sin();
             let since = (t - 1.0).rem_euclid(0.5);
             let kick = if t >= 1.0 { 0.7 * (-since * 25.0).exp() * (t * 60.0 * tau).sin() } else { 0.0 };

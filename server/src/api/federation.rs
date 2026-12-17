@@ -27,18 +27,18 @@ use std::net::SocketAddr;
 // Identity of this node
 // ---------------------------------------------------------------------------------------
 
-pub async fn get_identity(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Identity>> {
+pub(super) async fn get_identity(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Identity>> {
     Ok(Json(federation::identity(&state.db).await?))
 }
 
 #[derive(Deserialize)]
-pub struct IdentityInput {
+pub(super) struct IdentityInput {
     pub name: String,
     #[serde(default)]
     pub public_url: Option<String>,
 }
 
-pub async fn save_identity(State(state): State<AppState>, _admin: AdminUser, Json(req): Json<IdentityInput>) -> ApiResult<Json<Identity>> {
+pub(super) async fn save_identity(State(state): State<AppState>, _admin: AdminUser, Json(req): Json<IdentityInput>) -> ApiResult<Json<Identity>> {
     Ok(Json(federation::save_identity(&state.db, &req.name, req.public_url.as_deref()).await?))
 }
 
@@ -47,7 +47,7 @@ pub async fn save_identity(State(state): State<AppState>, _admin: AdminUser, Jso
 // ---------------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-pub struct ShareView {
+pub(super) struct ShareView {
     pub id: i64,
     pub label: String,
     /// "read" | "control": that of the climate (the installations).
@@ -86,7 +86,7 @@ pub struct ShareView {
 }
 
 #[derive(Serialize)]
-pub struct ShareInstallation {
+pub(super) struct ShareInstallation {
     pub id: i64,
     pub name: String,
 }
@@ -129,7 +129,7 @@ async fn share_view(state: &AppState, s: Share) -> ApiResult<ShareView> {
     })
 }
 
-pub async fn list_shares(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<ShareView>>> {
+pub(super) async fn list_shares(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<ShareView>>> {
     let mut out = vec![];
     for s in db::list_shares(&state.db).await? {
         out.push(share_view(&state, s).await?);
@@ -138,7 +138,7 @@ pub async fn list_shares(State(state): State<AppState>, _admin: AdminUser) -> Ap
 }
 
 #[derive(Deserialize)]
-pub struct ShareInput {
+pub(super) struct ShareInput {
     pub label: String,
     /// The parts given (`climate` gives every installation of this server). Absent: the
     /// installations below, with `permission` (clients up to 0.14.0).
@@ -261,13 +261,13 @@ async fn shared_installations(state: &AppState, share: &Share, scope: &Scope) ->
 }
 
 #[derive(Serialize)]
-pub struct CreatedShare {
+pub(super) struct CreatedShare {
     pub share: ShareView,
     /// Invitation token, shown once: single-use pairing code, valid 15 minutes.
     pub token: String,
 }
 
-pub async fn create_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<ShareInput>) -> ApiResult<(StatusCode, Json<CreatedShare>)> {
+pub(super) async fn create_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<ShareInput>) -> ApiResult<(StatusCode, Json<CreatedShare>)> {
     let (label, expires_at) = validate_share(&state, &req).await?;
     let me = federation::identity(&state.db).await?;
     let url = match req.url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
@@ -289,7 +289,7 @@ pub async fn create_share(State(state): State<AppState>, AdminUser(admin): Admin
 }
 
 /// Changes the installations, the permission or the expiry of a share (same key).
-pub async fn update_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<ShareInput>) -> ApiResult<Json<ShareView>> {
+pub(super) async fn update_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<ShareInput>) -> ApiResult<Json<ShareView>> {
     let share = db::share_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("partage introuvable"))?;
     let (label, expires_at) = validate_share(&state, &req).await?;
     let expires_at = if req.expires_in_days.is_some() { expires_at } else { share.expires_at };
@@ -308,7 +308,7 @@ pub async fn update_share(State(state): State<AppState>, AdminUser(admin): Admin
 }
 
 /// Accepts the access request of the node that used the invitation.
-pub async fn approve_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<Json<ShareView>> {
+pub(super) async fn approve_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<Json<ShareView>> {
     let share = db::share_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("partage introuvable"))?;
     if !db::approve_share(&state.db, id).await? {
         return Err(ApiError::bad_request("aucune demande d'accès en attente pour ce partage"));
@@ -358,7 +358,7 @@ pub async fn approve_share(State(state): State<AppState>, AdminUser(admin): Admi
 }
 
 /// Revokes a share (or refuses a request): access stops immediately.
-pub async fn delete_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_share(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let share = db::share_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("partage introuvable"))?;
     db::delete_share(&state.db, id).await?;
     state
@@ -400,7 +400,7 @@ fn share_created(reciprocal: bool, label: &str, count: usize, parts: bool, permi
 // ---------------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-pub struct NodeView {
+pub(super) struct NodeView {
     pub id: i64,
     pub name: String,
     pub url: String,
@@ -421,13 +421,13 @@ pub struct NodeView {
 }
 
 #[derive(Serialize)]
-pub struct SharedView {
+pub(super) struct SharedView {
     pub parts: Vec<SharedPartView>,
     pub rooms: Vec<SharedRoomView>,
 }
 
 #[derive(Serialize)]
-pub struct SharedPartView {
+pub(super) struct SharedPartView {
     pub part: String,
     /// "read" | "control"
     pub permission: String,
@@ -437,7 +437,7 @@ pub struct SharedPartView {
 }
 
 #[derive(Serialize)]
-pub struct SharedRoomView {
+pub(super) struct SharedRoomView {
     /// Its id on the other node.
     pub id: i64,
     pub name: String,
@@ -446,7 +446,7 @@ pub struct SharedRoomView {
 }
 
 #[derive(Serialize)]
-pub struct OfferedView {
+pub(super) struct OfferedView {
     /// Id on the other node.
     pub remote_id: i64,
     pub name: String,
@@ -503,7 +503,7 @@ async fn node_views(state: &AppState) -> ApiResult<Vec<NodeView>> {
                 .into_iter()
                 .map(|o| OfferedView { included: !exclusions.get(&n.id).is_some_and(|e| e.contains(&o.remote_id)), remote_id: o.remote_id, name: o.name, location: o.location })
                 .collect(),
-            status: statuses.get(&n.id).cloned().unwrap_or(NodeStatus {
+            status: statuses.get(&n.id).cloned().unwrap_or_else(|| NodeStatus {
                 state: "unknown",
                 last_seen: n.last_seen,
                 last_error: n.last_error.as_deref().map(Text::load),
@@ -521,7 +521,7 @@ async fn node_views(state: &AppState) -> ApiResult<Vec<NodeView>> {
         .collect())
 }
 
-pub async fn list_nodes(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<NodeView>>> {
+pub(super) async fn list_nodes(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<NodeView>>> {
     let access = crate::access::Access::of(&state.db, &user).await?;
     let mut nodes = node_views(&state).await?;
     if !access.is_admin() {
@@ -535,7 +535,7 @@ pub async fn list_nodes(State(state): State<AppState>, user: AuthUser) -> ApiRes
 }
 
 #[derive(Deserialize)]
-pub struct AddNodeInput {
+pub(super) struct AddNodeInput {
     /// Invitation token (`bz2.…`) from the node that shares.
     pub token: String,
     /// Address to use instead of the one in the token (e.g. its local address).
@@ -560,7 +560,7 @@ async fn certificate_error(url: &str, who: &str, reason: &Text) -> ApiError {
 }
 
 #[derive(Deserialize)]
-pub struct ReciprocalInput {
+pub(super) struct ReciprocalInput {
     /// The parts shared back (see [`ShareInput`]); absent: the installations below.
     #[serde(default)]
     pub parts: Option<Vec<SharePart>>,
@@ -577,7 +577,7 @@ pub struct ReciprocalInput {
 
 /// Adds a node from its invitation token: pairs with it (single-use code + this node's public
 /// key). The node then waits until an administrator over there accepts the request.
-pub async fn add_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<AddNodeInput>) -> ApiResult<(StatusCode, Json<NodeView>)> {
+pub(super) async fn add_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(req): Json<AddNodeInput>) -> ApiResult<(StatusCode, Json<NodeView>)> {
     let inv = federation::parse_token(&req.token)?;
     let url = match req.url.as_deref().map(str::trim).filter(|u| !u.is_empty()) {
         Some(u) => federation::normalize_url(u)?,
@@ -681,12 +681,12 @@ pub async fn add_node(State(state): State<AppState>, AdminUser(admin): AdminUser
 }
 
 #[derive(Deserialize)]
-pub struct NodeInput {
+pub(super) struct NodeInput {
     pub url: String,
 }
 
 /// Changes the address used to reach a node.
-pub async fn update_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<NodeInput>) -> ApiResult<Json<NodeView>> {
+pub(super) async fn update_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<NodeInput>) -> ApiResult<Json<NodeView>> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     let url = federation::normalize_url(&req.url)?;
     db::set_node_url(&state.db, id, &url).await?;
@@ -707,7 +707,7 @@ pub async fn update_node(State(state): State<AppState>, AdminUser(admin): AdminU
 }
 
 /// Certificate the node presents, to review it before trusting it.
-pub async fn node_certificate(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<NodeCertificate>> {
+pub(super) async fn node_certificate(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<NodeCertificate>> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     let certificate = tls::fetch_certificate(&node.url).await.ok_or_else(|| {
         ApiError::bad_gateway(crate::text!("impossible de lire le certificat de {0}", "cannot read the certificate of {0}", "no se puede leer el certificado de {0}", node.url))
@@ -716,20 +716,25 @@ pub async fn node_certificate(State(state): State<AppState>, _admin: AdminUser, 
 }
 
 #[derive(Serialize)]
-pub struct NodeCertificate {
+pub(super) struct NodeCertificate {
     /// Certificate trusted so far, if any.
     pub pinned: Option<String>,
     pub certificate: tls::CertificateInfo,
 }
 
 #[derive(Deserialize)]
-pub struct TrustInput {
+pub(super) struct TrustInput {
     /// Fingerprint of the certificate reviewed (it must still be the one presented).
     pub fingerprint: String,
 }
 
 /// Trusts the certificate a node presents although it fails the usual HTTPS checks.
-pub async fn trust_node_certificate(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<TrustInput>) -> ApiResult<Json<NodeView>> {
+pub(super) async fn trust_node_certificate(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    Json(req): Json<TrustInput>,
+) -> ApiResult<Json<NodeView>> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     let wanted = tls::normalize_fingerprint(&req.fingerprint).ok_or_else(|| ApiError::bad_request("empreinte de certificat invalide"))?;
     let current = tls::fetch_certificate(&node.url).await.ok_or_else(|| {
@@ -746,7 +751,7 @@ pub async fn trust_node_certificate(State(state): State<AppState>, AdminUser(adm
 }
 
 /// Goes back to the usual HTTPS checks (e.g. once the node has a valid certificate).
-pub async fn untrust_node_certificate(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<Json<NodeView>> {
+pub(super) async fn untrust_node_certificate(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<Json<NodeView>> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     db::set_node_fingerprint(&state.db, id, None).await?;
     state.hub.reload_installations().await?;
@@ -771,14 +776,14 @@ pub async fn untrust_node_certificate(State(state): State<AppState>, AdminUser(a
 }
 
 #[derive(Deserialize)]
-pub struct NodeInstallationsInput {
+pub(super) struct NodeInstallationsInput {
     /// Installations of the node to show on this server (ids on that node); the others it
     /// shares are hidden. Installations it shares later are shown until excluded.
     pub included: Vec<i64>,
 }
 
 /// Chooses which of the installations a node shares are shown on this server.
-pub async fn set_node_installations(
+pub(super) async fn set_node_installations(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
     Path(id): Path<i64>,
@@ -822,7 +827,7 @@ pub async fn set_node_installations(
 }
 
 #[derive(Deserialize)]
-pub struct ReceivedInput {
+pub(super) struct ReceivedInput {
     /// Parts of the node not shown on this server.
     #[serde(default)]
     pub hidden_parts: Vec<String>,
@@ -832,7 +837,12 @@ pub struct ReceivedInput {
 }
 
 /// Chooses what this server shows of what a node shares: its parts, and where its rooms go.
-pub async fn set_node_received(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<ReceivedInput>) -> ApiResult<Json<NodeView>> {
+pub(super) async fn set_node_received(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+    Json(req): Json<ReceivedInput>,
+) -> ApiResult<Json<NodeView>> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     if let Some(p) = req.hidden_parts.iter().find(|p| !node_devices::PARTS.contains(&p.as_str())) {
         return Err(ApiError::bad_request(format!("unknown part: {p}")));
@@ -874,14 +884,14 @@ pub async fn set_node_received(State(state): State<AppState>, AdminUser(admin): 
     node_views(&state).await?.into_iter().find(|n| n.id == id).map(Json).ok_or_else(|| ApiError::not_found("nœud introuvable"))
 }
 
-pub async fn refresh_node(State(state): State<AppState>, _user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<NodeView>> {
+pub(super) async fn refresh_node(State(state): State<AppState>, _user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<NodeView>> {
     state.hub.poll_node(id).await;
     state.drivers.sync_nodes().await;
     node_views(&state).await?.into_iter().find(|n| n.id == id).map(Json).ok_or_else(|| ApiError::not_found("nœud introuvable"))
 }
 
 /// Removes a node and the installations reached through it.
-pub async fn delete_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_node(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let node = db::node_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("nœud introuvable"))?;
     db::delete_node(&state.db, id).await?;
     state.hub.reload_installations().await?;
@@ -899,7 +909,7 @@ static NONCES: std::sync::Mutex<Option<HashMap<String, i64>>> = std::sync::Mutex
 
 /// A request from another node: signature headers and the raw body (checked against the key of
 /// the node it claims to come from, see [`ShareAuth`] and [`pair`]).
-pub struct Signed {
+pub(super) struct Signed {
     pub node_id: String,
     message: Vec<u8>,
     signature: String,
@@ -945,12 +955,12 @@ impl FromRequest<AppState> for Signed {
         let message = federation::signing_message(parts.method.as_str(), &path, timestamp, &nonce, &body);
         let connect = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_string());
         let address = client_address(&parts.headers).or(connect);
-        Ok(Signed { node_id, message, signature, body, headers: parts.headers, address })
+        Ok(Self { node_id, message, signature, body, headers: parts.headers, address })
     }
 }
 
 /// A signed call from a paired node whose access was accepted.
-pub struct ShareAuth {
+pub(super) struct ShareAuth {
     pub share: Share,
     /// What the share gives.
     pub scope: Scope,
@@ -977,7 +987,7 @@ impl FromRequest<AppState> for ShareAuth {
         }
         let scope = Scope::of(&share);
         let installation_ids = shared_installations(state, &share, &scope).await?;
-        Ok(ShareAuth { share, scope, installation_ids, address: signed.address, body: signed.body, headers: signed.headers })
+        Ok(Self { share, scope, installation_ids, address: signed.address, body: signed.body, headers: signed.headers })
     }
 }
 
@@ -1028,7 +1038,7 @@ async fn fed_snapshot(state: &AppState, auth: &ShareAuth) -> ApiResult<FedSnapsh
 
 /// A node uses an invitation code: it proves it holds the key it presents (the request is signed
 /// with it), the code is burnt, and an administrator of this node must accept the request.
-pub async fn pair(State(state): State<AppState>, signed: Signed) -> ApiResult<Json<PairResponse>> {
+pub(super) async fn pair(State(state): State<AppState>, signed: Signed) -> ApiResult<Json<PairResponse>> {
     let req: PairRequest = serde_json::from_slice(&signed.body).map_err(|_| ApiError::bad_request("invalid pairing request"))?;
     if req.node_id != signed.node_id || !signed.verify(&req.public_key) {
         return Err(ApiError::unauthorized("invalid signature"));
@@ -1078,7 +1088,7 @@ pub async fn pair(State(state): State<AppState>, signed: Signed) -> ApiResult<Js
 
 /// Exchange of capabilities (ADR 0012): the reading node sends its own, this one answers with its.
 /// Called when the link opens, and again whenever either side's `caps_rev` changes.
-pub async fn hello(State(state): State<AppState>, auth: ShareAuth) -> ApiResult<Json<Capabilities>> {
+pub(super) async fn hello(State(state): State<AppState>, auth: ShareAuth) -> ApiResult<Json<Capabilities>> {
     let peer: Capabilities = serde_json::from_slice(&auth.body).map_err(|_| ApiError::bad_request("invalid capabilities"))?;
     let peer = peer.sanitized();
     let before: Option<Capabilities> = auth.share.peer_caps.as_deref().and_then(|c| serde_json::from_str(c).ok());
@@ -1106,7 +1116,7 @@ pub async fn hello(State(state): State<AppState>, auth: ShareAuth) -> ApiResult<
 const DEVICES_CHECK_SECS: u64 = 3;
 
 #[derive(Deserialize)]
-pub struct WatchQuery {
+pub(super) struct WatchQuery {
     /// Seconds to wait for a change (long polling), at most [`federation::WATCH_SECS`].
     wait: Option<u64>,
     /// Revision the reading node already has: answer only once the content differs.
@@ -1115,7 +1125,7 @@ pub struct WatchQuery {
 
 /// What this node shares with the calling one. With `?wait=&since=`, the answer waits until a
 /// shared installation changes (or the wait ends), so the other node follows it live.
-pub async fn installations(State(state): State<AppState>, Query(q): Query<WatchQuery>, auth: ShareAuth) -> ApiResult<axum::response::Response> {
+pub(super) async fn installations(State(state): State<AppState>, Query(q): Query<WatchQuery>, auth: ShareAuth) -> ApiResult<axum::response::Response> {
     use axum::response::IntoResponse;
     db::touch_share(&state.db, auth.share.id, None, None, auth.address.as_deref()).await?;
     // Subscribed before reading, so that no change slips between the read and the wait.
@@ -1159,7 +1169,7 @@ pub async fn installations(State(state): State<AppState>, Query(q): Query<WatchQ
     Ok(StatusCode::NOT_MODIFIED.into_response())
 }
 
-pub async fn control(State(state): State<AppState>, Path((id, system_id, zone_id)): Path<(i64, i64, i64)>, auth: ShareAuth) -> ApiResult<Json<FedInstallation>> {
+pub(super) async fn control(State(state): State<AppState>, Path((id, system_id, zone_id)): Path<(i64, i64, i64)>, auth: ShareAuth) -> ApiResult<Json<FedInstallation>> {
     let cmd = ZoneCommand::parse_strict(&auth.body)?;
     if !auth.installation_ids.contains(&id) {
         return Err(ApiError::not_found("installation non partagée"));
@@ -1182,7 +1192,7 @@ pub async fn control(State(state): State<AppState>, Path((id, system_id, zone_id
 
 /// Another node changes the Airzone schedules of an installation this node shares (with control):
 /// this node applies it with its own Airzone account.
-pub async fn schedule(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<serde_json::Value>> {
+pub(super) async fn schedule(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<serde_json::Value>> {
     let op: crate::airzone_schedules::ScheduleOp =
         serde_json::from_slice(&auth.body).map_err(|e| ApiError::bad_request(crate::text!("commande invalide : {0}", "invalid command: {0}", "orden no válida: {0}", e)))?;
     if !auth.installation_ids.contains(&id) {
@@ -1219,7 +1229,7 @@ fn actor_of(auth: &ShareAuth) -> String {
 
 /// Another node drives a device of a part this node shares with control: checked like an action
 /// of this server, then applied.
-pub async fn act(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<serde_json::Value>> {
+pub(super) async fn act(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<serde_json::Value>> {
     let input: crate::devices::ActionInput =
         serde_json::from_slice(&auth.body).map_err(|e| ApiError::bad_request(crate::text!("action invalide : {0}", "invalid action: {0}", "acción no válida: {0}", e)))?;
     let all = crate::devices::list(&state).await?;
@@ -1245,13 +1255,13 @@ pub(crate) fn accounts_shared(auth: &ShareAuth, id: Option<i64>) -> ApiResult<()
 }
 
 /// The contract and tariffs of a shared installation, for the node it is shared with (read only).
-pub async fn shared_electricity(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<crate::api::price::TariffView>> {
+pub(super) async fn shared_electricity(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<crate::api::price::TariffView>> {
     accounts_shared(&auth, Some(id))?;
     Ok(Json(crate::api::price::tariff_view(&state, id, false).await?))
 }
 
 /// The price now and ahead of a shared installation, for the node it is shared with.
-pub async fn shared_price(
+pub(super) async fn shared_price(
     State(state): State<AppState>,
     Path(id): Path<i64>,
     Query(q): Query<crate::api::price::PriceQuery>,
@@ -1262,7 +1272,7 @@ pub async fn shared_price(
 }
 
 /// The picture of a shared camera, for the node it is shared with (read-only shares too).
-pub async fn picture(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<axum::response::Response> {
+pub(super) async fn picture(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<axum::response::Response> {
     use axum::response::IntoResponse;
     let all = crate::devices::list(&state).await?;
     if !node_devices::shared_devices(&auth.scope, &all).iter().any(|d| d.id == id) {

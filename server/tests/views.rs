@@ -9,6 +9,7 @@ mod support;
 
 use breezone_server::mock::{self, MockState};
 use serde_json::{json, Map, Value};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -103,21 +104,21 @@ fn doc(text: &str, indent: &str) -> String {
 fn typescript(c: &Value) -> String {
     let mut out = format!("// {HEADER}\n\n");
     for (name, a) in c["aliases"].as_object().unwrap() {
-        out += &format!("export type {name} = {}\n\n", a["type"].as_str().unwrap());
+        let _ = write!(out, "export type {name} = {}\n\n", a["type"].as_str().unwrap());
     }
     for (name, o) in c["objects"].as_object().unwrap() {
         out += &doc(o["doc"].as_str().unwrap(), "");
-        out += &format!("export type {name} = {{\n");
+        let _ = writeln!(out, "export type {name} = {{");
         for f in o["fields"].as_array().unwrap() {
             if let Some(d) = f["doc"].as_str() {
                 out += &doc(d, "  ");
             }
             let optional = if f["optional"].as_bool() == Some(true) { "?" } else { "" };
-            out += &format!("  {}{optional}: {}\n", f["name"].as_str().unwrap(), f["type"].as_str().unwrap());
+            let _ = writeln!(out, "  {}{optional}: {}", f["name"].as_str().unwrap(), f["type"].as_str().unwrap());
         }
         out += "}\n\n";
     }
-    out.trim_end().to_string() + "\n"
+    format!("{}\n", out.trim_end())
 }
 
 /// A value of `ty` with every field filled (the first alternative that is not null).
@@ -152,8 +153,9 @@ fn kotlin_samples(c: &Value) -> String {
     let mut out = format!("// {HEADER}\n\npackage com.breezone.app.data\n\n/** A sample of each view of the contract, every field filled: the app's models must read them. */\nobject ApiSamples {{\n");
     for name in c["objects"].as_object().unwrap().keys() {
         let sample = serde_json::to_string(&example(c, name)).unwrap().replace('$', "${'$'}");
-        out += &format!(
-            "    const val {} = \"\"\"{sample}\"\"\"\n",
+        let _ = writeln!(
+            out,
+            "    const val {} = \"\"\"{sample}\"\"\"",
             name.chars().fold(String::new(), |mut s, ch| {
                 if ch.is_uppercase() && !s.is_empty() {
                     s.push('_');
@@ -163,7 +165,8 @@ fn kotlin_samples(c: &Value) -> String {
             })
         );
     }
-    out + "}\n"
+    out.push_str("}\n");
+    out
 }
 
 fn up_to_date(path: PathBuf, content: &str) {

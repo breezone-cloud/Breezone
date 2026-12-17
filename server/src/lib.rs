@@ -127,7 +127,7 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
     let secret = AuthService::load_secret(cfg.jwt_secret.as_deref(), &cfg.data_dir)?;
     let auth = Arc::new(AuthService::new(&secret, cfg.access_token_ttl_secs, cfg.refresh_token_ttl_days));
     let data_key = Arc::new(crypto::load_key(&cfg.data_dir, &db, &secret).await?);
-    let hub = Hub::new(db.clone(), cfg.clone(), data_key.clone());
+    let hub = Hub::new(db.clone(), Arc::clone(&cfg), Arc::clone(&data_key));
     let updater = Arc::new(update::Updater::new(cfg.data_dir.clone(), cfg.self_update));
     updater.set_beta(db::get_setting(&db, update::CHANNEL_SETTING).await?.as_deref() == Some("beta"));
     updater.set_auto(db::get_setting(&db, update::AUTO_SETTING).await?.as_deref() == Some("on"));
@@ -135,7 +135,7 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
     modules::wasm::set_context(db.clone(), *data_key);
     let drivers = Arc::new(drivers::Runtime::new(db.clone(), *data_key).with_nodes(hub.node_devices()));
     drivers.reload().await?;
-    drivers.clone().hear();
+    Arc::clone(&drivers).hear();
     let weather = Arc::new(weather::Weather::new(db.clone(), cfg.timezone, cfg.weather));
     let automations = Arc::new(automations::Runs::default());
     let surplus = Arc::new(surplus::Surplus::default());
@@ -199,7 +199,7 @@ async fn bootstrap(state: &AppState) -> anyhow::Result<()> {
     }
     if db::list_installations(&state.db).await?.is_empty() {
         for b in &state.cfg.airzone_hosts {
-            db::insert_installation(&state.db, &b.name, &b.host, b.port as i64, true).await?;
+            db::insert_installation(&state.db, &b.name, &b.host, i64::from(b.port), true).await?;
             tracing::info!("installation « {} » ({}:{}) added from BREEZONE_AIRZONE_HOSTS", b.name, b.host, b.port);
         }
     }
@@ -230,7 +230,7 @@ pub fn app(state: AppState) -> Router {
     };
     let router = with_security_headers(router)
         .layer(axum::middleware::from_fn(incidents::record))
-        .layer(axum::middleware::from_fn_with_state(state.idempotency.clone(), idempotency::middleware))
+        .layer(axum::middleware::from_fn_with_state(Arc::clone(&state.idempotency), idempotency::middleware))
         .layer(axum::middleware::from_fn(i18n::middleware))
         .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any))
         .layer(TraceLayer::new_for_http())
@@ -317,10 +317,10 @@ font-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 
 
 /// Starts the poller, the live links to other nodes, the routine scheduler and the maintenance task.
 pub fn spawn_background(state: &AppState) {
-    tokio::spawn(state.hub.clone().run_poller());
-    tokio::spawn(state.hub.clone().run_node_links());
-    tokio::spawn(state.hub.clone().run_maintenance());
-    tokio::spawn(state.drivers.clone().run(
+    tokio::spawn(Arc::clone(&state.hub).run_poller());
+    tokio::spawn(Arc::clone(&state.hub).run_node_links());
+    tokio::spawn(Arc::clone(&state.hub).run_maintenance());
+    tokio::spawn(Arc::clone(&state.drivers).run(
         std::time::Duration::from_millis(state.cfg.device_read_ms),
         std::time::Duration::from_secs(state.cfg.history_interval_secs.max(1) as u64),
         state.cfg.scan_subnet.clone(),
@@ -342,15 +342,15 @@ pub fn spawn_background(state: &AppState) {
             if let Err(e) = surplus::adopt_list(&state).await {
                 tracing::error!("list of the surplus not made into automations: {e:#}");
             }
-            surplus::run_loop(state).await
+            surplus::run_loop(state).await;
         });
     }
-    tokio::spawn(state.updater.clone().run_checks(state.db.clone(), state.hub.clone()));
-    tokio::spawn(state.weather.clone().run());
+    tokio::spawn(Arc::clone(&state.updater).run_checks(state.db.clone(), Arc::clone(&state.hub)));
+    tokio::spawn(Arc::clone(&state.weather).run());
     tokio::spawn(tempo::run_loop(state.clone()));
     tokio::spawn(modules::conditions::run_loop(state.clone()));
     tokio::spawn(accounts::linky::run_loop(state.clone()));
-    tokio::spawn(state.live.clone().run_reaper());
+    tokio::spawn(Arc::clone(&state.live).run_reaper());
     {
         let state = state.clone();
         tokio::spawn(async move { modules::install::replace_incompatible(&state.db, &state.cfg.data_dir, &state.library).await });
@@ -406,7 +406,7 @@ pub async fn run(cfg: Config) -> anyhow::Result<()> {
 /// Reports an update undone at start, and keeps a new version once it has run long enough.
 fn report_update(state: &AppState, data_dir: &std::path::Path, own: update::Version) {
     if let Some(r) = update::take_rolled_back(data_dir) {
-        let hub = state.hub.clone();
+        let hub = Arc::clone(&state.hub);
         let text = crate::text!(
             "Breezone {0} n'a pas démarré : retour à Breezone {1}, avec la base d'avant la mise à jour",
             "Breezone {0} did not start: back to Breezone {1}, with the database from before the update",
@@ -417,7 +417,7 @@ fn report_update(state: &AppState, data_dir: &std::path::Path, own: update::Vers
         tokio::spawn(async move { hub.log("system", "error", None, None, text, None).await });
         state.updater.set_rolled_back(Some(r));
     }
-    let hub = state.hub.clone();
+    let hub = Arc::clone(&state.hub);
     let data_dir = data_dir.to_path_buf();
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(update::CONFIRM_AFTER_SECS)).await;

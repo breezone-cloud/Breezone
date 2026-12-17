@@ -64,10 +64,10 @@ pub struct Scope {
 }
 
 impl Scope {
-    pub fn of(share: &db::Share) -> Scope {
+    pub fn of(share: &db::Share) -> Self {
         match share.parts.as_deref() {
-            None => Scope { parts: vec![SharePart { part: "climate".into(), permission: share.permission.clone() }], rooms: None, legacy: true },
-            Some(json) => Scope { parts: serde_json::from_str(json).unwrap_or_default(), rooms: share.rooms.as_deref().and_then(|r| serde_json::from_str(r).ok()), legacy: false },
+            None => Self { parts: vec![SharePart { part: "climate".into(), permission: share.permission.clone() }], rooms: None, legacy: true },
+            Some(json) => Self { parts: serde_json::from_str(json).unwrap_or_default(), rooms: share.rooms.as_deref().and_then(|r| serde_json::from_str(r).ok()), legacy: false },
         }
     }
 
@@ -194,7 +194,7 @@ pub struct Received {
 }
 
 impl Received {
-    pub fn of(json: Option<&str>) -> Received {
+    pub fn of(json: Option<&str>) -> Self {
         json.and_then(|j| serde_json::from_str(j).ok()).unwrap_or_default()
     }
 

@@ -63,7 +63,7 @@ struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { keep: Duration::from_secs(120), wait: Duration::from_secs(60), entries: 256, per_owner: 64, running: 128, stuck: Duration::from_secs(600) }
+        Self { keep: Duration::from_secs(120), wait: Duration::from_secs(60), entries: 256, per_owner: 64, running: 128, stuck: Duration::from_secs(600) }
     }
 }
 
@@ -81,13 +81,13 @@ enum Answer {
 impl Answer {
     fn response(&self) -> Response {
         match self {
-            Answer::Kept { status, headers, body } => {
+            Self::Kept { status, headers, body } => {
                 let mut r = Response::new(Body::from(body.clone()));
                 *r.status_mut() = *status;
                 *r.headers_mut() = headers.clone();
                 r
             }
-            Answer::Done => ApiError::conflict(text!(
+            Self::Done => ApiError::conflict(text!(
                 "cette action a déjà été faite : rechargez pour voir le résultat",
                 "this action was already done: reload to see its result",
                 "esta acción ya se hizo: recargue para ver el resultado",
@@ -230,12 +230,12 @@ enum Found {
 }
 
 impl Store {
-    pub fn new() -> Arc<Store> {
+    pub fn new() -> Arc<Self> {
         Self::with_limits(Limits::default())
     }
 
-    fn with_limits(limits: Limits) -> Arc<Store> {
-        Arc::new(Store { entries: Mutex::default(), limits })
+    fn with_limits(limits: Limits) -> Arc<Self> {
+        Arc::new(Self { entries: Mutex::default(), limits })
     }
 
     fn lock(&self) -> MutexGuard<'_, Entries> {

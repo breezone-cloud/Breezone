@@ -236,7 +236,7 @@ pub async fn days(State(state): State<AppState>, user: AuthUser, Query(q): Query
     };
     let mut out: Vec<DayEnergy> = (0..(computed_from - first).num_days().max(0) as u64)
         .map(|i| label(first + Days::new(i)))
-        .map(|day| kept.get(&day).cloned().unwrap_or(DayEnergy { day, ..Default::default() }))
+        .map(|day| kept.get(&day).cloned().unwrap_or_else(|| DayEnergy { day, ..Default::default() }))
         .collect();
     if computed_from <= last {
         let days: Vec<String> = (0..=(last - computed_from).num_days() as u64).map(|i| label(computed_from + Days::new(i))).collect();
@@ -443,7 +443,7 @@ pub async fn device_history(State(state): State<AppState>, user: AuthUser, Path(
         .into_iter()
         .map(|(field, buckets)| {
             let counter = crate::traits::is_counter(&field);
-            let points = buckets.into_iter().map(|(b, (sum, n, last))| (b, if counter { last } else { (sum / n as f64 * 100.0).round() / 100.0 })).collect();
+            let points = buckets.into_iter().map(|(b, (sum, n, last))| (b, if counter { last } else { (sum / f64::from(n) * 100.0).round() / 100.0 })).collect();
             (field, points)
         })
         .collect();
@@ -548,7 +548,7 @@ pub async fn period(State(state): State<AppState>, user: AuthUser, Query(q): Que
             }
         }
     }
-    let bucket = q.bucket.map_or(period_bucket(n), |b| b.clamp(hour, 31 * 86_400) / hour * hour).max(hour);
+    let bucket = q.bucket.map_or_else(|| period_bucket(n), |b| b.clamp(hour, 31 * 86_400) / hour * hour).max(hour);
     let per = ((bucket / hour) as usize).max(1);
     let means = |values: &[Option<f64>]| -> Vec<Option<f64>> { values.chunks(per).map(|c| mean(c.iter().flatten().copied())).collect() };
     let lines = energy::Lines {

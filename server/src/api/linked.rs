@@ -9,15 +9,16 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::Deserialize;
 use serde_json::Value;
+use std::sync::Arc;
 
-pub async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<AccountView>>> {
+pub(super) async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<AccountView>>> {
     Ok(Json(accounts::list(&state).await?))
 }
 
 /// What connecting Forecast.Solar takes (the modules that are an account take the fields of their
 /// form; Airzone is connected from its module).
 #[derive(Deserialize, Default)]
-pub struct ConnectInput {
+pub(super) struct ConnectInput {
     /// Forecast.Solar: the panels (peak power in kWp, tilt, orientation) and its optional key.
     #[serde(default)]
     pub kwp: String,
@@ -29,7 +30,7 @@ pub struct ConnectInput {
     pub api_key: String,
 }
 
-pub async fn connect(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>, Json(fields): Json<Value>) -> ApiResult<Json<AccountView>> {
+pub(super) async fn connect(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>, Json(fields): Json<Value>) -> ApiResult<Json<AccountView>> {
     let input: ConnectInput = serde_json::from_value(fields.clone()).map_err(|e| ApiError::bad_request(e.to_string()))?;
     match kind.as_str() {
         // Its panels, with the position of the home.
@@ -52,7 +53,7 @@ pub async fn connect(State(state): State<AppState>, AdminUser(user): AdminUser, 
 }
 
 /// Uses the account once more: its state says whether it still works.
-pub async fn test(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>) -> ApiResult<Json<AccountView>> {
+pub(super) async fn test(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>) -> ApiResult<Json<AccountView>> {
     let result = match kind.as_str() {
         accounts::forecast_solar::KIND => accounts::forecast_solar::test(&state).await,
         k if accounts::is_module_account(k) => accounts::test_module(&state, k).await,
@@ -71,13 +72,18 @@ pub async fn test(State(state): State<AppState>, AdminUser(user): AdminUser, Pat
 }
 
 #[derive(Deserialize)]
-pub struct EnabledInput {
+pub(super) struct EnabledInput {
     pub enabled: bool,
 }
 
 /// Switches an account or a service on or off, without forgetting it: what uses it does as if it
 /// were not set (the Netatmo or EZVIZ module stops, the Tempo colours come from the public relay…).
-pub async fn set_enabled(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>, Json(input): Json<EnabledInput>) -> ApiResult<Json<AccountView>> {
+pub(super) async fn set_enabled(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path(kind): Path<String>,
+    Json(input): Json<EnabledInput>,
+) -> ApiResult<Json<AccountView>> {
     if !accounts::is_kind(&kind) {
         return Err(ApiError::not_found("unknown account"));
     }
@@ -89,7 +95,7 @@ pub async fn set_enabled(State(state): State<AppState>, AdminUser(user): AdminUs
         state.drivers.reload().await?;
     }
     if kind == accounts::WEATHER {
-        let weather = state.weather.clone();
+        let weather = Arc::clone(&state.weather);
         tokio::spawn(async move { weather.refresh().await });
     }
     let text = if input.enabled {
@@ -101,7 +107,7 @@ pub async fn set_enabled(State(state): State<AppState>, AdminUser(user): AdminUs
     Ok(Json(accounts::view(&state, &kind).await?))
 }
 
-pub async fn delete(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>) -> ApiResult<StatusCode> {
+pub(super) async fn delete(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>) -> ApiResult<StatusCode> {
     if !accounts::is_kind(&kind) {
         return Err(ApiError::not_found("unknown account"));
     }
@@ -130,7 +136,7 @@ async fn log(state: &AppState, actor: &str, kind: &str, connected: bool) {
 }
 
 #[derive(Deserialize)]
-pub struct LinkyQuery {
+pub(super) struct LinkyQuery {
     #[serde(default = "thirty")]
     pub days: u64,
     pub installation_id: Option<i64>,
@@ -141,7 +147,7 @@ fn thirty() -> u64 {
 }
 
 /// What Enedis measured (Linky), day by day with its cost: for those who see the energy.
-pub async fn linky(State(state): State<AppState>, user: AuthUser, Query(q): Query<LinkyQuery>) -> ApiResult<axum::response::Response> {
+pub(super) async fn linky(State(state): State<AppState>, user: AuthUser, Query(q): Query<LinkyQuery>) -> ApiResult<axum::response::Response> {
     use axum::response::IntoResponse;
     crate::api::energy::reads_energy(&state, &user).await?;
     // A home another server shares: its readings are asked of that server (none when it does not
@@ -158,14 +164,14 @@ pub async fn linky(State(state): State<AppState>, user: AuthUser, Query(q): Quer
 }
 
 #[derive(Deserialize)]
-pub struct ReadInput {
+pub(super) struct ReadInput {
     /// Forgets what was kept and reads the year again; otherwise the last days only.
     #[serde(default)]
     pub all: bool,
 }
 
 #[derive(serde::Serialize)]
-pub struct ReadOutput {
+pub(super) struct ReadOutput {
     pub days: usize,
 }
 
@@ -174,7 +180,7 @@ fn not_linked() -> ApiError {
 }
 
 /// Reads Enedis again now: the last days, or the whole year once what was kept is forgotten.
-pub async fn linky_read(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<ReadInput>) -> ApiResult<Json<ReadOutput>> {
+pub(super) async fn linky_read(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<ReadInput>) -> ApiResult<Json<ReadOutput>> {
     let days = if input.all { accounts::linky::read_again(&state).await? } else { accounts::linky::refresh(&state).await? };
     let days = days.ok_or_else(not_linked)?;
     if input.all {
@@ -185,17 +191,17 @@ pub async fn linky_read(State(state): State<AppState>, AdminUser(user): AdminUse
 }
 
 /// The largest file exported from the Enedis customer area taken: years of half hours.
-pub const CSV_MAX_BYTES: usize = 20 * 1024 * 1024;
+pub(super) const CSV_MAX_BYTES: usize = 20 * 1024 * 1024;
 
 #[derive(Deserialize)]
-pub struct CsvQuery {
+pub(super) struct CsvQuery {
     /// Its name on the user's computer: it may tell the meter and what it measures.
     #[serde(default)]
     pub name: String,
 }
 
 /// Keeps what a file exported from the Enedis customer area holds.
-pub async fn linky_csv(
+pub(super) async fn linky_csv(
     State(state): State<AppState>,
     AdminUser(user): AdminUser,
     Query(q): Query<CsvQuery>,
@@ -214,7 +220,11 @@ pub async fn linky_csv(
 
 /// The Linky readings, for the node they are shared with: costed at the tariff of the installation
 /// asked; the number of the meter is not given, only its last digits.
-pub async fn shared_linky(State(state): State<AppState>, Query(q): Query<LinkyQuery>, auth: crate::api::federation::ShareAuth) -> ApiResult<Json<accounts::linky::LinkyView>> {
+pub(super) async fn shared_linky(
+    State(state): State<AppState>,
+    Query(q): Query<LinkyQuery>,
+    auth: crate::api::federation::ShareAuth,
+) -> ApiResult<Json<accounts::linky::LinkyView>> {
     crate::api::federation::accounts_shared(&auth, q.installation_id)?;
     let mut view = accounts::linky::view(&state, q.days, q.installation_id).await?;
     view.prm = view.prm.map(|p| {

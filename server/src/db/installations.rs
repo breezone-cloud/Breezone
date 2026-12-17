@@ -1,6 +1,6 @@
 //! Installations & zone metadata.
 
-use super::*;
+use super::{now, Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct Installation {

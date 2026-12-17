@@ -108,7 +108,7 @@ pub fn set_timezone(tz: &str) {
 
 /// The configuration of a source with what Breezone fills itself at each start (`server.timezone`
 /// of its manifest's `fills`): a source added before the module asked for it gets it too.
-#[cfg_attr(not(feature = "wasm"), allow(dead_code))]
+#[cfg_attr(not(feature = "wasm"), expect(dead_code, reason = "only the wasm runtime uses it"))]
 fn filled(m: &Manifest, config: &serde_json::Value) -> serde_json::Value {
     let mut config = config.clone();
     if let (Some(o), Some(tz)) = (config.as_object_mut(), TIMEZONE.get()) {
@@ -254,7 +254,7 @@ pub async fn pair(id: &str, step: String, mut input: serde_json::Value) -> Resul
 
 /// A product found by a module: what it said of the hardware (`identify`), or its name only
 /// (`probe`, a module built before `identify`).
-#[cfg_attr(not(feature = "wasm"), allow(dead_code))]
+#[cfg_attr(not(feature = "wasm"), expect(dead_code, reason = "only the wasm runtime uses it"))]
 fn found_product(m: &'static Manifest, host: &str, port: u16, said: &serde_json::Value) -> crate::discovery::Product {
     let text = |k: &str| said[k].as_str().map(str::trim).filter(|v| !v.is_empty()).map(|v| v.chars().take(200).collect::<String>());
     crate::discovery::Product {
@@ -282,7 +282,7 @@ fn identifies(m: &Manifest) -> bool {
 pub async fn identify_at(host: &str, open: &[u16]) -> Vec<crate::discovery::Product> {
     let asked: Vec<&'static Manifest> =
         manifests().filter(|m| (identifies(m) || m.optional_calls.iter().any(|c| c == "probe")) && m.discovery.tcp.iter().any(|p| open.contains(p))).collect();
-    #[cfg_attr(not(feature = "wasm"), allow(unused_mut))]
+    #[cfg_attr(not(feature = "wasm"), expect(unused_mut, reason = "only the wasm runtime adds to it"))]
     let mut found = vec![];
     for m in asked {
         #[cfg(feature = "wasm")]
@@ -315,7 +315,7 @@ pub fn announced_services() -> Vec<String> {
 /// of it: the gateways already added keep their few connections for their sessions).
 pub async fn identify_announced(announced: &[crate::mdns::Service]) -> Vec<crate::discovery::Product> {
     let same = |a: &str, b: &str| a.trim_end_matches(".local").eq_ignore_ascii_case(b.trim_end_matches(".local"));
-    #[cfg_attr(not(feature = "wasm"), allow(unused_mut))]
+    #[cfg_attr(not(feature = "wasm"), expect(unused_mut, reason = "only the wasm runtime adds to it"))]
     let mut found = vec![];
     for s in announced {
         let Some(m) = manifests().find(|m| m.has(Role::Driver) && m.discovery.mdns.iter().any(|h| same(&h.service, &s.service) && crate::mdns::txt_matches(s, &h.txt))) else {

@@ -170,7 +170,7 @@ impl Driver for Reolink {
             config["host"].as_str().map(str::trim).filter(|h| !h.is_empty()).ok_or_else(|| Error::Invalid("l'adresse est requise".into()))?.trim_end_matches('/').to_string();
         let user = config["username"].as_str().map(str::trim).filter(|u| !u.is_empty()).unwrap_or("admin").to_string();
         let password = secret.and_then(|v| v["password"].as_str().map(str::to_string)).unwrap_or_default();
-        Ok(Reolink {
+        Ok(Self {
             host,
             user,
             password,

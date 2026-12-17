@@ -362,14 +362,14 @@ fn data_model<'a, H: OnOffHooks, L: LevelControlHooks>(
 }
 
 /// Interfaces that are not the home network: containers, bridges, VPNs, tunnels.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code, reason = "Bonjour announces Matter on a Mac; still used by tests"))]
 fn is_virtual(name: &str) -> bool {
     ["docker", "veth", "br-", "virbr", "lxc", "lxd", "tun", "tap", "tailscale", "zt", "wg", "dummy", "sit", "ip6tnl", "gre"].iter().any(|p| name.starts_with(p))
 }
 
 /// The interface Matter is announced on, among `(name, address)`: the one asked for, else the
 /// first real one with an IPv4 and an IPv6 address. The error says what is missing.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code, reason = "Bonjour announces Matter on a Mac; still used by tests"))]
 fn choose_interface(all: &[(String, std::net::IpAddr)], wanted: Option<&str>) -> Result<String, String> {
     let has = |name: &str, v6: bool| all.iter().any(|(n, ip)| n == name && ip.is_ipv6() == v6 && !ip.is_loopback());
     let mut names: Vec<&str> = all.iter().filter(|(_, ip)| !ip.is_loopback()).map(|(n, _)| n.as_str()).collect();
@@ -415,7 +415,7 @@ mod mdns {
     use rs_matter::Matter;
 
     #[cfg(target_os = "macos")]
-    pub async fn run<C: Crypto>(matter: &Matter<'_>, _crypto: C, _interface: Option<&str>) -> Result<(), Error> {
+    pub(super) async fn run<C: Crypto>(matter: &Matter<'_>, _crypto: C, _interface: Option<&str>) -> Result<(), Error> {
         rs_matter::transport::network::mdns::astro::AstroMdns::new().run(matter).await
     }
 

@@ -17,7 +17,7 @@ async fn serve(router: axum::Router) -> u16 {
 #[tokio::test]
 async fn timers_switch_a_group_off_later() {
     let maison: MockState = Arc::new(Mutex::new(mock::preset("maison")));
-    let ws = serve(mock::router(maison.clone())).await;
+    let ws = serve(mock::router(Arc::clone(&maison))).await;
     let dir = std::env::temp_dir().join(format!("breezone-timers-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();

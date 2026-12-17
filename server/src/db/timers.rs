@@ -1,6 +1,6 @@
 //! Timers and Airzone routines.
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct TimerRow {

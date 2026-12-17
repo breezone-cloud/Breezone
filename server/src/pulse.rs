@@ -44,8 +44,8 @@ struct Held {
 }
 
 impl Pulses {
-    pub fn new() -> std::sync::Arc<Pulses> {
-        std::sync::Arc::new(Pulses::default())
+    pub fn new() -> std::sync::Arc<Self> {
+        std::sync::Arc::new(Self::default())
     }
 
     /// Starts a moment on a light: returns its number, and keeps how the light was before the

@@ -15,7 +15,7 @@
 //! crossfade is over, to start exactly when the other reaches the point, the browser fading from
 //! one to the other itself: both run on the beat.
 
-use super::*;
+use super::{hex_color, host, json, send, Ambiance, Error, HashMap, Map, Result, Speaker, Table, Value, EFFECTS, MAX_COLORS, SPEEDS};
 
 /// The most scenarios kept, and steps in one.
 pub const MAX_SCENARIOS: usize = 50;
@@ -71,7 +71,7 @@ fn invalid(m: impl Into<String>) -> Error {
 }
 
 impl Step {
-    pub fn from_json(v: &Value) -> Result<Step> {
+    pub fn from_json(v: &Value) -> Result<Self> {
         let text = |k: &str| v[k].as_str().map(str::trim).unwrap_or_default().to_string();
         let deck = text("deck");
         if !["a", "b", "both"].contains(&deck.as_str()) {
@@ -119,7 +119,7 @@ impl Step {
         }
         let rate = v["rate"].as_i64().map(|r| r.clamp(25, 300)).filter(|r| *r != 100);
         let volume = v["volume"].as_i64().map(|r| r.clamp(0, 100));
-        Ok(Step { deck, favorite, songs, color, colors, effect, speed, fade_s, crossfader, next, after_s, start_ms, rate, at_ms, volume })
+        Ok(Self { deck, favorite, songs, color, colors, effect, speed, fade_s, crossfader, next, after_s, start_ms, rate, at_ms, volume })
     }
 
     pub fn to_json(&self) -> Value {
@@ -177,7 +177,7 @@ impl Step {
 }
 
 impl Scenario {
-    pub fn from_json(v: &Value) -> Result<Scenario> {
+    pub fn from_json(v: &Value) -> Result<Self> {
         let name: String = v["name"].as_str().map(str::trim).unwrap_or_default().chars().take(60).collect();
         if name.is_empty() {
             return Err(invalid("a scenario has a name"));
@@ -186,7 +186,7 @@ impl Scenario {
         if steps.is_empty() || steps.len() > MAX_STEPS {
             return Err(invalid(format!("from 1 to {MAX_STEPS} steps")));
         }
-        Ok(Scenario { name, steps })
+        Ok(Self { name, steps })
     }
 
     pub fn to_json(&self) -> Value {

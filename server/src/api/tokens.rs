@@ -13,23 +13,23 @@ use serde::{Deserialize, Serialize};
 const MAX_TOKENS: usize = 20;
 
 #[derive(Deserialize)]
-pub struct NewToken {
+pub(super) struct NewToken {
     pub name: String,
 }
 
 #[derive(Serialize)]
-pub struct CreatedToken {
+pub(super) struct CreatedToken {
     /// Shown once: only its hash is kept.
     pub token: String,
     #[serde(flatten)]
     pub view: ApiToken,
 }
 
-pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<ApiToken>>> {
+pub(super) async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<ApiToken>>> {
     Ok(Json(db::api_tokens(&state.db, user.id).await?))
 }
 
-pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<NewToken>) -> ApiResult<(StatusCode, Json<CreatedToken>)> {
+pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<NewToken>) -> ApiResult<(StatusCode, Json<CreatedToken>)> {
     if user.token_id.is_some() {
         return Err(ApiError::forbidden("an access token cannot create another one"));
     }
@@ -50,13 +50,13 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
 }
 
 #[derive(Deserialize)]
-pub struct CertificateQuery {
+pub(super) struct CertificateQuery {
     /// The address given to the MCP clients.
     pub url: String,
 }
 
 #[derive(Serialize)]
-pub struct Certificate {
+pub(super) struct Certificate {
     /// It passes the usual HTTPS checks: nothing to allow.
     pub trusted: bool,
     /// Its public key, as `curl --pinnedpubkey` takes it.
@@ -66,7 +66,7 @@ pub struct Certificate {
 
 /// The certificate the MCP clients are shown, for an administrator to allow it although it fails
 /// the usual checks. Administrators only: the server reaches the address given.
-pub async fn certificate(AdminUser(_): AdminUser, Query(q): Query<CertificateQuery>) -> ApiResult<Json<Certificate>> {
+pub(super) async fn certificate(AdminUser(_): AdminUser, Query(q): Query<CertificateQuery>) -> ApiResult<Json<Certificate>> {
     if !q.url.starts_with("https://") {
         return Err(ApiError::bad_request("url: an https:// address"));
     }
@@ -79,7 +79,7 @@ pub async fn certificate(AdminUser(_): AdminUser, Query(q): Query<CertificateQue
 }
 
 /// Revokes a token: the tool using it is cut off at once.
-pub async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     if !db::delete_api_token(&state.db, user.id, id).await? {
         return Err(ApiError::not_found("access token not found"));
     }

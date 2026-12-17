@@ -1,6 +1,6 @@
 //! Per-installation access point.
 
-use super::*;
+use super::{now, Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize, PartialEq)]
 pub struct InstallationAccess {

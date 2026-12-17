@@ -7,14 +7,15 @@ use crate::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
+use std::sync::Arc;
 
 /// The running version, the latest release and whether it can be installed from here.
-pub async fn update_status(State(state): State<AppState>, _admin: AdminUser) -> Json<UpdateView> {
+pub(super) async fn update_status(State(state): State<AppState>, _admin: AdminUser) -> Json<UpdateView> {
     Json(state.updater.view())
 }
 
 /// Looks for a release now (otherwise once a day).
-pub async fn check(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<UpdateView>> {
+pub(super) async fn check(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<UpdateView>> {
     state.updater.check().await.map(Json).map_err(|e| {
         ApiError::bad_gateway(crate::text!(
             "Impossible de consulter les versions de Breezone : {0}",
@@ -26,13 +27,13 @@ pub async fn check(State(state): State<AppState>, _admin: AdminUser) -> ApiResul
 }
 
 #[derive(serde::Deserialize)]
-pub struct ChannelInput {
+pub(super) struct ChannelInput {
     pub beta: bool,
 }
 
 /// Joins or leaves the beta channel (pre-releases). The release found on the other channel is
 /// forgotten: the client then looks again (`POST /api/system/update/check`), or the daily check does.
-pub async fn set_channel(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<ChannelInput>) -> ApiResult<Json<UpdateView>> {
+pub(super) async fn set_channel(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<ChannelInput>) -> ApiResult<Json<UpdateView>> {
     if input.beta {
         crate::db::set_setting(&state.db, crate::update::CHANNEL_SETTING, "beta").await?;
     } else {
@@ -43,12 +44,12 @@ pub async fn set_channel(State(state): State<AppState>, _admin: AdminUser, Json(
 }
 
 #[derive(serde::Deserialize)]
-pub struct AutoInput {
+pub(super) struct AutoInput {
     pub auto: bool,
 }
 
 /// Installs the releases on their own (checked every hour), or stops.
-pub async fn set_auto(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<AutoInput>) -> ApiResult<Json<UpdateView>> {
+pub(super) async fn set_auto(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<AutoInput>) -> ApiResult<Json<UpdateView>> {
     if input.auto {
         crate::db::set_setting(&state.db, crate::update::AUTO_SETTING, "on").await?;
     } else {
@@ -60,13 +61,13 @@ pub async fn set_auto(State(state): State<AppState>, _admin: AdminUser, Json(inp
 
 /// Installs the latest release, then restarts on it. Answers at once; the progress shows in
 /// `GET /api/system/update`, and the server comes back with its new version.
-pub async fn install(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<(StatusCode, Json<UpdateView>)> {
-    state.updater.start_install(state.db.clone(), state.hub.clone(), admin.username).map_err(ApiError::conflict)?;
+pub(super) async fn install(State(state): State<AppState>, AdminUser(admin): AdminUser) -> ApiResult<(StatusCode, Json<UpdateView>)> {
+    state.updater.start_install(state.db.clone(), Arc::clone(&state.hub), admin.username).map_err(ApiError::conflict)?;
     Ok((StatusCode::ACCEPTED, Json(state.updater.view())))
 }
 
 /// The configuration of this server as a file (no secret, no history): `breezone-config-<date>.json`.
-pub async fn export_config(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<impl axum::response::IntoResponse> {
+pub(super) async fn export_config(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<impl axum::response::IntoResponse> {
     let file = crate::backup::export(&state.db, env!("CARGO_PKG_VERSION")).await?;
     let date = chrono::Local::now().format("%Y-%m-%d");
     let disposition = format!("attachment; filename=\"breezone-config-{date}.json\"");
@@ -74,7 +75,7 @@ pub async fn export_config(State(state): State<AppState>, _admin: AdminUser) -> 
 }
 
 /// Replaces the configuration with an exported one, then takes it into account at once.
-pub async fn import_config(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(file): Json<serde_json::Value>) -> ApiResult<Json<crate::backup::Imported>> {
+pub(super) async fn import_config(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(file): Json<serde_json::Value>) -> ApiResult<Json<crate::backup::Imported>> {
     use crate::backup::ImportError;
     let imported = crate::backup::import(&state.db, &file, admin.id).await.map_err(|e| match e {
         ImportError::Invalid(why) => ApiError::bad_request(crate::text!(
@@ -110,7 +111,7 @@ pub async fn import_config(State(state): State<AppState>, AdminUser(admin): Admi
 }
 
 #[derive(serde::Serialize)]
-pub struct HistoryView {
+pub(super) struct HistoryView {
     #[serde(flatten)]
     pub retention: crate::retention::Retention,
     /// What the environment sets: the value of "by default".
@@ -128,13 +129,13 @@ async fn history_view(state: &AppState) -> ApiResult<HistoryView> {
 }
 
 /// How long the history and the events are kept, and the size of the database.
-pub async fn history(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<HistoryView>> {
+pub(super) async fn history(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<HistoryView>> {
     history_view(&state).await.map(Json)
 }
 
 /// Changes how long the history and the events are kept. A shorter time deletes the older rows at
 /// the next hourly cleanup.
-pub async fn set_history(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(input): Json<crate::retention::Retention>) -> ApiResult<Json<HistoryView>> {
+pub(super) async fn set_history(State(state): State<AppState>, AdminUser(admin): AdminUser, Json(input): Json<crate::retention::Retention>) -> ApiResult<Json<HistoryView>> {
     use crate::retention::{EVENTS_DAYS, HISTORY_DAYS};
     if !HISTORY_DAYS.contains(&input.history_days) || !EVENTS_DAYS.contains(&input.events_days) {
         return Err(ApiError::bad_request(crate::text!(
@@ -171,6 +172,6 @@ pub async fn set_history(State(state): State<AppState>, AdminUser(admin): AdminU
 }
 
 /// The last errors of the server, the newest first.
-pub async fn incidents(_admin: AdminUser) -> Json<Vec<crate::incidents::Incident>> {
+pub(super) async fn incidents(_admin: AdminUser) -> Json<Vec<crate::incidents::Incident>> {
     Json(crate::incidents::list())
 }

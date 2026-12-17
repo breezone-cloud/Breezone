@@ -137,14 +137,14 @@ pub enum ImportError {
 
 impl From<sqlx::Error> for ImportError {
     fn from(e: sqlx::Error) -> Self {
-        ImportError::Db(e)
+        Self::Db(e)
     }
 }
 
 fn bind(args: &mut SqliteArguments, v: &Value) -> Result<(), ImportError> {
     let r = match v {
         Value::Null => args.add(None::<i64>),
-        Value::Bool(b) => args.add(*b as i64),
+        Value::Bool(b) => args.add(i64::from(*b)),
         Value::Number(n) => match n.as_i64() {
             Some(i) => args.add(i),
             None => args.add(n.as_f64().unwrap_or_default()),

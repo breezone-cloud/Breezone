@@ -31,6 +31,7 @@ use crate::AppState;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Duration;
 
 /// The Airzone Cloud account among the linked accounts (`accounts`).
@@ -109,7 +110,7 @@ fn cloud_err(e: reqwest::Error) -> ApiError {
 }
 
 impl CloudSession {
-    pub async fn login(base_url: &str, ctrl_url: &str, email: &str, password: &str) -> ApiResult<CloudSession> {
+    pub async fn login(base_url: &str, ctrl_url: &str, email: &str, password: &str) -> ApiResult<Self> {
         let base = base_url.trim_end_matches('/').to_string();
         let http = reqwest::Client::builder().timeout(Duration::from_secs(20)).build().map_err(|e| ApiError::internal(e.to_string()))?;
         let login = http.post(format!("{base}/api/v1/auth/login")).json(&json!({ "email": email.trim(), "password": password })).send().await.map_err(cloud_err)?;
@@ -127,7 +128,7 @@ impl CloudSession {
         }
         let login: Value = login.json().await.map_err(cloud_err)?;
         let token = s(&login, "token").ok_or_else(|| ApiError::bad_gateway("Airzone Cloud n'a pas renvoyé de jeton"))?;
-        Ok(CloudSession { http, base, ctrl: ctrl_url.trim_end_matches('/').to_string(), token })
+        Ok(Self { http, base, ctrl: ctrl_url.trim_end_matches('/').to_string(), token })
     }
 
     async fn send(&self, req: reqwest::RequestBuilder, what: &str) -> ApiResult<Value> {
@@ -627,16 +628,16 @@ async fn reconcile(state: &AppState, cloud: &[CloudInstallation], opts: SyncOpti
                 Ok(found) => {
                     for i in pending {
                         let c = &cloud[i];
-                        let hit = found
-                            .iter()
-                            .find(|f| f.mac.as_deref().map(normalize_mac).is_some_and(|m| cloud_macs[i].contains(&m)) && !known_hosts.contains(&(f.host.clone(), f.port as i64)));
+                        let hit = found.iter().find(|f| {
+                            f.mac.as_deref().map(normalize_mac).is_some_and(|m| cloud_macs[i].contains(&m)) && !known_hosts.contains(&(f.host.clone(), i64::from(f.port)))
+                        });
                         match hit {
                             Some(f) => {
-                                let inst = db::add_webserver(&state.db, &c.name, &f.host, f.port as i64, true).await?;
+                                let inst = db::add_webserver(&state.db, &c.name, &f.host, i64::from(f.port), true).await?;
                                 if let Some(mac) = &f.mac {
                                     db::set_installation_mac(&state.db, inst.id, mac).await?;
                                 }
-                                known_hosts.insert((f.host.clone(), f.port as i64));
+                                known_hosts.insert((f.host.clone(), i64::from(f.port)));
                                 matches[i] = Some(inst.id);
                                 created_ids.insert(inst.id);
                                 report.created.push(c.name.clone());
@@ -766,7 +767,7 @@ async fn apply_organisation(state: &AppState, c: &CloudInstallation, local: &Ins
     db::set_installation_location(&state.db, id, c.location.as_deref()).await?;
     if local.location.as_deref() != c.location.as_deref() {
         // A new city: found once, and its weather read at once.
-        let weather = state.weather.clone();
+        let weather = Arc::clone(&state.weather);
         tokio::spawn(async move { weather.refresh().await });
     }
     if overwrite && c.name.trim() != local.name {

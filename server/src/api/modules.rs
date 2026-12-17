@@ -12,7 +12,7 @@ use axum::Json;
 use serde::Serialize;
 
 #[derive(Serialize)]
-pub struct ModuleView {
+pub(super) struct ModuleView {
     pub id: String,
     pub version: String,
     /// "native" | "builtin" | "library" | "file"
@@ -28,7 +28,7 @@ pub struct ModuleView {
     pub manifest: &'static Manifest,
 }
 
-pub async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<ModuleView>>> {
+pub(super) async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<ModuleView>>> {
     Ok(Json(views(&state).await?))
 }
 
@@ -57,7 +57,7 @@ async fn views(state: &AppState) -> ApiResult<Vec<ModuleView>> {
 }
 
 #[derive(serde::Deserialize)]
-pub struct LibraryQuery {
+pub(super) struct LibraryQuery {
     /// Read the index again now.
     #[serde(default)]
     pub refresh: bool,
@@ -68,13 +68,13 @@ pub struct LibraryQuery {
 
 /// A source of modules that could not be read, for the settings.
 #[derive(Serialize)]
-pub struct Unreadable {
+pub(super) struct Unreadable {
     pub repository: crate::modules::library::RepositoryRef,
     pub error: String,
 }
 
 #[derive(Serialize)]
-pub struct LibraryAnswer {
+pub(super) struct LibraryAnswer {
     /// The modules of every source switched on, those that fit this server first.
     pub modules: Vec<crate::modules::library::LibraryView>,
     /// The sources that could not be read, and why.
@@ -86,7 +86,7 @@ fn reference(r: &crate::modules::library::Repository) -> crate::modules::library
 }
 
 /// The library sorted for this server, every source switched on together.
-pub async fn library(State(state): State<AppState>, _admin: AdminUser, axum::extract::Query(q): axum::extract::Query<LibraryQuery>) -> ApiResult<Json<LibraryAnswer>> {
+pub(super) async fn library(State(state): State<AppState>, _admin: AdminUser, axum::extract::Query(q): axum::extract::Query<LibraryQuery>) -> ApiResult<Json<LibraryAnswer>> {
     let rows = db::list_modules(&state.db).await?;
     let installed = |id: &str| rows.iter().find(|r| r.id == id).filter(|r| r.origin != "native").map(|r| r.version.clone());
     let host = crate::capabilities::Host::local();
@@ -114,7 +114,7 @@ fn unreachable(e: String) -> crate::error::ApiError {
 }
 
 #[derive(serde::Deserialize)]
-pub struct InstallInput {
+pub(super) struct InstallInput {
     pub id: String,
     /// The source to take it from (the one it was installed from, else the official, else the
     /// first that has it, when absent).
@@ -145,7 +145,7 @@ async fn confirm(state: &AppState, id: &str, version: &str) -> ApiResult<()> {
 }
 
 /// Installs (or updates) a module from the library.
-pub async fn install(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<InstallInput>) -> ApiResult<(axum::http::StatusCode, Json<ModuleView>)> {
+pub(super) async fn install(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<InstallInput>) -> ApiResult<(axum::http::StatusCode, Json<ModuleView>)> {
     use crate::error::ApiError;
     let from = db::module_repository(&state.db, &input.id).await?;
     let mut candidates = vec![];
@@ -215,7 +215,7 @@ pub async fn install(State(state): State<AppState>, AdminUser(user): AdminUser, 
 }
 
 #[derive(serde::Deserialize)]
-pub struct UploadInput {
+pub(super) struct UploadInput {
     /// The `.bzm` package, in base64.
     pub package: String,
     /// Its `.bzm.sig` signature.
@@ -223,7 +223,7 @@ pub struct UploadInput {
 }
 
 /// Installs a module from a package sent by hand (signed like the others: no exception).
-pub async fn upload(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<UploadInput>) -> ApiResult<(axum::http::StatusCode, Json<ModuleView>)> {
+pub(super) async fn upload(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<UploadInput>) -> ApiResult<(axum::http::StatusCode, Json<ModuleView>)> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(input.package.trim()).map_err(|_| crate::error::ApiError::bad_request("the package is not base64"))?;
     // Signed by the key of one of the sources switched on: the official one first.
@@ -252,14 +252,14 @@ pub async fn upload(State(state): State<AppState>, AdminUser(user): AdminUser, J
     Ok((axum::http::StatusCode::CREATED, Json(view(&state, &id).await?)))
 }
 
-pub async fn rollback(State(state): State<AppState>, AdminUser(user): AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<Json<ModuleView>> {
+pub(super) async fn rollback(State(state): State<AppState>, AdminUser(user): AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<Json<ModuleView>> {
     let version = crate::modules::install::rollback(&state.db, &state.cfg.data_dir, &id).await?;
     state.drivers.restart_module(&id).await?;
     logged(&state, &user.username, crate::text!("Module {0} revenu à {1}", "Module {0} back to {1}", "Módulo {0} vuelto a {1}", id.clone(), version)).await;
     Ok(Json(view(&state, &id).await?))
 }
 
-pub async fn remove(State(state): State<AppState>, AdminUser(user): AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<axum::http::StatusCode> {
+pub(super) async fn remove(State(state): State<AppState>, AdminUser(user): AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<axum::http::StatusCode> {
     crate::modules::install::uninstall(&state.db, &state.cfg.data_dir, &id).await?;
     logged(&state, &user.username, crate::text!("Module {0} retiré", "Module {0} removed", "Módulo {0} quitado", id)).await;
     Ok(axum::http::StatusCode::NO_CONTENT)
@@ -274,14 +274,14 @@ async fn view(state: &AppState, id: &str) -> ApiResult<ModuleView> {
 }
 
 #[derive(serde::Deserialize)]
-pub struct NextQuery {
+pub(super) struct NextQuery {
     /// The version of Breezone to update to.
     pub version: String,
 }
 
 /// What becomes of a module installed here with another version of Breezone.
 #[derive(Serialize)]
-pub struct NextView {
+pub(super) struct NextView {
     pub id: String,
     pub version: String,
     /// It works as it is with that version.
@@ -293,7 +293,7 @@ pub struct NextView {
 
 /// Before updating Breezone: whether each module installed here works with `version` (what it
 /// hosts is published beside its archives, `host.json`), and which version of the library does.
-pub async fn next(State(state): State<AppState>, _admin: AdminUser, axum::extract::Query(q): axum::extract::Query<NextQuery>) -> ApiResult<Json<Vec<NextView>>> {
+pub(super) async fn next(State(state): State<AppState>, _admin: AdminUser, axum::extract::Query(q): axum::extract::Query<NextQuery>) -> ApiResult<Json<Vec<NextView>>> {
     use crate::error::ApiError;
     let target = crate::update::Version::parse(&q.version).ok_or_else(|| ApiError::bad_request("not a version"))?;
     let bytes = state.library.fetch_release_file(target, "host.json", 1 << 20).await.map_err(unreachable)?;
@@ -329,7 +329,7 @@ pub async fn next(State(state): State<AppState>, _admin: AdminUser, axum::extrac
 }
 
 /// The log of a module: what it said, and what befell it (stops, calls refused), the latest lines.
-pub async fn log(_admin: AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<Json<Vec<crate::modules::LogLine>>> {
+pub(super) async fn log(_admin: AdminUser, axum::extract::Path(id): axum::extract::Path<String>) -> ApiResult<Json<Vec<crate::modules::LogLine>>> {
     if crate::modules::manifest(&id).is_none() {
         return Err(crate::error::ApiError::not_found("unknown module"));
     }
@@ -338,7 +338,7 @@ pub async fn log(_admin: AdminUser, axum::extract::Path(id): axum::extract::Path
 
 /// A source of modules as the settings show it.
 #[derive(Serialize)]
-pub struct RepositoryView {
+pub(super) struct RepositoryView {
     #[serde(flatten)]
     pub repository: crate::modules::library::Repository,
     /// The modules installed from it.
@@ -361,12 +361,12 @@ async fn repository_views(state: &AppState) -> ApiResult<Vec<RepositoryView>> {
 }
 
 /// The sources of modules: the official one, and those added.
-pub async fn repositories(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<RepositoryView>>> {
+pub(super) async fn repositories(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<RepositoryView>>> {
     Ok(Json(repository_views(&state).await?))
 }
 
 #[derive(serde::Deserialize)]
-pub struct RepositoryInput {
+pub(super) struct RepositoryInput {
     pub name: String,
     /// The folder of its `index.json` (HTTPS, or HTTP on the local network).
     pub url: String,
@@ -375,7 +375,7 @@ pub struct RepositoryInput {
 }
 
 /// Adds a source of modules: its index must be readable and signed by its key.
-pub async fn add_repository(
+pub(super) async fn add_repository(
     State(state): State<AppState>,
     AdminUser(user): AdminUser,
     Json(input): Json<RepositoryInput>,
@@ -414,12 +414,12 @@ pub async fn add_repository(
 }
 
 #[derive(serde::Deserialize)]
-pub struct RepositoryEnabled {
+pub(super) struct RepositoryEnabled {
     pub enabled: bool,
 }
 
 /// Switches a source on or off (its modules stay, without updates while it is off).
-pub async fn set_repository(
+pub(super) async fn set_repository(
     State(state): State<AppState>,
     _admin: AdminUser,
     axum::extract::Path(id): axum::extract::Path<i64>,
@@ -433,7 +433,11 @@ pub async fn set_repository(
 }
 
 /// Removes a source no installed module comes from (the official one stays).
-pub async fn remove_repository(State(state): State<AppState>, AdminUser(user): AdminUser, axum::extract::Path(id): axum::extract::Path<i64>) -> ApiResult<axum::http::StatusCode> {
+pub(super) async fn remove_repository(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> ApiResult<axum::http::StatusCode> {
     use crate::error::ApiError;
     let views = repository_views(&state).await?;
     let view = views.iter().find(|v| v.repository.id == id).ok_or_else(|| ApiError::not_found("unknown source"))?;

@@ -1,6 +1,6 @@
 //! Rules that may set the same device otherwise at the same time.
 
-use super::*;
+use super::{label, Automation, AutomationRow, Condition, Context, HashMap, Match, Op, Serialize, Step, Text, Trigger};
 
 /// Two triggers may start their rules at the same time.
 pub(super) fn coincide(a: &Trigger, b: &Trigger) -> bool {

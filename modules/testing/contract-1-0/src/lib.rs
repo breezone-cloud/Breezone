@@ -19,7 +19,7 @@ fn no<T>(what: &str) -> Result<T, Error> {
 
 impl GuestSource for Source {
     fn open(_config: String, _secret: Option<String>) -> Result<SourceHandle, Error> {
-        Ok(SourceHandle::new(Source))
+        Ok(SourceHandle::new(Self))
     }
 
     fn describe(&self) -> Result<Described, Error> {

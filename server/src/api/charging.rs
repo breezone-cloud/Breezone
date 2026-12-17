@@ -24,13 +24,13 @@ const DAYS: i64 = 3;
 const NEXT_WITHIN: i64 = 48 * 3600;
 
 #[derive(Serialize)]
-pub struct RuleRef {
+pub(super) struct RuleRef {
     pub id: i64,
     pub name: String,
 }
 
 #[derive(Serialize)]
-pub struct ProfileView {
+pub(super) struct ProfileView {
     pub id: i64,
     pub name: String,
     /// Up to this power (`None`: the charger's maximum).
@@ -73,7 +73,7 @@ async fn profile_view(state: &AppState, id: i64) -> ApiResult<ProfileView> {
     profile_views(state).await?.into_iter().find(|p| p.id == id).ok_or_else(|| ApiError::not_found("charging profile not found"))
 }
 
-pub async fn list_profiles(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Vec<ProfileView>>> {
+pub(super) async fn list_profiles(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Vec<ProfileView>>> {
     Ok(Json(profile_views(&state).await?))
 }
 
@@ -81,7 +81,7 @@ fn checked(p: &ProfileInput) -> ApiResult<()> {
     charging::validate(p).map_err(ApiError::bad_request)
 }
 
-pub async fn create_profile(State(state): State<AppState>, _admin: AdminUser, Json(p): Json<ProfileInput>) -> ApiResult<(StatusCode, Json<ProfileView>)> {
+pub(super) async fn create_profile(State(state): State<AppState>, _admin: AdminUser, Json(p): Json<ProfileInput>) -> ApiResult<(StatusCode, Json<ProfileView>)> {
     checked(&p)?;
     if db::list_charge_profiles(&state.db).await?.len() >= charging::MAX_PROFILES {
         return Err(ApiError::bad_request(format!("{} charging profiles at most", charging::MAX_PROFILES)));
@@ -90,7 +90,7 @@ pub async fn create_profile(State(state): State<AppState>, _admin: AdminUser, Js
     Ok((StatusCode::CREATED, Json(profile_view(&state, id).await?)))
 }
 
-pub async fn update_profile(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(p): Json<ProfileInput>) -> ApiResult<Json<ProfileView>> {
+pub(super) async fn update_profile(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(p): Json<ProfileInput>) -> ApiResult<Json<ProfileView>> {
     checked(&p)?;
     if !db::update_charge_profile(&state.db, id, p.name.trim(), p.kw, p.color.as_deref()).await? {
         return Err(ApiError::not_found("charging profile not found"));
@@ -99,7 +99,7 @@ pub async fn update_profile(State(state): State<AppState>, _admin: AdminUser, Pa
 }
 
 /// The chargers that followed it are left alone.
-pub async fn delete_profile(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+pub(super) async fn delete_profile(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     if !db::delete_charge_profile(&state.db, id).await? {
         return Err(ApiError::not_found("charging profile not found"));
     }
@@ -111,14 +111,14 @@ pub async fn delete_profile(State(state): State<AppState>, _admin: AdminUser, Pa
 // ---------------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-pub struct BarView {
+pub(super) struct BarView {
     pub device_id: i64,
     #[serde(flatten)]
     pub bar: Bar,
 }
 
 #[derive(Serialize)]
-pub struct RulePlan {
+pub(super) struct RulePlan {
     pub id: i64,
     pub name: String,
     pub enabled: bool,
@@ -136,7 +136,7 @@ pub struct RulePlan {
 
 /// The automations that drive a charger, each with its friezes (a day of each kind of the tariff
 /// it names, or any day).
-pub async fn automations(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RulePlan>>> {
+pub(super) async fn automations(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RulePlan>>> {
     let access = Access::of(&state.db, &user).await?;
     let chargers: Vec<DeviceView> = devices::for_user(devices::list(&state).await?, &access).into_iter().filter(is_charger).collect();
     let ctx = Context::load(&state).await?;
@@ -192,7 +192,7 @@ fn summary(ctx: &Context, rule: &Automation) -> Summary {
 // ---------------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-pub struct ProfileRef {
+pub(super) struct ProfileRef {
     pub id: i64,
     pub name: String,
     pub kw: Option<f64>,
@@ -200,7 +200,7 @@ pub struct ProfileRef {
 }
 
 #[derive(Serialize)]
-pub struct NowView {
+pub(super) struct NowView {
     pub amps: i64,
     pub kw: Option<f64>,
     /// Until then (`None`: until it is unplugged, or its energy).
@@ -211,14 +211,14 @@ pub struct NowView {
 }
 
 #[derive(Serialize)]
-pub struct StatusView {
+pub(super) struct StatusView {
     /// See `surplus::Status::state`.
     pub state: &'static str,
     pub reason: Text,
 }
 
 #[derive(Serialize)]
-pub struct NextView {
+pub(super) struct NextView {
     pub start: i64,
     pub end: i64,
     pub effect: Effect,
@@ -228,7 +228,7 @@ pub struct NextView {
 }
 
 #[derive(Serialize)]
-pub struct DayView {
+pub(super) struct DayView {
     /// "YYYY-MM-DD".
     pub day: String,
     /// Its Tempo colour, when it is known.
@@ -237,7 +237,7 @@ pub struct DayView {
 }
 
 #[derive(Serialize)]
-pub struct ChargingView {
+pub(super) struct ChargingView {
     /// What it was told: "profile", "off", "solar" or "free".
     pub mode: Mode,
     pub profile_id: Option<i64>,
@@ -281,7 +281,7 @@ fn midnight(day: NaiveDate, tz: chrono_tz::Tz) -> i64 {
 }
 
 async fn view(state: &AppState, d: &DeviceView, can_control: bool) -> ApiResult<ChargingView> {
-    let row = db::charger_plan(&state.db, d.id).await?.unwrap_or(ChargerPlanRow { device_id: d.id, ..Default::default() });
+    let row = db::charger_plan(&state.db, d.id).await?.unwrap_or_else(|| ChargerPlanRow { device_id: d.id, ..Default::default() });
     let takes_current = charging::takes_current(&state.db, d.id).await?;
     let profiles: Vec<ChargeProfileRow> = db::list_charge_profiles(&state.db).await?;
     let all = rules(state).await?;
@@ -346,25 +346,25 @@ async fn view(state: &AppState, d: &DeviceView, can_control: bool) -> ApiResult<
     })
 }
 
-pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<ChargingView>> {
+pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<ChargingView>> {
     let (d, can) = charger(&state, &user, id, false).await?;
     Ok(Json(view(&state, &d, can).await?))
 }
 
 /// Charge now, without a break: until it is unplugged, a time or some energy more.
-pub async fn charge_now(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<charging::NowInput>) -> ApiResult<Json<ChargingView>> {
+pub(super) async fn charge_now(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<charging::NowInput>) -> ApiResult<Json<ChargingView>> {
     let (d, can) = charger(&state, &user, id, true).await?;
     charging::charge_now(&state, &d, &input).await?;
     Ok(Json(view(&state, &d, can).await?))
 }
 
 #[derive(Deserialize)]
-pub struct TakesCurrentInput {
+pub(super) struct TakesCurrentInput {
     pub on: bool,
 }
 
 /// Whether Breezone may switch off the charger's own load shedding to set its current.
-pub async fn set_takes_current(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<TakesCurrentInput>) -> ApiResult<Json<ChargingView>> {
+pub(super) async fn set_takes_current(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(input): Json<TakesCurrentInput>) -> ApiResult<Json<ChargingView>> {
     let (d, can) = charger(&state, &user, id, true).await?;
     charging::set_takes_current(&state.db, id, input.on).await?;
     state.surplus.release(id).await;
@@ -372,7 +372,7 @@ pub async fn set_takes_current(State(state): State<AppState>, user: AuthUser, Pa
 }
 
 /// The charge asked now is called off: back to what it was told.
-pub async fn cancel_now(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<ChargingView>> {
+pub(super) async fn cancel_now(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<ChargingView>> {
     let (d, can) = charger(&state, &user, id, true).await?;
     charging::end_now(&state, id).await?;
     state.surplus.release(id).await;

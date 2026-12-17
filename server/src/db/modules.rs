@@ -1,6 +1,6 @@
 //! The modules this server has (see `modules`).
 
-use super::*;
+use super::{now, Db, FromRow, Serialize};
 
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct ModuleRow {

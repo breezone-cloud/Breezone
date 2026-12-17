@@ -33,7 +33,7 @@ struct Node {
 
 impl Node {
     /// A Breezone server with its administrator.
-    async fn start(name: &str, configure: impl FnOnce(&mut Config)) -> Node {
+    async fn start(name: &str, configure: impl FnOnce(&mut Config)) -> Self {
         let mut cfg = support::config(&temp_dir(name));
         configure(&mut cfg);
         let state = breezone_server::init_state(cfg).await.unwrap();
@@ -41,7 +41,7 @@ impl Node {
         let base = format!("http://127.0.0.1:{port}");
         let http = reqwest::Client::new();
         let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username": "admin", "password": "motdepasse1"})).send().await.unwrap().json().await.unwrap();
-        Node { base, http, token: v["access_token"].as_str().unwrap().into(), state }
+        Self { base, http, token: v["access_token"].as_str().unwrap().into(), state }
     }
 
     async fn call(&self, method: Method, path: &str, body: Option<Value>) -> (StatusCode, Value) {
@@ -63,7 +63,7 @@ fn mock_setpoint(mock: &MockState, zone_id: i64) -> Option<f64> {
 async fn a_node_drives_the_installations_another_node_shares() {
     // The office WebServer, reachable only from the office node.
     let office_mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));
-    let office_ws = serve(mock::router_with_mac(office_mock.clone(), "AA:BB:CC:DD:EE:FF")).await;
+    let office_ws = serve(mock::router_with_mac(Arc::clone(&office_mock), "AA:BB:CC:DD:EE:FF")).await;
     // The home node knows the Airzone account (the office installation is "inst-office").
     let cloud_port = serve(mock::cloud_router(mock::cloud_account(mock::MOCK_MAC))).await;
 
@@ -210,8 +210,8 @@ struct FakeNode {
 }
 
 impl FakeNode {
-    fn new(id: &str, seed: u8) -> FakeNode {
-        FakeNode { id: id.into(), key: ed25519_dalek::SigningKey::from_bytes(&[seed; 32]) }
+    fn new(id: &str, seed: u8) -> Self {
+        Self { id: id.into(), key: ed25519_dalek::SigningKey::from_bytes(&[seed; 32]) }
     }
 
     fn request(&self, http: &reqwest::Client, base: &str, method: Method, path: &str, body: &[u8]) -> reqwest::RequestBuilder {
@@ -421,9 +421,9 @@ async fn an_installation_added_by_hand_is_linked_to_the_airzone_account() {
 #[tokio::test]
 async fn a_reciprocal_invitation_links_both_ways_once_accepted() {
     let home_mock: MockState = Arc::new(Mutex::new(mock::preset("maison")));
-    let home_ws = serve(mock::router_with_mac(home_mock.clone(), mock::MOCK_MAC)).await;
+    let home_ws = serve(mock::router_with_mac(Arc::clone(&home_mock), mock::MOCK_MAC)).await;
     let office_mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));
-    let office_ws = serve(mock::router_with_mac(office_mock.clone(), "AA:BB:CC:DD:EE:FF")).await;
+    let office_ws = serve(mock::router_with_mac(Arc::clone(&office_mock), "AA:BB:CC:DD:EE:FF")).await;
     let office = Node::start("rec-office", |c| c.scan_port = 9).await;
     let home = Node::start("rec-home", |c| c.scan_port = 9).await;
     for (node, name, port) in [(&office, "Bureau", office_ws), (&home, "Maison", home_ws)] {

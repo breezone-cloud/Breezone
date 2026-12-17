@@ -66,12 +66,12 @@ struct Server {
 }
 
 impl Server {
-    async fn start() -> (Server, String) {
+    async fn start() -> (Self, String) {
         Self::start_with(|_| {}, false).await
     }
 
     /// `read`: the sources are read and their history written in the background.
-    async fn start_with(tune: impl FnOnce(&mut Config), read: bool) -> (Server, String) {
+    async fn start_with(tune: impl FnOnce(&mut Config), read: bool) -> (Self, String) {
         let dir = std::env::temp_dir().join(format!("breezone-drivers-{}-{}", std::process::id(), rand_suffix()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
@@ -81,10 +81,10 @@ impl Server {
         let state = breezone_server::init_state(cfg).await.unwrap();
         if read {
             use std::time::Duration;
-            tokio::spawn(state.drivers.clone().run(Duration::from_millis(read_every), Duration::from_secs(record_every), None, 9, chrono_tz::Europe::Paris));
+            tokio::spawn(Arc::clone(&state.drivers).run(Duration::from_millis(read_every), Duration::from_secs(record_every), None, 9, chrono_tz::Europe::Paris));
         }
         let port = serve(breezone_server::app(state.clone())).await;
-        let server = Server { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), state };
+        let server = Self { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), state };
         let (_, v) = server.call("POST", "/api/setup", None, Some(json!({"username":"admin","password":"motdepasse1"}))).await;
         (server, v["access_token"].as_str().unwrap().to_string())
     }
@@ -112,7 +112,7 @@ fn rand_suffix() -> String {
 #[tokio::test]
 async fn a_shelly_source_provides_devices_driven_through_their_traits() {
     let relay = Arc::new(Mutex::new(false));
-    let shelly = fake_shelly(relay.clone()).await;
+    let shelly = fake_shelly(Arc::clone(&relay)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
 
@@ -213,7 +213,7 @@ async fn a_shelly_source_provides_devices_driven_through_their_traits() {
 #[tokio::test]
 async fn the_measures_have_a_history_and_make_the_energy_of_the_home() {
     let step = Arc::new(AtomicU64::new(1));
-    let shelly = fake_shelly_counting(Arc::new(Mutex::new(false)), step.clone()).await;
+    let shelly = fake_shelly_counting(Arc::new(Mutex::new(false)), Arc::clone(&step)).await;
     // Read often, a history point every second.
     let tune = |cfg: &mut Config| {
         cfg.device_read_ms = 200;
@@ -349,7 +349,7 @@ async fn fake_trydan(data: Arc<Mutex<Value>>) -> u16 {
 async fn a_trydan_charges_with_a_maximum_and_stops_once_its_energy_is_added() {
     let data = Arc::new(Mutex::new(json!({"ID":"XY99R6","FirmwareVersion":"2.5.1","ChargeState":0,"ChargeMode":0,"ChargePower":0.0,"VoltageInstallation":222,
         "ChargeEnergy":0.0,"ChargeTime":0,"Paused":0,"Locked":0,"Intensity":0,"IntensityMeasure_L1":0.0,"Dynamic":1,"MinIntensity":6,"MaxIntensity":32})));
-    let trydan = fake_trydan(data.clone()).await;
+    let trydan = fake_trydan(Arc::clone(&data)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
 
@@ -418,7 +418,7 @@ async fn a_trydan_charges_with_a_maximum_and_stops_once_its_energy_is_added() {
 async fn a_charge_now_switches_the_own_schedule_of_the_charger_off_for_good() {
     let data = Arc::new(Mutex::new(json!({"ID":"XY99R6","FirmwareVersion":"2.5.1","ChargeState":1,"ChargeMode":0,"ChargePower":0.0,"VoltageInstallation":222,
         "ChargeEnergy":0.0,"ChargeTime":0,"Paused":0,"Locked":0,"Intensity":0,"IntensityMeasure_L1":0.0,"Dynamic":1,"Timer":1,"DynamicPowerMode":0,"MinIntensity":6,"MaxIntensity":32})));
-    let trydan = fake_trydan(data.clone()).await;
+    let trydan = fake_trydan(Arc::clone(&data)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
     server.call("POST", "/api/sources", t, Some(json!({"driver":"trydan","name":"Borne","config":{"host": format!("127.0.0.1:{trydan}")}}))).await;
@@ -541,7 +541,7 @@ async fn fake_dtu(requests: Arc<AtomicU64>) -> u16 {
 #[tokio::test]
 async fn a_hoymiles_dtu_gives_its_inverter_and_panels() {
     let requests = Arc::new(AtomicU64::new(0));
-    let dtu = fake_dtu(requests.clone()).await;
+    let dtu = fake_dtu(Arc::clone(&requests)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
 
@@ -887,7 +887,7 @@ async fn fake_healthbox(boosts: Arc<Mutex<HashMap<String, Value>>>) -> u16 {
 #[tokio::test]
 async fn a_healthbox_boosts_a_room_and_the_whole_house() {
     let boosts = Arc::new(Mutex::new(HashMap::new()));
-    let healthbox = fake_healthbox(boosts.clone()).await;
+    let healthbox = fake_healthbox(Arc::clone(&boosts)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
 
@@ -928,7 +928,7 @@ async fn a_healthbox_boosts_a_room_and_the_whole_house() {
 #[tokio::test]
 async fn a_routine_drives_the_devices_of_the_modules() {
     let relay = Arc::new(Mutex::new(true));
-    let shelly = fake_shelly(relay.clone()).await;
+    let shelly = fake_shelly(Arc::clone(&relay)).await;
     let (server, token) = Server::start().await;
     let t = Some(token.as_str());
     server.call("POST", "/api/sources", t, Some(json!({"driver":"shelly","name":"Tableau","config":{"host": format!("127.0.0.1:{shelly}")}}))).await;

@@ -1,6 +1,6 @@
 //! Federation: shares exposed by this node, nodes consumed by this node (ADR 0008).
 
-use super::*;
+use super::{now, Db, FromRow};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Share {
@@ -43,7 +43,7 @@ impl Share {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per column of the row")]
 pub async fn insert_share(
     db: &Db,
     label: &str,
@@ -92,7 +92,6 @@ pub async fn invited_share(db: &Db, code_hash: &str) -> sqlx::Result<Option<Shar
 /// Uses the invitation code (once): records the requesting node and waits for approval.
 /// Returns false if the code was used meanwhile.
 /// `shares_back_from`: address of the requesting node when it shares back (reciprocal invitation).
-#[allow(clippy::too_many_arguments)]
 pub async fn claim_share(db: &Db, id: i64, node_id: &str, name: &str, public_key: &str, address: Option<&str>, shares_back_from: Option<&str>) -> sqlx::Result<bool> {
     let r = sqlx::query(
         "UPDATE shares SET status = 'pending', key_hash = 'used:' || id, remote_node_id = ?, remote_name = ?,
@@ -119,7 +118,7 @@ pub async fn share_of_node(db: &Db, node_id: &str) -> sqlx::Result<Option<Share>
 
 /// Share given back to the node that invited this one (reciprocal invitation): bound to that
 /// node's key right away, since this node's administrator chose to share.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per column of the row")]
 pub async fn insert_reverse_share(
     db: &Db,
     label: &str,
