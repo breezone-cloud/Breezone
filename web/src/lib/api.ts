@@ -805,8 +805,12 @@ export async function request<T>(
 ): Promise<T> {
   // A file goes as it is (a song dropped on a deck), anything else as JSON.
   const file = body instanceof Blob
+  const json = body === undefined || file ? undefined : JSON.stringify(body)
   // One key for every try of this action: the server runs it once.
   const key = isMutation(method) ? newActionKey() : null
+  // A file or a big body (a module sent as JSON) is not sent again; the reads are tried again
+  // by their queries.
+  const again = key !== null && !file && (json?.length ?? 0) <= MAX_RETRIED_BODY
   const send = async (token: string | null) => {
     // Server messages (errors, activity feed) in the language of the page.
     const headers: Record<string, string> = { "Accept-Language": lang() }
@@ -820,11 +824,9 @@ export async function request<T>(
       fetch(appUrl(path), {
         method,
         headers,
-        body:
-          body === undefined ? undefined : file ? body : JSON.stringify(body),
+        body: file ? (body as Blob) : json,
       })
-    // A file is too big to send again; the reads are tried again by their queries.
-    return key && !file ? withRetry(once) : once()
+    return again ? withRetry(once) : once()
   }
   let res = await send(auth ? await getAccessToken() : null)
   if (auth && res.status === 401) {

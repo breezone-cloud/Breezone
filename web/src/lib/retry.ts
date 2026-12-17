@@ -1,11 +1,15 @@
 /**
  * Actions sent again when the network loses them. Each action carries an `Idempotency-Key`: the
- * server runs it once and answers a copy with the first answer, so that any action (even "next
- * track") can be sent again safely.
+ * server runs it once and answers a copy with the first answer, even when the action failed. So
+ * a copy never runs an action twice ("next track" stays one step); a setting a device missed is
+ * asked again by the server itself.
  */
 
 /** The header carrying the key of an action. */
 export const IDEMPOTENCY_HEADER = "Idempotency-Key"
+
+/** The biggest JSON body sent again (64 KiB): bigger, a lost answer is not tried again. */
+export const MAX_RETRIED_BODY = 64 * 1024
 
 /** Waits before each new try. */
 export const RETRY_DELAYS_MS = [300, 1000]

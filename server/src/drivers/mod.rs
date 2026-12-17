@@ -1398,7 +1398,8 @@ impl Runtime {
         }
         let driver = self.sources.read().await.get(&source_id).and_then(|r| r.driver.clone()).ok_or_else(|| DriverError::Unreachable("source not configured".into()))?;
         let mut done = driver.act(reference, trait_name, action, params).await;
-        if matches!(done, Err(DriverError::Unreachable(_))) && repeatable(action) {
+        // With a cloud twin, it is asked at once rather than the local device waited for twice.
+        if matches!(done, Err(DriverError::Unreachable(_))) && repeatable(action) && self.twin_of(source_id, reference).await.is_none() {
             tokio::time::sleep(ACT_AGAIN_AFTER).await;
             done = driver.act(reference, trait_name, action, params).await;
         }

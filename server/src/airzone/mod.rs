@@ -51,16 +51,17 @@ impl AirzoneClient {
 
     /// Writes parameters on a zone; `params` must contain the fields to change
     /// (e.g. {"on":1}, {"setpoint":21.5}, {"mode":3}). Returns the updated zones. The values are
-    /// absolute: a WebServer that did not answer is asked again once.
+    /// absolute: a WebServer that did not answer is asked again once (not a module missing).
     pub async fn write(&self, system_id: i64, zone_id: i64, params: &serde_json::Map<String, Value>) -> Result<HvacResponse, AirzoneError> {
         let query = json!({"system_id": system_id, "zone_id": zone_id, "params": params});
-        let v = match self.ask("write", query.clone()).await {
-            Err(AirzoneError::Unreachable(..)) => {
+        let v = match self.send("write", query.clone()).await {
+            Err(DriverError::Unreachable(_)) => {
                 tokio::time::sleep(crate::drivers::ACT_AGAIN_AFTER).await;
-                self.ask("write", query).await?
+                self.send("write", query).await
             }
-            other => other?,
+            other => other,
         };
+        let v = v.map_err(|e| self.error(e))?;
         serde_json::from_value(v).map_err(|e| AirzoneError::InvalidResponse(e.to_string()))
     }
 
@@ -70,17 +71,25 @@ impl AirzoneClient {
     }
 
     /// A query of `airzone.webserver@1` at this WebServer: its answer as the WebServer gave it.
-    async fn ask(&self, query: &str, mut params: Value) -> Result<Value, AirzoneError> {
+    async fn ask(&self, query: &str, params: Value) -> Result<Value, AirzoneError> {
+        self.send(query, params).await.map_err(|e| self.error(e))
+    }
+
+    async fn send(&self, query: &str, mut params: Value) -> Result<Value, DriverError> {
         params["host"] = json!(self.host);
         params["port"] = json!(self.port);
+        let mut v = crate::modules::ask_internal("airzone.webserver@1", query, &params).await?;
+        Ok(v["answer"].take())
+    }
+
+    fn error(&self, e: DriverError) -> AirzoneError {
         let addr = format!("{}:{}", self.host, self.port);
-        match crate::modules::ask_internal("airzone.webserver@1", query, &params).await {
-            Ok(mut v) => Ok(v["answer"].take()),
-            Err(DriverError::Unreachable(m)) | Err(DriverError::Unsupported(m)) => Err(AirzoneError::Unreachable(addr, m)),
-            Err(DriverError::Invalid(m)) => Err(match m.strip_prefix("api: ") {
+        match e {
+            DriverError::Unreachable(m) | DriverError::Unsupported(m) => AirzoneError::Unreachable(addr, m),
+            DriverError::Invalid(m) => match m.strip_prefix("api: ") {
                 Some(errors) => AirzoneError::Api(errors.to_string()),
                 None => AirzoneError::InvalidResponse(m),
-            }),
+            },
         }
     }
 }
