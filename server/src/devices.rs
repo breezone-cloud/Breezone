@@ -95,7 +95,7 @@ fn climate_state(z: &ZoneView) -> Value {
 
 /// What a device is now, from its row and what its source says of it (the zone of its
 /// installation, or the device of its module).
-fn view(d: db::Device, zone: Option<&ZoneView>, from_source: Option<&SourceDevice>) -> DeviceView {
+fn view(d: db::Device, zone: Option<&ZoneView>, from_source: Option<SourceDevice>) -> DeviceView {
     let mut v = DeviceView {
         traits: vec![format!("{}@1", d.kind)],
         name: d.name.clone().or_else(|| d.source_name.clone()).unwrap_or_else(|| d.source_ref.clone()),
@@ -116,11 +116,11 @@ fn view(d: db::Device, zone: Option<&ZoneView>, from_source: Option<&SourceDevic
     };
     match (d.source_id, from_source) {
         (Some(_), Some(sd)) => {
-            v.traits = sd.info.traits.clone();
-            v.reference = json!(sd.info.reference);
-            v.name = d.name.unwrap_or_else(|| sd.info.name.clone());
+            v.traits = sd.info.traits;
+            v.reference = Value::String(sd.info.reference);
+            v.name = d.name.unwrap_or(sd.info.name);
             v.available = sd.online;
-            v.state = sd.state.clone().map(Value::Object).unwrap_or(Value::Null);
+            v.state = sd.state.map(Value::Object).unwrap_or(Value::Null);
         }
         // Its source no longer lists it (or is gone): kept, unavailable.
         (Some(_), None) => v.reference = json!(d.source_ref.split_once('/').map(|(_, r)| r).unwrap_or(&d.source_ref)),
@@ -147,14 +147,16 @@ fn source_key(source_id: i64, reference: &str) -> String {
 pub async fn list(state: &AppState) -> ApiResult<Vec<DeviceView>> {
     let zones: HashMap<String, ZoneView> =
         state.hub.snapshot().await.into_iter().flat_map(|i| i.zones.into_iter().map(move |z| (zone_ref(i.id, z.system_id, z.zone_id), z))).collect();
-    let sources: HashMap<String, SourceDevice> = state.drivers.devices().await.into_iter().map(|d| (source_key(d.source_id, &d.info.reference), d)).collect();
+    let mut sources: HashMap<String, SourceDevice> = state.drivers.devices().await.into_iter().map(|d| (source_key(d.source_id, &d.info.reference), d)).collect();
     let nodes = state.drivers.node_sources().await;
+    // What a source says of a device is moved into its view: a reference starts with the id of
+    // its source, so no two rows of sources share one.
     Ok(db::list_devices(&state.db)
         .await?
         .into_iter()
         .map(|d| {
-            let (zone, from_source) = (zones.get(&d.source_ref), d.source_id.and(sources.get(&d.source_ref)));
-            let zone = zone.filter(|_| d.source == "airzone");
+            let zone = zones.get(&d.source_ref).filter(|_| d.source == "airzone");
+            let from_source = d.source_id.and_then(|_| sources.remove(&d.source_ref));
             let mut v = view(d, zone, from_source);
             v.node_id = v.source_id.and_then(|s| nodes.get(&s).copied());
             v
@@ -166,7 +168,7 @@ pub async fn list(state: &AppState) -> ApiResult<Vec<DeviceView>> {
 pub async fn get(state: &AppState, id: i64) -> ApiResult<Option<DeviceView>> {
     let Some(d) = db::device_by_id(&state.db, id).await? else { return Ok(None) };
     let from_source = match d.source_id {
-        Some(_) => state.drivers.devices().await.into_iter().find(|s| source_key(s.source_id, &s.info.reference) == d.source_ref),
+        Some(_) => state.drivers.device(&d.source_ref).await,
         None => None,
     };
     let parts: Vec<&str> = d.source_ref.split('/').collect();
@@ -177,7 +179,7 @@ pub async fn get(state: &AppState, id: i64) -> ApiResult<Option<DeviceView>> {
         },
         _ => None,
     };
-    let mut v = view(d, zone.as_ref(), from_source.as_ref());
+    let mut v = view(d, zone.as_ref(), from_source);
     if let Some(s) = v.source_id {
         v.node_id = state.drivers.node_sources().await.get(&s).copied();
     }

@@ -47,7 +47,7 @@ struct Fake {
 
 fn ezviz(f: Arc<Fake>) -> Router {
     let session_ok = |f: &Fake, h: &HeaderMap| h.get("sessionId").and_then(|v| v.to_str().ok()) == Some(f.session.lock().unwrap().as_str()) && !f.expired.load(Ordering::SeqCst);
-    let (f1, f2, f3, f4, f5) = (f.clone(), f.clone(), f.clone(), f.clone(), f.clone());
+    let (f1, f2, f3, f4, f5) = (f.clone(), f.clone(), f.clone(), f.clone(), f);
     Router::new()
         .route(
             "/v3/users/login/v5",

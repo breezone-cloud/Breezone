@@ -1306,7 +1306,7 @@ mod tests {
         reg.step(t0, tz, 2000.0, &[(zone.clone(), salon(false, 19.0, 18.0))]);
         let (c, _) = reg.step(t0 + START_DELAY, tz, 2000.0, &[(zone.clone(), salon(false, 19.0, 18.0))]);
         assert_eq!(c, vec![(3, Command::ClimateOn(21.0))]);
-        reg.step(t0 + START_DELAY + 10, tz, 500.0, &[(zone.clone(), salon(true, 21.0, 18.0))]);
+        reg.step(t0 + START_DELAY + 10, tz, 500.0, &[(zone, salon(true, 21.0, 18.0))]);
         // No longer on the surplus: off, its setpoint back.
         let (c, _) = reg.step(t0 + START_DELAY + 20, tz, 500.0, &[]);
         assert_eq!(c, vec![(3, Command::ClimateOff(Some(19.0)))]);
@@ -1432,14 +1432,14 @@ mod tests {
 
         // Asked now, then over at 06:00 (back to the surplus, at night): stopped at once.
         let mut r = Regulator::default();
-        r.step(at(22, 0), PARIS, night, &[(now.clone(), car(true, 32, 0.0))]);
+        r.step(at(22, 0), PARIS, night, &[(now, car(true, 32, 0.0))]);
         let (c, s) = r.step(at(6, 0) + 86400, PARIS, night, &[(solar(), car(true, 32, 5.0))]);
         assert_eq!(c, vec![(1, Command::Stop)]);
         assert_eq!(s[&1].state, "now_over");
 
         // Started by its profile, then the surplus: left to run, whatever the sun.
         let mut r = Regulator::default();
-        r.step(at(22, 0), PARIS, night, &[(profile.clone(), car(true, 32, 0.0))]);
+        r.step(at(22, 0), PARIS, night, &[(profile, car(true, 32, 0.0))]);
         for t in [at(6, 0), at(6, 4), at(6, 10)] {
             let (c, s) = r.step(t + 86400, PARIS, night, &[(solar(), car(true, 32, 5.0))]);
             assert!(c.is_empty(), "{c:?}");
@@ -1528,7 +1528,7 @@ mod tests {
         let (c, s) = r.step(at(23, 5), PARIS, -500.0, &[(max.clone(), paused)]);
         assert!(c.is_empty());
         assert_eq!(s[&1].state, "manual");
-        assert!(r.step(at(23, 30), PARIS, -500.0, &[(max.clone(), paused)]).0.is_empty(), "not started again");
+        assert!(r.step(at(23, 30), PARIS, -500.0, &[(max, paused)]).0.is_empty(), "not started again");
         // Started from its app during a slot without charge: left alone too.
         let mut r = Regulator::default();
         let off = planned(Plan::Off { until: None });

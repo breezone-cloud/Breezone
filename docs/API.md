@@ -58,8 +58,16 @@ aléatoire, un par action). Quand la réponse n'est pas arrivée, le client renv
 avec la même clé : le serveur n'exécute l'action qu'une fois et répond aux copies par la première
 réponse, erreurs comprises (un appareil injoignable donne toujours le même 502 : la copie ne rejoue
 pas un « suivant »). Une copie arrivée pendant l'exécution l'attend, au plus 60 s ; au-delà, elle
-reçoit 409 « encore en cours ». Les réponses sont gardées 2 minutes, pour le même jeton et le même
-chemin. Les 401, 403, 404 et 429 sont oubliés (rien n'a tourné) : la copie s'exécute. Une réponse de
+reçoit 409 « encore en cours ». Une action en cours n'est pas oubliée pendant 10 minutes ; au-delà,
+elle est tenue pour faite (ses copies reçoivent 409 « déjà faite ») et sa place se libère. Sa
+réponse est gardée 2 minutes après sa fin, pour le même jeton et le même chemin. Les réponses
+gardées se comptent par jeton (64 au plus, 256 en tout) : quand un jeton n'a plus de place, sa
+réponse la plus ancienne s'en va ; quand le serveur n'en a plus, c'est la plus ancienne du jeton
+qui en garde le plus. Un jeton peut avoir 128 actions en cours à la fois ; au-delà, ou quand toutes
+les places sont prises par des actions en cours, la nouvelle est refusée par un 503 (rien n'a
+tourné, le client la renvoie avec la même clé) plutôt qu'exécutée sans protection. Une réponse
+cassée en route garde son statut, sans corps. Les 401,
+403, 404 et 429 sont oubliés (rien n'a tourné) : la copie s'exécute. Une réponse de
 plus de 8 Kio, ou un flux, laisse seulement une marque : la copie reçoit 409 « déjà faite ». Le web
 et l'application renvoient une action au plus deux fois (après 0,3 s puis 1 s), sur une absence de
 réponse ou un 502/503/504 d'un proxy, jamais sur un refus ; le web ne renvoie ni un fichier ni un

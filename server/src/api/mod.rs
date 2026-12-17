@@ -24,7 +24,7 @@ mod system;
 mod timers;
 mod tokens;
 mod weather;
-mod ws;
+pub mod ws;
 
 use crate::AppState;
 use axum::extract::Request;

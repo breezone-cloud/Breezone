@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 /// Grace window during which the previous refresh token is still accepted.
 const ROTATION_GRACE_SECS: i64 = 120;
@@ -195,7 +195,7 @@ impl AuthService {
     /// Brute-force protection: counts a login attempt (before the password is checked, in the
     /// same lock, so parallel attempts cannot all pass) and rejects it once a limit is reached.
     pub fn check_throttle(&self, username: &str, address: &str) -> ApiResult<()> {
-        let mut failures = self.failures.lock().unwrap();
+        let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
         let now = db::now();
         if failures.len() >= MAX_TRACKED {
             failures.retain(|_, (_, since)| now - *since <= LOCKOUT_SECS);
@@ -228,7 +228,7 @@ impl AuthService {
     /// the address keeps its count.
     pub fn record_login(&self, username: &str, address: &str, success: bool) {
         if success {
-            let mut failures = self.failures.lock().unwrap();
+            let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
             for (key, _) in Self::throttle_keys(username, address).into_iter().filter(|(k, _)| !k.starts_with("address:")) {
                 failures.remove(&key);
             }

@@ -4,40 +4,70 @@
 //! skip two songs.
 //!
 //! The action runs in its own task, so that it ends (and its answer is kept) even when the
-//! client gave up waiting. Answers are kept two minutes, for the same token (the key is mixed
-//! with the `Authorization` header) and the same route. Every answer of Breezone is kept, its
-//! errors too: a device that did not answer is asked again by the server, when the action may be
-//! sent twice (`drivers::repeatable`), never by a copy. Only a refused token, a missing route or
-//! right and a limit are forgotten (nothing ran), and the copy runs. An answer too big to keep
-//! leaves a mark: its copies are told the action is done.
+//! client gave up waiting. An action still running is not forgotten for ten minutes (then it is
+//! taken as done: its copies are told so, and its place is free); its answer is kept two minutes
+//! from its end, for the same token (the key is mixed with the `Authorization`
+//! header) and the same route. Every answer of Breezone is kept, its errors too: a device that
+//! did not answer is asked again by the server, when the action may be sent twice
+//! (`drivers::repeatable`), never by a copy. Only a refused token, a missing route or right and a
+//! limit are forgotten (nothing ran), and the copy runs. An answer too big to keep leaves a mark:
+//! its copies are told the action is done.
+//!
+//! The answers kept are counted per token, so that one client cannot push out the answers of the
+//! others: when a token has no room left, its oldest answer goes; when the store is full, the
+//! oldest answer of the token that holds the most goes. A token runs more actions at once than it
+//! keeps answers; beyond that, or when every place holds an action still running, the new one is
+//! refused (503, the client sends it again later with the same key) rather than run without
+//! protection.
 
 use axum::body::{Body, Bytes};
-use axum::extract::Request;
+use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tracing::Instrument;
 
 use crate::error::ApiError;
-use crate::i18n::{Lang, Text};
+use crate::text;
 
 /// The header carrying the key of an action.
 pub const HEADER: &str = "idempotency-key";
-/// How long an answer is kept for its copies.
-const KEEP: Duration = Duration::from_secs(120);
-/// How long a copy waits for the first, still running: then it is told so, and the action is
-/// not run twice.
-const WAIT: Duration = Duration::from_secs(60);
-/// Actions remembered at most, and the biggest answer kept: 2 MiB at worst.
-const MAX_ENTRIES: usize = 256;
+/// The biggest answer kept: 2 MiB at worst for the whole store.
 const MAX_BODY: u64 = 8 * 1024;
 
-#[derive(Clone)]
+/// A digest: of a token (the owner of an action), or of an action within the store.
+type Digest32 = [u8; 32];
+
+/// What the store holds at most, and for how long.
+#[derive(Debug, Clone, Copy)]
+struct Limits {
+    /// How long an answer is kept for its copies, from the end of its action.
+    keep: Duration,
+    /// How long a copy waits for the first, still running: then it is told so, and the action
+    /// is not run twice.
+    wait: Duration,
+    /// Actions remembered at most.
+    entries: usize,
+    /// Answers kept at most for one token.
+    per_owner: usize,
+    /// Actions running at once at most for one token.
+    running: usize,
+    /// How long an action may run: then it is taken as done, its place freed.
+    stuck: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits { keep: Duration::from_secs(120), wait: Duration::from_secs(60), entries: 256, per_owner: 64, running: 128, stuck: Duration::from_secs(600) }
+    }
+}
+
+/// The answer of an action, for its copies.
 enum Answer {
     Kept {
         status: StatusCode,
@@ -57,52 +87,217 @@ impl Answer {
                 *r.headers_mut() = headers.clone();
                 r
             }
-            Answer::Done => ApiError::conflict(Text::build(|l| {
-                match l {
-                    Lang::Fr => "cette action a déjà été faite : rechargez pour voir le résultat",
-                    Lang::En => "this action was already done: reload to see its result",
-                    Lang::Es => "esta acción ya se hizo: recargue para ver el resultado",
-                }
-                .to_string()
-            }))
+            Answer::Done => ApiError::conflict(text!(
+                "cette action a déjà été faite : rechargez pour voir le résultat",
+                "this action was already done: reload to see its result",
+                "esta acción ya se hizo: recargue para ver el resultado",
+            ))
             .into_response(),
         }
     }
 }
 
 fn still_running() -> Response {
-    ApiError::conflict(Text::build(|l| {
-        match l {
-            Lang::Fr => "cette action est encore en cours",
-            Lang::En => "this action is still running",
-            Lang::Es => "esta acción todavía está en curso",
-        }
-        .to_string()
-    }))
+    ApiError::conflict(text!("cette action est encore en cours", "this action is still running", "esta acción todavía está en curso")).into_response()
+}
+
+fn no_room() -> Response {
+    ApiError::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        text!(
+            "trop d'actions en cours : réessayez dans un instant",
+            "too many actions under way: try again in a moment",
+            "demasiadas acciones en curso: vuelva a intentarlo en un momento",
+        ),
+    )
     .into_response()
 }
 
+/// `None` until the action ends; dropped without a value when it is forgotten.
+type Outcome = Option<Arc<Answer>>;
+
 enum Slot {
-    /// Still running: the copies wait for its answer (`None` while running, and when it ends
-    /// forgotten).
-    Running(watch::Receiver<Option<Arc<Answer>>>),
-    Done(Arc<Answer>),
+    /// Still running: its copies subscribe to its answer.
+    Running {
+        tx: watch::Sender<Outcome>,
+        since: Instant,
+    },
+    Done {
+        answer: Arc<Answer>,
+        until: Instant,
+    },
 }
 
 struct Entry {
-    at: Instant,
+    owner: Digest32,
+    /// Which run holds the entry: only that one settles it.
+    run: u64,
     slot: Slot,
 }
 
-static STORE: LazyLock<Mutex<HashMap<[u8; 32], Entry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-
-fn store() -> std::sync::MutexGuard<'static, HashMap<[u8; 32], Entry>> {
-    STORE.lock().unwrap_or_else(|e| e.into_inner())
+impl Entry {
+    /// When a kept answer goes; `None` while the action runs.
+    fn until(&self) -> Option<Instant> {
+        match self.slot {
+            Slot::Running { .. } => None,
+            Slot::Done { until, .. } => Some(until),
+        }
+    }
 }
 
-/// The key of an action within the store: the client's key, for this token and this route.
-/// Without a token nothing is kept: a stranger cannot fill the store.
-fn scope(req: &Request) -> Option<[u8; 32]> {
+#[derive(Default)]
+struct Entries {
+    map: HashMap<Digest32, Entry>,
+    next_run: u64,
+}
+
+impl Entries {
+    /// The kept answer of `owner` (any owner when `None`) that goes first.
+    fn oldest_done(&self, owner: Option<&Digest32>) -> Option<Digest32> {
+        self.map.iter().filter(|(_, e)| owner.is_none_or(|o| e.owner == *o)).filter_map(|(id, e)| Some((e.until()?, *id))).min().map(|(_, id)| id)
+    }
+
+    /// Makes room for one more action of `owner`; false when it runs too many already, or when
+    /// every place holds one running.
+    fn make_room(&mut self, owner: &Digest32, limits: &Limits) -> bool {
+        let (mut running, mut kept) = (0, 0);
+        for e in self.map.values().filter(|e| e.owner == *owner) {
+            match e.slot {
+                Slot::Running { .. } => running += 1,
+                Slot::Done { .. } => kept += 1,
+            }
+        }
+        if running >= limits.running {
+            return false;
+        }
+        // Its answers are trimmed to their share; its new action will leave one more.
+        for _ in limits.per_owner.saturating_sub(1)..kept {
+            let Some(id) = self.oldest_done(Some(owner)) else { break };
+            self.map.remove(&id);
+        }
+        if self.map.len() >= limits.entries {
+            let Some(id) = self.greediest_owner().and_then(|o| self.oldest_done(Some(&o))) else { return false };
+            self.map.remove(&id);
+        }
+        true
+    }
+
+    /// The owner keeping the most answers.
+    fn greediest_owner(&self) -> Option<Digest32> {
+        let mut kept: HashMap<Digest32, usize> = HashMap::new();
+        for e in self.map.values().filter(|e| e.until().is_some()) {
+            *kept.entry(e.owner).or_default() += 1;
+        }
+        kept.into_iter().max_by_key(|(_, n)| *n).map(|(o, _)| o)
+    }
+
+    /// Takes the actions running for longer than `limits.stuck` as done: their copies are told
+    /// so, never run them again, and their places are free.
+    fn give_up_stuck(&mut self, now: Instant, limits: &Limits) {
+        for e in self.map.values_mut() {
+            if matches!(e.slot, Slot::Running { since, .. } if now.duration_since(since) >= limits.stuck) {
+                let answer = Arc::new(Answer::Done);
+                let done = Slot::Done { answer: Arc::clone(&answer), until: now + limits.keep };
+                if let Slot::Running { tx, .. } = std::mem::replace(&mut e.slot, done) {
+                    tx.send_replace(Some(answer));
+                }
+            }
+        }
+    }
+
+    /// Forgets the action, if `run` still holds it. Dropping its sender wakes the copies waiting:
+    /// one of them runs.
+    fn forget(&mut self, id: &Digest32, run: u64) {
+        if self.map.get(id).is_some_and(|e| e.run == run) {
+            self.map.remove(id);
+        }
+    }
+}
+
+/// The answers kept for the copies of the actions, shared by the requests of the server.
+pub struct Store {
+    entries: Mutex<Entries>,
+    limits: Limits,
+}
+
+/// What a request finds in the store.
+enum Found {
+    Answer(Arc<Answer>),
+    Wait(watch::Receiver<Outcome>),
+    /// Not seen yet: this one runs, and tells its answer through the claim.
+    Run(Claim),
+    Full,
+}
+
+impl Store {
+    pub fn new() -> Arc<Store> {
+        Self::with_limits(Limits::default())
+    }
+
+    fn with_limits(limits: Limits) -> Arc<Store> {
+        Arc::new(Store { entries: Mutex::default(), limits })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Entries> {
+        // Nothing is left half written under the lock: a panic elsewhere does not spoil it.
+        self.entries.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn find(self: &Arc<Self>, id: Digest32, owner: Digest32) -> Found {
+        let mut entries = self.lock();
+        let now = Instant::now();
+        entries.give_up_stuck(now, &self.limits);
+        entries.map.retain(|_, e| e.until().is_none_or(|until| now < until));
+        match entries.map.get(&id).map(|e| &e.slot) {
+            Some(Slot::Done { answer, .. }) => return Found::Answer(Arc::clone(answer)),
+            Some(Slot::Running { tx, .. }) => return Found::Wait(tx.subscribe()),
+            None => {}
+        }
+        if !entries.make_room(&owner, &self.limits) {
+            return Found::Full;
+        }
+        let run = entries.next_run;
+        entries.next_run += 1;
+        entries.map.insert(id, Entry { owner, run, slot: Slot::Running { tx: watch::Sender::new(None), since: now } });
+        Found::Run(Claim { store: Arc::clone(self), id, run, settled: false })
+    }
+}
+
+/// The right of one run to settle its entry. Dropped unsettled (the action panicked), the entry
+/// is forgotten and a copy runs.
+struct Claim {
+    store: Arc<Store>,
+    id: Digest32,
+    run: u64,
+    settled: bool,
+}
+
+impl Claim {
+    /// Keeps the answer for the copies (`None`: forgets the action) and hands it to those
+    /// waiting.
+    fn settle(mut self, answer: Option<Answer>) {
+        self.settled = true;
+        let mut entries = self.store.lock();
+        let Some(answer) = answer.map(Arc::new) else { return entries.forget(&self.id, self.run) };
+        let Some(entry) = entries.map.get_mut(&self.id).filter(|e| e.run == self.run) else { return };
+        let done = Slot::Done { answer: Arc::clone(&answer), until: Instant::now() + self.store.limits.keep };
+        if let Slot::Running { tx, .. } = std::mem::replace(&mut entry.slot, done) {
+            tx.send_replace(Some(answer));
+        }
+    }
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        if !self.settled {
+            self.store.lock().forget(&self.id, self.run);
+        }
+    }
+}
+
+/// The owner and the key of an action within the store: the client's key, for this token and
+/// this route. Without a token nothing is kept: a stranger cannot fill the store.
+fn scope(req: &Request) -> Option<(Digest32, Digest32)> {
     if !matches!(*req.method(), Method::POST | Method::PUT | Method::PATCH | Method::DELETE) {
         return None;
     }
@@ -116,37 +311,13 @@ fn scope(req: &Request) -> Option<[u8; 32]> {
         return None;
     }
     let auth = req.headers().get(header::AUTHORIZATION).map(|v| v.as_bytes()).filter(|a| a.len() > "Bearer ".len())?;
+    let owner: Digest32 = Sha256::digest(auth).into();
     let mut h = Sha256::new();
-    for part in [auth, req.method().as_str().as_bytes(), path.as_bytes(), req.uri().query().unwrap_or("").as_bytes(), key.as_bytes()] {
+    for part in [&owner[..], req.method().as_str().as_bytes(), path.as_bytes(), req.uri().query().unwrap_or("").as_bytes(), key.as_bytes()] {
         h.update((part.len() as u64).to_le_bytes());
         h.update(part);
     }
-    Some(h.finalize().into())
-}
-
-/// What a copy finds: the answer to give, a first still running to wait for, or nothing.
-enum Found {
-    Answer(Arc<Answer>),
-    Wait(watch::Receiver<Option<Arc<Answer>>>),
-    /// Not seen yet (or no room to remember it): this one runs, and tells its answer here.
-    Run(Option<watch::Sender<Option<Arc<Answer>>>>),
-}
-
-fn find(id: [u8; 32]) -> Found {
-    let mut store = store();
-    let now = Instant::now();
-    store.retain(|_, e| now.duration_since(e.at) < KEEP);
-    match store.get(&id).map(|e| &e.slot) {
-        Some(Slot::Done(a)) => return Found::Answer(a.clone()),
-        Some(Slot::Running(rx)) => return Found::Wait(rx.clone()),
-        None => {}
-    }
-    if store.len() >= MAX_ENTRIES {
-        return Found::Run(None);
-    }
-    let (tx, rx) = watch::channel(None);
-    store.insert(id, Entry { at: now, slot: Slot::Running(rx) });
-    Found::Run(Some(tx))
+    Some((h.finalize().into(), owner))
 }
 
 /// What becomes of an answer for its copies.
@@ -170,80 +341,69 @@ fn keep(r: &Response) -> Keep {
     Keep::Answer
 }
 
-fn settle(id: [u8; 32], tx: &watch::Sender<Option<Arc<Answer>>>, answer: Option<Answer>) {
-    let mut store = store();
-    match answer {
-        None => {
-            store.remove(&id);
+/// Runs the action and keeps its answer for the copies.
+async fn run_and_keep(claim: Claim, req: Request, next: Next) -> Response {
+    let resp = next.run(req).await;
+    match keep(&resp) {
+        Keep::Forget => {
+            claim.settle(None);
+            resp
         }
-        Some(a) => {
-            let a = Arc::new(a);
-            if let Some(e) = store.get_mut(&id) {
-                e.slot = Slot::Done(a.clone());
-            }
-            let _ = tx.send(Some(a));
+        Keep::Mark => {
+            claim.settle(Some(Answer::Done));
+            resp
+        }
+        Keep::Answer => {
+            let (parts, body) = resp.into_parts();
+            let read = axum::body::to_bytes(body, MAX_BODY as usize).await;
+            keep_read(claim, parts, read)
         }
     }
 }
 
-/// Runs the action in its own task (it ends even when the client is gone), and keeps its answer.
-async fn run(id: [u8; 32], tx: Option<watch::Sender<Option<Arc<Answer>>>>, req: Request, next: Next) -> Response {
-    let lang = crate::i18n::current();
-    let task = tokio::spawn(
-        crate::i18n::scope(lang, async move {
-            let resp = next.run(req).await;
-            let Some(tx) = tx else { return resp };
-            match keep(&resp) {
-                Keep::Forget => {
-                    settle(id, &tx, None);
-                    resp
-                }
-                Keep::Mark => {
-                    settle(id, &tx, Some(Answer::Done));
-                    resp
-                }
-                Keep::Answer => {
-                    let (parts, body) = resp.into_parts();
-                    let Ok(bytes) = axum::body::to_bytes(body, MAX_BODY as usize).await else {
-                        settle(id, &tx, Some(Answer::Done));
-                        return Response::from_parts(parts, Body::empty());
-                    };
-                    settle(id, &tx, Some(Answer::Kept { status: parts.status, headers: parts.headers.clone(), body: bytes.clone() }));
-                    Response::from_parts(parts, Body::from(bytes))
-                }
-            }
-        })
-        .instrument(tracing::Span::current()),
-    );
-    match task.await {
-        Ok(r) => r,
-        Err(_) => {
-            store().remove(&id);
-            Response::builder().status(StatusCode::INTERNAL_SERVER_ERROR).body(Body::empty()).unwrap_or_default()
+/// Keeps the answer read for the copies, and gives it to the client.
+fn keep_read(claim: Claim, parts: axum::http::response::Parts, read: Result<Bytes, axum::Error>) -> Response {
+    match read {
+        Ok(body) => {
+            claim.settle(Some(Answer::Kept { status: parts.status, headers: parts.headers.clone(), body: body.clone() }));
+            Response::from_parts(parts, Body::from(body))
+        }
+        // The action ran, its answer broke on the way: the copies are told it is done, and the
+        // client keeps its status (it did not fail).
+        Err(e) => {
+            tracing::warn!("the answer of an action could not be read: {e}");
+            claim.settle(Some(Answer::Done));
+            Response::from_parts(parts, Body::empty())
         }
     }
+}
+
+/// Runs the action in its own task: it ends, and its answer is kept, even when the client is
+/// gone.
+async fn run(claim: Claim, req: Request, next: Next) -> Response {
+    let lang = crate::i18n::current();
+    let task = tokio::spawn(crate::i18n::scope(lang, run_and_keep(claim, req, next)).instrument(tracing::Span::current()));
+    // A panic of the action dropped its claim: the copies run it again.
+    task.await.unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
 /// The layer: an action with a key already seen gets the first answer.
-pub async fn middleware(req: Request, next: Next) -> Response {
-    let Some(id) = scope(&req) else { return next.run(req).await };
+pub async fn middleware(State(store): State<Arc<Store>>, req: Request, next: Next) -> Response {
+    let Some((id, owner)) = scope(&req) else { return next.run(req).await };
     loop {
-        match find(id) {
+        let mut rx = match store.find(id, owner) {
             Found::Answer(a) => return a.response(),
-            Found::Run(tx) => return run(id, tx, req, next).await,
-            Found::Wait(mut rx) => {
-                let answered = match tokio::time::timeout(WAIT, rx.wait_for(Option::is_some)).await {
-                    Ok(Ok(a)) => Ok(a.clone()),
-                    Ok(Err(_)) => Ok(None),
-                    Err(_) => Err(()),
-                };
-                match answered {
-                    Ok(Some(a)) => return a.response(),
-                    // The first was forgotten (nothing ran): this one runs (found again).
-                    Ok(None) => tokio::task::yield_now().await,
-                    Err(()) => return still_running(),
-                }
-            }
+            Found::Run(claim) => return run(claim, req, next).await,
+            Found::Full => return no_room(),
+            Found::Wait(rx) => rx,
+        };
+        // The answer is taken out of the channel's guard before anything else waits.
+        let answered = tokio::time::timeout(store.limits.wait, rx.wait_for(Option::is_some)).await.map(|r| r.ok().and_then(|a| a.clone()));
+        match answered {
+            Ok(Some(a)) => return a.response(),
+            // The first was forgotten (nothing ran): this one runs, once found again.
+            Ok(None) => tokio::task::yield_now().await,
+            Err(_) => return still_running(),
         }
     }
 }
@@ -254,18 +414,27 @@ mod tests {
     use axum::routing::post;
     use axum::Router;
     use std::sync::atomic::{AtomicU32, Ordering};
+    use tokio::sync::Semaphore;
     use tower::ServiceExt;
 
-    fn app(count: Arc<AtomicU32>, status: StatusCode) -> Router {
+    /// `/api/next` answers its run number, after `delay`, with `status`.
+    fn app_with(store: Arc<Store>, count: Arc<AtomicU32>, status: StatusCode, delay: Duration) -> Router {
         Router::new()
             .route(
                 "/api/next",
                 post(move || {
-                    let count = count.clone();
-                    async move { (status, format!("run {}", count.fetch_add(1, Ordering::SeqCst) + 1)) }
+                    let count = Arc::clone(&count);
+                    async move {
+                        tokio::time::sleep(delay).await;
+                        (status, format!("run {}", count.fetch_add(1, Ordering::SeqCst) + 1))
+                    }
                 }),
             )
-            .layer(axum::middleware::from_fn(middleware))
+            .layer(axum::middleware::from_fn_with_state(store, middleware))
+    }
+
+    fn app(count: Arc<AtomicU32>, status: StatusCode) -> Router {
+        app_with(Store::new(), count, status, Duration::ZERO)
     }
 
     fn call(key: Option<&str>, token: &str) -> Request {
@@ -280,49 +449,49 @@ mod tests {
         String::from_utf8(axum::body::to_bytes(r.into_body(), 1024).await.unwrap().to_vec()).unwrap()
     }
 
+    async fn send(app: &Router, key: &str, token: &str) -> String {
+        text(app.clone().oneshot(call(Some(key), token)).await.unwrap()).await
+    }
+
     #[tokio::test]
     async fn an_action_sent_again_runs_once() {
         let count = Arc::new(AtomicU32::new(0));
-        let app = app(count.clone(), StatusCode::OK);
+        let app = app(Arc::clone(&count), StatusCode::OK);
         let key = "a1b2c3d4-once";
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 1");
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 1", "the first answer");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1", "the first answer");
         assert_eq!(count.load(Ordering::SeqCst), 1);
-        assert_eq!(text(app.clone().oneshot(call(Some("a1b2c3d4-other"), "Bearer t")).await.unwrap()).await, "run 2", "another key");
+        assert_eq!(send(&app, "a1b2c3d4-other", "Bearer t").await, "run 2", "another key");
         assert_eq!(text(app.clone().oneshot(call(None, "Bearer t")).await.unwrap()).await, "run 3", "no key");
     }
 
     #[tokio::test]
     async fn an_answer_is_not_given_to_another_account() {
-        let count = Arc::new(AtomicU32::new(0));
-        let app = app(count.clone(), StatusCode::OK);
+        let app = app(Arc::new(AtomicU32::new(0)), StatusCode::OK);
         let key = "a1b2c3d4-account";
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer alice")).await.unwrap()).await, "run 1");
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer bob")).await.unwrap()).await, "run 2");
+        assert_eq!(send(&app, key, "Bearer alice").await, "run 1");
+        assert_eq!(send(&app, key, "Bearer bob").await, "run 2");
     }
 
     #[tokio::test]
     async fn an_error_of_the_action_is_given_again_without_running_it() {
-        let count = Arc::new(AtomicU32::new(0));
-        let app = app(count.clone(), StatusCode::BAD_GATEWAY);
+        let app = app(Arc::new(AtomicU32::new(0)), StatusCode::BAD_GATEWAY);
         let key = "a1b2c3d4-error";
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 1");
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 1", "a device that missed a step is not sent it again");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1", "a device that missed a step is not sent it again");
     }
 
     #[tokio::test]
     async fn what_did_not_run_is_forgotten() {
-        let count = Arc::new(AtomicU32::new(0));
-        let app = app(count.clone(), StatusCode::UNAUTHORIZED);
+        let app = app(Arc::new(AtomicU32::new(0)), StatusCode::UNAUTHORIZED);
         let key = "a1b2c3d4-refused";
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 1");
-        assert_eq!(text(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap()).await, "run 2", "the token refreshed, it runs");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1");
+        assert_eq!(send(&app, key, "Bearer t").await, "run 2", "the token refreshed, it runs");
     }
 
     #[tokio::test]
     async fn nothing_is_kept_without_a_token() {
-        let count = Arc::new(AtomicU32::new(0));
-        let app = app(count.clone(), StatusCode::OK);
+        let app = app(Arc::new(AtomicU32::new(0)), StatusCode::OK);
         let key = "a1b2c3d4-anonymous";
         let anonymous = || Request::builder().method(Method::POST).uri("/api/next").header(HEADER, key).body(Body::empty()).unwrap();
         assert_eq!(text(app.clone().oneshot(anonymous()).await.unwrap()).await, "run 1");
@@ -332,7 +501,7 @@ mod tests {
     #[tokio::test]
     async fn a_big_answer_leaves_a_mark() {
         let count = Arc::new(AtomicU32::new(0));
-        let c = count.clone();
+        let c = Arc::clone(&count);
         let app = Router::new()
             .route(
                 "/api/next",
@@ -341,7 +510,7 @@ mod tests {
                     async move { "x".repeat(MAX_BODY as usize + 1) }
                 }),
             )
-            .layer(axum::middleware::from_fn(middleware));
+            .layer(axum::middleware::from_fn_with_state(Store::new(), middleware));
         let key = "a1b2c3d4-big";
         assert_eq!(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap().status(), StatusCode::OK);
         assert_eq!(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap().status(), StatusCode::CONFLICT, "done, not run again");
@@ -351,25 +520,187 @@ mod tests {
     #[tokio::test]
     async fn a_copy_waits_for_the_first_still_running() {
         let count = Arc::new(AtomicU32::new(0));
-        let c = count.clone();
+        let app = app_with(Store::new(), Arc::clone(&count), StatusCode::OK, Duration::from_millis(100));
+        let key = "a1b2c3d4-wait";
+        let (a, b) = tokio::join!(send(&app, key, "Bearer t"), async {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            send(&app, key, "Bearer t").await
+        });
+        assert_eq!((a.as_str(), b.as_str()), ("run 1", "run 1"));
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn an_action_longer_than_the_keep_time_still_runs_once() {
+        let count = Arc::new(AtomicU32::new(0));
+        let store = Store::with_limits(Limits { keep: Duration::from_millis(50), ..Limits::default() });
+        let app = app_with(store, Arc::clone(&count), StatusCode::OK, Duration::from_millis(300));
+        let key = "a1b2c3d4-long";
+        let (a, b) = tokio::join!(send(&app, key, "Bearer t"), async {
+            // Past the keep time since the action started, while it still runs.
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            send(&app, key, "Bearer t").await
+        });
+        assert_eq!((a.as_str(), b.as_str()), ("run 1", "run 1"));
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn an_answer_is_kept_from_the_end_of_its_action() {
+        let count = Arc::new(AtomicU32::new(0));
+        let store = Store::with_limits(Limits { keep: Duration::from_millis(300), ..Limits::default() });
+        let app = app_with(store, Arc::clone(&count), StatusCode::OK, Duration::from_millis(250));
+        let key = "a1b2c3d4-ended";
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1");
+        // 400 ms after the start, past the keep time from the start, within it from the end.
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        assert_eq!(send(&app, key, "Bearer t").await, "run 1");
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    /// `/api/next` answers its run number once `gate` lets it; `started` counts the runs begun.
+    fn gated(store: Arc<Store>, started: &Arc<AtomicU32>, gate: &Arc<Semaphore>) -> Router {
+        let (s, g) = (Arc::clone(started), Arc::clone(gate));
+        Router::new()
+            .route(
+                "/api/next",
+                post(move || {
+                    let (s, g) = (Arc::clone(&s), Arc::clone(&g));
+                    async move {
+                        let n = s.fetch_add(1, Ordering::SeqCst) + 1;
+                        g.acquire().await.unwrap().forget();
+                        format!("run {n}")
+                    }
+                }),
+            )
+            .layer(axum::middleware::from_fn_with_state(store, middleware))
+    }
+
+    fn spawn_send(app: &Router, key: &'static str) -> tokio::task::JoinHandle<String> {
+        let app = app.clone();
+        tokio::spawn(async move { send(&app, key, "Bearer t").await })
+    }
+
+    async fn until_started(started: &AtomicU32, n: u32) {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while started.load(Ordering::SeqCst) < n {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the actions started");
+    }
+
+    #[tokio::test]
+    async fn a_stuck_action_frees_its_place_without_running_twice() {
+        let started = Arc::new(AtomicU32::new(0));
+        let gate = Arc::new(Semaphore::new(0));
+        let store = Store::with_limits(Limits { running: 1, stuck: Duration::from_millis(100), ..Limits::default() });
+        let app = gated(store, &started, &gate);
+        let stuck = spawn_send(&app, "a1b2c3d4-stuck");
+        until_started(&started, 1).await;
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        // Answered at once, not after the wait of a copy for an action still running.
+        let copy = tokio::time::timeout(Duration::from_secs(2), app.clone().oneshot(call(Some("a1b2c3d4-stuck"), "Bearer t"))).await.expect("answered at once").unwrap();
+        assert_eq!(copy.status(), StatusCode::CONFLICT, "taken as done, not run again");
+        let next = spawn_send(&app, "a1b2c3d4-next");
+        until_started(&started, 2).await;
+        gate.add_permits(2);
+        assert_eq!(next.await.unwrap(), "run 2", "its place was free");
+        stuck.await.unwrap();
+        assert_eq!(started.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_new_action_is_refused_when_every_place_holds_one_running() {
+        let started = Arc::new(AtomicU32::new(0));
+        let gate = Arc::new(Semaphore::new(0));
+        // More running at once than answers kept: those run.
+        let store = Store::with_limits(Limits { per_owner: 1, running: 2, ..Limits::default() });
+        let app = gated(store, &started, &gate);
+        let running = [spawn_send(&app, "a1b2c3d4-one"), spawn_send(&app, "a1b2c3d4-two")];
+        until_started(&started, 2).await;
+        let third = app.clone().oneshot(call(Some("a1b2c3d4-three"), "Bearer t")).await.unwrap();
+        assert_eq!(third.status(), StatusCode::SERVICE_UNAVAILABLE, "refused, not run without protection");
+        assert_eq!(started.load(Ordering::SeqCst), 2);
+        gate.add_permits(3);
+        for task in running {
+            task.await.unwrap();
+        }
+        assert_eq!(send(&app, "a1b2c3d4-three", "Bearer t").await, "run 3", "sent again later, it runs");
+    }
+
+    #[tokio::test]
+    async fn one_account_cannot_push_out_the_answers_of_another() {
+        let count = Arc::new(AtomicU32::new(0));
+        let store = Store::with_limits(Limits { per_owner: 2, entries: 3, ..Limits::default() });
+        let app = app_with(store, Arc::clone(&count), StatusCode::OK, Duration::ZERO);
+        assert_eq!(send(&app, "a1b2c3d4-bob", "Bearer bob").await, "run 1");
+        for i in 0..10 {
+            send(&app, &format!("a1b2c3d4-alice-{i}"), "Bearer alice").await;
+        }
+        assert_eq!(send(&app, "a1b2c3d4-bob", "Bearer bob").await, "run 1", "bob's answer is still kept");
+        assert_eq!(count.load(Ordering::SeqCst), 11);
+    }
+
+    #[tokio::test]
+    async fn a_full_store_pushes_out_an_answer_of_the_token_keeping_the_most() {
+        let count = Arc::new(AtomicU32::new(0));
+        let store = Store::with_limits(Limits { per_owner: 2, entries: 3, ..Limits::default() });
+        let app = app_with(store, Arc::clone(&count), StatusCode::OK, Duration::ZERO);
+        assert_eq!(send(&app, "a1b2c3d4-bob", "Bearer bob").await, "run 1");
+        assert_eq!(send(&app, "a1b2c3d4-alice-1", "Bearer alice").await, "run 2");
+        assert_eq!(send(&app, "a1b2c3d4-alice-2", "Bearer alice").await, "run 3");
+        // Full: bob's answer is the oldest, but alice keeps the most.
+        assert_eq!(send(&app, "a1b2c3d4-carol", "Bearer carol").await, "run 4");
+        assert_eq!(send(&app, "a1b2c3d4-bob", "Bearer bob").await, "run 1", "bob's answer is still kept");
+        assert_eq!(send(&app, "a1b2c3d4-alice-2", "Bearer alice").await, "run 3");
+        assert_eq!(count.load(Ordering::SeqCst), 4);
+    }
+
+    #[tokio::test]
+    async fn an_answer_broken_on_the_way_keeps_its_status_and_is_not_run_again() {
+        let store = Store::new();
+        let Found::Run(claim) = store.find([1; 32], [2; 32]) else { panic!("a new action runs") };
+        let (parts, _) = Response::new(Body::empty()).into_parts();
+        let broken = Err(axum::Error::new(std::io::Error::other("connection reset")));
+        assert_eq!(keep_read(claim, parts, broken).status(), StatusCode::OK, "the action did not fail");
+        let Found::Answer(answer) = store.find([1; 32], [2; 32]) else { panic!("its answer is kept") };
+        assert_eq!(answer.response().status(), StatusCode::CONFLICT, "its copies are told it is done");
+    }
+
+    #[tokio::test]
+    async fn the_oldest_answer_goes_when_there_is_no_room() {
+        let count = Arc::new(AtomicU32::new(0));
+        let store = Store::with_limits(Limits { per_owner: 2, ..Limits::default() });
+        let app = app_with(store, Arc::clone(&count), StatusCode::OK, Duration::ZERO);
+        assert_eq!(send(&app, "a1b2c3d4-first", "Bearer t").await, "run 1");
+        assert_eq!(send(&app, "a1b2c3d4-second", "Bearer t").await, "run 2");
+        assert_eq!(send(&app, "a1b2c3d4-third", "Bearer t").await, "run 3");
+        assert_eq!(send(&app, "a1b2c3d4-second", "Bearer t").await, "run 2", "still kept");
+        assert_eq!(send(&app, "a1b2c3d4-first", "Bearer t").await, "run 4", "the oldest went");
+    }
+
+    #[tokio::test]
+    async fn a_panicking_action_is_forgotten() {
+        let count = Arc::new(AtomicU32::new(0));
+        let c = Arc::clone(&count);
         let app = Router::new()
             .route(
                 "/api/next",
                 post(move || {
-                    let c = c.clone();
+                    let c = Arc::clone(&c);
                     async move {
-                        tokio::time::sleep(Duration::from_millis(100)).await;
-                        format!("run {}", c.fetch_add(1, Ordering::SeqCst) + 1)
+                        if c.fetch_add(1, Ordering::SeqCst) == 0 {
+                            panic!("the first run fails");
+                        }
+                        "done"
                     }
                 }),
             )
-            .layer(axum::middleware::from_fn(middleware));
-        let key = "a1b2c3d4-wait";
-        let (a, b) = tokio::join!(app.clone().oneshot(call(Some(key), "Bearer t")), async {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-            app.clone().oneshot(call(Some(key), "Bearer t")).await
-        });
-        assert_eq!((text(a.unwrap()).await, text(b.unwrap()).await), ("run 1".to_string(), "run 1".to_string()));
-        assert_eq!(count.load(Ordering::SeqCst), 1);
+            .layer(axum::middleware::from_fn_with_state(Store::new(), middleware));
+        let key = "a1b2c3d4-panic";
+        assert_eq!(app.clone().oneshot(call(Some(key), "Bearer t")).await.unwrap().status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(send(&app, key, "Bearer t").await, "done", "the copy runs");
     }
 }

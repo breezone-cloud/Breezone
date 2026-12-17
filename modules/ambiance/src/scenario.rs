@@ -284,10 +284,10 @@ pub fn enter(t: &mut Table, sc: &Scenario, step: usize, speakers: &[Speaker], ar
     for deck in s.decks() {
         let d = &mut t.decks[deck];
         d.sync = true;
-        d.light_color = s.color.clone();
-        d.light_colors = s.colors.clone();
-        d.light_effect = s.effect.clone();
-        d.light_speed = s.speed.clone();
+        d.light_color.clone_from(&s.color);
+        d.light_colors.clone_from(&s.colors);
+        d.light_effect.clone_from(&s.effect);
+        d.light_speed.clone_from(&s.speed);
         if let Some(v) = s.volume {
             d.volume = v;
         }

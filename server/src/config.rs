@@ -207,10 +207,7 @@ pub fn parse_bootstrap(value: &str) -> Vec<BootstrapInstallation> {
                 Some((n, a)) => (n.trim().to_string(), a.trim()),
                 None => (format!("Installation {}", i + 1), item),
             };
-            let (host, port) = match addr.rsplit_once(':') {
-                Some((h, p)) if p.parse::<u16>().is_ok() => (h.to_string(), p.parse().unwrap()),
-                _ => (addr.to_string(), 3000),
-            };
+            let (host, port) = addr.rsplit_once(':').and_then(|(h, p)| Some((h.to_string(), p.parse::<u16>().ok()?))).unwrap_or_else(|| (addr.to_string(), 3000));
             BootstrapInstallation { name, host, port }
         })
         .collect()

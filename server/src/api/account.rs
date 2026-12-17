@@ -251,7 +251,7 @@ async fn checked_grants(state: &AppState, grants: &[db::DeviceGrant], routines: 
         }
         let level = |p: &str| ["none", "read", "control", "admin"].iter().position(|x| *x == p);
         match clean.iter_mut().find(|c| c.home == g.home && c.scope == g.scope && c.reference == g.reference) {
-            Some(c) if level(&g.permission) > level(&c.permission) => c.permission = g.permission.clone(),
+            Some(c) if level(&g.permission) > level(&c.permission) => c.permission.clone_from(&g.permission),
             Some(_) => {}
             None => clean.push(g.clone()),
         }

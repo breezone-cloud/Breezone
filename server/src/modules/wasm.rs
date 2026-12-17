@@ -139,23 +139,42 @@ impl Permissions {
 /// call of the module, else handed to `on-message` by the pump between calls.
 #[derive(Default)]
 struct Inbox {
-    queue: std::sync::Mutex<std::collections::VecDeque<(u32, Vec<u8>)>>,
+    queue: std::sync::Mutex<Waiting>,
     arrived: tokio::sync::Notify,
     /// Its subscriptions are all gone (the source is dropped).
     closed: std::sync::atomic::AtomicBool,
 }
 
+/// The messages waiting, and their size in bytes.
+#[derive(Default)]
+struct Waiting {
+    messages: std::collections::VecDeque<(u32, Vec<u8>)>,
+    bytes: usize,
+}
+
+impl Waiting {
+    fn pop_front(&mut self) -> Option<(u32, Vec<u8>)> {
+        let message = self.messages.pop_front()?;
+        self.bytes -= message.1.len();
+        Some(message)
+    }
+}
+
 /// Messages a source keeps waiting at most: the oldest go first.
 const MAX_WAITING: usize = 1024;
+/// Bytes a source keeps waiting at most (a thousand messages of a megabyte each would not fit in
+/// the memory of the whole server): the oldest go first.
+const MAX_WAITING_BYTES: usize = 8 << 20;
 
 impl Inbox {
     fn push(&self, message: (u32, Vec<u8>)) {
         {
             let mut q = self.queue.lock().unwrap_or_else(|e| e.into_inner());
-            if q.len() >= MAX_WAITING {
+            while !q.messages.is_empty() && (q.messages.len() >= MAX_WAITING || q.bytes + message.1.len() > MAX_WAITING_BYTES) {
                 q.pop_front();
             }
-            q.push_back(message);
+            q.bytes += message.1.len();
+            q.messages.push_back(message);
         }
         self.arrived.notify_waiters();
     }
@@ -167,12 +186,14 @@ impl Inbox {
     /// The first message waiting of a subscription.
     fn take(&self, subscription: u32) -> Option<Vec<u8>> {
         let mut q = self.queue.lock().unwrap_or_else(|e| e.into_inner());
-        let at = q.iter().position(|(s, _)| *s == subscription)?;
-        q.remove(at).map(|(_, data)| data)
+        let at = q.messages.iter().position(|(s, _)| *s == subscription)?;
+        let (_, data) = q.messages.remove(at)?;
+        q.bytes -= data.len();
+        Some(data)
     }
 
     fn is_empty(&self) -> bool {
-        self.queue.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+        self.queue.lock().unwrap_or_else(|e| e.into_inner()).messages.is_empty()
     }
 }
 
@@ -501,7 +522,7 @@ impl breezone::module::host::Host for HostState {
                     }
                 }
             } else if renewed.is_ok() {
-                *self.ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(serde_json::Value::Object(fields.clone()).to_string());
+                *self.ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(serde_json::to_string(&fields).unwrap_or_else(|_| "{}".into()));
             }
             renewed?;
             fields.get("access_token").and_then(|v| v.as_str()).map(str::to_string).ok_or_else(|| "no access token".to_string())
@@ -1010,21 +1031,21 @@ async fn http(permissions: &Permissions, req: Request) -> Result<Response, Strin
     let addrs = permissions.resolve(&url).await?;
     let host = url.host_str().unwrap_or_default().to_string();
     let timeout = Duration::from_millis(u64::from(req.timeout_ms.clamp(100, 30_000)));
-    // No redirection: it would lead past the check of the address.
-    let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(timeout).no_proxy();
-    if host.parse::<IpAddr>().is_err() {
-        builder = builder.resolve_to_addrs(&host, &addrs);
-    }
+    let on_lan = addrs.iter().all(|a| local(a.ip()));
     // A camera's own certificate: accepted only on the local network, never on the Internet.
-    if req.insecure {
-        if !addrs.iter().all(|a| local(a.ip())) {
-            return Err(format!("{host}: an unchecked certificate only on the local network"));
-        }
-        builder = builder.danger_accept_invalid_certs(true);
+    if req.insecure && !on_lan {
+        return Err(format!("{host}: an unchecked certificate only on the local network"));
     }
-    let client = builder.build().map_err(|e| e.to_string())?;
+    let client = if on_lan {
+        // The hardware of the home gets a connection of its own each time, as it always had:
+        // some of it serves one client at a time.
+        pinned(&host, &addrs).danger_accept_invalid_certs(req.insecure).build().map_err(|e| e.to_string())?
+    } else {
+        // A service of the Internet keeps its connection (and its TLS session) between calls.
+        internet_client(&CLIENTS, &host, &addrs)?
+    };
     let method = reqwest::Method::from_bytes(req.method.as_bytes()).map_err(|e| e.to_string())?;
-    let mut r = client.request(method, url);
+    let mut r = client.request(method, url).timeout(timeout);
     for h in &req.headers {
         r = r.header(&h.name, &h.value);
     }
@@ -1042,6 +1063,54 @@ async fn http(permissions: &Permissions, req: Request) -> Result<Response, Strin
         body.extend_from_slice(&chunk);
     }
     Ok(Response { status, headers, body })
+}
+
+/// A client reaching `host` at `addrs` only (resolved and checked by `Permissions::resolve`), with
+/// no redirection: it would lead past the check of the address.
+fn pinned(host: &str, addrs: &[SocketAddr]) -> reqwest::ClientBuilder {
+    let builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).no_proxy();
+    if host.parse::<IpAddr>().is_err() {
+        builder.resolve_to_addrs(host, addrs)
+    } else {
+        builder
+    }
+}
+
+/// Clients of the services of the Internet kept at most (the oldest goes beyond).
+const MAX_INTERNET_CLIENTS: usize = 16;
+/// How long the client of a service keeps the addresses it was made for: then its name is looked
+/// up again (a service moves, a CDN answers elsewhere).
+const INTERNET_CLIENT_FOR: Duration = Duration::from_secs(300);
+/// The clients kept, by host, with when each was made and its rank (two made within the same
+/// instant still have an order).
+#[derive(Default)]
+struct Clients {
+    by_host: HashMap<String, (reqwest::Client, std::time::Instant, u64)>,
+    made: u64,
+}
+static CLIENTS: std::sync::LazyLock<std::sync::Mutex<Clients>> = std::sync::LazyLock::new(Default::default);
+
+/// The client of a service of the Internet, made for the addresses `host` had then, and shared a
+/// while by the calls of every module. Only a name a module declared gets here (an address of the
+/// Internet is never allowed by itself, see `Permissions::allows_ip`): any of its addresses is
+/// one the module may reach.
+fn internet_client(clients: &std::sync::Mutex<Clients>, host: &str, addrs: &[SocketAddr]) -> Result<reqwest::Client, String> {
+    let key = host.to_ascii_lowercase();
+    let mut clients = clients.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((c, _, _)) = clients.by_host.get(&key).filter(|(_, made, _)| made.elapsed() < INTERNET_CLIENT_FOR) {
+        return Ok(c.clone());
+    }
+    clients.by_host.retain(|_, (_, made, _)| made.elapsed() < INTERNET_CLIENT_FOR);
+    if clients.by_host.len() >= MAX_INTERNET_CLIENTS {
+        if let Some(oldest) = clients.by_host.iter().min_by_key(|(_, (_, _, rank))| *rank).map(|(k, _)| k.clone()) {
+            clients.by_host.remove(&oldest);
+        }
+    }
+    let client = pinned(host, addrs).pool_max_idle_per_host(1).pool_idle_timeout(Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
+    clients.made += 1;
+    let rank = clients.made;
+    clients.by_host.insert(key, (client.clone(), std::time::Instant::now(), rank));
+    Ok(client)
 }
 
 /// An error with its causes (reqwest only says « error sending request » itself).
@@ -1473,8 +1542,8 @@ fn schedule_to_wit(s: &crate::drivers::Schedule) -> breezone::module::types::Sch
         references: s.references.clone(),
         trait_name: s.trait_name.clone(),
         action: s.action.clone(),
-        params: serde_json::Value::Object(s.params.clone()).to_string(),
-        end: s.end.as_ref().map(|e| breezone::module::types::ScheduleEnd { time: e.time.clone(), params: serde_json::Value::Object(e.params.clone()).to_string() }),
+        params: serde_json::to_string(&s.params).unwrap_or_else(|_| "{}".into()),
+        end: s.end.as_ref().map(|e| breezone::module::types::ScheduleEnd { time: e.time.clone(), params: serde_json::to_string(&e.params).unwrap_or_else(|_| "{}".into()) }),
         editable: s.editable,
         note: s.note.clone(),
     }
@@ -1592,7 +1661,8 @@ impl Driver for WasmSource {
     }
 
     fn act<'a>(&'a self, reference: &'a str, trait_name: &'a str, action: &'a str, params: &'a State) -> DriverFuture<'a, ()> {
-        let (reference, trait_name, action, params) = (reference.to_string(), trait_name.to_string(), action.to_string(), serde_json::Value::Object(params.clone()).to_string());
+        let (reference, trait_name, action) = (reference.to_string(), trait_name.to_string(), action.to_string());
+        let params = serde_json::to_string(params).unwrap_or_else(|_| "{}".into());
         Box::pin(async move { guest!(self, call_act, &reference, &trait_name, &action, &params).await })
     }
 
@@ -1724,49 +1794,62 @@ pub fn allow_loopback(allowed: bool) {
 }
 
 /// The modules compiled in this process, by id, version, folder and when its component was written.
-type Loaded = HashMap<(String, String, std::path::PathBuf, Option<std::time::SystemTime>), Arc<WasmModule>>;
-static LOADED: std::sync::LazyLock<Mutex<Loaded>> = std::sync::LazyLock::new(Default::default);
+type LoadedKey = (String, String, std::path::PathBuf, Option<std::time::SystemTime>);
+type Loaded = HashMap<LoadedKey, Arc<tokio::sync::OnceCell<Arc<WasmModule>>>>;
+static LOADED: std::sync::LazyLock<std::sync::Mutex<Loaded>> = std::sync::LazyLock::new(Default::default);
+/// One module compiles at a time (each takes memory while it compiles); one already compiled is
+/// handed out meanwhile.
+static COMPILING: std::sync::LazyLock<Arc<tokio::sync::Mutex<()>>> = std::sync::LazyLock::new(Default::default);
+
+/// Runs `work` on a blocking thread, `turn` held until it ends: a caller that stops waiting (its
+/// source stopped) does not let another start meanwhile.
+fn blocking_in_turn<T: Send + 'static>(turn: tokio::sync::OwnedMutexGuard<()>, work: impl FnOnce() -> T + Send + 'static) -> tokio::task::JoinHandle<T> {
+    tokio::task::spawn_blocking(move || {
+        let _turn = turn;
+        work()
+    })
+}
 
 /// An installed module, compiled (the first time one of its sources needs it, kept compiled in
 /// `<modules>/cache`), with the permissions of its manifest.
 pub async fn loaded(m: &crate::modules::manifest::Manifest, dir: &Path) -> Result<Arc<WasmModule>, String> {
     // Its folder and its component too: the same version installed again (a module in
     // development, a package sent again) is another one.
-    let written = std::fs::metadata(dir.join("module.wasm")).and_then(|f| f.modified()).ok();
-    let key = (m.id.clone(), m.version.clone(), dir.to_path_buf(), written);
-    let mut loaded = LOADED.lock().await;
-    // Another than the one loaded: the older is dropped.
-    loaded.retain(|(id, version, folder, at), _| id != &m.id || (version == &m.version && folder == dir && *at == written));
-    if let Some(module) = loaded.get(&key) {
-        return Ok(module.clone());
-    }
-    let wasm = std::fs::read(dir.join("module.wasm")).map_err(|e| format!("{}: {e}", m.id))?;
-    let net = &m.permissions.network;
-    let permissions = Permissions {
-        lan: net.lan,
-        hosts: net.hosts.clone(),
-        loopback: LOOPBACK.load(std::sync::atomic::Ordering::SeqCst),
-        memory_mb: m.permissions.memory_mb as usize,
-        // A module that is an account reads its own.
-        accounts: m.requires.accounts.iter().cloned().chain(m.has(crate::modules::manifest::Role::Account).then(|| m.id.clone())).collect(),
-        oauth_token_url: m.oauth.as_ref().map(|o| o.token_url.clone()),
-        account_fields: m.config.iter().map(|f| f.name.clone()).collect(),
-        devices: m.permissions.devices.clone(),
+    let written = tokio::fs::metadata(dir.join("module.wasm")).await.and_then(|f| f.modified()).ok();
+    let cell = {
+        let mut loaded = LOADED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Another than the one loaded: the older is dropped.
+        loaded.retain(|(id, version, folder, at), _| id != &m.id || (version == &m.version && folder == dir && *at == written));
+        loaded.entry((m.id.clone(), m.version.clone(), dir.to_path_buf(), written)).or_default().clone()
     };
-    // The tests share one cache (`BREEZONE_MODULES_CACHE`, development builds only): each of their
-    // servers would compile the same modules again.
-    let shared = std::env::var_os("BREEZONE_MODULES_CACHE").filter(|_| cfg!(debug_assertions)).map(std::path::PathBuf::from);
-    let cache = shared.or_else(|| dir.parent().and_then(Path::parent).map(|modules| modules.join("cache")));
-    let id = m.id.clone();
-    let mut module = tokio::task::spawn_blocking(move || WasmModule::load(&id, &wasm, permissions, cache.as_deref()))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| format!("{}: {e}", m.id))?
-        .with_optional_calls(&m.optional_calls);
-    module.read_every = Duration::from_secs(u64::from(m.read_every_s.unwrap_or(0)));
-    let module = Arc::new(module);
-    loaded.insert(key, module.clone());
-    Ok(module)
+    cell.get_or_try_init(|| async {
+        // Its bytes are read once its turn comes: those of the modules waiting are not all held.
+        let turn = Arc::clone(&COMPILING).lock_owned().await;
+        let wasm = tokio::fs::read(dir.join("module.wasm")).await.map_err(|e| format!("{}: {e}", m.id))?;
+        let net = &m.permissions.network;
+        let permissions = Permissions {
+            lan: net.lan,
+            hosts: net.hosts.clone(),
+            loopback: LOOPBACK.load(std::sync::atomic::Ordering::SeqCst),
+            memory_mb: m.permissions.memory_mb as usize,
+            // A module that is an account reads its own.
+            accounts: m.requires.accounts.iter().cloned().chain(m.has(crate::modules::manifest::Role::Account).then(|| m.id.clone())).collect(),
+            oauth_token_url: m.oauth.as_ref().map(|o| o.token_url.clone()),
+            account_fields: m.config.iter().map(|f| f.name.clone()).collect(),
+            devices: m.permissions.devices.clone(),
+        };
+        // The tests share one cache (`BREEZONE_MODULES_CACHE`, development builds only): each of
+        // their servers would compile the same modules again.
+        let shared = std::env::var_os("BREEZONE_MODULES_CACHE").filter(|_| cfg!(debug_assertions)).map(std::path::PathBuf::from);
+        let cache = shared.or_else(|| dir.parent().and_then(Path::parent).map(|modules| modules.join("cache")));
+        let id = m.id.clone();
+        let compiled = blocking_in_turn(turn, move || WasmModule::load(&id, &wasm, permissions, cache.as_deref())).await;
+        let mut module = compiled.map_err(|e| e.to_string())?.map_err(|e| format!("{}: {e}", m.id))?.with_optional_calls(&m.optional_calls);
+        module.read_every = Duration::from_secs(u64::from(m.read_every_s.unwrap_or(0)));
+        Ok::<_, String>(Arc::new(module))
+    })
+    .await
+    .cloned()
 }
 
 /// A source of an installed module (`dir`: its files).
@@ -1843,6 +1926,67 @@ mod tests {
         out.send(b"HueStream".to_vec()).unwrap();
         assert_eq!(tokio::time::timeout(Duration::from_secs(5), bridge).await.unwrap().unwrap(), b"HueStream");
         task.abort();
+    }
+
+    #[test]
+    fn the_messages_waiting_for_a_source_stay_within_their_count_and_their_bytes() {
+        let inbox = Inbox::default();
+        for i in 0..(MAX_WAITING as u32 + 10) {
+            inbox.push((1, i.to_be_bytes().to_vec()));
+        }
+        assert_eq!(inbox.queue.lock().unwrap().messages.len(), MAX_WAITING);
+        assert_eq!(inbox.pop().map(|(_, d)| d), Some(10u32.to_be_bytes().to_vec()), "the oldest went first");
+
+        let inbox = Inbox::default();
+        let big = MAX_MESSAGE;
+        for i in 0..(MAX_WAITING_BYTES / big + 3) {
+            inbox.push((i as u32, vec![0; big]));
+        }
+        let q = inbox.queue.lock().unwrap();
+        assert!(q.bytes <= MAX_WAITING_BYTES, "{} bytes waiting", q.bytes);
+        assert_eq!(q.bytes, q.messages.iter().map(|(_, d)| d.len()).sum::<usize>());
+        assert_eq!(q.messages.back().map(|(s, _)| *s), Some((MAX_WAITING_BYTES / big + 2) as u32), "the newest is kept");
+        drop(q);
+
+        // Taken out of the middle: its bytes are no longer counted.
+        let inbox = Inbox::default();
+        inbox.push((1, vec![0; 10]));
+        inbox.push((2, vec![0; 20]));
+        assert_eq!(inbox.take(2).map(|d| d.len()), Some(20));
+        assert_eq!(inbox.queue.lock().unwrap().bytes, 10);
+        assert_eq!(inbox.pop().map(|(s, _)| s), Some(1));
+        assert!(inbox.is_empty() && inbox.queue.lock().unwrap().bytes == 0);
+    }
+
+    #[tokio::test]
+    async fn a_client_of_the_internet_is_kept_a_while_for_its_host() {
+        let clients = std::sync::Mutex::new(Clients::default());
+        let at = |ip: [u8; 4]| vec![SocketAddr::from((ip, 443))];
+        let made = |host: &str| clients.lock().unwrap().by_host.get(host).map(|(_, _, rank)| *rank);
+        internet_client(&clients, "api.example.test", &at([93, 184, 215, 14])).unwrap();
+        let first = made("api.example.test").expect("kept");
+        internet_client(&clients, "API.example.test", &at([93, 184, 215, 14])).unwrap();
+        assert_eq!(made("api.example.test"), Some(first), "the same, whatever the case of its name");
+        // Made one after the other, often within the same instant: their order still holds.
+        for i in 0..MAX_INTERNET_CLIENTS as u8 {
+            internet_client(&clients, &format!("host{i}.example.test"), &at([93, 184, 216, i])).unwrap();
+        }
+        assert_eq!(clients.lock().unwrap().by_host.len(), MAX_INTERNET_CLIENTS);
+        assert!(made("api.example.test").is_none(), "the oldest went first");
+        assert!(made("host0.example.test").is_some(), "only the oldest went");
+        assert!(made(&format!("host{}.example.test", MAX_INTERNET_CLIENTS - 1)).is_some(), "the newest is kept");
+    }
+
+    #[tokio::test]
+    async fn a_compilation_keeps_its_turn_when_its_caller_stops_waiting() {
+        let turns = Arc::new(tokio::sync::Mutex::new(()));
+        let (go, wait) = std::sync::mpsc::channel::<()>();
+        let work = blocking_in_turn(Arc::clone(&turns).lock_owned().await, move || wait.recv().ok());
+        // The source stopped: nobody waits for the compilation, which goes on.
+        work.abort();
+        assert!(turns.try_lock().is_err(), "no other compilation starts meanwhile");
+        go.send(()).unwrap();
+        let _turn = tokio::time::timeout(Duration::from_secs(5), turns.lock()).await.expect("its turn ends with it");
     }
 
     #[test]

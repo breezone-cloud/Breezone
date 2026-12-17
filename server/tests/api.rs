@@ -298,6 +298,52 @@ async fn full_flow() {
 }
 
 #[tokio::test]
+async fn a_websocket_message_too_large_closes_the_socket_before_anything_is_read() {
+    let env = start().await;
+    let (_, v) = env.call("POST", "/api/setup", None, Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+    let token = v["access_token"].as_str().unwrap().to_string();
+    let ws_url = env.base.replace("http://", "ws://") + "/api/ws";
+
+    // Before authentication, a message larger than the limit: the server reads no further.
+    let (mut ws, _) = tokio_tungstenite::connect_async(ws_url.as_str()).await.unwrap();
+    let huge = "x".repeat(breezone_server::api::ws::MAX_CLIENT_MESSAGE + 1);
+    let _ = ws.send(Message::Text(huge.into())).await;
+    let closed = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            match ws.next().await {
+                None | Some(Err(_)) | Some(Ok(Message::Close(_))) => return true,
+                Some(Ok(Message::Text(t))) if t.contains("hello") => return false,
+                Some(Ok(_)) => {}
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert!(closed, "a message over the limit is refused");
+
+    // A normal session still works, with a message of a speaker of a fair size.
+    let (mut ws, _) = tokio_tungstenite::connect_async(ws_url.as_str()).await.unwrap();
+    ws.send(Message::Text(json!({"type":"auth","token":token}).to_string().into())).await.unwrap();
+    assert_eq!(next_json(&mut ws).await["type"], "hello");
+    assert_eq!(next_json(&mut ws).await["type"], "snapshot");
+    let queue: Vec<String> = (0..500).map(|i| format!("Morceau numéro {i}")).collect();
+    ws.send(Message::Text(json!({"type":"player_state","id":"unknown","state":{"queue":queue}}).to_string().into())).await.unwrap();
+    ws.send(Message::Text("ping".into())).await.unwrap();
+    let pong = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if let Some(Ok(Message::Text(t))) = ws.next().await {
+                if t == "pong" {
+                    return true;
+                }
+            }
+        }
+    })
+    .await
+    .unwrap();
+    assert!(pong);
+}
+
+#[tokio::test]
 async fn offline_installation_is_reported() {
     let env = start().await;
     let (_, v) = env.call("POST", "/api/setup", None, Some(json!({"username":"admin","password":"motdepasse1"}))).await;

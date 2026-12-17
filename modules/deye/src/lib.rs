@@ -539,7 +539,7 @@ mod tests {
         let a = v5(LOGGER, 1, &rtu(&[1, 2]));
         assert_eq!(registers(v5_answer(&a, LOGGER).unwrap(), 2).unwrap(), vec![1, 2]);
         assert!(v5_answer(&a, LOGGER + 1).is_err(), "another logger");
-        let mut bad = a.clone();
+        let mut bad = a;
         bad[20] ^= 1;
         assert!(v5_answer(&bad, LOGGER).is_err(), "checksum");
         let mut wrong_crc = rtu(&[1, 2]);

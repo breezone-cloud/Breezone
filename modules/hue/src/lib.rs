@@ -294,7 +294,7 @@ impl Driver for Hue {
         let areas = stream::areas_of(&self.get("/groups")?);
         devices.extend(areas.into_iter().map(|(id, name, _)| (u64::MAX, device(format!("{AREA}{id}"), "light.show", &["light.show@1"], &name))));
         Ok(Described {
-            model: format!("Philips Hue {} ({} lumière{})", if found.model.is_empty() { "Bridge".into() } else { found.model.clone() }, n, if n > 1 { "s" } else { "" }),
+            model: format!("Philips Hue {} ({} lumière{})", if found.model.is_empty() { "Bridge".into() } else { found.model }, n, if n > 1 { "s" } else { "" }),
             firmware: found.firmware,
             devices: devices.into_iter().map(|(_, d)| d).collect(),
             identity: Some(found.id),

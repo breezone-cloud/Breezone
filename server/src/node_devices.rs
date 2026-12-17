@@ -262,13 +262,17 @@ impl NodeDevices {
     pub async fn answered(&self, node_id: i64, snap: &FedSnapshot) {
         let mut map = self.nodes.write().await;
         let Some(e) = map.get_mut(&node_id) else { return };
-        if !e.online || e.devices != snap.devices || e.rooms != snap.rooms || e.parts != snap.parts {
+        let changed = e.devices != snap.devices || e.rooms != snap.rooms || e.parts != snap.parts;
+        if !e.online || changed {
             e.version += 1;
         }
         e.online = true;
-        e.parts = snap.parts.clone();
-        e.devices = snap.devices.clone();
-        e.rooms = snap.rooms.clone();
+        // The same answer as the last one (most of them): nothing is copied.
+        if changed {
+            e.parts.clone_from(&snap.parts);
+            e.devices.clone_from(&snap.devices);
+            e.rooms.clone_from(&snap.rooms);
+        }
     }
 
     pub async fn unreachable(&self, node_id: i64) {

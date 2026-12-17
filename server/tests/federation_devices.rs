@@ -234,6 +234,13 @@ async fn a_share_limited_to_rooms_gives_only_their_devices() {
     sites.sync().await;
     let shared: Vec<Value> = sites.home.devices().await.into_iter().filter(|d| d["source"] == "breezone.node").collect();
     assert_eq!(shared.len(), 1, "the meter has no room: not shared");
+    // What the other node gets is the relay, with its own state: nothing of the meter.
+    let relay = sites.office.devices().await.into_iter().find(|d| d["reference"] == "switch:0").unwrap();
+    assert_eq!(shared[0]["kind"], relay["kind"]);
+    assert_eq!(shared[0]["traits"], relay["traits"]);
+    assert_eq!(shared[0]["state"]["on"], relay["state"]["on"]);
+    let fields = |d: &Value| d["state"].as_object().map(|s| s.keys().cloned().collect::<std::collections::BTreeSet<_>>()).unwrap_or_default();
+    assert!(fields(&shared[0]).is_subset(&fields(&relay)), "{} / {}", shared[0], relay);
     let (s, _) = sites
         .office
         .call(Method::PUT, &format!("/api/shares/{}", sites.share_id), Some(json!({"label":"Maison","parts":[{"part":"other","permission":"control"}],"rooms":[999]})))

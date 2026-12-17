@@ -756,7 +756,7 @@ mod tests {
         let auth = auth_hash(user, password, true);
         let remote = [7u8; 16];
         let session: Rc<RefCell<Option<KlapSession>>> = Rc::default();
-        let (s1, a1) = (session.clone(), auth.clone());
+        let (s1, a1) = (session.clone(), auth);
         testing::respond("POST", "/app/handshake1", move |_, local| {
             *s1.borrow_mut() = Some(KlapSession::new(local, &remote, &a1));
             let body = [remote.as_slice(), &handshake1_proof(local, &remote, &a1)].concat();

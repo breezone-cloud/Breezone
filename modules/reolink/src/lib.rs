@@ -159,7 +159,7 @@ impl Reolink {
         } else {
             vec![Channel { channel: 0, name: info["name"].as_str().filter(|n| !n.is_empty()).unwrap_or(&model).to_string(), online: true, doorbell }]
         };
-        *self.channels.borrow_mut() = channels.clone();
+        self.channels.borrow_mut().clone_from(&channels);
         Ok((info, channels))
     }
 }

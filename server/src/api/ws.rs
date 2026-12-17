@@ -32,12 +32,16 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 use tokio::sync::broadcast::error::RecvError;
 
+/// Largest message a client may send (its first one comes before it is authenticated): what a page
+/// tells of a speaker is a few kilobytes.
+pub const MAX_CLIENT_MESSAGE: usize = 1 << 20;
+
 pub async fn handler(ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>, State(state): State<AppState>) -> Response {
     match ws {
         Ok(ws) => {
             // The language of the upgrade request, unless the auth message gives another one.
             let lang = crate::i18n::current();
-            ws.on_upgrade(move |socket| session(socket, state, lang))
+            ws.max_message_size(MAX_CLIENT_MESSAGE).max_frame_size(MAX_CLIENT_MESSAGE).on_upgrade(move |socket| session(socket, state, lang))
         }
         Err(rejection) => {
             // Typically a reverse proxy that does not forward the WebSocket headers: live
@@ -69,7 +73,16 @@ Si Breezone está detrás de un proxy inverso (nginx, NAS…), añada los encabe
 }
 
 async fn send_json(sink: &mut futures_util::stream::SplitSink<WebSocket, Message>, value: &Value) -> bool {
-    sink.send(Message::Text(value.to_string().into())).await.is_ok()
+    send_text(sink, value.to_string()).await
+}
+
+async fn send_text(sink: &mut futures_util::stream::SplitSink<WebSocket, Message>, text: String) -> bool {
+    sink.send(Message::Text(text.into())).await.is_ok()
+}
+
+/// A message as text, written at once (no tree of values in between); `null` if it cannot be.
+fn to_text<T: serde::Serialize>(message: &T) -> String {
+    serde_json::to_string(message).unwrap_or_else(|_| "null".into())
 }
 
 async fn session(socket: WebSocket, state: AppState, lang: Lang) {
@@ -118,13 +131,13 @@ async fn live(mut sink: futures_util::stream::SplitSink<WebSocket, Message>, mut
     loop {
         tokio::select! {
             msg = rx.recv() => {
-                let value = match msg {
+                let text = match msg {
                     // Only what this user can see.
                     Ok(HubMessage::Installation { installation }) => {
                         if !access.can_view(installation.id) {
                             continue;
                         }
-                        serde_json::to_value(HubMessage::Installation { installation: access.apply(installation) }).unwrap_or_default()
+                        to_text(&HubMessage::Installation { installation: std::sync::Arc::new(access.apply(std::sync::Arc::unwrap_or_clone(installation))) })
                     }
                     Ok(HubMessage::Event { event }) if !event.installation_id.map_or(access.is_admin(), |id| access.can_view(id)) => continue,
                     Ok(HubMessage::AccessChanged { user_id }) => {
@@ -133,13 +146,13 @@ async fn live(mut sink: futures_util::stream::SplitSink<WebSocket, Message>, mut
                         }
                         let Ok(a) = Access::of(&state.db, &user).await else { break };
                         access = a;
-                        snapshot_for(&state, &access).await
+                        snapshot_for(&state, &access).await.to_string()
                     }
-                    Ok(m) => serde_json::to_value(&m).unwrap_or_default(),
-                    Err(RecvError::Lagged(_)) => snapshot_for(&state, &access).await,
+                    Ok(m) => to_text(&m),
+                    Err(RecvError::Lagged(_)) => snapshot_for(&state, &access).await.to_string(),
                     Err(RecvError::Closed) => break,
                 };
-                if !send_json(&mut sink, &value).await {
+                if !send_text(&mut sink, text).await {
                     break;
                 }
             }

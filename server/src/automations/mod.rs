@@ -793,7 +793,7 @@ impl Context {
         }
         .with_prices(state)
         .await?
-        .at(None))
+        .into_at(None))
     }
 
     /// The price now and the colours of today and tomorrow.
@@ -848,14 +848,18 @@ impl Context {
 
     /// The home as seen from an installation (its sun, its weather), or from the home.
     pub fn at(&self, installation_id: Option<i64>) -> Context {
-        let mut here = self.clone();
+        self.clone().into_at(installation_id)
+    }
+
+    /// The same, without a copy of the whole home (its devices, its prices).
+    pub fn into_at(mut self, installation_id: Option<i64>) -> Context {
         let id = installation_id.filter(|i| self.places.contains_key(i)).or(self.home);
         if let Some((coords, weather)) = id.and_then(|i| self.places.get(&i)) {
-            here.coords = Some(*coords);
-            here.outdoor = weather.as_ref().and_then(|w| w.temperature);
-            here.weather = weather.clone();
+            self.coords = Some(*coords);
+            self.outdoor = weather.as_ref().and_then(|w| w.temperature);
+            self.weather.clone_from(weather);
         }
-        here
+        self
     }
 
     pub fn device(&self, id: i64) -> Option<&DeviceView> {
@@ -1253,7 +1257,7 @@ mod tests {
         assert_eq!(c.describe_step(&rule.actions[1]).en, "Borne: Start charging (Maximum current 16 A)");
         assert_eq!(c.reason(&rule.triggers[0]).fr, "Injection au réseau : 742 W depuis 5 min");
         let v = view(&row(1, None), rule, &c, false);
-        assert_eq!((v.status.value, v.status.holds, v.status.conditions.clone()), (Some(742.0), Some(true), vec![Some(true), Some(true)]));
+        assert_eq!((v.status.value, v.status.holds, v.status.conditions), (Some(742.0), Some(true), vec![Some(true), Some(true)]));
     }
 
     #[test]

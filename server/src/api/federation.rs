@@ -934,7 +934,7 @@ impl FromRequest<AppState> for Signed {
             return Err(ApiError::unauthorized("request too old: check the clocks of both servers"));
         }
         {
-            let mut guard = NONCES.lock().unwrap();
+            let mut guard = NONCES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let seen = guard.get_or_insert_with(HashMap::new);
             seen.retain(|_, t| now - *t <= 2 * federation::SIGNATURE_WINDOW_SECS);
             if seen.insert(format!("{node_id}:{nonce}"), timestamp).is_some() {

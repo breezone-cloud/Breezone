@@ -381,7 +381,7 @@ impl Tydom {
     fn load_endpoints(&self) -> Result<Vec<Endpoint>> {
         let config = self.ask("GET", "/configs/file", None)?.json().ok_or_else(|| unreachable("/configs/file : not JSON"))?;
         let e = endpoints_of(&config);
-        *self.endpoints.borrow_mut() = e.clone();
+        self.endpoints.borrow_mut().clone_from(&e);
         Ok(e)
     }
 

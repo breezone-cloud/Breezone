@@ -105,8 +105,11 @@ impl Hub {
                     continue;
                 }
                 let stale = commands.get(&s.inst.id).is_some_and(|c| *c != s.commands);
-                let before = (s.conn.clone(), s.zones.clone(), s.remote_meta.clone());
-                s.remote_meta = fed.meta.into_iter().map(|m| ((m.system_id, m.zone_id), m)).collect();
+                let before_conn = s.conn.clone();
+                let remote_meta: HashMap<_, _> = fed.meta.into_iter().map(|m| ((m.system_id, m.zone_id), m)).collect();
+                let meta_changed = remote_meta != s.remote_meta;
+                let zones_changed = !stale && fed.zones != s.zones;
+                s.remote_meta = remote_meta;
                 s.failures = 0;
                 s.conn = ConnectionView {
                     state: match fed.connection.state.as_str() {
@@ -126,8 +129,7 @@ impl Hub {
                 } else {
                     s.zones = fed.zones;
                 }
-                let after = (&s.conn, &s.zones, &s.remote_meta);
-                if before.0.state != after.0.state || before.0.last_error != after.0.last_error || &before.1 != after.1 || &before.2 != after.2 {
+                if before_conn.state != s.conn.state || before_conn.last_error != s.conn.last_error || zones_changed || meta_changed {
                     views.push(s.view());
                 }
             }
@@ -466,7 +468,7 @@ impl Hub {
         if caps.has_feature(feature, version) {
             return Ok(());
         }
-        let current = if caps.breezone.is_empty() { "≤ 0.10.0".to_string() } else { caps.breezone.clone() };
+        let current = if caps.breezone.is_empty() { "≤ 0.10.0".to_string() } else { caps.breezone };
         Err(ApiError::new(
             axum::http::StatusCode::UNPROCESSABLE_ENTITY,
             crate::text!(

@@ -413,8 +413,15 @@ fn words(name: &str) -> Vec<String> {
 
 /// The local device a device of the cloud is, by its name, among those still free: the same words,
 /// else (`loose`) all the words of one in the other (« Volet Institut » and « Volet roulant salon
-/// institut »), in the same family, when only one fits.
-fn found_by_name<'a>(cloud: &DeviceInfo, locals: &'a [(i64, DeviceInfo)], taken: &HashSet<(i64, String)>, loose: bool) -> Option<&'a (i64, DeviceInfo)> {
+/// institut »), in the same family, when only one fits. `named`: the family and the words of each
+/// of `locals`, worked out once.
+fn found_by_name<'a>(
+    cloud: &DeviceInfo,
+    locals: &'a [(i64, DeviceInfo)],
+    named: &[(String, Vec<String>)],
+    taken: &HashSet<(i64, &str)>,
+    loose: bool,
+) -> Option<&'a (i64, DeviceInfo)> {
     let family = twin_key(cloud).1;
     let cw = words(&cloud.name);
     if cw.is_empty() {
@@ -422,11 +429,10 @@ fn found_by_name<'a>(cloud: &DeviceInfo, locals: &'a [(i64, DeviceInfo)], taken:
     }
     let fits: Vec<&(i64, DeviceInfo)> = locals
         .iter()
-        .filter(|(sid, l)| twin_key(l).1 == family && !taken.contains(&(*sid, l.reference.clone())))
-        .filter(|(_, l)| {
-            let lw = words(&l.name);
-            !lw.is_empty() && if loose { lw.iter().all(|w| cw.contains(w)) || cw.iter().all(|w| lw.contains(w)) } else { lw == cw }
-        })
+        .zip(named)
+        .filter(|((sid, l), (f, _))| *f == family && !taken.contains(&(*sid, l.reference.as_str())))
+        .filter(|(_, (_, lw))| !lw.is_empty() && if loose { lw.iter().all(|w| cw.contains(w)) || cw.iter().all(|w| lw.contains(w)) } else { *lw == cw })
+        .map(|(local, _)| local)
         .collect();
     match fits.as_slice() {
         [one] => Some(one),
@@ -443,14 +449,14 @@ type Sorted = (Vec<DeviceInfo>, HashMap<LocalKey, String>, Vec<CloudDevice>);
 fn sort_cloud(devices: &[DeviceInfo], locals: &[(i64, DeviceInfo)], choices: &Choices) -> Sorted {
     // cloud reference → (local, chosen by hand)
     let mut found: HashMap<String, ((i64, String), bool)> = HashMap::new();
-    let mut taken: HashSet<(i64, String)> = HashSet::new();
+    let mut taken: HashSet<(i64, &str)> = HashSet::new();
     for d in devices {
         if let Some(l) = choices.links.get(&d.reference).filter(|l| locals.iter().any(|(sid, x)| *sid == l.source_id && x.reference == l.reference)) {
-            let local = (l.source_id, l.reference.clone());
-            taken.insert(local.clone());
-            found.insert(d.reference.clone(), (local, true));
+            taken.insert((l.source_id, l.reference.as_str()));
+            found.insert(d.reference.clone(), ((l.source_id, l.reference.clone()), true));
         }
     }
+    let named: Vec<(String, Vec<String>)> = locals.iter().map(|(_, l)| (twin_key(l).1, words(&l.name))).collect();
     let free = |d: &DeviceInfo, found: &HashMap<String, ((i64, String), bool)>| {
         !found.contains_key(&d.reference) && !choices.own.contains(&d.reference) && !choices.ignored.contains(&d.reference)
     };
@@ -459,10 +465,9 @@ fn sort_cloud(devices: &[DeviceInfo], locals: &[(i64, DeviceInfo)], choices: &Ch
             if !free(d, &found) {
                 continue;
             }
-            if let Some((sid, l)) = found_by_name(d, locals, &taken, loose) {
-                let local = (*sid, l.reference.clone());
-                taken.insert(local.clone());
-                found.insert(d.reference.clone(), (local, false));
+            if let Some((sid, l)) = found_by_name(d, locals, &named, &taken, loose) {
+                taken.insert((*sid, l.reference.as_str()));
+                found.insert(d.reference.clone(), ((*sid, l.reference.clone()), false));
             }
         }
     }
@@ -513,6 +518,9 @@ fn twin_key(d: &DeviceInfo) -> TwinKey {
     };
     (d.name.trim().to_lowercase().split_whitespace().collect::<Vec<_>>().join(" "), family.to_string())
 }
+
+/// Sources read at the same time (each is other hardware).
+const POLLS_AT_ONCE: usize = 4;
 
 /// The longest wait between two readings of a source that does not answer.
 const RETRY_AT_MOST: Duration = Duration::from_secs(300);
@@ -594,6 +602,18 @@ pub struct SourceDevice {
     pub info: DeviceInfo,
     pub state: Option<State>,
     pub online: bool,
+}
+
+/// A device of a running source, with its last reading (and its energy goal, when it has one).
+fn source_device(r: &Running, info: &DeviceInfo, goals: &HashMap<LocalKey, Goal>) -> SourceDevice {
+    let mut state = r.states.get(&info.reference).cloned();
+    // Most homes have no goal: no key is made for nothing.
+    if let Some(s) = state.as_mut().filter(|_| !goals.is_empty()) {
+        if let Some(g) = goals.get(&(r.source.id, info.reference.clone())) {
+            s.insert("energy_goal".into(), Value::from(g.target()));
+        }
+    }
+    SourceDevice { source_id: r.source.id, driver: r.source.driver.clone(), state, online: r.status.state == "online", info: info.clone() }
 }
 
 /// What « Rechercher » found of a source's hardware.
@@ -871,16 +891,19 @@ impl Runtime {
         if !unknown.is_empty() {
             described = Some(driver.describe().await);
         }
-        // The devices of the local sources (for a cloud source), or those the cloud can also drive.
-        let (locals, in_cloud): (Vec<(i64, DeviceInfo)>, HashSet<LocalKey>) = {
+        // The devices of the local sources (for a cloud source only), or the references of this
+        // one the cloud can also drive.
+        let (locals, in_cloud): (Vec<(i64, DeviceInfo)>, HashSet<String>) = {
             let sources = self.sources.read().await;
             let is_cloud = |o: &Running| o.driver.as_ref().is_some_and(|d| d.cloud());
             // The devices another node shares are its own: never a cloud's twins.
             let is_node = |o: &Running| o.source.driver == crate::node_devices::NODE_DRIVER;
-            (
-                sources.values().filter(|o| o.source.id != id && !is_cloud(o) && !is_node(o)).flat_map(|o| o.devices.iter().map(|d| (o.source.id, d.clone()))).collect(),
-                sources.values().filter(|o| is_cloud(o)).flat_map(|o| o.twins.keys().cloned()).collect(),
-            )
+            let locals = if driver.cloud() {
+                sources.values().filter(|o| o.source.id != id && !is_cloud(o) && !is_node(o)).flat_map(|o| o.devices.iter().map(|d| (o.source.id, d.clone()))).collect()
+            } else {
+                vec![]
+            };
+            (locals, sources.values().filter(|o| is_cloud(o)).flat_map(|o| o.twins.keys().filter(|(sid, _)| *sid == id).map(|(_, r)| r.clone())).collect())
         };
         // The devices of a cloud source no longer its own (twins, ignored): their rows go.
         let mut gone: Vec<String> = vec![];
@@ -912,7 +935,7 @@ impl Runtime {
             match result {
                 Ok(mut states) => {
                     // A local shutter the cloud can stop midway can be stopped.
-                    for d in r.devices.iter().filter(|d| in_cloud.contains(&(id, d.reference.clone()))) {
+                    for d in r.devices.iter().filter(|d| in_cloud.contains(&d.reference)) {
                         if let Some(s) = states.get_mut(&d.reference).filter(|s| s.get("stoppable") == Some(&Value::Bool(false))) {
                             s.insert("stoppable".into(), Value::Bool(true));
                         }
@@ -1050,19 +1073,22 @@ impl Runtime {
 
     /// Reads every source that is due (see `Driver::read_every`).
     pub async fn poll_all(&self) {
-        let due: Vec<i64> = self
-            .sources
-            .read()
-            .await
-            .values()
-            .filter(|r| match (&r.driver, r.last_read) {
-                (Some(d), Some(last)) => last.elapsed() >= read_wait(d.read_every(), r.failures, matches!(r.status.state, "offline" | "error")),
-                _ => true,
-            })
-            .map(|r| r.source.id)
-            .collect();
-        for id in due {
-            self.poll(id).await;
+        let (clouds, locals): (Vec<i64>, Vec<i64>) = {
+            let sources = self.sources.read().await;
+            let (clouds, locals): (Vec<&Running>, Vec<&Running>) = sources
+                .values()
+                .filter(|r| match (&r.driver, r.last_read) {
+                    (Some(d), Some(last)) => last.elapsed() >= read_wait(d.read_every(), r.failures, matches!(r.status.state, "offline" | "error")),
+                    _ => true,
+                })
+                .partition(|r| r.driver.as_ref().is_some_and(|d| d.cloud()));
+            (clouds.iter().map(|r| r.source.id).collect(), locals.iter().map(|r| r.source.id).collect())
+        };
+        // A few at once: one that does not answer (up to the deadline of its module) no longer
+        // holds up the readings of the others. The local sources first: a cloud source then sees
+        // what they found (its twins).
+        for due in [locals, clouds] {
+            futures_util::StreamExt::for_each_concurrent(futures_util::stream::iter(due), POLLS_AT_ONCE, |id| self.poll(id)).await;
         }
     }
 
@@ -1331,17 +1357,26 @@ impl Runtime {
     pub async fn devices(&self) -> Vec<SourceDevice> {
         let sources = self.sources.read().await;
         let goals = self.goals.read().await;
-        let mut out = vec![];
+        let mut out = Vec::with_capacity(sources.values().map(|r| r.devices.len()).sum());
         for r in sources.values() {
-            for info in &r.devices {
-                let mut state = r.states.get(&info.reference).cloned();
-                if let (Some(s), Some(g)) = (state.as_mut(), goals.get(&(r.source.id, info.reference.clone()))) {
-                    s.insert("energy_goal".into(), Value::from(g.target()));
-                }
-                out.push(SourceDevice { source_id: r.source.id, driver: r.source.driver.clone(), state, online: r.status.state == "online", info: info.clone() });
-            }
+            out.extend(r.devices.iter().map(|info| source_device(r, info, &goals)));
         }
         out
+    }
+
+    /// The device whose key is `key` (`<source id>/<reference>`, see `devices::source_key`), alone:
+    /// the others are not copied.
+    pub async fn device(&self, key: &str) -> Option<SourceDevice> {
+        let (id, reference) = key.split_once('/')?;
+        let sources = self.sources.read().await;
+        let r = sources.get(&id.parse().ok()?)?;
+        let info = r.devices.iter().find(|info| info.reference == reference)?;
+        Some(source_device(r, info, &*self.goals.read().await))
+    }
+
+    /// How many devices a source provides now.
+    pub async fn device_count(&self, source_id: i64) -> usize {
+        self.sources.read().await.get(&source_id).map_or(0, |r| r.devices.len())
     }
 
     /// Applies an action, then reads the source again so that the new state shows at once.
@@ -1649,6 +1684,66 @@ mod tests {
                 Ok(())
             })
         }
+    }
+
+    /// A device that answers its readings after `wait`.
+    struct Slow {
+        wait: Duration,
+    }
+
+    impl Driver for Slow {
+        fn describe(&self) -> DriverFuture<'_, Described> {
+            Box::pin(async move { Ok(Described { model: "slow".into(), firmware: None, devices: vec![], identity: None }) })
+        }
+        fn read(&self) -> DriverFuture<'_, HashMap<String, State>> {
+            Box::pin(async move {
+                tokio::time::sleep(self.wait).await;
+                Ok(HashMap::new())
+            })
+        }
+        fn act<'a>(&'a self, _reference: &'a str, _trait_name: &'a str, _action: &'a str, _params: &'a State) -> DriverFuture<'a, ()> {
+            Box::pin(async move { Ok(()) })
+        }
+    }
+
+    #[tokio::test]
+    async fn the_sources_are_read_together_so_that_a_slow_one_holds_up_no_other() {
+        let dir = std::env::temp_dir().join(format!("breezone-slow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = db::connect(&dir.join("breezone.db")).await.unwrap();
+        let rt = Arc::new(Runtime::new(db.clone(), [0; 32]));
+        let mut ids = vec![];
+        let wait = Duration::from_millis(700);
+        for name in ["first", "second", "third", "fourth"] {
+            let id = db::insert_source(&db, "shelly", name, "{}").await.unwrap();
+            let source = db::list_sources(&db).await.unwrap().into_iter().find(|s| s.id == id).unwrap();
+            let running = Running {
+                source,
+                driver: Some(Arc::new(Slow { wait }) as Arc<dyn Driver>),
+                devices: vec![],
+                states: HashMap::new(),
+                status: SourceStatus { state: "unknown", ..Default::default() },
+                pending: HashMap::new(),
+                dated: HashMap::new(),
+                last_read: None,
+                failures: 0,
+                twins: HashMap::new(),
+                described: vec![],
+                undescribed: BTreeMap::new(),
+                cloud_view: vec![],
+            };
+            rt.sources.write().await.insert(id, running);
+            ids.push(id);
+        }
+        // One after the other, four readings of 0.7 s would take 2.8 s; together, 0.7 s.
+        let started = std::time::Instant::now();
+        rt.poll_all().await;
+        assert!(started.elapsed() < Duration::from_millis(2100), "read together: {:?}", started.elapsed());
+        for id in ids {
+            assert_eq!(rt.status(id).await.map(|s| s.state), Some("online"));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

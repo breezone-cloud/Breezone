@@ -230,7 +230,7 @@ pub async fn spawn(state: AppState) {
     let chosen = offered(&list);
     for (slot, d) in chosen.iter().enumerate() {
         lights[slot].device.store(d.id, Ordering::Relaxed);
-        *lights[slot].name.lock().unwrap_or_else(|e| e.into_inner()) = d.name.clone();
+        lights[slot].name.lock().unwrap_or_else(|e| e.into_inner()).clone_from(&d.name);
         lights[slot].on.store(d.state.get("on").and_then(|v| v.as_bool()).unwrap_or(false), Ordering::Relaxed);
     }
     tracing::info!("Matter bridge: {} light(s) offered", chosen.len());

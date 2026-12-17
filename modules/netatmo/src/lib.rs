@@ -231,7 +231,7 @@ impl Netatmo {
                 });
             }
         }
-        *self.modules.borrow_mut() = out.clone();
+        self.modules.borrow_mut().clone_from(&out);
         Ok(out)
     }
 

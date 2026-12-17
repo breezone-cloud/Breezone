@@ -185,7 +185,7 @@ pub async fn start(state: &AppState, row: &AutomationRow, rule: &Automation, due
                             )
                         };
                         p.out.push(StepDone { what, ok: true, error: None });
-                        let now = Context::load(&state2).await.map(|c| c.at(place)).unwrap_or(here);
+                        let now = Context::load(&state2).await.map(|c| c.into_at(place)).unwrap_or(here);
                         p.ending = true;
                         execute(&state2, &row2, &over, now, &actor2, &mut p).await
                     }
@@ -395,7 +395,7 @@ pub(super) async fn ended_holding(state: &AppState, trigger: &Trigger, place: Op
     loop {
         tokio::time::sleep(POLL).await;
         let Ok(ctx) = Context::load(state).await else { continue };
-        let ctx = ctx.at(place);
+        let ctx = ctx.into_at(place);
         // What cannot be read is not an end.
         let Some(Look::Holds { released: true, for_minutes, .. }) = trigger.look(&ctx, ctx.now) else {
             since = None;
@@ -475,7 +475,7 @@ fn yielded(ctx: &Context, device_id: i64, to: &str) -> StepDone {
 pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step], mut ctx: Context, actor: &str, p: &mut Progress) -> &'static str {
     let (run_id, place) = (p.run_id, p.place);
     let who = format!("{actor} · automatisme « {} »", row.name);
-    let reload = |ctx: Context| async move { Context::load(state).await.map(|c| c.at(place)).unwrap_or(ctx) };
+    let reload = |ctx: Context| async move { Context::load(state).await.map(|c| c.into_at(place)).unwrap_or(ctx) };
     for step in steps {
         let what = ctx.describe_step(step);
         match step {

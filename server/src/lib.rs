@@ -96,6 +96,8 @@ pub struct AppState {
     pub live: Arc<live::Live>,
     /// The lights set for a moment (a flash, « pendant 10 min »).
     pub pulses: Arc<pulse::Pulses>,
+    /// The answers kept for the actions sent again (`Idempotency-Key`).
+    pub idempotency: Arc<idempotency::Store>,
 }
 
 /// Opens the database, applies migrations, bootstraps accounts/installations from the
@@ -138,7 +140,22 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
     let automations = Arc::new(automations::Runs::default());
     let surplus = Arc::new(surplus::Surplus::default());
     let library = Arc::new(modules::library::Library::new(&cfg));
-    let state = AppState { db, cfg, hub, auth, data_key, updater, drivers, weather, automations, surplus, library, live: live::Live::new(), pulses: pulse::Pulses::new() };
+    let state = AppState {
+        db,
+        cfg,
+        hub,
+        auth,
+        data_key,
+        updater,
+        drivers,
+        weather,
+        automations,
+        surplus,
+        library,
+        live: live::Live::new(),
+        pulses: pulse::Pulses::new(),
+        idempotency: idempotency::Store::new(),
+    };
     #[cfg(feature = "wasm")]
     modules::wasm::set_app(state.clone());
     bootstrap(&state).await?;
@@ -213,7 +230,7 @@ pub fn app(state: AppState) -> Router {
     };
     let router = with_security_headers(router)
         .layer(axum::middleware::from_fn(incidents::record))
-        .layer(axum::middleware::from_fn(idempotency::middleware))
+        .layer(axum::middleware::from_fn_with_state(state.idempotency.clone(), idempotency::middleware))
         .layer(axum::middleware::from_fn(i18n::middleware))
         .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any))
         .layer(TraceLayer::new_for_http())

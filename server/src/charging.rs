@@ -593,7 +593,7 @@ mod tests {
         assert_eq!(now_over(&until, &c, now), None);
         assert_eq!(now_over(&until, &c, now + 60), Some(NowOver::Time));
         // +5 kWh from 2 kWh: 3 done, 2 to go; done at 7.
-        let kwh = ChargerPlanRow { now_kwh: Some(5.0), ..asked.clone() };
+        let kwh = ChargerPlanRow { now_kwh: Some(5.0), ..asked };
         assert_eq!(plan_now(&kwh, None, &c, now), Some(Plan::Max { amps: 30, until: None, now: true, left_kwh: Some(2.0) }));
         assert_eq!(now_over(&kwh, &Charger { session_energy: 7.0, ..c }, now), Some(NowOver::Energy));
         // Over: back to what it was told.

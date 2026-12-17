@@ -18,7 +18,7 @@ use crate::db::Db;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 /// The official repository, the only source of updates.
@@ -326,7 +326,7 @@ pub fn confirm(data_dir: &Path, own: Version) -> bool {
     state.pending = None;
     save(data_dir, &state);
     // Only the running version and the one before are kept, and the last two backups.
-    let keep: Vec<String> = [state.current.clone(), state.previous.clone()].into_iter().flatten().collect();
+    let keep: Vec<String> = [state.current.clone(), state.previous].into_iter().flatten().collect();
     if let Ok(entries) = std::fs::read_dir(versions_dir(data_dir)) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -601,7 +601,7 @@ impl Updater {
 
     /// Records the update undone at start, to show it.
     pub fn set_rolled_back(&self, r: Option<RolledBack>) {
-        *self.rolled_back.lock().unwrap() = r;
+        *self.rolled_back.lock().unwrap_or_else(PoisonError::into_inner) = r;
     }
 
     pub fn beta(&self) -> bool {
@@ -613,7 +613,7 @@ impl Updater {
     /// until a newer version comes out (the database migrations cannot be undone).
     pub fn set_beta(&self, beta: bool) {
         if self.beta.swap(beta, std::sync::atomic::Ordering::Relaxed) != beta {
-            let mut s = self.status.lock().unwrap();
+            let mut s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
             if matches!(s.state, "idle" | "failed") {
                 s.latest = None;
                 s.checked_at = None;
@@ -654,7 +654,7 @@ impl Updater {
     }
 
     pub fn view(&self) -> UpdateView {
-        let s = self.status.lock().unwrap();
+        let s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
         let current = current_version();
         // A release older than this build (installed from an image whose release is not
         // published yet) is not "the latest version": it is not shown.
@@ -675,7 +675,7 @@ impl Updater {
             progress: s.progress,
             error: s.error.clone(),
             checked_at: s.checked_at,
-            rolled_back: self.rolled_back.lock().unwrap().clone(),
+            rolled_back: self.rolled_back.lock().unwrap_or_else(PoisonError::into_inner).clone(),
             beta: self.beta(),
             prerelease: latest_version.is_some_and(|v| v.is_prerelease()),
             auto: self.auto(),
@@ -705,7 +705,7 @@ impl Updater {
         let beta = self.beta();
         let release = if beta { newest(self.get_json(&self.source.releases).await?).ok_or("no release")? } else { self.get_json(&self.source.latest_release).await? };
         {
-            let mut s = self.status.lock().unwrap();
+            let mut s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
             // The channel changed meanwhile: this answer is for the other one.
             if self.beta() == beta {
                 s.latest = Some(release);
@@ -759,14 +759,14 @@ impl Updater {
                 return Err("file too large".into());
             }
             if let Some(t) = total.filter(|t| *t > 0) {
-                self.status.lock().unwrap().progress = Some((bytes.len() as f64 / t as f64).min(1.0));
+                self.status.lock().unwrap_or_else(PoisonError::into_inner).progress = Some((bytes.len() as f64 / t as f64).min(1.0));
             }
         }
         Ok(bytes)
     }
 
     fn set(&self, state: &'static str, error: Option<String>) {
-        let mut s = self.status.lock().unwrap();
+        let mut s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
         s.state = state;
         s.error = error;
         if state != "downloading" {
@@ -778,7 +778,7 @@ impl Updater {
     /// progress shows in [`Updater::view`].
     pub fn start_install(self: &std::sync::Arc<Self>, db: Db, hub: std::sync::Arc<crate::hub::Hub>, actor: String) -> Result<(), &'static str> {
         {
-            let mut s = self.status.lock().unwrap();
+            let mut s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
             if !matches!(s.state, "idle" | "failed") {
                 return Err("an update is already running");
             }
@@ -831,7 +831,7 @@ impl Updater {
         let target = target().ok_or("no build for this system")?;
         let current = current_version();
         let version = {
-            let s = self.status.lock().unwrap();
+            let s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
             s.latest.as_ref().and_then(|r| Version::parse(&r.tag_name)).ok_or("no release")?
         };
         // Never back to an older (possibly vulnerable) version.
@@ -858,7 +858,7 @@ impl Updater {
         state.current = Some(version.to_string());
         state.pending = Some(Pending { attempts: 1, backup: Some(backup) });
         write_state(&self.data_dir, &state).map_err(|e| e.to_string())?;
-        let mut s = self.status.lock().unwrap();
+        let mut s = self.status.lock().unwrap_or_else(PoisonError::into_inner);
         s.state = "restarting";
         s.progress = None;
         s.switch_to = Some((binary, web));
@@ -872,7 +872,7 @@ impl Updater {
 
     /// The binary and web UI to switch to, once the server has stopped.
     pub fn switch_target(&self) -> Option<(PathBuf, PathBuf)> {
-        self.status.lock().unwrap().switch_to.clone()
+        self.status.lock().unwrap_or_else(PoisonError::into_inner).switch_to.clone()
     }
 }
 

@@ -167,7 +167,8 @@ pub struct NodeStatus {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum HubMessage {
     Installation {
-        installation: InstallationView,
+        /// Shared by every receiver: a broadcast clones its message for each one.
+        installation: Arc<InstallationView>,
     },
     InstallationRemoved {
         id: i64,
@@ -339,6 +340,35 @@ struct InstState {
     commands: u64,
 }
 
+/// What the history keeps of a zone at one read (a copy of its few numbers, not of the zone).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Reading {
+    system_id: i64,
+    zone_id: i64,
+    room_temp: Option<f64>,
+    /// Zones without a humidity sensor report 0: none then.
+    humidity: Option<i64>,
+    setpoint: Option<f64>,
+    on: bool,
+    mode: Option<i64>,
+    aq_quality: Option<i64>,
+}
+
+impl Reading {
+    fn of(z: &ZoneData) -> Self {
+        Self {
+            system_id: z.system_id,
+            zone_id: z.zone_id,
+            room_temp: z.room_temp,
+            humidity: z.humidity.filter(|h| *h > 0),
+            setpoint: z.setpoint,
+            on: z.is_on(),
+            mode: z.mode,
+            aq_quality: z.aq_quality,
+        }
+    }
+}
+
 impl InstState {
     fn new(inst: Installation, meta: Vec<ZoneMeta>, node: Option<NodeRef>, controllable: bool) -> Self {
         let backend = match (inst.node_id, inst.remote_id) {
@@ -371,24 +401,16 @@ impl InstState {
     }
 
     /// Breezone metadata of a zone: set here, else on the node exposing it.
-    fn zone_meta(&self, key: (i64, i64)) -> Option<ZoneMeta> {
+    fn zone_meta(&self, key: (i64, i64)) -> Option<MetaRef<'_>> {
         let remote = self.remote_meta.get(&key);
         match (self.meta.get(&key), remote) {
-            (Some(l), Some(r)) => Some(ZoneMeta {
-                display_name: l.display_name.clone().or_else(|| r.display_name.clone()),
-                group_name: l.group_name.clone().or_else(|| r.group.clone()),
+            (Some(l), Some(r)) => Some(MetaRef {
+                display_name: l.display_name.as_deref().or(r.display_name.as_deref()),
+                group_name: l.group_name.as_deref().or(r.group.as_deref()),
                 position: if l.group_name.is_some() { l.position } else { r.position },
-                ..l.clone()
             }),
-            (Some(l), None) => Some(l.clone()),
-            (None, Some(r)) => Some(ZoneMeta {
-                installation_id: self.inst.id,
-                system_id: key.0,
-                zone_id: key.1,
-                display_name: r.display_name.clone(),
-                group_name: r.group.clone(),
-                position: r.position,
-            }),
+            (Some(l), None) => Some(MetaRef { display_name: l.display_name.as_deref(), group_name: l.group_name.as_deref(), position: l.position }),
+            (None, Some(r)) => Some(MetaRef { display_name: r.display_name.as_deref(), group_name: r.group.as_deref(), position: r.position }),
             (None, None) => None,
         }
     }
@@ -396,11 +418,11 @@ impl InstState {
     /// Stores a successful read and returns the zones whose history point is due, with their
     /// time in demand since the previous point when the installation records it. A gap longer
     /// than `max_gap` between two reads (installation unreachable) counts for nothing.
-    fn apply_zones(&mut self, zones: Vec<ZoneData>, history_interval: i64, max_gap: i64) -> Vec<(ZoneData, Option<i64>)> {
+    fn apply_zones(&mut self, zones: Vec<ZoneData>, history_interval: i64, max_gap: i64) -> Vec<(Reading, Option<i64>)> {
         self.apply_zones_at(zones, history_interval, max_gap, db::now())
     }
 
-    fn apply_zones_at(&mut self, zones: Vec<ZoneData>, history_interval: i64, max_gap: i64, now: i64) -> Vec<(ZoneData, Option<i64>)> {
+    fn apply_zones_at(&mut self, zones: Vec<ZoneData>, history_interval: i64, max_gap: i64, now: i64) -> Vec<(Reading, Option<i64>)> {
         self.zones = zones;
         let mut due_zones = vec![];
         for z in &self.zones {
@@ -420,7 +442,7 @@ impl InstState {
             if due {
                 self.last_recorded.insert(key, (now, current.0, current.1, current.2, current.3));
                 let secs = std::mem::take(&mut clock.secs);
-                due_zones.push((z.clone(), self.record_demand.then_some(secs)));
+                due_zones.push((Reading::of(z), self.record_demand.then_some(secs)));
             }
         }
         due_zones
@@ -452,7 +474,7 @@ impl InstState {
             .iter()
             .filter(|z| masters.get(&z.system_id) == Some(&z.zone_id))
             .map(|z| {
-                let modes = z.modes.clone().unwrap_or_default().into_iter().filter_map(OperationMode::from_code).collect();
+                let modes = z.modes.iter().flatten().copied().filter_map(OperationMode::from_code).collect();
                 (z.system_id, modes)
             })
             .collect();
@@ -461,12 +483,10 @@ impl InstState {
             .iter()
             .map(|z| {
                 let is_master = masters.get(&z.system_id) == Some(&z.zone_id);
-                zone_view(self.inst.id, z, is_master, self.zone_meta((z.system_id, z.zone_id)).as_ref(), system_modes.get(&z.system_id))
+                zone_view(self.inst.id, z, is_master, self.zone_meta((z.system_id, z.zone_id)), system_modes.get(&z.system_id))
             })
             .collect();
-        zones.sort_by(|a, b| {
-            (a.group.is_none(), a.group.clone(), a.position, a.system_id, a.zone_id).cmp(&(b.group.is_none(), b.group.clone(), b.position, b.system_id, b.zone_id))
-        });
+        zones.sort_by(|a, b| (a.group.is_none(), &a.group, a.position, a.system_id, a.zone_id).cmp(&(b.group.is_none(), &b.group, b.position, b.system_id, b.zone_id)));
         InstallationView {
             id: self.inst.id,
             name: self.inst.name.clone(),
@@ -487,9 +507,18 @@ impl InstState {
     }
 }
 
-fn zone_view(installation_id: i64, z: &ZoneData, is_master: bool, meta: Option<&ZoneMeta>, system_modes: Option<&Vec<OperationMode>>) -> ZoneView {
+/// What a zone shows of its Breezone metadata (see [`InstState::zone_meta`]), borrowed.
+#[derive(Clone, Copy)]
+struct MetaRef<'a> {
+    display_name: Option<&'a str>,
+    group_name: Option<&'a str>,
+    position: i64,
+}
+
+fn zone_view(installation_id: i64, z: &ZoneData, is_master: bool, meta: Option<MetaRef<'_>>, system_modes: Option<&Vec<OperationMode>>) -> ZoneView {
     let airzone_name = z.name.clone().filter(|n| !n.trim().is_empty());
-    let name = meta.and_then(|m| m.display_name.clone()).filter(|n| !n.trim().is_empty()).or_else(|| airzone_name.clone()).unwrap_or_else(|| format!("Zone {}", z.zone_id));
+    let name =
+        meta.and_then(|m| m.display_name).filter(|n| !n.trim().is_empty()).map(str::to_string).or_else(|| airzone_name.clone()).unwrap_or_else(|| format!("Zone {}", z.zone_id));
     let speeds = match (&z.speed_values, z.speeds) {
         (Some(values), _) if !values.is_empty() => values.clone(),
         (_, Some(n)) if n > 0 => (0..=n).collect(),
@@ -511,7 +540,7 @@ fn zone_view(installation_id: i64, z: &ZoneData, is_master: bool, meta: Option<&
         zone_id: z.zone_id,
         name,
         airzone_name,
-        group: meta.and_then(|m| m.group_name.clone()).filter(|g| !g.trim().is_empty()),
+        group: meta.and_then(|m| m.group_name).filter(|g| !g.trim().is_empty()).map(str::to_string),
         position: meta.map(|m| m.position).unwrap_or(0),
         on: z.is_on(),
         room_temp: z.room_temp,
@@ -667,7 +696,7 @@ impl Hub {
         if let Err(e) = db::ensure_devices(&self.db, "airzone", &crate::devices::zone_refs(&view)).await {
             tracing::error!("cannot record the zones as devices: {e}");
         }
-        self.send(HubMessage::Installation { installation: view });
+        self.send(HubMessage::Installation { installation: Arc::new(view) });
     }
 
     pub async fn reload_installations(&self) -> anyhow::Result<()> {
@@ -691,7 +720,7 @@ impl Hub {
             for n in nodes {
                 match states.get_mut(&n.id) {
                     Some(existing) if existing.node.url == n.url && existing.node.tls_fingerprint == n.tls_fingerprint && existing.client.is_some() => {
-                        existing.status.permission = n.permission.clone();
+                        existing.status.permission.clone_from(&n.permission);
                         existing.node = n;
                     }
                     _ => {
@@ -871,12 +900,12 @@ impl Hub {
         let latency = started.elapsed().as_millis() as u64;
 
         let mut logs: Vec<(&'static str, Text)> = vec![];
-        let mut to_record: Vec<(ZoneData, Option<i64>)> = vec![];
+        let mut to_record: Vec<(Reading, Option<i64>)> = vec![];
         let view = {
             let mut state = self.state.write().await;
             let Some(s) = state.get_mut(&id) else { return };
             let before_conn = s.conn.clone();
-            let before_zones = s.zones.clone();
+            let mut zones_changed = false;
             match result {
                 Ok(resp) => {
                     if s.conn.state != "online" {
@@ -896,7 +925,9 @@ impl Hub {
                     s.conn = ConnectionView { state: "online", last_seen: Some(db::now()), last_error: None, latency_ms: Some(latency) };
                     // A command was sent while this read was in flight: its values are stale.
                     if s.commands == commands {
-                        to_record = s.apply_zones(resp.zones(), self.cfg.history_interval_secs, self.demand_max_gap());
+                        let zones = resp.zones();
+                        zones_changed = zones != s.zones;
+                        to_record = s.apply_zones(zones, self.cfg.history_interval_secs, self.demand_max_gap());
                     }
                 }
                 Err(e) => {
@@ -912,7 +943,7 @@ impl Hub {
                 }
             }
             let conn_changed = before_conn.state != s.conn.state || before_conn.last_error != s.conn.last_error;
-            (conn_changed || before_zones != s.zones).then(|| s.view())
+            (conn_changed || zones_changed).then(|| s.view())
         };
 
         self.record(id, to_record).await;
@@ -929,11 +960,9 @@ impl Hub {
         (self.cfg.poll_interval_secs as i64 * 3).max(60)
     }
 
-    async fn record(&self, id: i64, zones: Vec<(ZoneData, Option<i64>)>) {
+    async fn record(&self, id: i64, zones: Vec<(Reading, Option<i64>)>) {
         for (z, demand_secs) in zones {
-            if let Err(e) =
-                db::insert_reading(&self.db, id, z.system_id, z.zone_id, z.room_temp, z.humidity.filter(|h| *h > 0), z.setpoint, z.is_on(), z.mode, demand_secs, z.aq_quality).await
-            {
+            if let Err(e) = db::insert_reading(&self.db, id, z.system_id, z.zone_id, z.room_temp, z.humidity, z.setpoint, z.on, z.mode, demand_secs, z.aq_quality).await {
                 tracing::error!("cannot record history: {e}");
             }
         }

@@ -256,7 +256,7 @@ impl Weather {
                     lat: i.latitude?,
                     lon: i.longitude?,
                     area: i.area.clone(),
-                    country: i.geo_country.clone().or(i.country.clone()),
+                    country: i.geo_country.clone().or(i.country),
                 })
             })
             .collect()

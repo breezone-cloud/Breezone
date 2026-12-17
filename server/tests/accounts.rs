@@ -129,7 +129,7 @@ fn netatmo(used: Arc<Mutex<Vec<String>>>, set: Arc<Mutex<Vec<Value>>>) -> Router
                     if f.get("client_secret").map(String::as_str) != Some("nsecret") || !token.starts_with("refresh-") || used.contains(&token) {
                         return (Code::BAD_REQUEST, Json(json!({"error": "invalid_grant"})));
                     }
-                    used.push(token.clone());
+                    used.push(token);
                     let next = format!("refresh-{}", used.len() + 1);
                     // About to end at once: Breezone renews it at each use.
                     (Code::OK, Json(json!({"access_token": "net-access", "refresh_token": next, "expires_in": 30})))

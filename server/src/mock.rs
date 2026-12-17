@@ -275,7 +275,7 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
     let a2 = account.clone();
     // Schedules are editable, like on Airzone Cloud.
     let sched = Arc::new(Mutex::new(account["schedules"].clone()));
-    let a4 = account.clone();
+    let a4 = account;
     Router::new()
         .route(
             "/api/v1/auth/login",
@@ -360,7 +360,7 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
                 }
             })
             .delete({
-                let sched = sched.clone();
+                let sched = sched;
                 move |headers: HeaderMap, Path((id, sid)): Path<(String, String)>| async move {
                     if !authorized(&headers) {
                         return StatusCode::UNAUTHORIZED.into_response();

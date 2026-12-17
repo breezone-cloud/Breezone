@@ -31,7 +31,7 @@ pub struct SourceView {
 }
 
 async fn view(state: &AppState, s: db::Source) -> SourceView {
-    let devices = state.drivers.devices().await.iter().filter(|d| d.source_id == s.id).count();
+    let devices = state.drivers.device_count(s.id).await;
     SourceView {
         status: state.drivers.status(s.id).await.unwrap_or_default(),
         config: serde_json::from_str(&s.config).unwrap_or(Value::Null),
