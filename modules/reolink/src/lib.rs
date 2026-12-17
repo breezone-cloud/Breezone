@@ -159,7 +159,7 @@ impl Reolink {
         } else {
             vec![Channel { channel: 0, name: info["name"].as_str().filter(|n| !n.is_empty()).unwrap_or(&model).to_string(), online: true, doorbell }]
         };
-        self.channels.borrow_mut().clone_from(&channels);
+        *self.channels.borrow_mut() = channels.clone();
         Ok((info, channels))
     }
 }
@@ -170,7 +170,7 @@ impl Driver for Reolink {
             config["host"].as_str().map(str::trim).filter(|h| !h.is_empty()).ok_or_else(|| Error::Invalid("l'adresse est requise".into()))?.trim_end_matches('/').to_string();
         let user = config["username"].as_str().map(str::trim).filter(|u| !u.is_empty()).unwrap_or("admin").to_string();
         let password = secret.and_then(|v| v["password"].as_str().map(str::to_string)).unwrap_or_default();
-        Ok(Self {
+        Ok(Reolink {
             host,
             user,
             password,

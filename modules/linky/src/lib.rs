@@ -114,7 +114,7 @@ fn days(from: NaiveDate, until: NaiveDate) -> Result<Value> {
     let end = until + Days::new(1);
     let mut out: BTreeMap<String, Map<String, Value>> = BTreeMap::new();
     for Point { date, value: wh, .. } in readings("consommation_quotidienne", from, end)? {
-        out.entry(date).or_default().insert("consumption".into(), json!(wh / 1000.0));
+        out.entry(date.clone()).or_default().insert("consumption".into(), json!(wh / 1000.0));
     }
     // Only there when the meter produces.
     if let Ok(made) = readings("production_quotidienne", from, end) {

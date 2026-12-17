@@ -717,7 +717,7 @@ fn a_scenario_run_again_waits_for_its_point_not_where_the_last_run_ended() {
     let idle = || json!({"playing": false, "volume": 0, "title": null});
     // Deck A still tells where the last run left the video: past the point.
     let ended = json!({"playing": false, "volume": 30, "title": "video", "track_position_ms": 24_474, "track_position_at": 999_000_000, "track_duration": 24});
-    testing::devices(vec![browser(ended, idle())]);
+    testing::devices(vec![browser(ended.clone(), idle())]);
     testing::set_now(1_000_000);
     let table: Ambiance = testing::open(json!({}), None);
     table.act("deck_a", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Navigateur · Mac"}))).unwrap();

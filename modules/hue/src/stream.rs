@@ -13,7 +13,7 @@
 //! The stream needs a key of its own (`clientkey`), which the bridge gives only to an app that
 //! asks for it when its button is pressed: the action `link`. It is kept in the store.
 
-use super::{answer_json, host, json, Error, Result, State, Value};
+use super::*;
 
 /// A frame every 40 ms: 25 a second, what the bridge takes at most.
 pub const FRAME_MS: u32 = 40;
@@ -29,9 +29,9 @@ pub struct StreamKey {
 }
 
 impl StreamKey {
-    pub fn load() -> Option<Self> {
+    pub fn load() -> Option<StreamKey> {
         let v: Value = breezone_module_sdk::serde_json::from_slice(&host::store_get("stream")?).ok()?;
-        Some(Self { user: v["user"].as_str()?.to_string(), clientkey: v["clientkey"].as_str()?.to_string() })
+        Some(StreamKey { user: v["user"].as_str()?.to_string(), clientkey: v["clientkey"].as_str()?.to_string() })
     }
 
     fn save(&self) {
@@ -81,7 +81,7 @@ pub struct Show {
 }
 
 impl Show {
-    pub fn from_params(params: &State) -> Result<Self> {
+    pub fn from_params(params: &State) -> Result<Show> {
         let text = |k: &str| params.get(k).and_then(Value::as_str).map(str::to_string);
         let int = |k: &str| params.get(k).and_then(Value::as_i64);
         let rgb = text("color").as_deref().and_then(rgb_of).ok_or_else(|| Error::Invalid("`color`: #rrggbb expected".into()))?;
@@ -89,7 +89,7 @@ impl Show {
             .filter(|e| ["fixed", "breathe", "cycle", "beat"].contains(&e.as_str()))
             .ok_or_else(|| Error::Invalid("`effect`: fixed, breathe, cycle or beat".into()))?;
         let others = params.get("colors").and_then(Value::as_array).map(|a| a.iter().filter_map(|c| rgb_of(c.as_str()?)).take(7).collect()).unwrap_or_default();
-        Ok(Self {
+        Ok(Show {
             rgb,
             others,
             brightness: int("brightness").unwrap_or(100).clamp(1, 100) as f64 / 100.0,
@@ -115,7 +115,7 @@ pub fn rgb_of(hex: &str) -> Option<[f64; 3]> {
     if h.len() != 6 {
         return None;
     }
-    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| f64::from(v) / 255.0);
+    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| v as f64 / 255.0);
     Some([c(0)?, c(2)?, c(4)?])
 }
 
@@ -186,13 +186,13 @@ pub fn loudness_at(profile: &[u8], ms: i64) -> Option<f64> {
     }
     let at = ms as f64 / 100.0;
     let i = at.floor() as usize;
-    let a = f64::from(*profile.get(i)?);
-    let b = profile.get(i + 1).map_or(a, |v| f64::from(*v));
+    let a = *profile.get(i)? as f64;
+    let b = profile.get(i + 1).map_or(a, |v| *v as f64);
     let v = a + (b - a) * (at - i as f64);
     // Two seconds before and after.
     let around = &profile[i.saturating_sub(20)..(i + 21).min(profile.len())];
-    let lo = f64::from(*around.iter().min()?);
-    let hi = f64::from(*around.iter().max()?);
+    let lo = *around.iter().min()? as f64;
+    let hi = *around.iter().max()? as f64;
     Some(if hi - lo < 12.0 { v / 255.0 } else { ((v - lo) / (hi - lo)).clamp(0.0, 1.0) })
 }
 
@@ -277,7 +277,7 @@ pub fn vivid(rgb: [f64; 3]) -> [f64; 3] {
 fn mean_of(profile: &[u8], from_ms: i64, to_ms: i64) -> Option<f64> {
     let (a, b) = ((from_ms.max(0) / 100) as usize, ((to_ms / 100).max(0) as usize).min(profile.len()));
     let part = profile.get(a..b).filter(|p| !p.is_empty())?;
-    Some(part.iter().map(|v| f64::from(*v)).sum::<f64>() / part.len() as f64 / 255.0)
+    Some(part.iter().map(|v| *v as f64).sum::<f64>() / part.len() as f64 / 255.0)
 }
 
 /// A colour turned that much (0 to 1) to white.
@@ -288,14 +288,14 @@ fn whiter(rgb: [f64; 3], by: f64) -> [f64; 3] {
 impl Live {
     /// Starts the stream of an area: the bridge opens it (with the key of the stream), then the
     /// DTLS link and the beat.
-    pub fn start(host_: &str, key: &StreamKey, area: &str, lights: Vec<u16>, show: Show) -> Result<Self> {
+    pub fn start(host_: &str, key: &StreamKey, area: &str, lights: Vec<u16>, show: Show) -> Result<Live> {
         let psk = key.psk().ok_or_else(|| Error::Invalid("the key of the stream is damaged: link the bridge again".into()))?;
         put_stream(host_, key, area, true)?;
         let dtls = host::dtls(&format!("dtls://{host_}:{STREAM_PORT}"), &key.user, &psk).inspect_err(|_| {
             let _ = put_stream(host_, key, area, false);
         })?;
         let ticks = host::ticks(FRAME_MS).inspect_err(|_| host::unsubscribe(dtls))?;
-        Ok(Self {
+        Ok(Live {
             area: area.into(),
             lights,
             dtls,
@@ -377,8 +377,8 @@ impl Live {
         let hit = match (&self.kicks, before) {
             (Some(kicks), Some(before)) if !kicks.is_empty() => {
                 // A kick between the last frame and this one (the song went on, not jumped).
-                let next = kicks.partition_point(|k| i64::from(*k) <= before);
-                (0..JUMP_MS).contains(&(song - before)) && kicks.get(next).is_some_and(|k| i64::from(*k) <= song)
+                let next = kicks.partition_point(|k| (*k as i64) <= before);
+                (0..JUMP_MS).contains(&(song - before)) && kicks.get(next).is_some_and(|k| (*k as i64) <= song)
             }
             (Some(kicks), None) if !kicks.is_empty() => false,
             _ => rise >= HIT_RISE && loud >= 0.5,
@@ -387,7 +387,7 @@ impl Live {
             // As loud as the song gets with it, of its loudest: a kick of a quiet part hits a little
             // less, yet still clearly.
             let i = (song.max(0) / 100) as usize;
-            let level = profile.get(i..(i + 3).min(profile.len())).and_then(|p| p.iter().max()).map_or(1.0, |v| f64::from(*v) / 255.0);
+            let level = profile.get(i..(i + 3).min(profile.len())).and_then(|p| p.iter().max()).map_or(1.0, |v| *v as f64 / 255.0);
             self.hits += 1;
             self.recent.push(Hit { at: now_ms, strength: (0.6 + 0.4 * (level * 1.25).min(1.0)).min(1.0) });
             if self.recent.len() > HITS_KEPT {

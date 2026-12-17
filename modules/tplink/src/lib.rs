@@ -400,7 +400,7 @@ pub fn hex_hsv(hex: &str) -> Option<(i64, i64)> {
     if h.len() != 6 {
         return None;
     }
-    let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| f64::from(v) / 255.0);
+    let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| v as f64 / 255.0);
     let (r, g, b) = (p(0)?, p(2)?, p(4)?);
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let d = max - min;
@@ -756,7 +756,7 @@ mod tests {
         let auth = auth_hash(user, password, true);
         let remote = [7u8; 16];
         let session: Rc<RefCell<Option<KlapSession>>> = Rc::default();
-        let (s1, a1) = (Rc::clone(&session), auth);
+        let (s1, a1) = (session.clone(), auth.clone());
         testing::respond("POST", "/app/handshake1", move |_, local| {
             *s1.borrow_mut() = Some(KlapSession::new(local, &remote, &a1));
             let body = [remote.as_slice(), &handshake1_proof(local, &remote, &a1)].concat();
@@ -790,7 +790,7 @@ mod tests {
     fn a_tapo_plug_opens_a_klap_session_with_the_account() {
         testing::reset();
         let on = Rc::new(Cell::new(true));
-        tapo_plug("moi@exemple.fr", "secret", Rc::clone(&on));
+        tapo_plug("moi@exemple.fr", "secret", on.clone());
         // No Kasa on port 9999: no answer on the bench, so KLAP.
         let plug: TpLink = testing::open(json!({"host": "192.168.1.31", "username": "moi@exemple.fr"}), Some(json!({"password": "secret"})));
         let d = plug.describe().unwrap();

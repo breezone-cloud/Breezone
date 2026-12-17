@@ -15,7 +15,7 @@
 //! crossfade is over, to start exactly when the other reaches the point, the browser fading from
 //! one to the other itself: both run on the beat.
 
-use super::{hex_color, host, json, send, Ambiance, Error, HashMap, Map, Result, Speaker, Table, Value, EFFECTS, MAX_COLORS, SPEEDS};
+use super::*;
 
 /// The most scenarios kept, and steps in one.
 pub const MAX_SCENARIOS: usize = 50;
@@ -71,7 +71,7 @@ fn invalid(m: impl Into<String>) -> Error {
 }
 
 impl Step {
-    pub fn from_json(v: &Value) -> Result<Self> {
+    pub fn from_json(v: &Value) -> Result<Step> {
         let text = |k: &str| v[k].as_str().map(str::trim).unwrap_or_default().to_string();
         let deck = text("deck");
         if !["a", "b", "both"].contains(&deck.as_str()) {
@@ -119,7 +119,7 @@ impl Step {
         }
         let rate = v["rate"].as_i64().map(|r| r.clamp(25, 300)).filter(|r| *r != 100);
         let volume = v["volume"].as_i64().map(|r| r.clamp(0, 100));
-        Ok(Self { deck, favorite, songs, color, colors, effect, speed, fade_s, crossfader, next, after_s, start_ms, rate, at_ms, volume })
+        Ok(Step { deck, favorite, songs, color, colors, effect, speed, fade_s, crossfader, next, after_s, start_ms, rate, at_ms, volume })
     }
 
     pub fn to_json(&self) -> Value {
@@ -177,7 +177,7 @@ impl Step {
 }
 
 impl Scenario {
-    pub fn from_json(v: &Value) -> Result<Self> {
+    pub fn from_json(v: &Value) -> Result<Scenario> {
         let name: String = v["name"].as_str().map(str::trim).unwrap_or_default().chars().take(60).collect();
         if name.is_empty() {
             return Err(invalid("a scenario has a name"));
@@ -186,7 +186,7 @@ impl Scenario {
         if steps.is_empty() || steps.len() > MAX_STEPS {
             return Err(invalid(format!("from 1 to {MAX_STEPS} steps")));
         }
-        Ok(Self { name, steps })
+        Ok(Scenario { name, steps })
     }
 
     pub fn to_json(&self) -> Value {
@@ -284,10 +284,10 @@ pub fn enter(t: &mut Table, sc: &Scenario, step: usize, speakers: &[Speaker], ar
     for deck in s.decks() {
         let d = &mut t.decks[deck];
         d.sync = true;
-        d.light_color.clone_from(&s.color);
-        d.light_colors.clone_from(&s.colors);
-        d.light_effect.clone_from(&s.effect);
-        d.light_speed.clone_from(&s.speed);
+        d.light_color = s.color.clone();
+        d.light_colors = s.colors.clone();
+        d.light_effect = s.effect.clone();
+        d.light_speed = s.speed.clone();
         if let Some(v) = s.volume {
             d.volume = v;
         }

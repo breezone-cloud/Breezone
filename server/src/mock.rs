@@ -359,21 +359,18 @@ fn cloud_router_with(account: Value, subscribed: bool) -> Router {
                     Json(json!({})).into_response()
                 }
             })
-            .delete({
-                let sched = sched;
-                move |headers: HeaderMap, Path((id, sid)): Path<(String, String)>| async move {
-                    if !authorized(&headers) {
-                        return StatusCode::UNAUTHORIZED.into_response();
-                    }
-                    if !subscribed {
-                        return payment_required();
-                    }
-                    let mut all = sched.lock().expect("mock state lock poisoned");
-                    if let Some(list) = all.get_mut(&id).and_then(Value::as_array_mut) {
-                        list.retain(|s| s["_id"] != sid.as_str());
-                    }
-                    Json(json!({})).into_response()
+            .delete(move |headers: HeaderMap, Path((id, sid)): Path<(String, String)>| async move {
+                if !authorized(&headers) {
+                    return StatusCode::UNAUTHORIZED.into_response();
                 }
+                if !subscribed {
+                    return payment_required();
+                }
+                let mut all = sched.lock().expect("mock state lock poisoned");
+                if let Some(list) = all.get_mut(&id).and_then(Value::as_array_mut) {
+                    list.retain(|s| s["_id"] != sid.as_str());
+                }
+                Json(json!({})).into_response()
             }),
         )
         .route(

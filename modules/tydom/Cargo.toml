@@ -11,6 +11,3 @@ crate-type = ["cdylib", "rlib"]
 breezone-module-sdk = { path = "../sdk" }
 getrandom = "0.4.3"
 md-5 = "0.11.0"
-
-[lints]
-workspace = true

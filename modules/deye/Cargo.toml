@@ -10,6 +10,3 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 breezone-module-sdk = { path = "../sdk" }
 base64 = "0.23.1"
-
-[lints]
-workspace = true
