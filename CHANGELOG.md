@@ -6,6 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-17
+
+### Fixed
+
+- Ambience: the browsers gone of a computer no longer stay on the stage as unavailable speakers
+  when another browser of the same computer plays a deck; a browser gone still shows while a deck
+  plays on it and no other answers for its name.
+
 ## [0.19.0] - 2026-12-16
 
 Four new themes, « Quoi de neuf » moves to the settings, the labels of the agenda fit, and a new
@@ -2808,7 +2816,8 @@ solar surplus for the air conditioning…), and what follows.
 - Project renamed from FreeZone to Breezone (former `FREEZONE_*` variables and `freezone.db` are
   still recognised).
 
-[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/breezone-cloud/breezone/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/breezone-cloud/breezone/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/breezone-cloud/breezone/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/breezone-cloud/breezone/compare/v0.18.0...v0.18.1
