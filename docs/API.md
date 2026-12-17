@@ -50,6 +50,23 @@ programmes restent en anglais : `invalid username or password` (le web et l'appl
 leur propre texte), `share expired`, `share revoked` et `pairing pending approval` (lus par l'autre
 serveur).
 
+## Actions renvoyées (`Idempotency-Key`)
+
+Une requête qui change quelque chose (`POST`, `PUT`, `PATCH`, `DELETE` sous `/api/`, hors
+`/api/auth/`) peut porter un en-tête `Idempotency-Key` (8 à 128 caractères, aléatoire, un par
+action). Quand la réponse n'est pas arrivée, le client renvoie la même requête avec la même clé : le
+serveur n'exécute l'action qu'une fois et répond aux copies par la première réponse (une copie
+arrivée pendant l'exécution l'attend). Les réponses sont gardées 2 minutes, pour le même jeton et le
+même chemin. Ne sont pas gardées, et la copie s'exécute alors à nouveau : les erreurs 5xx, 401 et
+429, les réponses de plus de 8 Kio et les flux. Le web et l'application renvoient une action au plus
+deux fois (après 0,3 s puis 1 s), sur une absence de réponse ou un 502/503/504, jamais sur un refus.
+Sans l'en-tête, rien ne change.
+
+De son côté, le serveur redemande une fois, 0,3 s plus tard, un réglage qu'un appareil ou un
+WebServer Airzone n'a pas reçu (`set`, `set_*`, `stop`, `lock`, `stop_boost`, `stop_scenario`, et
+les commandes de zone) ; une action qui avance (`next`, `press`, `toggle_speaker`, `queue_url`…)
+n'est jamais renvoyée.
+
 ## Premier démarrage et sessions
 
 | Méthode | Chemin | Description |

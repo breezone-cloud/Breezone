@@ -32,6 +32,7 @@ pub mod esphome_wire;
 pub mod federation;
 pub mod hub;
 pub mod i18n;
+pub mod idempotency;
 pub mod incidents;
 pub mod live;
 pub mod matter;
@@ -212,6 +213,7 @@ pub fn app(state: AppState) -> Router {
     };
     let router = with_security_headers(router)
         .layer(axum::middleware::from_fn(incidents::record))
+        .layer(axum::middleware::from_fn(idempotency::middleware))
         .layer(axum::middleware::from_fn(i18n::middleware))
         .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any))
         .layer(TraceLayer::new_for_http())

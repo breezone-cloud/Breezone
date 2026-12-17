@@ -165,19 +165,25 @@ class BreezoneApi(
         pair.accessToken
     }
 
-    private suspend fun send(method: HttpMethod, path: String, body: String?, retry: Boolean = true): HttpResponse {
-        val response = http.request("$base$path") {
-            this.method = method
-            header("Authorization", "Bearer ${token()}")
-            header(CLIENT_API_HEADER, CLIENT_API)
-            if (body != null) {
-                contentType(ContentType.Application.Json)
-                setBody(body)
+    // Every try of an action carries the same key: the server runs it once.
+    private suspend fun send(method: HttpMethod, path: String, body: String?, retry: Boolean = true, key: String? = actionKey(method)): HttpResponse {
+        val bearer = "Bearer ${token()}"
+        val once: suspend () -> HttpResponse = {
+            http.request("$base$path") {
+                this.method = method
+                header("Authorization", bearer)
+                header(CLIENT_API_HEADER, CLIENT_API)
+                if (key != null) header(IDEMPOTENCY_HEADER, key)
+                if (body != null) {
+                    contentType(ContentType.Application.Json)
+                    setBody(body)
+                }
             }
         }
+        val response = if (key != null) withRetry(once) else once()
         if (response.status == HttpStatusCode.Unauthorized && retry) {
             token(forceRefresh = true)
-            return send(method, path, body, retry = false)
+            return send(method, path, body, retry = false, key = key)
         }
         if (response.status == HttpStatusCode.Unauthorized) throw AuthRequiredException(getString(Res.string.error_session_expired))
         if (response.status == HttpStatusCode.UpgradeRequired) throw incompatible(UpdateNeeded.App, null)

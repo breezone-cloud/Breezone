@@ -647,6 +647,14 @@ const RELOCATE_EVERY: Duration = Duration::from_secs(15 * 60);
 const RELOCATE_CHECK: Duration = Duration::from_secs(60);
 /// A source is read again this long after a command: what it measures follows its state late.
 const READ_AGAIN_AFTER_ACT: Duration = Duration::from_secs(3);
+/// A device that did not answer an action is asked again once, this long after.
+pub const ACT_AGAIN_AFTER: Duration = Duration::from_millis(300);
+
+/// Whether an action may be sent twice without doing it twice: it sets a value, it does not step
+/// (`next`, `press`, `toggle_speaker`, `queue_url` are never sent again).
+pub fn repeatable(action: &str) -> bool {
+    action == "set" || action.starts_with("set_") || matches!(action, "stop" | "lock" | "stop_boost" | "stop_scenario")
+}
 
 /// A charge started with an energy to add (`ev.charger` `start`): Breezone stops it once added.
 /// Kept in memory: a restart forgets it, and the charge then goes on.
@@ -1389,7 +1397,12 @@ impl Runtime {
             return Ok(());
         }
         let driver = self.sources.read().await.get(&source_id).and_then(|r| r.driver.clone()).ok_or_else(|| DriverError::Unreachable("source not configured".into()))?;
-        match driver.act(reference, trait_name, action, params).await {
+        let mut done = driver.act(reference, trait_name, action, params).await;
+        if matches!(done, Err(DriverError::Unreachable(_))) && repeatable(action) {
+            tokio::time::sleep(ACT_AGAIN_AFTER).await;
+            done = driver.act(reference, trait_name, action, params).await;
+        }
+        match done {
             // What the local module cannot do, or cannot reach now, its cloud twin may.
             Err(e @ (DriverError::Unsupported(_) | DriverError::Unreachable(_))) => {
                 let Some((cloud_id, cloud, twin)) = self.twin_of(source_id, reference).await else { return Err(e) };
@@ -1609,6 +1622,75 @@ mod tests {
         rt.act(local_id, "2.8", "cover.position", "stop", &State::new()).await.unwrap();
         rt.act(local_id, "2.8", "cover.position", "set", &State::new()).await.unwrap();
         assert_eq!(*done.lock().unwrap(), ["h/v1 stop", "2.8 set"], "what the local module can do stays its own");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A device that misses the first of each action: the network lost it.
+    struct Flaky {
+        sent: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl Driver for Flaky {
+        fn describe(&self) -> DriverFuture<'_, Described> {
+            Box::pin(async move { Ok(Described { model: "flaky".into(), firmware: None, devices: vec![], identity: None }) })
+        }
+        fn read(&self) -> DriverFuture<'_, HashMap<String, State>> {
+            Box::pin(async move { Ok(HashMap::new()) })
+        }
+        fn act<'a>(&'a self, _reference: &'a str, _trait_name: &'a str, action: &'a str, _params: &'a State) -> DriverFuture<'a, ()> {
+            Box::pin(async move {
+                let mut sent = self.sent.lock().unwrap();
+                let first = !sent.iter().any(|a| a == action);
+                sent.push(action.to_string());
+                if first {
+                    return Err(DriverError::Unreachable("timed out".into()));
+                }
+                Ok(())
+            })
+        }
+    }
+
+    #[test]
+    fn only_an_action_that_sets_is_sent_twice() {
+        for a in ["set", "set_limit", "set_profile", "stop", "lock", "stop_boost"] {
+            assert!(repeatable(a), "{a}");
+        }
+        for a in ["next", "previous", "press", "toggle_speaker", "queue_url", "play_url", "start", "boost", "scenario_next", "run_scenario", "pair"] {
+            assert!(!repeatable(a), "{a}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_device_that_missed_a_setting_is_asked_again_once() {
+        let dir = std::env::temp_dir().join(format!("breezone-flaky-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = db::connect(&dir.join("breezone.db")).await.unwrap();
+        let rt = Arc::new(Runtime::new(db.clone(), [0; 32]));
+        let id = db::insert_source(&db, "hue", "Pont", "{}").await.unwrap();
+        let source = db::list_sources(&db).await.unwrap().into_iter().find(|s| s.id == id).unwrap();
+        let flaky = Arc::new(Flaky { sent: std::sync::Mutex::new(vec![]) });
+        let driver: Arc<dyn Driver> = flaky.clone();
+        let running = Running {
+            source,
+            driver: Some(driver),
+            devices: vec![],
+            states: HashMap::new(),
+            status: SourceStatus { state: "unknown", ..Default::default() },
+            pending: HashMap::new(),
+            dated: HashMap::new(),
+            last_read: None,
+            failures: 0,
+            twins: HashMap::new(),
+            described: vec![],
+            undescribed: BTreeMap::new(),
+            cloud_view: vec![],
+        };
+        rt.sources.write().await.insert(id, running);
+
+        rt.act(id, "light:1", "light", "set", &State::new()).await.unwrap();
+        assert!(matches!(rt.act(id, "deck", "media.player", "next", &State::new()).await, Err(DriverError::Unreachable(_))), "a step is not sent twice");
+        assert_eq!(*flaky.sent.lock().unwrap(), ["set", "set", "next"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

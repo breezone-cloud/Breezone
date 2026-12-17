@@ -31,6 +31,12 @@ import type {
   TariffView,
   Zone,
 } from "@/lib/api.generated"
+import {
+  IDEMPOTENCY_HEADER,
+  isMutation,
+  newActionKey,
+  withRetry,
+} from "@/lib/retry"
 
 /** The main views, generated from the contract of the server (`server/contracts/views.json`). */
 export type {
@@ -797,21 +803,28 @@ export async function request<T>(
   body?: unknown,
   auth = true
 ): Promise<T> {
+  // A file goes as it is (a song dropped on a deck), anything else as JSON.
+  const file = body instanceof Blob
+  // One key for every try of this action: the server runs it once.
+  const key = isMutation(method) ? newActionKey() : null
   const send = async (token: string | null) => {
     // Server messages (errors, activity feed) in the language of the page.
     const headers: Record<string, string> = { "Accept-Language": lang() }
-    // A file goes as it is (a song dropped on a deck), anything else as JSON.
-    const file = body instanceof Blob
     if (body !== undefined)
       headers["Content-Type"] = file
         ? body.type || "application/octet-stream"
         : "application/json"
     if (token) headers["Authorization"] = `Bearer ${token}`
-    return fetch(appUrl(path), {
-      method,
-      headers,
-      body: body === undefined ? undefined : file ? body : JSON.stringify(body),
-    })
+    if (key) headers[IDEMPOTENCY_HEADER] = key
+    const once = () =>
+      fetch(appUrl(path), {
+        method,
+        headers,
+        body:
+          body === undefined ? undefined : file ? body : JSON.stringify(body),
+      })
+    // A file is too big to send again; the reads are tried again by their queries.
+    return key && !file ? withRetry(once) : once()
   }
   let res = await send(auth ? await getAccessToken() : null)
   if (auth && res.status === 401) {

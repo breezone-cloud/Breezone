@@ -50,9 +50,17 @@ impl AirzoneClient {
     }
 
     /// Writes parameters on a zone; `params` must contain the fields to change
-    /// (e.g. {"on":1}, {"setpoint":21.5}, {"mode":3}). Returns the updated zones.
+    /// (e.g. {"on":1}, {"setpoint":21.5}, {"mode":3}). Returns the updated zones. The values are
+    /// absolute: a WebServer that did not answer is asked again once.
     pub async fn write(&self, system_id: i64, zone_id: i64, params: &serde_json::Map<String, Value>) -> Result<HvacResponse, AirzoneError> {
-        let v = self.ask("write", json!({"system_id": system_id, "zone_id": zone_id, "params": params})).await?;
+        let query = json!({"system_id": system_id, "zone_id": zone_id, "params": params});
+        let v = match self.ask("write", query.clone()).await {
+            Err(AirzoneError::Unreachable(..)) => {
+                tokio::time::sleep(crate::drivers::ACT_AGAIN_AFTER).await;
+                self.ask("write", query).await?
+            }
+            other => other?,
+        };
         serde_json::from_value(v).map_err(|e| AirzoneError::InvalidResponse(e.to_string()))
     }
 
