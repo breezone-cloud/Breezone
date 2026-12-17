@@ -8,6 +8,13 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- A new Matter device, on Thread or Wi-Fi, is added from the Android app: « Scanner son code
+  Matter » in the Matter network gives the phone the Thread network of the border router chosen for
+  Matter (through Breezone, for administrators, and kept nowhere), the phone's own screen does the
+  Bluetooth and puts the device on the network, then the Matter server takes it over there. Without
+  a border router chosen, the phone's own Thread network may do; devices already set up in another
+  app are still added with their sharing code. A Matter server without Bluetooth no longer tries to
+  reach a new device by itself.
 - The page of a module whose hardware has a web interface of its own links to it (« Son interface
   web »): SMLIGHT SLZB, Shelly, Tasmota, WLED, Fronius, Reolink, FRITZ!Box and Enphase; a module
   says it with `web_ui` in its manifest.

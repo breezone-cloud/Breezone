@@ -21,6 +21,27 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import com.breezone.app.data.ApiException
+import com.breezone.app.data.logError
+import com.breezone.app.resources.mesh_phone_added
+import com.breezone.app.resources.mesh_phone_failed
+import com.breezone.app.resources.mesh_phone_failed_hint
+import com.breezone.app.resources.mesh_phone_hint
+import com.breezone.app.resources.mesh_phone_network
+import com.breezone.app.resources.mesh_phone_no_network
+import com.breezone.app.resources.mesh_phone_no_network_hint
+import com.breezone.app.resources.mesh_phone_own_network
+import com.breezone.app.resources.mesh_phone_retry
+import com.breezone.app.resources.mesh_phone_scan
+import com.breezone.app.resources.mesh_phone_shared
+import com.breezone.app.resources.mesh_phone_system
+import com.breezone.app.resources.mesh_phone_taking_over
+import com.breezone.app.ui.components.MatterSetup
+import com.breezone.app.ui.components.rememberMatterSetup
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -166,6 +187,8 @@ fun MeshSheet(gateway: DeviceView, ctx: HomeContext, onDismiss: () -> Unit) {
     LaunchedEffect(gateway.id) { if (scannedAt == null && !scanning) act("scan", emptyMap()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf<Placed?>(null) }
+    val setup = rememberMatterSetup()
+    var withPhone by remember { mutableStateOf(false) }
 
     val hubName = @Composable { node: MeshNode ->
         stringResource(
@@ -224,7 +247,10 @@ fun MeshSheet(gateway: DeviceView, ctx: HomeContext, onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.mesh_refresh), Modifier.padding(start = 6.dp))
                 }
             }
-            if (adding != null && gateway.usable) AddByCode(adding, state.str("add_error"), zwave) { code -> act("add", mapOf("code" to code)) }
+            if (adding != null && gateway.usable) {
+                if (setup != null && !zwave) AddWithPhone(setup, gateway, ctx, onActive = { withPhone = it })
+                if (!withPhone) AddByCode(adding, state.str("add_error"), zwave, folded = setup != null && !zwave) { code -> act("add", mapOf("code" to code)) }
+            }
             tree.forEach { p ->
                 val open = selected == p.node.id
                 Surface(
@@ -277,12 +303,106 @@ fun MeshSheet(gateway: DeviceView, ctx: HomeContext, onDismiss: () -> Unit) {
     }
 }
 
-/** Adding a device: a Matter one already on the network with the code its app shares, a Z-Wave one by inclusion. */
+/** Where adding a new Matter device with the phone stands. */
+private sealed interface PhoneStep {
+    data object Idle : PhoneStep
+    data object Network : PhoneStep
+    /** No Thread network chosen for Matter: the phone's own may do. */
+    data object NoNetwork : PhoneStep
+    data object System : PhoneStep
+    data object TakingOver : PhoneStep
+    data object Added : PhoneStep
+    data class Failed(val reason: String?) : PhoneStep
+}
+
+/**
+ * Adding a new Matter device with the phone: Breezone gives the system the Thread network of the
+ * border router chosen for Matter, the system's screen does the Bluetooth and puts the device on the
+ * network, then the Matter server takes it over there.
+ */
 @Composable
-private fun AddByCode(adding: String, reason: String?, zwave: Boolean, add: (String) -> Unit) {
-    var code by remember { mutableStateOf("") }
+private fun AddWithPhone(setup: MatterSetup, gateway: DeviceView, ctx: HomeContext, onActive: (Boolean) -> Unit) {
+    var step by remember { mutableStateOf<PhoneStep>(PhoneStep.Idle) }
+    val scope = rememberCoroutineScope()
+    val active = step == PhoneStep.Network || step == PhoneStep.System || step == PhoneStep.TakingOver
+    LaunchedEffect(active) { onActive(active) }
+    fun commission() = scope.launch {
+        step = PhoneStep.System
+        step = try {
+            if (setup.commission { passcode, address -> step = PhoneStep.TakingOver; ctx.hub.takeOverMatter(ctx.serverId, gateway, passcode, address) }) PhoneStep.Added else PhoneStep.Failed(null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logError("matter commissioning", e)
+            PhoneStep.Failed(null)
+        }
+    }
+    fun start() = scope.launch {
+        step = PhoneStep.Network
+        val api = ctx.hub.api(ctx.serverId) ?: return@launch
+        try {
+            setup.storeThreadNetwork(api.threadCredentials())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            step = if (e.status == 404) PhoneStep.NoNetwork else PhoneStep.Failed(e.message)
+            return@launch
+        } catch (e: Exception) {
+            logError("thread network", e)
+            step = PhoneStep.Failed(null)
+            return@launch
+        }
+        commission()
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(if (zwave) Res.string.mesh_add_zwave else Res.string.mesh_add_matter), fontWeight = FontWeight.Medium)
+        Text(stringResource(Res.string.mesh_add_matter), fontWeight = FontWeight.Medium)
+        val busy = when (step) {
+            PhoneStep.Network -> Res.string.mesh_phone_network
+            PhoneStep.System -> Res.string.mesh_phone_system
+            PhoneStep.TakingOver -> Res.string.mesh_phone_taking_over
+            else -> null
+        }
+        if (busy != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(stringResource(busy), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            }
+            return@Column
+        }
+        when (val s = step) {
+            PhoneStep.Added -> Text(stringResource(Res.string.mesh_phone_added), fontSize = 13.sp, color = Fz.colors.success)
+            PhoneStep.NoNetwork -> {
+                Text(stringResource(Res.string.mesh_phone_no_network), fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.mesh_phone_no_network_hint), fontSize = 13.sp, color = Fz.colors.muted)
+                OutlinedButton(onClick = { commission() }) { Text(stringResource(Res.string.mesh_phone_own_network)) }
+            }
+            is PhoneStep.Failed -> {
+                Text(stringResource(Res.string.mesh_phone_failed), fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                Text(s.reason ?: stringResource(Res.string.mesh_phone_failed_hint), fontSize = 13.sp, color = Fz.colors.muted)
+            }
+            else -> Text(stringResource(Res.string.mesh_phone_hint), fontSize = 13.sp, color = Fz.colors.muted)
+        }
+        if (step != PhoneStep.NoNetwork) {
+            Button(onClick = { start() }) { Text(stringResource(if (step is PhoneStep.Failed) Res.string.mesh_phone_retry else Res.string.mesh_phone_scan)) }
+        }
+    }
+}
+
+/**
+ * Adding a device: a Matter one already on the network with the code its app shares, a Z-Wave one by
+ * inclusion. [folded] under the phone's way of adding a new Matter device.
+ */
+@Composable
+private fun AddByCode(adding: String, reason: String?, zwave: Boolean, folded: Boolean = false, add: (String) -> Unit) {
+    var code by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(!folded) }
+    if (!open) {
+        TextButton(onClick = { open = true }) { Text(stringResource(Res.string.mesh_phone_shared)) }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(if (zwave) Res.string.mesh_add_zwave else if (folded) Res.string.mesh_phone_shared else Res.string.mesh_add_matter), fontWeight = FontWeight.Medium)
         when (adding) {
             "running" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

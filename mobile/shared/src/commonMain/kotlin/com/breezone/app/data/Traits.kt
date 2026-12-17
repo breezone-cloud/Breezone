@@ -1215,6 +1215,13 @@ data class NetworkMeshAdd(
     val code: String? = null,
 )
 
+/** Mesh network (`network.mesh@1`): action `add_on_network`. */
+@Serializable
+data class NetworkMeshAddOnNetwork(
+    val pin: String? = null,
+    val address: String? = null,
+)
+
 /** Mesh network (`network.mesh@1`): action `ping`. */
 @Serializable
 data class NetworkMeshPing(

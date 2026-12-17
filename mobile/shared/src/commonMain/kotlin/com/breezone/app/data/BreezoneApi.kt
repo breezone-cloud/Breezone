@@ -226,6 +226,8 @@ class BreezoneApi(
     suspend fun uiPages(): List<UiPage> = call(HttpMethod.Get, "/api/ui/pages")
     /** The modules of the server (administrators). */
     suspend fun modules(): List<ModuleInfo> = call(HttpMethod.Get, "/api/modules")
+    /** Administrators only; 404 when no border router is chosen for Matter. */
+    suspend fun threadCredentials(): ThreadCredentials = call(HttpMethod.Get, "/api/thread/credentials")
     /** The weather of an installation (servers before 0.11.0-beta.19 give that of the home). */
     suspend fun weather(installationId: Long): WeatherView = call(HttpMethod.Get, "/api/weather?installation_id=$installationId")
     suspend fun energyLive(): EnergyLive = call(HttpMethod.Get, "/api/energy/live")

@@ -205,6 +205,21 @@ fn network_survey_and_adding() {
     let state = testing::check(&m, MANIFEST)["server"].clone();
     assert_eq!((&state["adding"], &state["add_error"]), (&json!("failed"), &json!("not found")));
     assert!(m.act("server", "network.mesh", "remove", &params(json!({"node": "9"}))).is_err());
+
+    // A device the phone put on the network: taken over there, at its address.
+    m.act("server", "network.mesh", "add_on_network", &params(json!({"pin": "20202021", "address": "fd12:3456::7"}))).unwrap();
+    let last: Value = serde_json::from_slice(&testing::sent().last().unwrap().1).unwrap();
+    assert_eq!((&last["command"], &last["args"]), (&json!("commission_on_network"), &json!({"setup_pin_code": 20202021, "ip_addr": "fd12:3456::7"})));
+    assert_eq!(testing::check(&m, MANIFEST)["server"]["adding"], "running");
+    for bad in [
+        json!({"pin": "0", "address": "192.168.1.9"}),
+        json!({"pin": "99999999", "address": "192.168.1.9"}),
+        json!({"pin": "12a", "address": "192.168.1.9"}),
+        json!({"pin": "20202021", "address": "lamp.local"}),
+        json!({"pin": "20202021"}),
+    ] {
+        assert!(m.act("server", "network.mesh", "add_on_network", &params(bad.clone())).is_err(), "{bad}");
+    }
 }
 
 #[test]
@@ -281,12 +296,12 @@ fn a_fan_and_a_lock() {
 }
 
 /// With a Thread border router given, the Matter server gets its network (read from it, as hex)
-/// once per connection, and new devices may be taken onto it; the network key is never in the
-/// states nor in the logs.
+/// once per connection, and new devices may be taken onto it over its Bluetooth; the network key
+/// is never in the states nor in the logs.
 #[test]
 fn the_thread_network_of_a_border_router() {
     testing::reset();
-    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1"})));
+    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1", "bluetooth_enabled": true})));
     testing::incoming(1, bytes(json!({"message_id": "listen", "result": []})));
     let dataset = "0e080000000000010000000300000f35060004001fffe00208";
     testing::answer("GET", "http://192.168.1.62:8080/node/dataset/active", 200, format!("{dataset}\n"));
@@ -301,6 +316,18 @@ fn the_thread_network_of_a_border_router() {
     assert_eq!(last["args"]["network_only"], false);
     assert!(!format!("{states:?}").contains(dataset));
     assert!(!format!("{:?}", testing::logs()).contains(dataset));
+
+    // A server without Bluetooth reaches only the devices already on the network (the phone puts
+    // new ones there), border router or not.
+    testing::reset();
+    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1", "bluetooth_enabled": false})));
+    testing::incoming(1, bytes(json!({"message_id": "listen", "result": []})));
+    testing::answer("GET", "http://192.168.1.62:8080/node/dataset/active", 200, format!("{dataset}\n"));
+    let m: Matter = testing::open(json!({"host": "192.168.1.40", "thread_border_router": "192.168.1.62:8080"}), None);
+    m.read().unwrap();
+    m.act("server", "network.mesh", "add", &params(json!({"code": "3497-011-2332"}))).unwrap();
+    let last: Value = serde_json::from_slice(&testing::sent().last().unwrap().1).unwrap();
+    assert_eq!(last["args"]["network_only"], true);
 
     // Without one, as before; a border router that answers nothing gives nothing.
     let m = server(json!([]));

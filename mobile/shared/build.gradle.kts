@@ -91,6 +91,11 @@ kotlin {
             implementation(libs.media3.exoplayer)
             implementation(libs.media3.exoplayer.hls)
             implementation(libs.media3.ui)
+            // Adding a new Matter device: the phone's own screen does the Bluetooth (play-services-home), on
+            // the Thread network Breezone gives it (play-services-threadnetwork).
+            implementation(libs.play.services.home)
+            implementation(libs.play.services.threadnetwork)
+            implementation(libs.kotlinx.coroutines.play.services)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
