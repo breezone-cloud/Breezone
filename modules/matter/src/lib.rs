@@ -28,6 +28,8 @@ struct Network {
     scanned_at: Option<i64>,
     adding: Option<&'static str>,
     add_error: Option<String>,
+    /// The server can reach a new device over Bluetooth.
+    bluetooth: bool,
 }
 
 impl Network {
@@ -42,6 +44,7 @@ impl Network {
         let Ok(mut message) = serde_json::from_slice::<Value>(data) else { return false };
         if let Some(version) = message["sdk_version"].as_str() {
             self.version = Some(version.to_string());
+            self.bluetooth = message["bluetooth_enabled"] == true;
             return false;
         }
         if message["message_id"] == LISTEN {
@@ -256,10 +259,20 @@ impl Matter {
             }
             "add" => {
                 let code = pairing_code(text("code")?).ok_or_else(|| Error::Invalid("this is not a Matter pairing code".into()))?;
-                // With a Thread network of its own, the server may take a new device onto it (over
-                // Bluetooth, when it has some); otherwise the device is already on the network.
-                let network_only = self.border_router.is_none();
+                // A new device is reached over Bluetooth, when the server has some (and a network
+                // to give it); otherwise the device is already on the network.
+                let network_only = !self.network.borrow().bluetooth;
                 self.request(ADD, "commission_with_code", json!({"code": code, "network_only": network_only}))?;
+                let mut n = self.network.borrow_mut();
+                n.adding = Some("running");
+                n.add_error = None;
+            }
+            // A device the phone has just put on the network (it did the Bluetooth): the server takes
+            // it over there, with the passcode of the window the phone opened.
+            "add_on_network" => {
+                let pin: u32 = text("pin")?.trim().parse().ok().filter(|p| (1..=99_999_998).contains(p)).ok_or_else(|| Error::Invalid("this is not a Matter passcode".into()))?;
+                let address: std::net::IpAddr = text("address")?.trim().trim_matches(['[', ']']).parse().map_err(|_| Error::Invalid("this is not an IP address".into()))?;
+                self.request(ADD, "commission_on_network", json!({"setup_pin_code": pin, "ip_addr": address.to_string()}))?;
                 let mut n = self.network.borrow_mut();
                 n.adding = Some("running");
                 n.add_error = None;

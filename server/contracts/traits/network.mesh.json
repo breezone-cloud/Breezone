@@ -125,6 +125,34 @@
       ]
     },
     {
+      "name": "add_on_network",
+      "label": {
+        "fr": "Reprendre un appareil mis sur le réseau par le téléphone",
+        "en": "Take over a device the phone put on the network",
+        "es": "Retomar un dispositivo que el teléfono puso en la red"
+      },
+      "params": [
+        {
+          "name": "pin",
+          "type": "string",
+          "label": {
+            "fr": "Code d'appairage (chiffres)",
+            "en": "Pairing passcode (digits)",
+            "es": "Código de emparejamiento (dígitos)"
+          }
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "label": {
+            "fr": "Adresse IP de l'appareil",
+            "en": "IP address of the device",
+            "es": "Dirección IP del dispositivo"
+          }
+        }
+      ]
+    },
+    {
       "name": "ping",
       "label": {
         "fr": "Tester la connexion",

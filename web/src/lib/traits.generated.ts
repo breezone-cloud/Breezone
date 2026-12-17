@@ -1117,6 +1117,12 @@ export type NetworkMeshAdd = {
   code: string
 }
 
+/** Mesh network (`network.mesh@1`): action `add_on_network`. */
+export type NetworkMeshAddOnNetwork = {
+  pin: string
+  address: string
+}
+
 /** Mesh network (`network.mesh@1`): action `ping`. */
 export type NetworkMeshPing = {
   node: string

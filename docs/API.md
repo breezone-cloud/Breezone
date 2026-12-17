@@ -618,6 +618,18 @@ Actions `ev.charger` :
 `session_secs`, `limit`, `limit_min`, `limit_max`, `auto_limit`, `energy_goal`, et `power`, `voltage`,
 `current` (`energy.power`).
 
+### Réseaux Thread 👑
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET 👑 | `/api/thread` | Routes vers les réseaux Thread tenues par le service `thread` de l'image radio : `{available, routes:[{prefix, router, interface, expires_in}]}` |
+| GET 👑 | `/api/thread/credentials` | Réseau Thread du routeur de bordure choisi pour Matter (réglage `thread_border_router` d'une source active, celle du module Matter), lu sur lui à chaque demande : `{network, dataset, border_agent}` (TLV et identifiant en hexadécimal), pour que l'appli le remette au système du téléphone avant d'ajouter un appareil neuf. Contient la clé du réseau : jamais gardé (ni base, ni journal, `Cache-Control: no-store`). Aucun routeur choisi : `404` ; routeur muet : `502` |
+
+Le pilote `matter` (`network.mesh`) ajoute un appareil par `add {code}` (code d'appairage ; par
+Bluetooth quand le serveur Matter en a, sinon appareil déjà sur le réseau) ou par
+`add_on_network {pin, address}` : appareil que le téléphone vient de mettre sur le réseau, repris à
+son adresse IP avec le code de la fenêtre qu'il a ouverte.
+
 Les types web et mobile sont générés depuis `server/contracts/traits/` :
 `BREEZONE_WRITE_GENERATED=1 cargo test --test generated` (dans `server/`).
 

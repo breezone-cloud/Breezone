@@ -504,3 +504,7 @@ data class PresentedCertificate(
     val notAfter: Long? = null,
     val selfSigned: Boolean = false,
 )
+
+/** The Thread network of the border router chosen for Matter (`/api/thread/credentials`), for the system to put new devices on: never stored by the app. */
+@Serializable
+data class ThreadCredentials(val network: String, val dataset: String, val borderAgent: String)

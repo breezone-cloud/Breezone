@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -475,6 +477,26 @@ class Hub(
                 _deviceStatus.update { it - key }
             }
         }
+    }
+
+    /**
+     * Has the Matter server of [gateway] take over a device the phone just put on the network (with the
+     * passcode of the window it opened): true once the server says it is added.
+     */
+    suspend fun takeOverMatter(serverId: String, gateway: DeviceView, passcode: Long, address: String): Boolean {
+        val api = apis[serverId] ?: return false
+        val params = JsonObject(mapOf("pin" to JsonPrimitive(passcode.toString()), "address" to JsonPrimitive(address)))
+        api.act(gateway.id, DeviceActionInput("network.mesh", "add_on_network", params))
+        // The server may take up to three minutes; read the gateway until it is done.
+        repeat(100) {
+            delay(2_000)
+            val adding = api.devices().firstOrNull { it.id == gateway.id }?.state?.get("adding")?.let { (it as? JsonPrimitive)?.contentOrNull }
+            if (adding != "running") {
+                refreshDevices(serverId)
+                return adding == "no"
+            }
+        }
+        return false
     }
 
     /**
