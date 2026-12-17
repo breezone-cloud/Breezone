@@ -89,14 +89,11 @@ pub fn shortest_ms(state: &Value) -> i64 {
     state["flash_min_ms"].as_i64().unwrap_or(DEFAULT_SHORTEST_MS).clamp(MIN_MS, MAX_MS)
 }
 
-/// What sets a light back as its state shows it.
+/// What sets a light back as its state shows it. An off light keeps its look too (brightness,
+/// colour), so that it comes back on as it was: see [`back_steps`].
 pub fn restore_params(state: &Value) -> Map<String, Value> {
     let mut p = Map::new();
-    if state["on"].as_bool() != Some(true) {
-        p.insert("on".into(), json!(false));
-        return p;
-    }
-    p.insert("on".into(), json!(true));
+    p.insert("on".into(), json!(state["on"].as_bool() == Some(true)));
     if let Some(b) = state["brightness"].as_i64() {
         p.insert("brightness".into(), json!(b.clamp(1, 100)));
     }
@@ -116,6 +113,21 @@ pub fn restore_params(state: &Value) -> Map<String, Value> {
     p
 }
 
+/// The commands that put a light back. Many lights (and drivers) switch on when given a colour,
+/// so an off light gets its look while the moment still keeps it on, then is switched off; when
+/// the moment had switched it off, it only stays off, rather than lighting up a dark room.
+fn back_steps(mut before: Map<String, Value>, lit: bool) -> Vec<Map<String, Value>> {
+    if before.get("on") != Some(&json!(false)) {
+        return vec![before];
+    }
+    let off = Map::from_iter([("on".to_string(), json!(false))]);
+    before.remove("on");
+    if !lit || before.is_empty() {
+        return vec![off];
+    }
+    vec![before, off]
+}
+
 /// A moment shorter than a second changes the light at once, without the fade of the light.
 fn sharp(params: &mut Map<String, Value>, ms: i64) {
     if ms < 1_000 {
@@ -130,6 +142,7 @@ pub async fn act(state: &AppState, device_id: i64, input: &ActionInput, for_ms: 
     devices::check_action(&view, input)?;
     let ms = for_ms.clamp(MIN_MS, MAX_MS).max(shortest_ms(&view.state));
     let moment = state.pulses.start(device_id, restore_params(&view.state));
+    let lit = input.params.get("on") != Some(&json!(false));
     let mut now = input.clone();
     sharp(&mut now.params, ms);
     if let Err(e) = devices::apply(state, &view, &now, actor).await {
@@ -140,14 +153,16 @@ pub async fn act(state: &AppState, device_id: i64, input: &ActionInput, for_ms: 
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(ms as u64)).await;
         let Some(before) = state.pulses.end(device_id, moment) else { return };
-        let mut params = match then {
-            Then::Restore => before,
-            Then::Off => Map::from_iter([("on".to_string(), json!(false))]),
+        let steps = match then {
+            Then::Restore => back_steps(before, lit),
+            Then::Off => vec![Map::from_iter([("on".to_string(), json!(false))])],
         };
-        sharp(&mut params, ms);
-        let back = ActionInput { trait_name: "light".into(), action: "set".into(), params };
-        if let Err(e) = devices::act(&state, device_id, &back, &actor).await {
-            tracing::warn!("light {device_id}: cannot put it back after its moment: {}", e.message.en);
+        for mut params in steps {
+            sharp(&mut params, ms);
+            let back = ActionInput { trait_name: "light".into(), action: "set".into(), params };
+            if let Err(e) = devices::act(&state, device_id, &back, &actor).await {
+                tracing::warn!("light {device_id}: cannot put it back after its moment: {}", e.message.en);
+            }
         }
     });
     Ok(())
@@ -159,7 +174,13 @@ mod tests {
 
     #[test]
     fn a_light_goes_back_as_it_was() {
-        assert_eq!(Value::Object(restore_params(&json!({"on": false, "brightness": 40, "color": "#ff0000"}))), json!({"on": false}));
+        assert_eq!(Value::Object(restore_params(&json!({"on": false, "brightness": 40, "color": "#ff0000"}))), json!({"on": false, "brightness": 40, "color": "#ff0000"}));
+        assert_eq!(
+            Value::Object(restore_params(&json!({"on": false, "brightness": 100, "color": "#ffd482", "color_temp": 2890, "mode": "white"}))),
+            json!({"on": false, "brightness": 100, "color_temp": 2890}),
+            "an off light keeps its look"
+        );
+        assert_eq!(Value::Object(restore_params(&json!({"on": false}))), json!({"on": false}));
         assert_eq!(
             Value::Object(restore_params(&json!({"on": true, "brightness": 40, "color": "#ff0000", "color_temp": 2700, "mode": "color"}))),
             json!({"on": true, "brightness": 40, "color": "#ff0000"})
@@ -169,6 +190,18 @@ mod tests {
             json!({"on": true, "brightness": 80, "color_temp": 2700})
         );
         assert_eq!(Value::Object(restore_params(&json!({"on": true, "brightness": 100}))), json!({"on": true, "brightness": 100}), "a dimmable light");
+    }
+
+    #[test]
+    fn an_off_light_gets_its_look_back_before_going_off() {
+        let m = |v: Value| v.as_object().unwrap().clone();
+        let lit = back_steps(m(json!({"on": true, "brightness": 40, "color_temp": 2700})), true);
+        assert_eq!(lit, vec![m(json!({"on": true, "brightness": 40, "color_temp": 2700}))]);
+        let off = back_steps(m(json!({"on": false, "brightness": 100, "color_temp": 2890})), true);
+        assert_eq!(off, vec![m(json!({"brightness": 100, "color_temp": 2890})), m(json!({"on": false}))]);
+        let dark = back_steps(m(json!({"on": false, "brightness": 100, "color_temp": 2890})), false);
+        assert_eq!(dark, vec![m(json!({"on": false}))], "a moment that switched it off does not light it up");
+        assert_eq!(back_steps(m(json!({"on": false})), true), vec![m(json!({"on": false}))], "an on/off light");
     }
 
     #[test]
