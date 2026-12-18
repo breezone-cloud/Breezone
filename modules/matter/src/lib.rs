@@ -14,6 +14,7 @@ const LISTEN: &str = "listen";
 const TOPOLOGY: &str = "topology";
 const ADD: &str = "add";
 const THREAD: &str = "thread";
+const ROUTERS: &str = "routers";
 /// Without any message this long, the connection is opened again (it may be dead).
 const QUIET_S: i64 = 900;
 const ANSWER_MS: u32 = 10_000;
@@ -24,6 +25,8 @@ struct Network {
     version: Option<String>,
     listed: bool,
     topology: Value,
+    /// The Thread border routers the server heard on the local network (`get_thread_border_routers`).
+    border_routers: Vec<Value>,
     scanning: bool,
     scanned_at: Option<i64>,
     adding: Option<&'static str>,
@@ -60,6 +63,12 @@ impl Network {
             if message["result"].is_object() {
                 self.topology = message["result"].take();
                 self.scanned_at = Some(host::now());
+            }
+            return true;
+        }
+        if message["message_id"] == ROUTERS {
+            if let Value::Array(list) = message["result"].take() {
+                self.border_routers = list;
             }
             return true;
         }
@@ -120,24 +129,68 @@ impl Network {
         self.nodes.values().flat_map(nodes::devices_of).collect()
     }
 
-    /// The map the server drew, without any name: Breezone shows those the user may see.
-    fn mesh(&self) -> (Vec<Value>, Vec<Value>) {
+    /// The map the server drew, without any name of a device or of a network (Breezone shows the
+    /// devices the user may see), and every Thread border router it heard, named as it announces
+    /// itself, even before any device: each with the number of its Thread network, the one chosen
+    /// for Matter (`border_router`, its address, or `thread_network`, the network the phone puts
+    /// new devices on) first and marked `matter`, so that separate networks are drawn apart.
+    fn mesh(&self, border_router: Option<&str>, thread_network: Option<&str>) -> (Vec<Value>, Vec<Value>) {
         let list = |key: &str| self.topology[key].as_array().map(Vec::as_slice).unwrap_or_default();
-        let nodes = list("nodes")
+        let host = border_router.map(host_of);
+        let chosen = host.and_then(|h| {
+            self.border_routers.iter().find(|b| {
+                b["addresses"].as_array().is_some_and(|a| a.iter().any(|x| x == h)) || b["hostname"].as_str().is_some_and(|n| n.trim_end_matches('.').eq_ignore_ascii_case(h))
+            })
+        });
+        let by_id = thread_network.and_then(|id| self.border_routers.iter().filter_map(|b| b["extendedPanIdHex"].as_str()).find(|x| x.eq_ignore_ascii_case(id)));
+        let matter = chosen.and_then(|b| b["extendedPanIdHex"].as_str()).or(by_id);
+        // The Thread networks heard, the one of Matter first: their order is their number.
+        let mut networks: Vec<&str> = matter.into_iter().collect();
+        for b in &self.border_routers {
+            if let Some(x) = b["extendedPanIdHex"].as_str().filter(|x| !networks.contains(x)) {
+                networks.push(x);
+            }
+        }
+        let mark = |node: &mut Value, router: &Value| {
+            if let Some(label) = router_label(router) {
+                node["label"] = json!(label);
+            }
+            let network = router["extendedPanIdHex"].as_str();
+            if let Some(n) = network.and_then(|x| networks.iter().position(|y| *y == x)) {
+                node["group"] = json!(n + 1);
+            }
+            if network.is_some() && network == matter {
+                node["matter"] = json!(true);
+            }
+        };
+        let mut nodes: Vec<Value> = list("nodes")
             .iter()
             .map(|n| {
                 let relays = matches!(n["kind"].as_str(), Some("border_router" | "wifi_ap"));
-                json!({"id": n["id"], "ref": n["node_id"].as_u64().map(|i| i.to_string()), "role": if relays { "hub" } else { "end" },
-                    "network": n["network_type"], "online": n["available"] != false})
+                let mut node = json!({"id": n["id"], "ref": n["node_id"].as_u64().map(|i| i.to_string()), "role": if relays { "hub" } else { "end" },
+                    "network": n["network_type"], "online": n["available"] != false});
+                if let Some(router) = self.border_routers.iter().find(|b| same_hex(&b["extAddressHex"], &n["ext_address"])) {
+                    mark(&mut node, router);
+                }
+                node
             })
             .collect();
+        for b in &self.border_routers {
+            let Some(ext) = b["extAddressHex"].as_str() else { continue };
+            if list("nodes").iter().any(|n| same_hex(&n["ext_address"], &b["extAddressHex"])) {
+                continue;
+            }
+            let mut node = json!({"id": format!("thread:{ext}"), "ref": null, "role": "hub", "network": "thread", "online": true});
+            mark(&mut node, b);
+            nodes.push(node);
+        }
         let links = list("connections").iter().map(|c| json!({"source": c["source"], "target": c["target"], "strength": c["strength"]})).collect();
         (nodes, links)
     }
 
-    fn gateway(&self) -> State {
+    fn gateway(&self, border_router: Option<&str>, thread_network: Option<&str>) -> State {
         let unavailable = self.nodes.values().filter(|n| n["available"] == false).count();
-        let (nodes, links) = self.mesh();
+        let (nodes, links) = self.mesh(border_router, thread_network);
         let mut state = json!({"online": true, "devices": self.nodes.len(), "unavailable": unavailable,
             "nodes": nodes, "links": links, "scanning": self.scanning, "adding": self.adding.unwrap_or("no")});
         if let Some(at) = self.scanned_at {
@@ -154,6 +207,9 @@ pub struct Matter {
     url: String,
     /// `host:port` of the OpenThread REST API of the border router whose Thread network new devices join.
     border_router: Option<String>,
+    /// The Thread network (its extended PAN ID) the phone puts new devices on, when Breezone does
+    /// not read it from a border router (a network of Google's routers).
+    thread_network: Option<String>,
     /// Its dataset was given to the Matter server on this connection.
     thread_given: Cell<bool>,
     /// The subscription and when it last said something.
@@ -239,6 +295,38 @@ impl Matter {
     }
 }
 
+/// Two hexadecimal values the same, whatever their case (the server's commands differ).
+fn same_hex(a: &Value, b: &Value) -> bool {
+    matches!((a.as_str(), b.as_str()), (Some(a), Some(b)) if a.eq_ignore_ascii_case(b))
+}
+
+/// The host of an address (`host:port`, `[v6]:port`, a bare IPv6 address).
+fn host_of(address: &str) -> &str {
+    let a = address.trim();
+    if let Some(rest) = a.strip_prefix('[') {
+        rest.split_once(']').map_or(rest, |(h, _)| h)
+    } else if a.matches(':').count() > 1 {
+        a
+    } else {
+        a.rsplit_once(':').map_or(a, |(h, _)| h)
+    }
+}
+
+/// A border router as it announces itself: its host name (« SLZB-MR1U »), or its model and the end
+/// of its address when the host name is a hash (« Nest Wifi Router #5583 », as Google Home names it).
+fn router_label(router: &Value) -> Option<String> {
+    let host = router["hostname"].as_str().map(|h| h.trim_end_matches('.').trim_end_matches(".local")).filter(|h| !h.is_empty());
+    let hashed = host.is_some_and(|h| h.len() >= 16 && h.bytes().all(|b| b.is_ascii_hexdigit()));
+    let model = router["modelName"].as_str().filter(|m| !m.is_empty() && *m != "BorderRouter");
+    let tail = router["extAddressHex"].as_str().and_then(|e| e.get(e.len().saturating_sub(4)..));
+    match (host, model, tail) {
+        (Some(h), _, _) if !hashed => Some(h.to_string()),
+        (_, Some(m), Some(t)) => Some(format!("{m} #{}", t.to_ascii_uppercase())),
+        (_, Some(m), None) => Some(m.to_string()),
+        _ => None,
+    }
+}
+
 /// The digits of a manual code, or the text of a QR code.
 fn pairing_code(typed: &str) -> Option<String> {
     let typed = typed.trim();
@@ -255,6 +343,7 @@ impl Matter {
         match action {
             "scan" => {
                 self.request(TOPOLOGY, "get_network_topology", json!({}))?;
+                self.request(ROUTERS, "get_thread_border_routers", json!({}))?;
                 self.network.borrow_mut().scanning = true;
             }
             "add" => {
@@ -307,7 +396,8 @@ impl Driver for Matter {
         if border_router.as_deref().is_some_and(|a| a.len() > 255 || !a.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'))) {
             return Err(Error::Invalid("the address of the Thread border router is not valid".into()));
         }
-        Ok(Self { url, border_router, thread_given: Cell::new(false), connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
+        let thread_network = config["thread_network"].as_str().map(str::trim).filter(|x| x.len() == 16 && x.bytes().all(|b| b.is_ascii_hexdigit())).map(str::to_string);
+        Ok(Self { url, border_router, thread_network, thread_given: Cell::new(false), connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
     }
 
     /// A Matter server tells its version and how many nodes it has at `/health`.
@@ -339,7 +429,9 @@ impl Driver for Matter {
         let n = self.network.borrow();
         // An unreachable node keeps no state: what it last said may be old.
         let reachable = |d: &Device| n.nodes.get(&d.node).is_some_and(|node| node["available"] != false);
-        Ok(std::iter::once((GATEWAY.to_string(), n.gateway())).chain(n.devices().into_iter().filter(reachable).map(|d| (d.reference, d.state))).collect())
+        Ok(std::iter::once((GATEWAY.to_string(), n.gateway(self.border_router.as_deref(), self.thread_network.as_deref())))
+            .chain(n.devices().into_iter().filter(reachable).map(|d| (d.reference, d.state)))
+            .collect())
     }
 
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {

@@ -338,3 +338,67 @@ fn the_thread_network_of_a_border_router() {
     assert_eq!(sent.last().unwrap()["args"]["network_only"], true);
     assert!(Matter::open(json!({"host": "192.168.1.40", "thread_border_router": "x y"}), None).is_err());
 }
+
+/// The border routers the server heard, as it gives them: an SLZB and the three routers of a Nest
+/// Wifi, two separate networks.
+fn border_routers() -> Value {
+    json!([
+        {"extAddressHex": "7E8654F1B6AC6403", "addresses": ["192.168.1.62", "fe80::90da:72ff:fef6:c188"], "extendedPanIdHex": "5AF5E4F0E40DB163",
+         "hostname": "SLZB-MR1U.local", "networkName": "SLZB-a403", "vendorName": "OpenThread", "modelName": "BorderRouter"},
+        {"extAddressHex": "5EB8A50DE95F5583", "addresses": ["192.168.1.38"], "extendedPanIdHex": "799F0B2B7AEF3EE1",
+         "hostname": "7e91c748ff3829dcc87ef4416b2530b5.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Nest Wifi Router"},
+        {"extAddressHex": "7A5DF4EBEB855BBE", "addresses": ["192.168.1.26"], "extendedPanIdHex": "799F0B2B7AEF3EE1",
+         "hostname": "869cfc52fc262e98d8a075566b251361.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Nest Wifi Router"}
+    ])
+}
+
+/// Before any device, the map shows the border routers, named as they announce themselves, each with
+/// the number of its Thread network: the one chosen for Matter first. Never the name of a network.
+#[test]
+fn the_map_shows_the_border_routers_by_their_names() {
+    let m = server(json!([]));
+    m.act("server", "network.mesh", "scan", &State::new()).unwrap();
+    let asked: Vec<Value> = testing::sent().iter().map(|(_, d)| serde_json::from_slice(d).unwrap()).collect();
+    assert!(asked.iter().any(|m| m["command"] == "get_thread_border_routers"), "{asked:?}");
+    m.on_message(1, &bytes(json!({"message_id": "topology", "result": {"nodes": [], "connections": []}}))).unwrap();
+    m.on_message(1, &bytes(json!({"message_id": "routers", "result": border_routers()}))).unwrap();
+    let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
+    let labels: Vec<&str> = nodes.as_array().unwrap().iter().map(|n| n["label"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["SLZB-MR1U", "Nest Wifi Router #5583", "Nest Wifi Router #5BBE"]);
+    assert_eq!(nodes[0], json!({"id": "thread:7E8654F1B6AC6403", "ref": null, "role": "hub", "network": "thread", "online": true, "label": "SLZB-MR1U", "group": 1}));
+    let groups: Vec<&Value> = nodes.as_array().unwrap().iter().map(|n| &n["group"]).collect();
+    assert_eq!(groups, [&json!(1), &json!(2), &json!(2)]);
+    assert!(!nodes.to_string().contains("SLZB-a403") && !nodes.to_string().contains("NEST-PAN") && !nodes.to_string().contains("799F0B2B"));
+
+    // The SLZB chosen for Matter: every network still drawn, its own first and marked.
+    testing::reset();
+    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1"})));
+    testing::incoming(1, bytes(json!({"message_id": "listen", "result": []})));
+    let m: Matter = testing::open(json!({"host": "192.168.1.40", "thread_border_router": "192.168.1.62:8080"}), None);
+    m.read().unwrap();
+    m.on_message(1, &bytes(json!({"message_id": "routers", "result": border_routers()}))).unwrap();
+    let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
+    assert_eq!(nodes.as_array().unwrap().len(), 3, "{nodes}");
+    assert_eq!((&nodes[0]["label"], &nodes[0]["group"], &nodes[0]["matter"]), (&json!("SLZB-MR1U"), &json!(1), &json!(true)));
+    assert_eq!((&nodes[1]["group"], &nodes[1]["matter"]), (&json!(2), &Value::Null));
+
+    // The network of the Nest chosen for the phone: theirs first and marked.
+    testing::reset();
+    testing::incoming(1, bytes(json!({"schema_version": 15, "sdk_version": "matter-server/1.6.1"})));
+    testing::incoming(1, bytes(json!({"message_id": "listen", "result": []})));
+    let nest: Matter = testing::open(json!({"host": "192.168.1.40", "thread_network": "799f0b2b7aef3ee1"}), None);
+    nest.read().unwrap();
+    nest.on_message(1, &bytes(json!({"message_id": "routers", "result": border_routers()}))).unwrap();
+    let nodes = testing::check(&nest, MANIFEST)["server"]["nodes"].clone();
+    let marked: Vec<(&Value, &Value, &Value)> = nodes.as_array().unwrap().iter().map(|n| (&n["label"], &n["group"], &n["matter"])).collect();
+    assert_eq!(marked[0], (&json!("SLZB-MR1U"), &json!(2), &Value::Null), "{nodes}");
+    assert_eq!(marked[1], (&json!("Nest Wifi Router #5583"), &json!(1), &json!(true)), "{nodes}");
+
+    // Once a device is added, the server draws the border router itself: named, not twice.
+    let map =
+        json!({"nodes": [{"id": "br1", "kind": "border_router", "network_type": "thread", "ext_address": "7e8654f1b6ac6403", "network_name": "SLZB-a403"}], "connections": []});
+    m.on_message(1, &bytes(json!({"message_id": "topology", "result": map}))).unwrap();
+    let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
+    assert_eq!(nodes[0], json!({"id": "br1", "ref": null, "role": "hub", "network": "thread", "online": true, "label": "SLZB-MR1U", "group": 1, "matter": true}));
+    assert_eq!(nodes.as_array().unwrap().len(), 3, "{nodes}");
+}

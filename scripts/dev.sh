@@ -6,7 +6,7 @@
 #   ./scripts/dev.sh --real     # no fake Airzone: use BREEZONE_* from .env (real WebServers)
 #   ./scripts/dev.sh --modules  # also one fake module of each kind (lights, shutters, energy…), added
 #                               # for the admin (BREEZONE_ADMIN_USER / _PASSWORD, admin / motdepasse1)
-#   ./scripts/dev.sh --radio    # also the radio containers (Docker): Zigbee2MQTT on :8088 and Z-Wave,
+#   ./scripts/dev.sh --radio    # also the radio containers (Docker): Zigbee2MQTT on :8088-8091 (one per network) and Z-Wave,
 #                               # turned on from Breezone as in production, and the Matter server on
 #                               # :5580 (natively with Node on macOS, where Docker has no network of the host)
 #   (the modules shipped with Breezone, which drive the hardware, are always built and packed into
@@ -91,7 +91,7 @@ if [ "${RADIO}" = "true" ]; then
   RADIO_DIR="${DATA_DIR}/radio"
   mkdir -p "${RADIO_DIR}/setup/zigbee" "${RADIO_DIR}/setup/zwave" "${RADIO_DIR}/setup/thread" "${RADIO_DIR}/zigbee" "${RADIO_DIR}/zwave" "${RADIO_DIR}/matter"
   ZIGBEE_PORT="${ZIGBEE_HTTP_PORT:-8088}"
-  echo "▸ Radio containers (${RADIO_REF}): Zigbee :${ZIGBEE_PORT}, Z-Wave"
+  echo "▸ Radio containers (${RADIO_REF}): Zigbee :${ZIGBEE_PORT}-$((ZIGBEE_PORT + 3)), Z-Wave"
   # host.docker.internal: Breezone's MQTT broker, on this machine, for Z-Wave.
   radio() {
     local name="breezone-dev-$1"; shift
@@ -100,7 +100,8 @@ if [ "${RADIO}" = "true" ]; then
       -v "${RADIO_DIR}/setup:/app/setup" "$@" > /dev/null
     CONTAINERS+=("${name}")
   }
-  radio zigbee -p "127.0.0.1:${ZIGBEE_PORT}:8080" -v "${RADIO_DIR}/zigbee:/app/data" "${RADIO_REF}" zigbee
+  # One port per Zigbee network (up to four), the first on ZIGBEE_PORT.
+  radio zigbee -p "127.0.0.1:${ZIGBEE_PORT}-$((ZIGBEE_PORT + 3)):8080-8083" -v "${RADIO_DIR}/zigbee:/app/data" "${RADIO_REF}" zigbee
   radio zwave -v "${RADIO_DIR}/zwave:/app/zwave" "${RADIO_REF}" zwave
   export BREEZONE_ZIGBEE_SETUP="${RADIO_DIR}/setup/zigbee" BREEZONE_ZIGBEE_HOST="127.0.0.1:${ZIGBEE_PORT}"
   export BREEZONE_ZWAVE_SETUP="${RADIO_DIR}/setup/zwave" BREEZONE_ZWAVE_MQTT_HOST="host.docker.internal"

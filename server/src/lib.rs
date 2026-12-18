@@ -378,10 +378,7 @@ pub async fn run(cfg: Config) -> anyhow::Result<()> {
     spawn_background(&state);
     broker::resume(&state).await;
     // The radio container published on this machine: the Zigbee2MQTT module may reach it.
-    #[cfg(feature = "wasm")]
-    if let Some(port) = api::zigbee_local_port() {
-        modules::wasm::own_service(port, true);
-    }
+    api::zigbee_open_local_ports();
     report_update(&state, &data_dir, own);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("Breezone {own} listening on http://{addr}");

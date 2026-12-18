@@ -2,7 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { api, type DeviceView, type SourceView } from "@/lib/api"
+import {
+  api,
+  type DeviceView,
+  type SourceView,
+  type ZigbeeNetwork,
+} from "@/lib/api"
 import { RoomSelect } from "@/components/room-select"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
@@ -26,9 +31,17 @@ export function chipMaker(chip?: string) {
   return null
 }
 
+/** The Zigbee2MQTT adapter of a radio chip: Texas Instruments speak Z-Stack, Silicon Labs EmberZNet. */
+export function adapterOfChip(chip?: string) {
+  const c = chip?.toUpperCase() ?? ""
+  if (c.startsWith("CC")) return "zstack"
+  if (c.startsWith("EFR32") || c.startsWith("MGM")) return "ember"
+  return undefined
+}
+
 /**
- * Asks the radio container to turn Zigbee on with a coordinator, then adds the Zigbee2MQTT module
- * as soon as it answers (it may take a minute).
+ * Asks the radio container to start a Zigbee network on a coordinator, then adds its Zigbee2MQTT
+ * module as soon as it answers (it may take a minute). Each network has a module of its own.
  */
 export function useZigbeeStart(onDone: (s: SourceView) => void) {
   const qc = useQueryClient()
@@ -37,57 +50,74 @@ export function useZigbeeStart(onDone: (s: SourceView) => void) {
     queryFn: api.zigbeeSetup,
     refetchOnWindowFocus: false,
   })
-  const start = useMutation({
-    mutationFn: ({ address, adapter }: { address: string; adapter?: string }) =>
-      api.startZigbee(address, adapter),
-    onSuccess: (s) => qc.setQueryData(["zigbee-setup"], s),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const token = setup.data?.token
-  const host = setup.data?.host
+  const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
+  const [tries, setTries] = useState(0)
   const add = useMutation({
-    mutationFn: () =>
+    mutationFn: (n: ZigbeeNetwork) =>
       api.createSource({
         driver: "zigbee2mqtt",
-        name: "Zigbee",
-        config: { host: host!, token: token! },
+        name: n.name ? t("Zigbee · {name}", { name: n.name }) : "Zigbee",
+        config: { host: n.host, token: n.token! },
       }),
     onSuccess: (s) => {
       qc.invalidateQueries({ queryKey: ["sources"] })
       qc.invalidateQueries({ queryKey: ["devices"] })
       qc.invalidateQueries({ queryKey: ["zigbee-setup"] })
+      setTries(0)
       onDone(s)
     },
   })
-  const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
-  // The module may already be there: added by an earlier visit, or by hand.
-  const added =
-    !sources.data ||
-    sources.data.some(
-      (s) => s.driver === "zigbee2mqtt" && s.config.host === host
-    )
+  const start = useMutation({
+    mutationFn: ({
+      address,
+      adapter,
+      name,
+    }: {
+      address: string
+      adapter?: string
+      name?: string
+    }) => api.startZigbee(address, adapter, name),
+    onSuccess: (s) => {
+      qc.setQueryData(["zigbee-setup"], s)
+      qc.removeQueries({ queryKey: ["zigbee-coordinators"] })
+      add.reset()
+      setTries(0)
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  // A network Breezone asked for, whose module is not there yet (added by an earlier visit, or by
+  // hand, it is).
+  const pending = sources.data
+    ? setup.data?.networks.find(
+        (n) =>
+          n.token &&
+          !sources.data.some(
+            (s) => s.driver === "zigbee2mqtt" && s.config.host === n.host
+          )
+      )
+    : undefined
   const adding = useRef(add.mutate)
   useEffect(() => {
     adding.current = add.mutate
   })
-  const [tries, setTries] = useState(0)
   useEffect(() => {
-    if (!token || !host || added || tries >= 30) return
+    if (!pending || tries >= 30) return
     if (add.isPending || add.isSuccess) return
     const timer = setTimeout(() => {
-      adding.current()
+      adding.current(pending)
       setTries((n) => n + 1)
     }, 4000)
     return () => clearTimeout(timer)
-  }, [token, host, added, tries, add.isPending, add.isSuccess])
+  }, [pending, tries, add.isPending, add.isSuccess])
   return {
     setup,
     start,
+    /** The network started whose module waits to be added. */
+    pending,
     /** Still waiting for Zigbee2MQTT to answer. */
     waiting: tries < 30,
     retry: () => setTries(0),
     addError: add.error,
-    added,
   }
 }
 
@@ -97,28 +127,44 @@ export function ZigbeeSetupCard({
 }: {
   onDone: (s: SourceView) => void
 }) {
-  const { setup, start, waiting, retry, addError, added } =
+  const { setup, start, pending, waiting, retry, addError } =
     useZigbeeStart(onDone)
   const [picked, setPicked] = useState<string>()
   const [typed, setTyped] = useState("")
-
   const data = setup.data
-  // No container, or one set up by hand: the module is added by its address, below.
-  if (!data?.available || (data.configured && !data.token) || added) return null
-  const first =
-    data.coordinators.find((c) => c.recommended) ?? data.coordinators[0]
+  const open = !!data?.available && !pending && data.more
+  // The search takes a few seconds: only to start a network.
+  const found = useQuery({
+    queryKey: ["zigbee-coordinators"],
+    queryFn: api.zigbeeCoordinators,
+    refetchOnWindowFocus: false,
+    enabled: open,
+  })
+
+  // No container, or no room for another network: a module is added by its address, below.
+  if (!data?.available || (!pending && !data.more)) return null
+  const coordinators = found.data?.coordinators ?? []
+  const first = coordinators.find((c) => c.recommended) ?? coordinators[0]
   const coordinator =
-    picked === "" || data.coordinators.length === 0
+    picked === "" || coordinators.length === 0
       ? typed.trim()
       : (picked ?? first.address)
-  const adapter = data.coordinators.find(
-    (c) => c.address === coordinator
-  )?.adapter
+  const picking = coordinators.find((c) => c.address === coordinator)
+  const another = data.networks.some((n) => n !== pending)
 
   return (
     <div className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
-      <div className="text-sm font-medium">{t("Activer le Zigbee")}</div>
-      {data.token ? (
+      <div className="text-sm font-medium">
+        {another ? t("Ajouter un réseau Zigbee") : t("Activer le Zigbee")}
+      </div>
+      {another && !pending && (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Chaque coordinateur porte un réseau Zigbee à lui, avec ses propres appareils."
+          )}
+        </p>
+      )}
+      {pending ? (
         <div className="grid gap-2 text-sm text-muted-foreground">
           {waiting ? (
             <p className="flex items-center gap-2">
@@ -146,13 +192,23 @@ export function ZigbeeSetupCard({
           className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            start.mutate({ address: coordinator, adapter })
+            start.mutate({
+              address: coordinator,
+              adapter: picking?.adapter,
+              name: picking?.name,
+            })
           }}
         >
           <p className="text-sm text-muted-foreground">
             {t("Coordinateur (la radio Zigbee)")}
           </p>
-          {data.coordinators.map((c) => (
+          {found.isLoading && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              {t("Recherche en cours")}
+            </p>
+          )}
+          {coordinators.map((c) => (
             <button
               type="button"
               key={c.address}
@@ -165,7 +221,7 @@ export function ZigbeeSetupCard({
             >
               <span className="flex flex-wrap items-center gap-2">
                 <b className="text-sm">{c.name}</b>
-                {c.recommended && data.coordinators.length > 1 && (
+                {c.recommended && coordinators.length > 1 && (
                   <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
                     {t("Conseillée")}
                   </span>
@@ -184,7 +240,7 @@ export function ZigbeeSetupCard({
             onChange={(e) => setTyped(e.target.value)}
           />
           <Button type="submit" disabled={!coordinator || start.isPending}>
-            {t("Activer le Zigbee")}
+            {another ? t("Créer le réseau") : t("Activer le Zigbee")}
           </Button>
         </form>
       )}
@@ -199,11 +255,13 @@ export function ZigbeeCoordinatorCard({ host }: { host: string }) {
     queryKey: ["zigbee-setup"],
     queryFn: api.zigbeeSetup,
     refetchOnWindowFocus: false,
-    refetchInterval: (q) => (q.state.data?.moving ? 3000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.networks.some((n) => n.moving) ? 3000 : false,
   })
   const [typed, setTyped] = useState<string>()
   const move = useMutation({
-    mutationFn: (to: string) => api.moveZigbeeCoordinator(to),
+    mutationFn: ({ to, network }: { to: string; network: number }) =>
+      api.moveZigbeeCoordinator(to, network),
     onSuccess: (s) => {
       qc.setQueryData(["zigbee-setup"], s)
       setTyped(undefined)
@@ -211,9 +269,11 @@ export function ZigbeeCoordinatorCard({ host }: { host: string }) {
     },
     onError: (e) => toast.error(errorText(e)),
   })
-  const data = setup.data
-  // Only the module of this radio container, with a coordinator on the network.
-  if (!data?.configured || !data.coordinator || data.host !== host) return null
+  // Only the module of a network of the radio container, with a coordinator on the network.
+  const data = setup.data?.networks.find(
+    (n) => n.host === host && n.configured && n.coordinator
+  )
+  if (!data?.coordinator) return null
   const value = typed ?? data.coordinator
   return (
     <Card className="rounded-3xl">
@@ -230,7 +290,7 @@ export function ZigbeeCoordinatorCard({ host }: { host: string }) {
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            move.mutate(value.trim())
+            move.mutate({ to: value.trim(), network: data.id })
           }}
         >
           <Input

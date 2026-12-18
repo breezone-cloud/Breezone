@@ -146,14 +146,35 @@ const es: Record<string, string> = {
   Joignable: "Accesible",
   "Aucune route": "Sin ruta",
   "Service arrêté": "Servicio detenido",
-  "Réseau Thread {n}": "Red Thread {n}",
   "Sans fin": "Sin fin",
+  "Votre adaptateur": "Su adaptador",
+  "Réseau que seul le téléphone connaît : les nouveaux appareils s'ajoutent depuis l'appli Android, avec le réseau Thread du téléphone.":
+    "Red que solo conoce el teléfono: los nuevos dispositivos se añaden desde la app Android, con la red Thread del teléfono.",
+  "Réseau Thread des nouveaux appareils":
+    "Red Thread de los nuevos dispositivos",
+  "{n} routeurs de bordure": "{n} routers de borde",
+  "réseau que le téléphone connaît": "red que conoce el teléfono",
+  "Réseau {id}": "Red {id}",
+  "Choisissez le réseau que rejoignent les nouveaux appareils Matter. Breezone donne ce réseau à l'appli au moment d'ajouter un appareil ; il ne le garde nulle part.":
+    "Elija la red a la que se unen los nuevos dispositivos Matter. Breezone da esta red a la app al añadir un dispositivo; no la guarda en ningún sitio.",
+  "pas de route en ce moment": "sin ruta en este momento",
+  "pas entendu en ce moment": "no oída en este momento",
+  Aucun: "Ninguno",
+  "Le réseau Thread du téléphone qui ajoute l'appareil":
+    "La red Thread del teléfono que añade el dispositivo",
+  "Autre routeur de bordure…": "Otro router de borde…",
+  "Son adresse et le port de son API OpenThread":
+    "Su dirección y el puerto de su API OpenThread",
+  "Adresse du routeur de bordure": "Dirección del router de borde",
+  "L'API OpenThread (REST) du routeur de bordure, souvent sur le port 8081.":
+    "La API OpenThread (REST) del router de borde, a menudo en el puerto 8081.",
+  "Réseau Thread {n}": "Red Thread {n}",
   "Valable encore {n} s": "Válida {n} s más",
   "Valable encore {n} min": "Válida {n} min más",
   "Par le routeur de bordure {router} · interface {name}":
     "A través del router de borde {router} · interfaz {name}",
-  "Plusieurs réseaux Thread distincts : les appareils de chacun ne se voient pas entre eux. Mieux vaut n'en garder qu'un.":
-    "Varias redes Thread distintas: los dispositivos de una no ven los de otra. Mejor conservar solo una.",
+  "Plusieurs réseaux Thread distincts : Breezone pilote les appareils de chacun, mais ceux d'un réseau ne relaient pas ceux d'un autre. Les nouveaux appareils rejoignent celui utilisé par Matter.":
+    "Varias redes Thread distintas: Breezone controla los dispositivos de cada una, pero los de una red no retransmiten los de otra. Los nuevos dispositivos se unen a la que usa Matter.",
   "Aucun routeur de bordure Thread ne s'est annoncé sur le réseau local. Vérifiez qu'une enceinte, un boîtier TV ou un coordinateur faisant routeur de bordure est allumé sur le même réseau que Breezone, et que l'IPv6 est activé sur la box.":
     "Ningún router de borde Thread se ha anunciado en la red local. Compruebe que un altavoz, un decodificador de TV o un coordinador que haga de router de borde esté encendido en la misma red que Breezone, y que IPv6 esté activado en el router.",
   "Le service Thread n'est pas lancé. Sur certains serveurs, les appareils Thread restent injoignables sans lui : il pose les routes que les routeurs de bordure annoncent. Il démarre avec le profil Matter du fichier docker-compose.":
@@ -164,6 +185,10 @@ const es: Record<string, string> = {
     "Si la dirección del coordinador ha cambiado, indique la nueva: se conservan la red Zigbee y sus dispositivos.",
   "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute.":
     "La red Zigbee se está iniciando: Zigbee2MQTT se une a su coordinador y, la primera vez, crea la red. Tarda alrededor de un minuto.",
+  "Utilisé par Matter": "Usado por Matter",
+  "Réseau « {name} »": "Red « {name} »",
+  "Réseau « {name} » · {n} routeurs de bordure":
+    "Red « {name} » · {n} routers de borde",
   "Changer l'adresse": "Cambiar la dirección",
   "Le Zigbee redémarre avec la nouvelle adresse.":
     "Zigbee se reinicia con la nueva dirección.",
@@ -210,6 +235,7 @@ const es: Record<string, string> = {
   Coordinateur: "Coordinador",
   "Routeur de bordure Thread": "Enrutador de borde Thread",
   "Point d'accès Wi-Fi": "Punto de acceso Wi-Fi",
+  "Autres appareils": "Otros dispositivos",
   "Autre appareil": "Otro dispositivo",
   relais: "repetidor",
   injoignable: "inaccesible",
@@ -3820,6 +3846,12 @@ const es: Record<string, string> = {
   "{n} appareil délesté": "{n} aparato deslastrado",
   "{kw} tirés, seuil {limit}": "{kw} consumidos, umbral {limit}",
   "{kva} kVA": "{kva} kVA",
+  "Zigbee · {name}": "Zigbee · {name}",
+  "Zigbee {chip} · {n}": "Zigbee {chip} · {n}",
+  "Ajouter un réseau Zigbee": "Añadir una red Zigbee",
+  "Chaque coordinateur porte un réseau Zigbee à lui, avec ses propres appareils.":
+    "Cada coordinador lleva su propia red Zigbee, con sus propios dispositivos.",
+  "Créer le réseau": "Crear la red",
   "Zigbee · {n}": "Zigbee · {n}",
   "Thread · {n}": "Thread · {n}",
   "Appareils Zigbee": "Dispositivos Zigbee",

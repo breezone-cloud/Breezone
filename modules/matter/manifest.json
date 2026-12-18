@@ -9,7 +9,8 @@
   "discovery": {"tcp": [5580]},
   "config": [
     {"name": "host", "type": "string", "label": {"fr": "Adresse du serveur Matter (ajoutez :port s'il n'est pas 5580)", "en": "Address of the Matter server (add :port if not 5580)", "es": "Dirección del servidor Matter (añada :puerto si no es 5580)"}},
-    {"name": "thread_border_router", "type": "string", "optional": true, "label": {"fr": "Routeur de bordure Thread dont le réseau accueille les nouveaux appareils (adresse:port de son API, facultatif)", "en": "Thread border router whose network new devices join (address:port of its API, optional)", "es": "Router de borde Thread cuya red acoge los nuevos dispositivos (dirección:puerto de su API, opcional)"}}
+    {"name": "thread_border_router", "type": "string", "optional": true, "label": {"fr": "Routeur de bordure Thread dont le réseau accueille les nouveaux appareils (adresse:port de son API, facultatif)", "en": "Thread border router whose network new devices join (address:port of its API, optional)", "es": "Router de borde Thread cuya red acoge los nuevos dispositivos (dirección:puerto de su API, opcional)"}},
+    {"name": "thread_network", "type": "string", "optional": true, "label": {"fr": "Réseau Thread du téléphone qui accueille les nouveaux appareils (son identifiant, sans routeur de bordure choisi)", "en": "Thread network of the phone that new devices join (its identifier, without a border router chosen)", "es": "Red Thread del teléfono que acoge los nuevos dispositivos (su identificador, sin router de borde elegido)"}}
   ],
   "permissions": {"network": {"lan": true}, "memory_mb": 64},
   "read_every_s": 10,

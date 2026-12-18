@@ -5,6 +5,12 @@ export type MeshNode = {
   role: "hub" | "router" | "end"
   network?: string
   online: boolean
+  /** A hub's own name, as it announces itself (a Thread border router: « SLZB-MR1U »). */
+  label?: string
+  /** The number of its Thread network, for a border router when there are several. */
+  group?: number
+  /** A border router of the Thread network chosen for Matter. */
+  matter?: boolean
 }
 export type MeshLink = { source: string; target: string; strength?: string }
 
@@ -52,4 +58,42 @@ export function meshTree(nodes: MeshNode[], links: MeshLink[]): Placed[] {
   for (const node of nodes)
     if (!placed.has(node.id)) out.push({ node, depth: -1 })
   return out
+}
+
+/** A part of the map: a Thread network (its border routers and what hangs from them), or the rest. */
+export type MeshPart = { group?: number; matter: boolean; placed: Placed[] }
+
+/**
+ * The tree split by Thread network, each node with the hub it hangs from, the network of Matter
+ * first and the rest last; one part when there is one network.
+ */
+export function meshParts(tree: Placed[]): MeshPart[] {
+  const byId = new Map(tree.map((p) => [p.node.id, p]))
+  const rootOf = (p: Placed) => {
+    let at = p
+    for (let i = 0; at.parent && i < tree.length; i++) {
+      const up = byId.get(at.parent)
+      if (!up) break
+      at = up
+    }
+    return at
+  }
+  const groups = new Set(
+    tree.map((p) => p.node.group).filter((g) => g !== undefined)
+  )
+  if (groups.size <= 1) return [{ matter: false, placed: tree }]
+  const parts = new Map<number | undefined, MeshPart>()
+  for (const p of tree) {
+    const root = p.depth < 0 ? undefined : rootOf(p)
+    const group = root?.node.group
+    const part = parts.get(group) ?? { group, matter: false, placed: [] }
+    part.matter ||= !!root?.node.matter
+    part.placed.push(p)
+    parts.set(group, part)
+  }
+  return [...parts.values()].sort(
+    (a, b) =>
+      Number(b.matter) - Number(a.matter) ||
+      (a.group ?? Infinity) - (b.group ?? Infinity)
+  )
 }

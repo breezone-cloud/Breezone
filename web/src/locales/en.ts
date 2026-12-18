@@ -145,14 +145,34 @@ const en: Record<string, string> = {
   Joignable: "Reachable",
   "Aucune route": "No route",
   "Service arrêté": "Service stopped",
-  "Réseau Thread {n}": "Thread network {n}",
   "Sans fin": "No end",
+  "Votre adaptateur": "Your adapter",
+  "Réseau que seul le téléphone connaît : les nouveaux appareils s'ajoutent depuis l'appli Android, avec le réseau Thread du téléphone.":
+    "A network only the phone knows: new devices are added from the Android app, with the phone's Thread network.",
+  "Réseau Thread des nouveaux appareils": "Thread network of new devices",
+  "{n} routeurs de bordure": "{n} border routers",
+  "réseau que le téléphone connaît": "network the phone knows",
+  "Réseau {id}": "Network {id}",
+  "Choisissez le réseau que rejoignent les nouveaux appareils Matter. Breezone donne ce réseau à l'appli au moment d'ajouter un appareil ; il ne le garde nulle part.":
+    "Choose the network new Matter devices join. Breezone gives this network to the app when a device is added; it keeps it nowhere.",
+  "pas de route en ce moment": "no route right now",
+  "pas entendu en ce moment": "not heard right now",
+  Aucun: "None",
+  "Le réseau Thread du téléphone qui ajoute l'appareil":
+    "The Thread network of the phone that adds the device",
+  "Autre routeur de bordure…": "Another border router…",
+  "Son adresse et le port de son API OpenThread":
+    "Its address and the port of its OpenThread API",
+  "Adresse du routeur de bordure": "Address of the border router",
+  "L'API OpenThread (REST) du routeur de bordure, souvent sur le port 8081.":
+    "The OpenThread API (REST) of the border router, often on port 8081.",
+  "Réseau Thread {n}": "Thread network {n}",
   "Valable encore {n} s": "Valid for {n} more s",
   "Valable encore {n} min": "Valid for {n} more min",
   "Par le routeur de bordure {router} · interface {name}":
     "Through the border router {router} · interface {name}",
-  "Plusieurs réseaux Thread distincts : les appareils de chacun ne se voient pas entre eux. Mieux vaut n'en garder qu'un.":
-    "Several separate Thread networks: the devices of one do not see those of another. Better keep only one.",
+  "Plusieurs réseaux Thread distincts : Breezone pilote les appareils de chacun, mais ceux d'un réseau ne relaient pas ceux d'un autre. Les nouveaux appareils rejoignent celui utilisé par Matter.":
+    "Several separate Thread networks: Breezone drives the devices of each, but those of one network do not relay those of another. New devices join the one used by Matter.",
   "Aucun routeur de bordure Thread ne s'est annoncé sur le réseau local. Vérifiez qu'une enceinte, un boîtier TV ou un coordinateur faisant routeur de bordure est allumé sur le même réseau que Breezone, et que l'IPv6 est activé sur la box.":
     "No Thread border router has announced itself on the local network. Check that a smart speaker, a TV box or a coordinator acting as a border router is on, on the same network as Breezone, and that IPv6 is enabled on the router.",
   "Le service Thread n'est pas lancé. Sur certains serveurs, les appareils Thread restent injoignables sans lui : il pose les routes que les routeurs de bordure annoncent. Il démarre avec le profil Matter du fichier docker-compose.":
@@ -163,6 +183,10 @@ const en: Record<string, string> = {
     "If the coordinator's address changed, give the new one: the Zigbee network and its devices are kept.",
   "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute.":
     "The Zigbee network is starting: Zigbee2MQTT reaches its coordinator and, the first time, forms the network. It takes about a minute.",
+  "Utilisé par Matter": "Used by Matter",
+  "Réseau « {name} »": "Network « {name} »",
+  "Réseau « {name} » · {n} routeurs de bordure":
+    "Network « {name} » · {n} border routers",
   "Changer l'adresse": "Change the address",
   "Le Zigbee redémarre avec la nouvelle adresse.":
     "Zigbee is starting again with the new address.",
@@ -209,6 +233,7 @@ const en: Record<string, string> = {
   Coordinateur: "Coordinator",
   "Routeur de bordure Thread": "Thread border router",
   "Point d'accès Wi-Fi": "Wi-Fi access point",
+  "Autres appareils": "Other devices",
   "Autre appareil": "Other device",
   relais: "relay",
   injoignable: "unreachable",
@@ -3780,6 +3805,12 @@ const en: Record<string, string> = {
   "{n} appareil délesté": "{n} device shed",
   "{kw} tirés, seuil {limit}": "{kw} drawn, threshold {limit}",
   "{kva} kVA": "{kva} kVA",
+  "Zigbee · {name}": "Zigbee · {name}",
+  "Zigbee {chip} · {n}": "Zigbee {chip} · {n}",
+  "Ajouter un réseau Zigbee": "Add a Zigbee network",
+  "Chaque coordinateur porte un réseau Zigbee à lui, avec ses propres appareils.":
+    "Each coordinator carries a Zigbee network of its own, with its own devices.",
+  "Créer le réseau": "Create the network",
   "Zigbee · {n}": "Zigbee · {n}",
   "Thread · {n}": "Thread · {n}",
   "Appareils Zigbee": "Zigbee devices",

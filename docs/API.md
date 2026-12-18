@@ -611,13 +611,17 @@ Actions `ev.charger` :
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| GET 👑 | `/api/thread` | Routes vers les réseaux Thread tenues par le service `thread` de l'image radio : `{available, routes:[{prefix, router, interface, expires_in}]}` |
+| GET 👑 | `/api/thread` | Routes vers les réseaux Thread tenues par le service `thread` de l'image radio : `{available, routes:[{prefix, router, interface, expires_in, border_router?}]}`. `border_router` : le routeur de bordure qui annonce ce préfixe sur le réseau local (`_meshcop._udp`, clé `omr`), `{name, network, routers, matter, id?, api?, own}` ; plusieurs routeurs d'un même réseau sans savoir lequel porte la route : `name` est leur modèle et `routers` leur nombre ; `matter` : le routeur choisi pour Matter en est ; `id` : identifiant du réseau (extended PAN ID, hexadécimal), `api` : l'API OpenThread (`hôte:port`) d'un adaptateur radio ajouté à Breezone qui tient ce réseau (`own`) |
+| GET 👑 | `/api/thread/networks` | Réseaux Thread entendus sur le réseau local (`?fresh=true` : interroge à nouveau plutôt que de rendre ce qui a été entendu dans la minute), un par réseau avec ses routeurs de bordure : `[{name, network, routers, matter, id?, api?, own}]`, celui de Matter en premier puis ceux des adaptateurs. Pour le choisir dans les réglages du module Matter : `thread_border_router` = `api` (Breezone lit le réseau sur le routeur et le donne à l'appli), sinon `thread_network` = `id` (réseau que seul le téléphone connaît, celui des routeurs Google : l'appli Android y met les nouveaux appareils) |
 | GET 👑 | `/api/thread/credentials` | Réseau Thread du routeur de bordure choisi pour Matter (réglage `thread_border_router` d'une source active, celle du module Matter), lu sur lui à chaque demande : `{network, dataset, border_agent}` (TLV et identifiant en hexadécimal), pour que l'appli le remette au système du téléphone avant d'ajouter un appareil neuf. Contient la clé du réseau : jamais gardé (ni base, ni journal, `Cache-Control: no-store`). Aucun routeur choisi : `404` ; routeur muet : `502` |
 
 Le pilote `matter` (`network.mesh`) ajoute un appareil par `add {code}` (code d'appairage ; par
 Bluetooth quand le serveur Matter en a, sinon appareil déjà sur le réseau) ou par
 `add_on_network {pin, address}` : appareil que le téléphone vient de mettre sur le réseau, repris à
-son adresse IP avec le code de la fenêtre qu'il a ouverte.
+son adresse IP avec le code de la fenêtre qu'il a ouverte. Sa carte (`nodes`) montre les routeurs de
+bordure Thread, nommés comme ils s'annoncent (`label`), avant même le premier appareil, chacun avec le
+numéro de son réseau Thread (`group`, 1 pour celui choisi pour Matter, marqué `matter`) : des réseaux
+distincts se dessinent à part.
 
 Les types web et mobile sont générés depuis `server/contracts/traits/` :
 `BREEZONE_WRITE_GENERATED=1 cargo test --test generated` (dans `server/`).

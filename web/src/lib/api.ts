@@ -2029,11 +2029,32 @@ export type ThreadRoutes = {
     interface: string
     /** Seconds left unless announced again; null for ever. */
     expires_in: number | null
+    /** The border router, as it announces itself on the local network, when it is heard. */
+    border_router?: ThreadNetwork
   }[]
+}
+
+/** A Thread network heard, by the border routers that hold it. */
+export type ThreadNetwork = {
+  /** « SLZB-MR1U », « Nest Wifi Router #5583 »; their model when several hold it. */
+  name: string
+  /** The name of the Thread network. */
+  network: string | null
+  /** How many border routers hold it. */
+  routers: number
+  /** New Matter devices join it. */
+  matter: boolean
+  /** Its identifier (extended PAN ID): chosen by it, the phone puts new devices on it. */
+  id?: string
+  /** The API Breezone reads it from (`host:port`), for a radio adapter added to Breezone. */
+  api?: string
+  /** A radio adapter added to Breezone holds it. */
+  own: boolean
 }
 
 export type ZigbeeSetup = {
   available: boolean
+  /** From here to `starting`: the first network, as before there could be several. */
   configured: boolean
   host: string
   token: string | null
@@ -2043,7 +2064,29 @@ export type ZigbeeSetup = {
   moving: boolean
   /** Zigbee2MQTT is starting (it reaches its coordinator, forms the network the first time): not answering yet is no error. */
   starting: boolean
+  /** The networks asked for or running, each a Zigbee2MQTT on a coordinator of its own. */
+  networks: ZigbeeNetwork[]
+  /** Another network may be started. */
+  more: boolean
+  /** The coordinators not used by a network yet (only with `zigbeeCoordinators`). */
   coordinators: ZigbeeCoordinator[]
+}
+
+/** A Zigbee network of the radio container. */
+export type ZigbeeNetwork = {
+  /** 1 to 4: its place in the container. */
+  id: number
+  /** Where Breezone reaches it: the address of its module. */
+  host: string
+  /** Its coordinator's name, when Breezone asked for it. */
+  name: string | null
+  configured: boolean
+  /** The token of the request left by Breezone, to add the module with. */
+  token: string | null
+  /** The coordinator's address: configured when it runs, else asked for. */
+  coordinator: string | null
+  moving: boolean
+  starting: boolean
 }
 
 /** A coordinator on the network: each radio of an SMLIGHT adapter is one. */
@@ -2399,19 +2442,33 @@ export const api = {
   sources: () => request<SourceView[]>("GET", "/api/sources"),
   /** Zigbee in the radio container, to turn it on from the settings. */
   zigbeeSetup: () => request<ZigbeeSetup>("GET", "/api/zigbee/setup"),
+  /** The same, with the coordinators on the network not used yet (a few seconds). */
+  zigbeeCoordinators: () =>
+    request<ZigbeeSetup>("GET", "/api/zigbee/setup?search=true"),
   /** The routes to the Thread networks of the border routers in the home. */
   threadRoutes: () => request<ThreadRoutes>("GET", "/api/thread"),
+  /** The Thread networks heard on the local network; `fresh` asks again. */
+  threadNetworks: (fresh = false) =>
+    request<ThreadNetwork[]>(
+      "GET",
+      `/api/thread/networks${fresh ? "?fresh=true" : ""}`
+    ),
   zwaveSetup: () => request<ZWaveSetup>("GET", "/api/zwave/setup"),
   startZWave: (serial: string) =>
     request<ZWaveSetup>("POST", "/api/zwave/setup", { serial }),
   mqttBroker: () => request<MqttBroker>("GET", "/api/mqtt/broker"),
   setMqttBroker: (on: boolean) =>
     request<MqttBroker>("PUT", "/api/mqtt/broker", { on }),
-  startZigbee: (coordinator: string, adapter?: string) =>
-    request<ZigbeeSetup>("POST", "/api/zigbee/setup", { coordinator, adapter }),
-  moveZigbeeCoordinator: (coordinator: string) =>
+  startZigbee: (coordinator: string, adapter?: string, name?: string) =>
+    request<ZigbeeSetup>("POST", "/api/zigbee/setup", {
+      coordinator,
+      adapter,
+      name,
+    }),
+  moveZigbeeCoordinator: (coordinator: string, network: number) =>
     request<ZigbeeSetup>("PUT", "/api/zigbee/setup/coordinator", {
       coordinator,
+      network,
     }),
   createSource: (input: SourceInput) =>
     request<SourceView>("POST", "/api/sources", input),

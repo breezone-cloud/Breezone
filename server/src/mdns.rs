@@ -6,7 +6,7 @@
 //! (mDNSResponder, Avahi on a NAS), which holds port 5353 and would get the answers otherwise.
 
 use std::collections::HashMap;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::time::Instant;
@@ -15,6 +15,7 @@ const PTR: u16 = 12;
 const TXT: u16 = 16;
 const SRV: u16 = 33;
 const A: u16 = 1;
+const AAAA: u16 = 28;
 
 /// An instance of a service, as it announces itself.
 #[derive(Debug, Clone, PartialEq)]
@@ -84,8 +85,12 @@ struct Records {
     srv: HashMap<String, (String, u16)>,
     /// Instance → TXT keys.
     txt: HashMap<String, HashMap<String, String>>,
+    /// Instance → TXT keys, their values as sent (some are binary: a Thread border router's `omr`).
+    txt_bytes: HashMap<String, HashMap<String, Vec<u8>>>,
     /// Host name → address.
     a: HashMap<String, Ipv4Addr>,
+    /// Host name → its IPv6 addresses.
+    aaaa: HashMap<String, Vec<Ipv6Addr>>,
     /// Instance → the address that answered for it (when its own address is not given).
     via: HashMap<String, Ipv4Addr>,
     /// Who answered: the follow-up questions go to them too.
@@ -128,19 +133,31 @@ fn read(msg: &[u8], records: &mut Records, from: Option<Ipv4Addr>) -> Option<()>
             }
             TXT => {
                 let mut keys = HashMap::new();
+                let mut bytes = HashMap::new();
                 let mut j = 0;
                 while j < rdata.len() {
                     let l = rdata[j] as usize;
-                    let entry = String::from_utf8_lossy(rdata.get(j + 1..j + 1 + l)?).into_owned();
-                    if let Some((k, v)) = entry.split_once('=') {
-                        keys.insert(k.to_ascii_lowercase(), v.to_string());
+                    let raw = rdata.get(j + 1..j + 1 + l)?;
+                    if let Some(at) = raw.iter().position(|b| *b == b'=') {
+                        let key = String::from_utf8_lossy(&raw[..at]).to_ascii_lowercase();
+                        keys.insert(key.clone(), String::from_utf8_lossy(&raw[at + 1..]).into_owned());
+                        bytes.insert(key, raw[at + 1..].to_vec());
                     }
                     j += 1 + l;
                 }
-                records.txt.insert(owner_l, keys);
+                records.txt.insert(owner_l.clone(), keys);
+                records.txt_bytes.insert(owner_l, bytes);
             }
             A if rdata.len() == 4 => {
                 records.a.insert(owner_l, Ipv4Addr::new(rdata[0], rdata[1], rdata[2], rdata[3]));
+            }
+            AAAA if rdata.len() == 16 => {
+                let mut bytes = [0u8; 16];
+                bytes.copy_from_slice(rdata);
+                let list = records.aaaa.entry(owner_l).or_default();
+                if !list.contains(&Ipv6Addr::from(bytes)) {
+                    list.push(Ipv6Addr::from(bytes));
+                }
             }
             _ => {}
         }
@@ -182,10 +199,42 @@ pub(crate) async fn send_all(socket: &UdpSocket, data: &[u8], to: &[SocketAddr],
 /// answers: the mDNS group, and each address of `hosts` directly (it finds them where multicast
 /// does not go, as from a Docker bridge network).
 pub async fn browse(services: &[&str], within: Duration, hosts: &[Ipv4Addr]) -> Vec<Service> {
+    gather(services, within, hosts, false).await.map(|r| found(&r)).unwrap_or_default()
+}
+
+/// An instance with what [`Service`] leaves out.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Detailed {
+    pub service: Service,
+    /// The host its SRV record names (`slzb-mr1u.local`), lowercase.
+    pub host: Option<String>,
+    /// The IPv6 addresses of its host, when it gives them.
+    pub ipv6: Vec<Ipv6Addr>,
+    /// Its TXT values as sent, keys lowercase.
+    pub txt_bytes: HashMap<String, Vec<u8>>,
+}
+
+/// As [`browse`], with the IPv6 addresses of each instance's host (asked when not given) and its
+/// TXT values as sent: a Thread border router is known by the prefix of its network (`omr`).
+pub async fn browse_detailed(services: &[&str], within: Duration, hosts: &[Ipv4Addr]) -> Vec<Detailed> {
+    let Some(records) = gather(services, within, hosts, true).await else { return vec![] };
+    found(&records)
+        .into_iter()
+        .map(|service| {
+            let key = format!("{}.{}.local", service.name, service.service).to_ascii_lowercase();
+            let host = records.srv.get(&key).map(|(host, _)| host.clone());
+            let ipv6 = host.as_ref().and_then(|h| records.aaaa.get(h)).cloned().unwrap_or_default();
+            let txt_bytes = records.txt_bytes.get(&key).cloned().unwrap_or_default();
+            Detailed { service, host, ipv6, txt_bytes }
+        })
+        .collect()
+}
+
+async fn gather(services: &[&str], within: Duration, hosts: &[Ipv4Addr], ipv6: bool) -> Option<Records> {
     if services.is_empty() {
-        return vec![];
+        return None;
     }
-    let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await else { return vec![] };
+    let socket = UdpSocket::bind("0.0.0.0:0").await.ok()?;
     let group = SocketAddr::from((Ipv4Addr::new(224, 0, 0, 251), 5353));
     let mut records = Records { services: services.iter().map(|s| full(s)).collect(), ..Default::default() };
     let names = records.services.clone();
@@ -207,12 +256,13 @@ pub async fn browse(services: &[&str], within: Duration, hosts: &[Ipv4Addr]) -> 
         listen(&socket, within / 2, &mut records).await;
     }
     let hosts: Vec<String> = records.srv.iter().filter(|(i, (h, _))| !records.a.contains_key(h) && !records.via.contains_key(*i)).map(|(_, (h, _))| h.clone()).collect();
-    if !hosts.is_empty() {
-        let questions: Vec<(&str, u16)> = hosts.iter().map(|h| (h.as_str(), A)).collect();
+    let without_ipv6: Vec<String> = if ipv6 { records.srv.values().map(|(h, _)| h.clone()).filter(|h| !records.aaaa.contains_key(h)).collect() } else { vec![] };
+    if !hosts.is_empty() || !without_ipv6.is_empty() {
+        let questions: Vec<(&str, u16)> = hosts.iter().map(|h| (h.as_str(), A)).chain(without_ipv6.iter().map(|h| (h.as_str(), AAAA))).collect();
         ask(&socket, group, &records, &questions, Instant::now() + within / 2).await;
         listen(&socket, within / 2, &mut records).await;
     }
-    found(&records)
+    Some(records)
 }
 
 /// The instances whose address is known, from the records gathered.
@@ -326,6 +376,24 @@ mod tests {
         // A
         m.extend_from_slice(&[0xc0, host_at as u8, 0, 1, 0x80, 1, 0, 0, 0, 120, 0, 4, 192, 168, 86, 25]);
         m
+    }
+
+    /// A binary TXT value (a Thread border router's `omr`) is kept as sent, and an IPv6 address read.
+    #[test]
+    fn keeps_binary_txt_values_and_ipv6_addresses() {
+        let mut m = answer();
+        let host_at = m.windows(15).position(|w| w == b"\x0eModule-Control").unwrap();
+        m[7] += 2;
+        let omr: &[u8] = &[b'o', b'm', b'r', b'=', 0x40, 0xfd, 0x0a, 0x5b, 0x94, 0x1f, 0x67, 0x00, 0x01];
+        let instance_at = m.windows(15).position(|w| w == b"\x0eModule Control").unwrap();
+        m.extend_from_slice(&[0xc0, instance_at as u8, 0, 16, 0x80, 1, 0, 0, 0, 120, 0, omr.len() as u8 + 1, omr.len() as u8]);
+        m.extend_from_slice(omr);
+        m.extend_from_slice(&[0xc0, host_at as u8, 0, 28, 0x80, 1, 0, 0, 0, 120, 0, 16]);
+        m.extend_from_slice(&"fe80::90da:72ff:fef6:c188".parse::<Ipv6Addr>().unwrap().octets());
+        let mut records = hap();
+        read(&m, &mut records, None).unwrap();
+        assert_eq!(records.txt_bytes["module control._hap._tcp.local"]["omr"], omr[4..]);
+        assert_eq!(records.aaaa["module-control.local"], ["fe80::90da:72ff:fef6:c188".parse::<Ipv6Addr>().unwrap()]);
     }
 
     #[test]

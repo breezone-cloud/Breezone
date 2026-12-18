@@ -32,19 +32,29 @@ this one, their volumes are unchanged.
 
 ## Zigbee
 
-`zigbee.sh` waits, using next to no memory, until it has a configuration, then runs Zigbee2MQTT;
-when it stops (an unreachable coordinator, for instance), it starts again after 10 s.
+`zigbee.sh` runs up to four Zigbee networks, each a Zigbee2MQTT on a coordinator of its own (the two
+radios of an SLZB-MR1U, for instance). Each waits, using next to no memory, until it has a
+configuration, then runs Zigbee2MQTT; when it stops (an unreachable coordinator, for instance), it
+starts again after 10 s.
+
+Network 1 keeps the folders it always had (`/app/data`, `zigbee/` in the shared folder) and its web
+interface on port 8080. Network N (2 to 4) has `network-N/` in each folder, its web interface on port
+8079 + N (published as 8088 to 8091) and its own MQTT topic, `zigbee2mqtt-N`, on the container's
+broker. About 120 MB of memory per running network.
 
 ### Turning it on
 
-From Breezone (Modules): add the Zigbee2MQTT module, "Turn Zigbee on", pick the coordinator.
-Breezone leaves a request in the folder it shares with the container (`radio_setup` volume,
-`zigbee/`): `COORDINATOR`, `CHANNEL`, `ADAPTER` (the Zigbee2MQTT adapter of its chip, `zstack` for
-Texas Instruments, `ember` for Silicon Labs: Breezone reads it from an SMLIGHT adapter, one entry
-per radio) and `TOKEN`. `zigbee.sh` writes the configuration once, with a token for the web
-interface, and leaves `zigbee/configured`.
+From Breezone (Modules): add the Zigbee2MQTT module, "Turn Zigbee on", pick the coordinator; or,
+on the page of an SMLIGHT adapter, "Use for Zigbee" on a radio. Breezone leaves a request in the
+folder of the first free network, in the folder it shares with the container (`radio_setup` volume,
+`zigbee/` or `zigbee/network-N/`): `COORDINATOR`, `CHANNEL` (unless given, the first of 11, 15, 20
+and 25 that no other Zigbee network nor Thread network of an adapter uses), `ADAPTER` (the
+Zigbee2MQTT adapter of its chip, `zstack` for Texas Instruments, `ember` for Silicon Labs: Breezone
+reads it from an SMLIGHT adapter, one entry per radio), `TOKEN` and `NAME` (the coordinator's, for Breezone only). A coordinator has one network.
+`zigbee.sh` writes the configuration once, with a token for the web interface, and leaves
+`configured` in the network's folder. Each network has a Zigbee2MQTT module of its own in Breezone.
 
-Or by hand, in `.env`: `ZIGBEE_COORDINATOR=<address>` (port 6638 unless given, `/dev/…` for a USB
+Or by hand, for the first network, in `.env`: `ZIGBEE_COORDINATOR=<address>` (port 6638 unless given, `/dev/…` for a USB
 stick), and `ZIGBEE_TOKEN` the token of the web interface to give Breezone (without it, one is drawn
 and written to the configuration only, never to the log: `docker exec breezone-zigbee sed -n 's/^  auth_token: //p'
 /app/data/configuration.yaml`). `ZIGBEE_CHANNEL`
@@ -54,15 +64,15 @@ A USB stick is given to the `zigbee` service with `devices` in `docker-compose.y
 
 ### Moving the coordinator
 
-When a network coordinator changes address, Breezone (the module's page) leaves `zigbee/move`
-(`COORDINATOR=host[:port]`) in the shared folder. `zigbee.sh` watches for it, stops Zigbee2MQTT,
+When a network coordinator changes address, Breezone (the module's page) leaves `move`
+(`COORDINATOR=host[:port]`) in the network's folder. `zigbee.sh` watches for it, stops Zigbee2MQTT,
 rewrites the `port: tcp://…` line of `configuration.yaml` alone and starts it again: the network and
-its key are kept. It also leaves `zigbee/coordinator`, the address in use (empty for a USB stick,
+its key are kept. It also leaves `coordinator` there, the address in use (empty for a USB stick,
 which has nothing to move).
 
 ### The network's keys
 
-`configuration.yaml`, in the `zigbee_data` volume, is written once; Zigbee2MQTT generates the keys
+`configuration.yaml` of each network, in the `zigbee_data` volume, is written once; Zigbee2MQTT generates the keys
 of the network at its first start and writes them back there. Removing it means pairing everything
 again. Breezone never sees them.
 

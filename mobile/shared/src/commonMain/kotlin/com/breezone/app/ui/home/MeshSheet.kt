@@ -105,7 +105,7 @@ import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.stringResource
 
 /** A node of the mesh a gateway tells (`network.mesh@1`): identifiers only, the names are those of the devices. */
-data class MeshNode(val id: String, val ref: String?, val role: String, val network: String?, val online: Boolean)
+data class MeshNode(val id: String, val ref: String?, val role: String, val network: String?, val online: Boolean, val label: String? = null)
 
 data class MeshLink(val source: String, val target: String, val strength: String?)
 
@@ -149,7 +149,7 @@ fun meshTree(nodes: List<MeshNode>, links: List<MeshLink>): List<Placed> {
 private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
 
 fun meshNodes(state: JsonObject): List<MeshNode> = (state["nodes"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
-    MeshNode(o.str("id") ?: return@mapNotNull null, o.str("ref"), o.str("role") ?: "end", o.str("network"), (o["online"] as? JsonPrimitive)?.booleanOrNull != false)
+    MeshNode(o.str("id") ?: return@mapNotNull null, o.str("ref"), o.str("role") ?: "end", o.str("network"), (o["online"] as? JsonPrimitive)?.booleanOrNull != false, o.str("label"))
 }
 
 fun meshLinks(state: JsonObject): List<MeshLink> = (state["links"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
@@ -191,7 +191,7 @@ fun MeshSheet(gateway: DeviceView, ctx: HomeContext, onDismiss: () -> Unit) {
     var withPhone by remember { mutableStateOf(false) }
 
     val hubName = @Composable { node: MeshNode ->
-        stringResource(
+        node.label ?: stringResource(
             when (node.network) {
                 "zigbee" -> Res.string.mesh_coordinator
                 "zwave" -> Res.string.mesh_controller_zwave

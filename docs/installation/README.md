@@ -235,24 +235,24 @@ services:
       - radio_setup:/radio-setup
 
   zigbee:
-    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.1
+    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.2
     container_name: breezone-zigbee
     restart: unless-stopped
     command: ["zigbee"]
     environment:
       TZ: Europe/Paris
     ports:
-      - "8088:8080"
+      - "8088-8091:8080-8083"   # one port per Zigbee network
     volumes:
       - zigbee_data:/app/data     # key of the Zigbee network
       - radio_setup:/app/setup
     # A USB stick or dongle:
     # devices:
     #   - /dev/serial/by-id/usb-…:/dev/zigbee
-    mem_limit: 256m
+    mem_limit: 512m
 
   radio:
-    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.1
+    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.2
     container_name: breezone-radio
     restart: unless-stopped
     command: ["zwave"]
