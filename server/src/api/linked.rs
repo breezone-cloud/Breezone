@@ -105,7 +105,7 @@ pub(super) async fn set_enabled(
 }
 
 #[derive(Deserialize)]
-pub struct PrimaryInput {
+pub(super) struct PrimaryInput {
     /// "weather.forecast@1.0", as the account's `services` give it.
     pub contract: String,
     pub primary: bool,
@@ -113,7 +113,12 @@ pub struct PrimaryInput {
 
 /// Makes a service the main one for a contract that other modules answer too (the former main
 /// one goes in relief), or puts it in relief.
-pub(super) async fn set_primary(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>, Json(input): Json<PrimaryInput>) -> ApiResult<Json<AccountView>> {
+pub(super) async fn set_primary(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path(kind): Path<String>,
+    Json(input): Json<PrimaryInput>,
+) -> ApiResult<Json<AccountView>> {
     if !crate::modules::shared_services(&state.db, &kind).await.iter().any(|(c, _)| *c == input.contract) {
         return Err(ApiError::not_found("no other module answers this contract"));
     }

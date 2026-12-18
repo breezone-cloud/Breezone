@@ -130,7 +130,7 @@ async fn coordinators(db: &crate::db::Db) -> Vec<Coordinator> {
         let config: serde_json::Value = serde_json::from_str(&source.config).unwrap_or_default();
         if let Some(h) = config["host"].as_str().map(str::trim).filter(|h| fits(h) && !h.contains(':')) {
             if !hosts.iter().any(|c| c.host == h) {
-                hosts.push(Candidate { host: h.to_string(), name: source.name.clone(), announced: None });
+                hosts.push(Candidate { host: h.to_string(), name: source.name, announced: None });
             }
         }
     }

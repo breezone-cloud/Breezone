@@ -2473,7 +2473,7 @@ mod tests {
         let config = rustls::ServerConfig::builder_with_provider(crate::tls::provider())
             .with_safe_default_protocol_versions()
             .unwrap()
-            .with_client_cert_verifier(Arc::new(AnyClient(shown.clone())))
+            .with_client_cert_verifier(Arc::new(AnyClient(Arc::clone(&shown))))
             .with_single_cert(vec![CertificateDer::from_pem_slice(tv_cert.as_bytes()).unwrap()], PrivateKeyDer::from_pem_slice(tv_key.as_bytes()).unwrap())
             .unwrap();
         let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config));

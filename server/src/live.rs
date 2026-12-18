@@ -239,7 +239,7 @@ impl Relay {
             }
             if let Some(tag) = line.strip_prefix("#EXT-X-MAP:") {
                 if let Some(local) = attribute(tag, "URI").and_then(|u| self.playlist.join(u).ok()).filter(|u| same_origin(u, &self.playlist)).map(|u| self.name(&u)) {
-                    out += &format!("#EXT-X-MAP:URI=\"{local}\"\n");
+                    let _ = writeln!(out, "#EXT-X-MAP:URI=\"{local}\"");
                 }
                 continue;
             }
@@ -349,7 +349,7 @@ impl Live {
         // Cameras that do not say their codec send H.264 (Main profile).
         let codec = codec.unwrap_or_else(|| "avc1.4D401F".into());
         let relay = Arc::new(Relay { playlist, codec, size: (width, height), names: Mutex::default(), last_seen: AtomicI64::new(crate::db::now()) });
-        let relay = self.relays.lock().unwrap_or_else(|e| e.into_inner()).entry(device).or_insert(relay).clone();
+        let relay = Arc::clone(self.relays.lock().unwrap_or_else(|e| e.into_inner()).entry(device).or_insert(relay));
         Ok(self.relay_opened(device, &relay))
     }
 
