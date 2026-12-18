@@ -28,6 +28,7 @@ Requirements: Rust (stable), Node 24, Docker; for the app, JDK 21 and Android SD
 | `--real` | No fake Airzone: the real WebServers and the real network, with the settings of `.env` (`BREEZONE_*`) |
 | `--reset` | Starts from an empty database (deletes the data folder first) |
 | `--modules` | With the fake Airzone: one fake device of each kind (Shelly, Hue, Trydan, Renson, Tasmota, ESPHome, Forecast.Solar on :3100-3106) with 30 days of history, added for the admin; turns the weather on |
+| `--radio` | Also the radio containers, as in production: Zigbee2MQTT (web interface on `127.0.0.1:8088`) and Z-Wave in Docker, waiting for Breezone to turn them on (Modules), and the Matter server on `127.0.0.1:5580` (give this address to the Matter source). On Linux, the Matter server and the Thread routes run in containers on the network of the host; on macOS, Docker has no such network, so the Matter server runs with Node (the version of `radio/Dockerfile`, installed once in `data/`) and macOS adds the Thread routes itself. Their data (network keys, Matter fabric) is in `<data folder>/radio`; `--reset` deletes it too. `RADIO_IMAGE=breezone-radio RADIO_VERSION=local` uses an image built from `radio/` |
 | `-h`, `--help` | These options |
 
 The modules shipped with Breezone (WebAssembly, the list `SHIPPED_MODULES` of the `Dockerfile`)
@@ -42,6 +43,7 @@ accepted).
 | `BREEZONE_ADMIN_USER`, `BREEZONE_ADMIN_PASSWORD` | The admin created by `--modules` on a new database (`admin` / `motdepasse1` by default) |
 | `BREEZONE_MODULES_DEV` | A folder of `.bzm` being written, installed at each start without a signature (development builds only: a release ignores it); set by `dev.sh` |
 | `BREEZONE_MODULES_LOOPBACK` | `1`: the modules may reach this machine, where the fake devices answer (development builds only); set by `dev.sh` with the fake Airzone |
+| `ZIGBEE_HTTP_PORT` | With `--radio`: the port of Zigbee2MQTT on this machine (8088 by default) |
 | `BREEZONE_WEATHER` | `1` to read the weather (off by default in development) |
 
 Examples: `./scripts/dev.sh --real` tries the shipped modules with your own hardware;
