@@ -96,6 +96,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { TRAIT } from "@/lib/traits.generated"
 
 /* The page of the table of ambience: its speakers drawn as speakers, the lights as spots on the
  * sides of the page, the console (two decks, the table) and the music to load. */
@@ -1069,7 +1070,7 @@ export function LightSpots({ lights: all }: { lights: DeviceView[] }) {
   const presenting = usePresenting()
   const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices })
   // An entertainment area is no lamp: its lamps are the spots.
-  const isArea = (d: DeviceView) => d.traits.includes("light.show@1")
+  const isArea = (d: DeviceView) => d.traits.includes(TRAIT.lightShow)
   const lamps = all.filter((d) => !isArea(d))
   const areas = (devices.data ?? []).filter(isArea)
   // The area a lamp streams in, if one does.
@@ -2298,7 +2299,7 @@ function DeckLights({
   // The entertainment areas among the lights: they stream in real time.
   const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices }).data
   const areas = (devices ?? []).filter(
-    (x) => x.traits.includes("light.show@1") && all.includes(x.name)
+    (x) => x.traits.includes(TRAIT.lightShow) && all.includes(x.name)
   )
   const areaNames = areas.map((a) => a.name)
   const chosen = areas.filter((a) => mine.includes(a.name))

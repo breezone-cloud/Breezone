@@ -31,6 +31,9 @@ data class DeviceView(
 ) {
     fun has(traitId: String) = traitId in traits
 
+    /** Whether it has the trait, whatever its version (for what is shown, not for its state). */
+    fun hasTrait(name: String) = traits.any { it.substringBefore('@') == name }
+
     /** Its controls are enabled: it answers, and this user may drive it. */
     val usable get() = available && canControl != false
 
@@ -143,22 +146,6 @@ fun DeviceView.goesWith(installation: Installation?, all: List<Installation>): B
 /** This server's modules (and its energy) go with its own installations, with every one when it has none. */
 fun ownModulesGoWith(installation: Installation?, all: List<Installation>) =
     installation == null || installation.access != "node" || all.none { it.access == "local" }
-
-object TraitIds {
-    const val LIGHT = "light@1"
-    const val RELAY = "switch.relay@1"
-    const val COVER = "cover.position@1"
-    const val VENTILATION_UNIT = "ventilation.unit@1"
-    const val VENTILATION_ROOM = "ventilation.room@1"
-    const val CHARGER = "ev.charger@1"
-    const val INVERTER = "solar.inverter@1"
-    const val PANEL = "solar.panel@1"
-    const val POWER = "energy.power@1"
-    const val FORECAST = "solar.forecast@1"
-    const val CAMERA = "camera@1"
-    const val CLIMATE = "climate.zone@1"
-    const val SENSOR = "generic.sensor@1"
-}
 
 enum class ChargerShown { Available, Plugged, Charging, Paused, Fault }
 

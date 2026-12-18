@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from server/contracts/traits by `BREEZONE_WRITE_GENERATED=1 cargo test (test) generated` (in server/): do not edit. -->
+<resources>
+    <string name="device_kind_climate">Heating &amp; cooling</string>
+    <string name="device_kind_charger">Charging</string>
+    <string name="device_kind_light">Lights</string>
+    <string name="device_kind_shutter">Shutters</string>
+    <string name="device_kind_window">Windows</string>
+    <string name="device_kind_door">Doors</string>
+    <string name="device_kind_ventilation">Ventilation</string>
+    <string name="device_kind_room_air">Room ventilation</string>
+    <string name="device_kind_switch">Plugs and buttons</string>
+    <string name="device_kind_solar">Solar</string>
+    <string name="device_kind_battery">Battery</string>
+    <string name="device_kind_energy">Energy</string>
+    <string name="device_kind_sensor">Sensors</string>
+    <string name="device_kind_camera">Cameras</string>
+    <string name="device_kind_speaker">Speakers</string>
+    <string name="device_kind_remote">Remotes</string>
+    <string name="device_kind_other">Others</string>
+</resources>

@@ -2,10 +2,15 @@ package com.breezone.app.ui
 
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.KIND_IDS
+import com.breezone.app.data.ServerDevices
+import com.breezone.app.ui.home.AppPage
 import com.breezone.app.ui.home.DeviceKind
+import com.breezone.app.ui.home.PageContext
 import com.breezone.app.ui.home.deviceKind
+import com.breezone.app.ui.home.page
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DeviceKindsTest {
@@ -29,5 +34,23 @@ class DeviceKindsTest {
         val here = DeviceKind.entries.map { it.id }
         assertTrue(KIND_IDS.containsAll(here), "${here - KIND_IDS.toSet()} are not kinds of contracts/ui.json")
         assertEquals(here, KIND_IDS.filter { it in here }, "same order as contracts/ui.json")
+    }
+
+    private fun pages(vararg traits: String) =
+        AppPage.of(PageContext(null, ServerDevices(devices = listOf(DeviceView(id = 1, sourceId = 1, kind = "x", traits = traits.toList())))))
+
+    @Test
+    fun aPageStaysWhenItsTraitMovesToANewVersion() {
+        assertTrue(AppPage.Lights in pages("light@2"))
+        assertEquals(DeviceKind.Shutter, kind("x", "cover.position@2"))
+        assertTrue(AppPage.Shutters in pages("cover.position@2"))
+        assertFalse(AppPage.Cameras in pages("light@1"))
+    }
+
+    @Test
+    fun aKindOpensThePageThatHandlesIt() {
+        assertEquals(AppPage.Shutters, DeviceKind.Window.page)
+        assertEquals(AppPage.Charging, DeviceKind.Charger.page)
+        assertEquals(null, DeviceKind.Switch.page)
     }
 }

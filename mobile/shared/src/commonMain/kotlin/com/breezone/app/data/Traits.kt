@@ -946,3 +946,46 @@ val TRAIT_KINDS = mapOf("audio.deck" to "other", "audio.mixer" to "other", "butt
 
 /** Kinds of devices, in the order of lists (`contracts/ui.json`). */
 val KIND_IDS = listOf("climate", "charger", "light", "shutter", "window", "door", "ventilation", "room-air", "switch", "solar", "battery", "energy", "sensor", "camera", "speaker", "remote", "other")
+
+/** The id of each trait this version reads (`light` → `light@1`): a new major version changes it here. */
+object TraitIds {
+    const val AUDIO_DECK = "audio.deck@1"
+    const val AUDIO_MIXER = "audio.mixer@1"
+    const val BUTTON = "button@1"
+    const val CAMERA = "camera@1"
+    const val CLIMATE_ZONE = "climate.zone@1"
+    const val COVER_POSITION = "cover.position@1"
+    const val ENERGY_BATTERY = "energy.battery@1"
+    const val ENERGY_METER = "energy.meter@1"
+    const val ENERGY_POWER = "energy.power@1"
+    const val ENVIRONMENT_SENSOR = "environment.sensor@1"
+    const val EV_CHARGER = "ev.charger@1"
+    const val GATEWAY = "gateway@1"
+    const val GENERIC_BUTTON = "generic.button@1"
+    const val GENERIC_NUMBER = "generic.number@1"
+    const val GENERIC_SELECT = "generic.select@1"
+    const val GENERIC_SENSOR = "generic.sensor@1"
+    const val GENERIC_SWITCH = "generic.switch@1"
+    const val LIGHT = "light@1"
+    const val LIGHT_SHOW = "light.show@1"
+    const val MEDIA_PLAYER = "media.player@1"
+    const val SOLAR_FORECAST = "solar.forecast@1"
+    const val SOLAR_INVERTER = "solar.inverter@1"
+    const val SOLAR_PANEL = "solar.panel@1"
+    const val SWITCH_RELAY = "switch.relay@1"
+    const val VENTILATION_ROOM = "ventilation.room@1"
+    const val VENTILATION_UNIT = "ventilation.unit@1"
+    const val ZIGBEE_BRIDGE = "zigbee.bridge@1"
+}
+
+/** The pages of the app, with the traits (any version) whose devices give them. */
+val PAGE_TRAITS = mapOf(
+    "climate" to listOf("climate.zone"),
+    "charging" to listOf("ev.charger"),
+    "lights" to listOf("light", "light.show"),
+    "shutters" to listOf("cover.position"),
+    "ventilation" to listOf("ventilation.unit", "ventilation.room"),
+    "solar" to listOf("solar.inverter", "solar.panel", "solar.forecast"),
+    "energy" to listOf("energy.battery", "energy.meter", "energy.power"),
+    "cameras" to listOf("camera"),
+)

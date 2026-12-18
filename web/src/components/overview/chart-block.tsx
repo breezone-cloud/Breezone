@@ -15,6 +15,7 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { useOverview } from "./context"
 import { chartFields, OUTDOOR, zoneOf } from "./model"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** How a known measure is drawn (as on the history of a zone); the others take the palette. */
 const LOOK: Record<
@@ -314,7 +315,7 @@ export function VentilationRoomsChart({
   const { devices, traits } = useOverview()
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const rooms = devices
-    .filter((d) => d.traits.includes("ventilation.room@1"))
+    .filter((d) => d.traits.includes(TRAIT.ventilationRoom))
     .sort((a, b) => a.name.localeCompare(b.name))
   const histories = useQueries({
     queries: rooms.map((d) => ({

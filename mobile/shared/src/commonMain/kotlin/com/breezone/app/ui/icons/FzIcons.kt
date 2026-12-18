@@ -900,6 +900,14 @@ object FzIcons {
         )
     }
 
+    val Gauge: ImageVector by lazy {
+        lucide(
+            "Gauge",
+            "m12 14 4-4",
+            "M3.34 19a10 10 0 1 1 17.32 0",
+        )
+    }
+
     val Image: ImageVector by lazy {
         lucide(
             "Image",

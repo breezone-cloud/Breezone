@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TRAIT } from "@/lib/traits.generated"
 
 const SUN = "var(--warning)"
 
@@ -391,8 +392,10 @@ export function SolarPanels({
   today: string
   withCurve: boolean
 }) {
-  const inverters = devices.filter((d) => d.traits.includes("solar.inverter@1"))
-  const panels = devices.filter((d) => d.traits.includes("solar.panel@1"))
+  const inverters = devices.filter((d) =>
+    d.traits.includes(TRAIT.solarInverter)
+  )
+  const panels = devices.filter((d) => d.traits.includes(TRAIT.solarPanel))
   if (!inverters.length) return null
   return (
     <div className="grid gap-6">

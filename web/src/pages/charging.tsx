@@ -67,6 +67,7 @@ import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** The state of a charger, as `ev.charger@1` and `energy.power@1` describe it. */
 type ChargerState = {
@@ -704,7 +705,7 @@ export function ChargingPage() {
   })
   const home = useHomeData()
   const chargers = home.page.devices.filter((d) =>
-    d.traits.includes("ev.charger@1")
+    d.traits.includes(TRAIT.evCharger)
   )
   const admin = currentUser()?.role === "admin"
   const generated = chargingLayout(chargers)

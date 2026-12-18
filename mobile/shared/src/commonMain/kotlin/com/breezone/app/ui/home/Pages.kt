@@ -10,7 +10,7 @@ import com.breezone.app.data.Hub
 import com.breezone.app.data.Installation
 import com.breezone.app.data.devicesOf
 import com.breezone.app.data.ServerDevices
-import com.breezone.app.data.TraitIds
+import com.breezone.app.data.PAGE_TRAITS
 import com.breezone.app.resources.Res
 import com.breezone.app.resources.house_cameras
 import com.breezone.app.resources.house_charging
@@ -51,29 +51,32 @@ data class PageContext(
 enum class AppPage(
     val label: StringResource,
     val icon: ImageVector,
-    /** Whether the installation has this page (the home and the settings always). */
-    val shown: (PageContext) -> Boolean,
+    /** Its page in `PAGE_TRAITS` (`contracts/ui.json`): shown once a device has one of its traits. */
+    val pageId: String? = null,
+    /** Whether the installation has this page otherwise (the home and the settings always). */
+    val shown: (PageContext) -> Boolean = { false },
 ) {
-    Home(Res.string.house_title, FzIcons.House, { true }),
-    Climate(Res.string.house_climate, FzIcons.Thermometer, { it.installation?.airzone == true || it.has(TraitIds.CLIMATE) }),
-    Energy(Res.string.house_energy, FzIcons.Zap, { it.devices.modules.any { d -> d.role != null } || it.devices.linkyGrid }),
-    Solar(Res.string.house_solar, FzIcons.SolarPanel, { it.has(TraitIds.INVERTER) || it.has(TraitIds.FORECAST) }),
-    Charging(Res.string.house_charging, FzIcons.PlugZap, { it.has(TraitIds.CHARGER) }),
-    Lights(Res.string.house_lights, FzIcons.Lightbulb, { it.has(TraitIds.LIGHT) }),
-    Shutters(Res.string.house_shutters, FzIcons.Blinds, { it.has(TraitIds.COVER) }),
-    Ventilation(Res.string.house_ventilation, FzIcons.Fan, { it.has(TraitIds.VENTILATION_UNIT) || it.has(TraitIds.VENTILATION_ROOM) }),
-    Cameras(Res.string.house_cameras, FzIcons.Cctv, { it.has(TraitIds.CAMERA) }),
-    Routines(Res.string.installation_tab_routines, FzIcons.Sparkles, { it.installation != null }),
-    Schedules(Res.string.installation_tab_schedules, FzIcons.CalendarClock, { it.installation != null }),
-    Settings(Res.string.tab_settings, FzIcons.Settings, { true }),
+    Home(Res.string.house_title, FzIcons.House, shown = { true }),
+    Climate(Res.string.house_climate, FzIcons.Thermometer, "climate", { it.installation?.airzone == true }),
+    Energy(Res.string.house_energy, FzIcons.Zap, shown = { it.devices.modules.any { d -> d.role != null } || it.devices.linkyGrid }),
+    Solar(Res.string.house_solar, FzIcons.SolarPanel, "solar"),
+    Charging(Res.string.house_charging, FzIcons.PlugZap, "charging"),
+    Lights(Res.string.house_lights, FzIcons.Lightbulb, "lights"),
+    Shutters(Res.string.house_shutters, FzIcons.Blinds, "shutters"),
+    Ventilation(Res.string.house_ventilation, FzIcons.Fan, "ventilation"),
+    Cameras(Res.string.house_cameras, FzIcons.Cctv, "cameras"),
+    Routines(Res.string.installation_tab_routines, FzIcons.Sparkles, shown = { it.installation != null }),
+    Schedules(Res.string.installation_tab_schedules, FzIcons.CalendarClock, shown = { it.installation != null }),
+    Settings(Res.string.tab_settings, FzIcons.Settings, shown = { true }),
     ;
 
     companion object {
-        fun of(ctx: PageContext) = entries.filter { it.shown(ctx) }
+        fun of(ctx: PageContext) = entries.filter { page -> page.shown(ctx) || page.pageId?.let(ctx::gives) == true }
     }
 }
 
-private fun PageContext.has(trait: String) = devices.withTrait(trait).isNotEmpty()
+/** Whether a device of a module has a trait of the page, whatever its version. */
+private fun PageContext.gives(page: String) = PAGE_TRAITS[page].orEmpty().any { name -> devices.modules.any { it.hasTrait(name) } }
 
 /** The accent of a page, as its tile on the home shows it. */
 @Composable

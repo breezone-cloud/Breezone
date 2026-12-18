@@ -1,7 +1,8 @@
 import type { DeviceView } from "@/lib/api"
+import { TRAIT } from "@/lib/traits.generated"
 
 export const isInverter = (d: DeviceView | undefined) =>
-  !!d?.traits.includes("solar.inverter@1")
+  !!d?.traits.includes(TRAIT.solarInverter)
 
 /**
  * How the energy page counts a solar inverter, as the server does: through the meter that says it

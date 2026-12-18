@@ -222,8 +222,8 @@ fun SolarScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (
         nav = nav,
         everyMs = 10_000,
         generated = { ctx ->
-            val inverters = ctx.server.withTrait(TraitIds.INVERTER)
-            val sun = ctx.server.withTrait(TraitIds.FORECAST).firstOrNull()
+            val inverters = ctx.server.withTrait(TraitIds.SOLAR_INVERTER)
+            val sun = ctx.server.withTrait(TraitIds.SOLAR_FORECAST).firstOrNull()
             listOfNotNull(
                 fixedBlock("now", BlockTypes.SOLAR_TODAY).takeIf { inverters.isNotEmpty() || sun == null },
                 fixedBlock("forecast", BlockTypes.SOLAR_FORECAST).takeIf { sun != null },
@@ -513,7 +513,7 @@ fun ChargingScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack
     val hub = koinInject<Hub>()
     val status by hub.deviceStatus.collectAsState()
     val data = installationDevices(serverId, installationId)
-    val charger: DeviceView? = data.withTrait(TraitIds.CHARGER).firstOrNull()
+    val charger: DeviceView? = data.withTrait(TraitIds.EV_CHARGER).firstOrNull()
     PageBoard(
         serverId = serverId,
         installationId = installationId,
@@ -522,7 +522,7 @@ fun ChargingScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack
         subtitle = charger?.name,
         onBack = onBack,
         nav = nav,
-        generated = { ctx -> ctx.server.withTrait(TraitIds.CHARGER).map { fixedBlock("charger-${it.id}", BlockTypes.CHARGER_PAGE, config = mapOf("device_id" to JsonPrimitive(it.id))) } },
+        generated = { ctx -> ctx.server.withTrait(TraitIds.EV_CHARGER).map { fixedBlock("charger-${it.id}", BlockTypes.CHARGER_PAGE, config = mapOf("device_id" to JsonPrimitive(it.id))) } },
         actions = { charger?.let { CommandIndicator(status["$serverId/${it.id}"], Modifier.padding(end = 4.dp)) } },
         header = { if (data.loaded && charger == null) item(key = "empty", contentType = "note") { SectionCard { Muted(stringResource(Res.string.charging_empty)) } } },
     )

@@ -902,3 +902,70 @@ export const TRAIT_KINDS: Record<string, string> = { "audio.deck": "other", "aud
 /** Kinds of devices, in the order of lists (`contracts/ui.json`). */
 export const KINDS = ["climate", "charger", "light", "shutter", "window", "door", "ventilation", "room-air", "switch", "solar", "battery", "energy", "sensor", "camera", "speaker", "remote", "other"] as const
 export type KindId = (typeof KINDS)[number]
+
+/** A kind of device (`contracts/ui.json`): its words, the name of its icon (`ui-icons.ts`), the page that handles it. */
+export type KindMeta = { id: KindId; icon: string; page: string | null; label: { fr: string; en: string; es: string } }
+
+/** Kinds of devices, in the order of lists. */
+export const KIND_META: KindMeta[] = [
+  { id: "climate", icon: "thermometer", page: "climate", label: { fr: "Confort thermique", en: "Heating & cooling", es: "Climatización" } },
+  { id: "charger", icon: "plug-zap", page: "charging", label: { fr: "Recharge", en: "Charging", es: "Recarga" } },
+  { id: "light", icon: "lightbulb", page: "lights", label: { fr: "Lumières", en: "Lights", es: "Luces" } },
+  { id: "shutter", icon: "blinds", page: "shutters", label: { fr: "Volets", en: "Shutters", es: "Persianas" } },
+  { id: "window", icon: "app-window", page: "shutters", label: { fr: "Fenêtres", en: "Windows", es: "Ventanas" } },
+  { id: "door", icon: "door-open", page: "shutters", label: { fr: "Portes", en: "Doors", es: "Puertas" } },
+  { id: "ventilation", icon: "fan", page: "ventilation", label: { fr: "Ventilation", en: "Ventilation", es: "Ventilación" } },
+  { id: "room-air", icon: "wind", page: "ventilation", label: { fr: "Ventilation des pièces", en: "Room ventilation", es: "Ventilación de las habitaciones" } },
+  { id: "switch", icon: "power", page: null, label: { fr: "Prises et boutons", en: "Plugs and buttons", es: "Enchufes y botones" } },
+  { id: "solar", icon: "solar-panel", page: "solar", label: { fr: "Solaire", en: "Solar", es: "Solar" } },
+  { id: "battery", icon: "battery", page: "energy", label: { fr: "Batterie", en: "Battery", es: "Batería" } },
+  { id: "energy", icon: "zap", page: "energy", label: { fr: "Énergie", en: "Energy", es: "Energía" } },
+  { id: "sensor", icon: "gauge", page: null, label: { fr: "Capteurs", en: "Sensors", es: "Sensores" } },
+  { id: "camera", icon: "cctv", page: "cameras", label: { fr: "Caméras", en: "Cameras", es: "Cámaras" } },
+  { id: "speaker", icon: "speaker", page: null, label: { fr: "Enceintes", en: "Speakers", es: "Altavoces" } },
+  { id: "remote", icon: "gamepad", page: null, label: { fr: "Télécommandes", en: "Remotes", es: "Mandos" } },
+  { id: "other", icon: "box", page: null, label: { fr: "Autres", en: "Others", es: "Otros" } },
+]
+
+/** The id of each trait this version reads (`light` → `light@1`): a new major version changes it here. */
+export const TRAIT = {
+  audioDeck: "audio.deck@1",
+  audioMixer: "audio.mixer@1",
+  button: "button@1",
+  camera: "camera@1",
+  climateZone: "climate.zone@1",
+  coverPosition: "cover.position@1",
+  energyBattery: "energy.battery@1",
+  energyMeter: "energy.meter@1",
+  energyPower: "energy.power@1",
+  environmentSensor: "environment.sensor@1",
+  evCharger: "ev.charger@1",
+  gateway: "gateway@1",
+  genericButton: "generic.button@1",
+  genericNumber: "generic.number@1",
+  genericSelect: "generic.select@1",
+  genericSensor: "generic.sensor@1",
+  genericSwitch: "generic.switch@1",
+  light: "light@1",
+  lightShow: "light.show@1",
+  mediaPlayer: "media.player@1",
+  solarForecast: "solar.forecast@1",
+  solarInverter: "solar.inverter@1",
+  solarPanel: "solar.panel@1",
+  switchRelay: "switch.relay@1",
+  ventilationRoom: "ventilation.room@1",
+  ventilationUnit: "ventilation.unit@1",
+  zigbeeBridge: "zigbee.bridge@1",
+} as const
+
+/** The pages of the app, with the traits (any version) whose devices give them. */
+export const PAGE_TRAITS: Record<string, string[]> = {
+  climate: ["climate.zone"],
+  charging: ["ev.charger"],
+  lights: ["light", "light.show"],
+  shutters: ["cover.position"],
+  ventilation: ["ventilation.unit", "ventilation.room"],
+  solar: ["solar.inverter", "solar.panel", "solar.forecast"],
+  energy: ["energy.battery", "energy.meter", "energy.power"],
+  cameras: ["camera"],
+}

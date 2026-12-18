@@ -8,8 +8,9 @@ import { CameraCard } from "@/components/camera-card"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useGoesWithChosen } from "@/lib/selected-installation"
+import { TRAIT } from "@/lib/traits.generated"
 
-const isCamera = (d: DeviceView) => d.traits.includes("camera@1")
+const isCamera = (d: DeviceView) => d.traits.includes(TRAIT.camera)
 
 /** The cameras and doorbells: the picture of their last event, and what they saw. */
 export function CamerasPage() {

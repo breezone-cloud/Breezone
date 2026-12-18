@@ -82,6 +82,7 @@ import com.breezone.app.ui.home.AppPage
 import com.breezone.app.ui.home.ModulePageScreen
 import com.breezone.app.ui.home.uiIcon
 import com.breezone.app.ui.home.DeviceKind
+import com.breezone.app.ui.home.page
 import com.breezone.app.ui.home.HomeBoard
 import com.breezone.app.ui.home.HomeNav
 import com.breezone.app.ui.home.PageContext

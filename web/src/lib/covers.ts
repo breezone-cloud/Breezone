@@ -1,5 +1,6 @@
 import type { DeviceView } from "@/lib/api"
 import { t } from "@/lib/i18n"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** The state of a shutter, a blind, a roof window or a door, as `cover.position@1` describes it. */
 export type CoverState = {
@@ -9,7 +10,7 @@ export type CoverState = {
   stoppable?: boolean
 }
 
-export const isCover = (d: DeviceView) => d.traits.includes("cover.position@1")
+export const isCover = (d: DeviceView) => d.traits.includes(TRAIT.coverPosition)
 
 export const coverState = (d: DeviceView) => (d.state ?? {}) as CoverState
 

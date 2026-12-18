@@ -13,7 +13,7 @@ class InstallationDevicesTest {
     private val homeZone = DeviceView(id = 1, installationId = 1, traits = listOf("climate.zone@1"))
     private val officeZone = DeviceView(id = 2, installationId = 2, traits = listOf("climate.zone@1"))
     private val homeLamp = DeviceView(id = 3, sourceId = 10, traits = listOf(TraitIds.LIGHT), roomId = 100)
-    private val homeShutter = DeviceView(id = 4, sourceId = 11, traits = listOf(TraitIds.COVER), roomId = 100)
+    private val homeShutter = DeviceView(id = 4, sourceId = 11, traits = listOf(TraitIds.COVER_POSITION), roomId = 100)
     private val officeLamp = DeviceView(id = 5, sourceId = 20, nodeId = 7, traits = listOf(TraitIds.LIGHT), roomId = 200)
     private val homeCamera = DeviceView(id = 6, sourceId = 12, traits = listOf(TraitIds.CAMERA))
 
@@ -40,7 +40,7 @@ class InstallationDevicesTest {
         assertEquals(listOf(200L), shown.rooms.map { it.id })
         assertTrue(shown.pages.isEmpty(), "the house's module pages are not in the bar")
         assertTrue(shown.withTrait(TraitIds.CAMERA).isEmpty())
-        assertTrue(shown.withTrait(TraitIds.COVER).isEmpty())
+        assertTrue(shown.withTrait(TraitIds.COVER_POSITION).isEmpty())
     }
 
     @Test

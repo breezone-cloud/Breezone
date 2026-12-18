@@ -69,6 +69,7 @@ import {
   shown,
   zoneOf,
 } from "./model"
+import { TRAIT } from "@/lib/traits.generated"
 
 type Home = {
   devices: DeviceView[]
@@ -195,15 +196,15 @@ function available(home: Home): BlockType[] {
     if (b === "air_quality")
       return home.devices.some((d) => measuresAir(d, home))
     if (b === "light_scenes" || b === "light_panel" || b === "light_room")
-      return has("light@1")
+      return has(TRAIT.light)
     if (b === "shutter_room") return home.devices.some(isCover)
-    if (b === "ventilation_valves") return has("ventilation.room@1")
+    if (b === "ventilation_valves") return has(TRAIT.ventilationRoom)
     if (b === "climate_zones") return (home.installation?.zones.length ?? 0) > 0
     if (b === "climate_devices") return home.devices.some(isModuleClimate)
-    if (b === "charger" || b === "charger_curve") return has("ev.charger@1")
-    if (b === "solar_forecast") return has("solar.forecast@1")
-    if (b.startsWith("solar_")) return has("solar.inverter@1")
-    if (b === "ventilation_house") return has("ventilation.unit@1")
+    if (b === "charger" || b === "charger_curve") return has(TRAIT.evCharger)
+    if (b === "solar_forecast") return has(TRAIT.solarForecast)
+    if (b.startsWith("solar_")) return has(TRAIT.solarInverter)
+    if (b === "ventilation_house") return has(TRAIT.ventilationUnit)
     if (b === "ventilation_rooms") return ventilationFields(home).length > 0
     if (b === "linky") return !!home.linky
     return true
@@ -504,7 +505,7 @@ function Settings({
         </>
       )
     case "light_panel": {
-      const lights = home.devices.filter((d) => d.traits.includes("light@1"))
+      const lights = home.devices.filter((d) => d.traits.includes(TRAIT.light))
       const value =
         typeof c.room_id === "number"
           ? `room:${c.room_id}`
@@ -587,7 +588,7 @@ function Settings({
     case "charger":
     case "charger_curve": {
       const chargers = home.devices.filter((d) =>
-        d.traits.includes("ev.charger@1")
+        d.traits.includes(TRAIT.evCharger)
       )
       // With one charger, nothing to choose: the block follows it.
       if (chargers.length < 2)
@@ -840,7 +841,7 @@ function Settings({
     case "shutter_room": {
       const members = home.devices.filter(
         block.type === "light_room"
-          ? (d) => d.traits.includes("light@1")
+          ? (d) => d.traits.includes(TRAIT.light)
           : isCover
       )
       return (
@@ -1024,7 +1025,9 @@ function catalog(home: Home): Entry[] {
           )
         break
       case "light_panel": {
-        const lights = home.devices.filter((d) => d.traits.includes("light@1"))
+        const lights = home.devices.filter((d) =>
+          d.traits.includes(TRAIT.light)
+        )
         for (const r of home.rooms)
           if (lights.some((d) => d.room_id === r.id))
             add(
@@ -1128,7 +1131,7 @@ function KpiOrder({
 /** The measures of the ventilated rooms that have a history, to compare them on one chart. */
 function ventilationFields(home: Home) {
   const rooms = home.devices.filter((d) =>
-    d.traits.includes("ventilation.room@1")
+    d.traits.includes(TRAIT.ventilationRoom)
   )
   if (rooms.length === 0) return []
   const has = new Set(

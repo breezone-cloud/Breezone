@@ -597,12 +597,6 @@
     <string name="automations_skipped">Did not run</string>
 
     <!-- Home of the app: cards each user arranges -->
-    <string name="kind_windows">Windows</string>
-    <string name="kind_doors">Doors</string>
-    <string name="kind_room_air">Room ventilation</string>
-    <string name="kind_switches">Plugs and buttons</string>
-    <string name="kind_battery">Battery</string>
-    <string name="kind_speakers">Speakers</string>
     <string name="module_page_gone">This page no longer exists: its module was removed or switched off.</string>
     <string name="module_page_update">This part of the page needs a newer version of the app.</string>
     <string name="module_pad">Pad %1$d</string>
@@ -645,9 +639,6 @@
     <string name="ambiance_playlist">PLAYLIST</string>
     <string name="ambiance_queue_empty">Empty queue: drop audio files on the deck from the web.</string>
     <string name="ambiance_untitled">Untitled</string>
-    <string name="kind_remotes">Remotes</string>
-    <string name="kind_sensors">Sensors</string>
-    <string name="kind_other">Others</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="remote_last_button">last press: button %1$d</string>

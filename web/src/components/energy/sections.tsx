@@ -68,6 +68,7 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { TRAIT } from "@/lib/traits.generated"
 
 export type Period = "day" | "week" | "month" | "year" | "years"
 
@@ -1728,7 +1729,7 @@ function roleText(
   // As the server counts it: a charger is a consumption, unless a meter on its line measures it.
   if (
     !d.role &&
-    d.traits.includes("ev.charger@1") &&
+    d.traits.includes(TRAIT.evCharger) &&
     !devices.some((x) => x.id !== d.id && x.measures.device_id === d.id)
   )
     return t("Consommation, comptée d'office")
@@ -1764,7 +1765,7 @@ export function Measures({
       setTimeout(() => qc.invalidateQueries({ queryKey: ["devices"] }), 4_000)
     },
   })
-  const measures = devices.filter((d) => d.traits.includes("energy.power@1"))
+  const measures = devices.filter((d) => d.traits.includes(TRAIT.energyPower))
   const phases = measures.find((d) => typeof d.state?.power_a === "number")
   return (
     <Card className="h-full rounded-3xl">
@@ -1834,7 +1835,7 @@ export function Measures({
                       {e ? kwh(Math.max(e.energy_in, e.energy_out)) : "–"}
                     </td>
                     <td className="py-2.5 text-right">
-                      {d.traits.includes("switch.relay@1") &&
+                      {d.traits.includes(TRAIT.switchRelay) &&
                         typeof on === "boolean" && (
                           <Switch
                             checked={on}

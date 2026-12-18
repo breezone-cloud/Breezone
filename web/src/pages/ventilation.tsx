@@ -38,9 +38,12 @@ import {
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorText, number } from "@/lib/format"
+import { TRAIT } from "@/lib/traits.generated"
 
-export const isUnit = (d: DeviceView) => d.traits.includes("ventilation.unit@1")
-export const isRoom = (d: DeviceView) => d.traits.includes("ventilation.room@1")
+export const isUnit = (d: DeviceView) =>
+  d.traits.includes(TRAIT.ventilationUnit)
+export const isRoom = (d: DeviceView) =>
+  d.traits.includes(TRAIT.ventilationRoom)
 const roomState = (d: DeviceView) =>
   (d.state ?? {}) as Partial<VentilationRoomState>
 const unitState = (d: DeviceView) =>

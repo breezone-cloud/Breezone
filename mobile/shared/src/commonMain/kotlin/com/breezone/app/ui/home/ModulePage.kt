@@ -1,5 +1,6 @@
 package com.breezone.app.ui.home
 
+import com.breezone.app.data.TraitIds
 import com.breezone.app.data.devicesOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -70,7 +71,7 @@ import org.koin.compose.koinInject
 /** The blocks this version of the app draws; any other says that it needs an update. */
 private val KNOWN_BLOCKS = setOf("devices", "console", "deck", "mixer", "pads", "library")
 
-/** The icon a module's page names (`icons` of `server/contracts/ui.json`). */
+/** The icon a kind or a module's page names (`icons` of `server/contracts/ui.json`). */
 fun uiIcon(name: String): ImageVector = when (name) {
     "thermometer" -> FzIcons.Thermometer
     "plug-zap" -> FzIcons.PlugZap
@@ -84,6 +85,8 @@ fun uiIcon(name: String): ImageVector = when (name) {
     "solar-panel" -> FzIcons.SolarPanel
     "battery" -> FzIcons.BatteryMedium
     "zap" -> FzIcons.Zap
+    "gauge" -> FzIcons.Gauge
+    "cctv" -> FzIcons.Cctv
     "speaker" -> FzIcons.Speaker
     "gamepad" -> FzIcons.Gamepad2
     else -> FzIcons.Box
@@ -93,7 +96,7 @@ internal fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.conte
 
 // The spots and the stage show this home's lights and speakers, not those another server shares;
 // an entertainment area is no lamp (its lamps are the spots).
-private fun DeviceView.isHere() = source != "breezone.node" && !has("light.show@1")
+private fun DeviceView.isHere() = source != "breezone.node" && !has(TraitIds.LIGHT_SHOW)
 
 /** A page a module adds to the bar (`pages` of its manifest), drawn from its blocks. */
 @Composable

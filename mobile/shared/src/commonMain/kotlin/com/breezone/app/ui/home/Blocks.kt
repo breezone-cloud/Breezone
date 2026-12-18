@@ -218,21 +218,21 @@ enum class BlockKind(
         Energy, EnergyNow, EnergyToday, EnergyUses, EnergyKpis, EnergyDays, EnergyMeasures, Linky ->
             ctx.live?.roles?.any == true || ctx.server.modules.any { it.role != null }
         EnergySurplus -> AppPage.Solar in ctx.pages || ctx.server.modules.any { it.role != null }
-        SolarDays -> ctx.server.withTrait(TraitIds.INVERTER).isNotEmpty() && AppPage.Solar in ctx.pages
+        SolarDays -> ctx.server.withTrait(TraitIds.SOLAR_INVERTER).isNotEmpty() && AppPage.Solar in ctx.pages
         LightScenes, LightRoom -> ctx.server.withTrait(TraitIds.LIGHT).isNotEmpty() && AppPage.Lights in ctx.pages
-        ShutterRoom -> ctx.server.withTrait(TraitIds.COVER).isNotEmpty()
+        ShutterRoom -> ctx.server.withTrait(TraitIds.COVER_POSITION).isNotEmpty()
         VentilationValves -> ctx.server.withTrait(TraitIds.VENTILATION_ROOM).isNotEmpty() && AppPage.Ventilation in ctx.pages
         ClimateZones -> ctx.installation?.zones?.isNotEmpty() == true
-        ClimateDevices -> ctx.server.withTrait(TraitIds.CLIMATE).isNotEmpty()
-        ChargerPage -> ctx.server.withTrait(TraitIds.CHARGER).isNotEmpty() && AppPage.Charging in ctx.pages
+        ClimateDevices -> ctx.server.withTrait(TraitIds.CLIMATE_ZONE).isNotEmpty()
+        ChargerPage -> ctx.server.withTrait(TraitIds.EV_CHARGER).isNotEmpty() && AppPage.Charging in ctx.pages
         Zones -> ctx.installation?.zones?.isNotEmpty() == true
         Room, Kind, Device -> ctx.devices.isNotEmpty()
         Chart -> ctx.devices.isNotEmpty()
         ZoneHistory -> ctx.installation?.zones?.isNotEmpty() == true
         AirQuality -> ctx.installation?.zones?.any { it.airQuality != null } == true
-        Charger, ChargerCurve -> ctx.server.withTrait(TraitIds.CHARGER).isNotEmpty() && AppPage.Charging in ctx.pages
-        SolarToday, SolarPanels -> ctx.server.withTrait(TraitIds.INVERTER).isNotEmpty() && AppPage.Solar in ctx.pages
-        SolarForecast -> ctx.server.withTrait(TraitIds.FORECAST).isNotEmpty() && AppPage.Solar in ctx.pages
+        Charger, ChargerCurve -> ctx.server.withTrait(TraitIds.EV_CHARGER).isNotEmpty() && AppPage.Charging in ctx.pages
+        SolarToday, SolarPanels -> ctx.server.withTrait(TraitIds.SOLAR_INVERTER).isNotEmpty() && AppPage.Solar in ctx.pages
+        SolarForecast -> ctx.server.withTrait(TraitIds.SOLAR_FORECAST).isNotEmpty() && AppPage.Solar in ctx.pages
         VentilationHouse -> ctx.server.withTrait(TraitIds.VENTILATION_UNIT).isNotEmpty() && AppPage.Ventilation in ctx.pages
         VentilationRooms -> ctx.server.withTrait(TraitIds.VENTILATION_ROOM).isNotEmpty() && AppPage.Ventilation in ctx.pages
         LightPanel -> ctx.server.withTrait(TraitIds.LIGHT).isNotEmpty() && AppPage.Lights in ctx.pages
@@ -296,13 +296,13 @@ fun BlockContent(b: DashboardBlock, ctx: HomeContext, editing: Boolean) {
         BlockKind.Charger -> charger(b, ctx)?.let { ChargerHero(ctx.serverId, it) } ?: Gone()
         BlockKind.ChargerCurve -> charger(b, ctx)?.let { ChargerPowerCard(ctx.serverId, it) } ?: Gone()
         BlockKind.SolarToday -> {
-            val sun = ctx.server.withTrait(TraitIds.FORECAST).firstOrNull()
-            SolarNowCard(ctx.live, ctx.day, ctx.server.withTrait(TraitIds.INVERTER), rememberSolarForecast(ctx.hub, ctx.serverId, sun?.id))
+            val sun = ctx.server.withTrait(TraitIds.SOLAR_FORECAST).firstOrNull()
+            SolarNowCard(ctx.live, ctx.day, ctx.server.withTrait(TraitIds.SOLAR_INVERTER), rememberSolarForecast(ctx.hub, ctx.serverId, sun?.id))
         }
-        BlockKind.SolarForecast -> ctx.server.withTrait(TraitIds.FORECAST).firstOrNull()?.let { sun ->
+        BlockKind.SolarForecast -> ctx.server.withTrait(TraitIds.SOLAR_FORECAST).firstOrNull()?.let { sun ->
             SolarForecastCard(sun, rememberSolarForecast(ctx.hub, ctx.serverId, sun.id), ctx.day)
         } ?: Gone()
-        BlockKind.SolarPanels -> ctx.server.withTrait(TraitIds.INVERTER).forEach { InverterCard(it, ctx.server.withTrait(TraitIds.PANEL)) }
+        BlockKind.SolarPanels -> ctx.server.withTrait(TraitIds.SOLAR_INVERTER).forEach { InverterCard(it, ctx.server.withTrait(TraitIds.SOLAR_PANEL)) }
         BlockKind.VentilationHouse -> ctx.server.withTrait(TraitIds.VENTILATION_UNIT).firstOrNull()?.let { unit ->
             VentilationHouseCard(ctx.serverId, unit, ctx.server.withTrait(TraitIds.VENTILATION_ROOM).filter { it.sourceId == unit.sourceId })
         } ?: Gone()
@@ -332,7 +332,7 @@ fun BlockContent(b: DashboardBlock, ctx: HomeContext, editing: Boolean) {
             if (list.isNotEmpty()) LightRoomCard(ctx.serverId, ctx.rooms.firstOrNull { it.id == b.long("room_id") }, list) { id -> openDevice(ctx, id) }
         }
         BlockKind.ShutterRoom -> {
-            val list = ctx.server.withTrait(TraitIds.COVER).filter { it.roomId == b.long("room_id") }
+            val list = ctx.server.withTrait(TraitIds.COVER_POSITION).filter { it.roomId == b.long("room_id") }
             if (list.isNotEmpty()) ShutterRoomCard(ctx.serverId, ctx.rooms.firstOrNull { it.id == b.long("room_id") }, list) { id -> openDevice(ctx, id) }
         }
         BlockKind.VentilationValves -> ValvesCard(ctx.server) { id -> openDevice(ctx, id) }
@@ -365,7 +365,7 @@ private fun zoneBlock(b: DashboardBlock, ctx: HomeContext): Zone? = ctx.devices.
 
 /** The charger a card shows: the one chosen, else the first. */
 private fun charger(b: DashboardBlock, ctx: HomeContext): DeviceView? {
-    val chargers = ctx.server.withTrait(TraitIds.CHARGER)
+    val chargers = ctx.server.withTrait(TraitIds.EV_CHARGER)
     return chargers.firstOrNull { it.id == b.long("device_id") } ?: chargers.firstOrNull()
 }
 
@@ -424,7 +424,7 @@ private fun pageSummary(page: AppPage, ctx: HomeContext): Triple<String, Color, 
             Triple(pluralStringResource(Res.plurals.lights_on_of, on, on, lights.size), Fz.colors.light, page.icon)
         }
         AppPage.Shutters -> {
-            val covers = d.withTrait(TraitIds.COVER)
+            val covers = d.withTrait(TraitIds.COVER_POSITION)
             val open = covers.count { it.available && (it.stateAs(CoverPositionState.serializer())?.position ?: 0) > 0 }
             Triple(pluralStringResource(Res.plurals.shutters_open_of, open, open, covers.size), Fz.colors.shutter, page.icon)
         }
@@ -443,11 +443,11 @@ private fun pageSummary(page: AppPage, ctx: HomeContext): Triple<String, Color, 
             Triple(sub, Fz.colors.warning, page.icon)
         }
         AppPage.Solar -> {
-            val power = d.withTrait(TraitIds.INVERTER).sumOf { it.stateAs(EnergyPowerState.serializer())?.power ?: 0.0 }
+            val power = d.withTrait(TraitIds.SOLAR_INVERTER).sumOf { it.stateAs(EnergyPowerState.serializer())?.power ?: 0.0 }
             Triple(formatPower(power), Fz.colors.warning, page.icon)
         }
         AppPage.Charging -> {
-            val c = d.withTrait(TraitIds.CHARGER).firstOrNull()
+            val c = d.withTrait(TraitIds.EV_CHARGER).firstOrNull()
             val shown = c?.stateAs(EvChargerState.serializer())?.shown ?: ChargerShown.Available
             val power = c?.stateAs(EnergyPowerState.serializer())?.power ?: 0.0
             val sub = if (shown == ChargerShown.Charging) formatPower(power) else chargerLabel(shown)

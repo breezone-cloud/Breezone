@@ -164,7 +164,7 @@ private fun ClimatePage(serverId: String, installationId: Long, inst: Installati
         generated = { ctx ->
             groupZones(ctx.installation?.zones.orEmpty()).map { (group, _) ->
                 fixedBlock("group-${group.orEmpty()}", BlockTypes.CLIMATE_ZONES, config = mapOf("group" to (group?.let(::JsonPrimitive) ?: JsonNull)))
-            } + ctx.server.withTrait(TraitIds.CLIMATE).map { it.source }.distinct().map { source ->
+            } + ctx.server.withTrait(TraitIds.CLIMATE_ZONE).map { it.source }.distinct().map { source ->
                 fixedBlock("devices-$source", BlockTypes.CLIMATE_DEVICES, config = mapOf("source" to JsonPrimitive(source)))
             }
         },
@@ -275,7 +275,7 @@ internal fun climateGroupName(source: String): String =
 /** The heating or cooling devices of a module (`source`; every module when none), with what they read. */
 @Composable
 internal fun ClimateDevicesBlock(ctx: HomeContext, source: String?) {
-    val climate = ctx.server.withTrait(TraitIds.CLIMATE).filter { source == null || it.source == source }
+    val climate = ctx.server.withTrait(TraitIds.CLIMATE_ZONE).filter { source == null || it.source == source }
     if (climate.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         climate.groupBy { it.source }.forEach { (src, devices) ->
@@ -294,7 +294,7 @@ internal fun ClimateDevicesBlock(ctx: HomeContext, source: String?) {
                 }
                 ClimateDeviceCard(
                     device = d,
-                    sensors = ctx.server.withTrait(TraitIds.SENSOR).filter { it.source == d.source && it.sourceId == d.sourceId },
+                    sensors = ctx.server.withTrait(TraitIds.GENERIC_SENSOR).filter { it.source == d.source && it.sourceId == d.sourceId },
                     status = ctx.deviceStatus["${ctx.serverId}/${d.id}"],
                     onToggle = { on ->
                         ctx.hub.act(ctx.serverId, d, "climate.zone", "set", buildJsonObject { put("on", on) }, buildJsonObject { put("on", on) })

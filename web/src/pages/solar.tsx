@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TRAIT } from "@/lib/traits.generated"
 
 const SUN = "var(--warning)"
 
@@ -500,7 +501,9 @@ export function SolarKpisBlock() {
     refetchInterval: 60_000,
   })
   const forecast = useSolarForecast()
-  const inverters = devices.filter((d) => d.traits.includes("solar.inverter@1"))
+  const inverters = devices.filter((d) =>
+    d.traits.includes(TRAIT.solarInverter)
+  )
   // The production as the energy page counts it (a meter on the line, else the inverters).
   const now =
     live.data?.solar ?? sum(inverters.map((i) => stateNumber(i, "power")))
@@ -558,8 +561,8 @@ export function SolarPage() {
   const home = useHomeData()
   const forecast = useSolarForecast()
   const all = home.page.devices
-  const inverters = all.filter((d) => d.traits.includes("solar.inverter@1"))
-  const panels = all.filter((d) => d.traits.includes("solar.panel@1"))
+  const inverters = all.filter((d) => d.traits.includes(TRAIT.solarInverter))
+  const panels = all.filter((d) => d.traits.includes(TRAIT.solarPanel))
   const hasForecast = !!forecast.device
   const generated = useMemo(
     () => solarLayout(inverters.length > 0, hasForecast),

@@ -50,37 +50,13 @@ import com.breezone.app.ui.theme.Fz
 import com.breezone.app.ui.tone
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * A kind of device, as cards and lists group them (the web's `deviceType`, same order): its name,
- * its icon, and the page of the bar that handles it.
- */
-enum class DeviceKind(val id: String, val label: StringResource, val icon: ImageVector, val page: AppPage?) {
-    Climate("climate", Res.string.house_climate, FzIcons.Thermometer, AppPage.Climate),
-    Charger("charger", Res.string.house_charging, FzIcons.PlugZap, AppPage.Charging),
-    Light("light", Res.string.house_lights, FzIcons.Lightbulb, AppPage.Lights),
-    Shutter("shutter", Res.string.house_shutters, FzIcons.Blinds, AppPage.Shutters),
-    Window("window", Res.string.kind_windows, FzIcons.AppWindow, AppPage.Shutters),
-    Door("door", Res.string.kind_doors, FzIcons.DoorOpen, AppPage.Shutters),
-    Ventilation("ventilation", Res.string.house_ventilation, FzIcons.Fan, AppPage.Ventilation),
-    RoomAir("room-air", Res.string.kind_room_air, FzIcons.Wind, AppPage.Ventilation),
-    Switch("switch", Res.string.kind_switches, FzIcons.Power, null),
-    Solar("solar", Res.string.house_solar, FzIcons.SolarPanel, AppPage.Solar),
-    Battery("battery", Res.string.kind_battery, FzIcons.BatteryMedium, AppPage.Energy),
-    Energy("energy", Res.string.house_energy, FzIcons.Zap, AppPage.Energy),
-    Sensor("sensor", Res.string.kind_sensors, FzIcons.Thermometer, null),
-    Camera("camera", Res.string.house_cameras, FzIcons.Cctv, AppPage.Cameras),
-    Speaker("speaker", Res.string.kind_speakers, FzIcons.Speaker, null),
-    Remote("remote", Res.string.kind_remotes, FzIcons.Gamepad2, null),
-    Other("other", Res.string.kind_other, FzIcons.Box, null),
-    ;
+/** The icon of a kind (`contracts/ui.json`). */
+val DeviceKind.icon: ImageVector get() = uiIcon(iconName)
 
-    companion object {
-        fun byId(id: String?) = entries.firstOrNull { it.id == id }
-    }
-}
+/** The page of the bar that handles a kind, if any. */
+val DeviceKind.page: AppPage? get() = AppPage.entries.firstOrNull { it.pageId != null && it.pageId == pageId }
 
 /**
  * The kind of a device: its own kind when it names one (a shutter, a window…), else the first in

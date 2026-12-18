@@ -160,8 +160,8 @@ internal object DemoModules {
                 id = id, kind = kind, traits = traits, source = source, sourceId = sourceId, reference = JsonPrimitive("demo-$id"),
                 name = name, roomId = room, role = role, position = id, state = s, canControl = true,
             )
-        val light = listOf("light@1")
-        val cover = listOf("cover.position@1")
+        val light = listOf(TraitIds.LIGHT)
+        val cover = listOf(TraitIds.COVER_POSITION)
         devices = mutableListOf(
             dev(101, "light", light, "hue", HUE, getString(Res.string.demo_light_living), LIVING,
                 s = state("on" to true, "brightness" to 70, "mode" to "color", "color" to "#ffb35c", "color_temp" to 2700, "color_temp_min" to 2000, "color_temp_max" to 6500, "reachable" to true)),
@@ -179,20 +179,20 @@ internal object DemoModules {
                 s = state("position" to 0, "target" to 0, "moving" to "stopped", "stoppable" to true)),
             dev(114, "shutter", cover, "homekit", HOMEKIT, getString(Res.string.demo_cover_office), OFFICE,
                 s = state("position" to 100, "target" to 100, "moving" to "stopped", "stoppable" to true)),
-            dev(GRID, "energy.power", listOf("energy.power@1", "energy.meter@1"), "shelly", SHELLY, getString(Res.string.demo_meter_grid), GARAGE, "grid", state()),
-            dev(SOLAR, "energy.power", listOf("energy.power@1"), "shelly", SHELLY, getString(Res.string.demo_meter_solar), GARAGE, "solar", state()),
-            dev(HEATER, "switch.relay", listOf("switch.relay@1", "energy.power@1"), "shelly", SHELLY, getString(Res.string.demo_water_heater), GARAGE, "consumption", state()),
-            dev(CHARGER, "ev.charger", listOf("ev.charger@1", "energy.power@1"), "trydan", TRYDAN, getString(Res.string.demo_charger), GARAGE, s = state()),
-            dev(INVERTER, "solar.inverter", listOf("solar.inverter@1", "energy.power@1"), "hoymiles", HOYMILES, getString(Res.string.demo_inverter), GARAGE, s = state()),
-            dev(131, "ventilation.unit", listOf("ventilation.unit@1"), "renson", RENSON, getString(Res.string.demo_ventilation), null,
+            dev(GRID, "energy.power", listOf(TraitIds.ENERGY_POWER, TraitIds.ENERGY_METER), "shelly", SHELLY, getString(Res.string.demo_meter_grid), GARAGE, "grid", state()),
+            dev(SOLAR, "energy.power", listOf(TraitIds.ENERGY_POWER), "shelly", SHELLY, getString(Res.string.demo_meter_solar), GARAGE, "solar", state()),
+            dev(HEATER, "switch.relay", listOf(TraitIds.SWITCH_RELAY, TraitIds.ENERGY_POWER), "shelly", SHELLY, getString(Res.string.demo_water_heater), GARAGE, "consumption", state()),
+            dev(CHARGER, "ev.charger", listOf(TraitIds.EV_CHARGER, TraitIds.ENERGY_POWER), "trydan", TRYDAN, getString(Res.string.demo_charger), GARAGE, s = state()),
+            dev(INVERTER, "solar.inverter", listOf(TraitIds.SOLAR_INVERTER, TraitIds.ENERGY_POWER), "hoymiles", HOYMILES, getString(Res.string.demo_inverter), GARAGE, s = state()),
+            dev(131, "ventilation.unit", listOf(TraitIds.VENTILATION_UNIT), "renson", RENSON, getString(Res.string.demo_ventilation), null,
                 s = state("flow" to 118, "power" to 17, "air_quality_index" to 2, "main_pollutant" to "humidity", "worst_room" to getString(Res.string.demo_room_bathroom), "boost" to false, "sensors" to true)),
-            dev(132, "ventilation.room", listOf("ventilation.room@1"), "renson", RENSON, getString(Res.string.demo_room_bathroom), BATHROOM,
+            dev(132, "ventilation.room", listOf(TraitIds.VENTILATION_ROOM), "renson", RENSON, getString(Res.string.demo_room_bathroom), BATHROOM,
                 s = state("flow" to 52, "nominal" to 75, "level" to 70, "profile" to "health", "boost" to false, "humidity" to 68, "temperature" to 21.4, "air_quality_index" to 2, "main_pollutant" to "humidity")),
-            dev(133, "ventilation.room", listOf("ventilation.room@1"), "renson", RENSON, getString(Res.string.demo_room_kitchen), KITCHEN,
+            dev(133, "ventilation.room", listOf(TraitIds.VENTILATION_ROOM), "renson", RENSON, getString(Res.string.demo_room_kitchen), KITCHEN,
                 s = state("flow" to 41, "nominal" to 75, "level" to 55, "profile" to "health", "boost" to false, "humidity" to 51, "temperature" to 20.8, "co2" to 720, "voc" to 180, "air_quality_index" to 1)),
-            dev(134, "ventilation.room", listOf("ventilation.room@1"), "renson", RENSON, getString(Res.string.demo_zone_bedroom1), BEDROOM,
+            dev(134, "ventilation.room", listOf(TraitIds.VENTILATION_ROOM), "renson", RENSON, getString(Res.string.demo_zone_bedroom1), BEDROOM,
                 s = state("flow" to 25, "nominal" to 50, "level" to 50, "profile" to "eco", "boost" to false, "humidity" to 47, "temperature" to 18.6, "co2" to 610, "air_quality_index" to 1)),
-            dev(141, "remote", listOf("button@1"), "homekit", HOMEKIT, getString(Res.string.demo_remote), LIVING, s = state("buttons" to 4)),
+            dev(141, "remote", listOf(TraitIds.BUTTON), "homekit", HOMEKIT, getString(Res.string.demo_remote), LIVING, s = state("buttons" to 4)),
         )
         scenes = listOf(
             SceneView(HUE, "reading", getString(Res.string.demo_scene_reading), rooms[0].name, listOf(101)),
@@ -323,14 +323,14 @@ internal object DemoModules {
         d.id == SOLAR || d.id == INVERTER -> mapOf("power" to ::solar)
         d.id == HEATER -> mapOf("power" to { ts -> if (heaterOn(ts)) 1800.0 else 0.0 })
         d.id == CHARGER -> mapOf("power" to ::carPower)
-        d.has("ventilation.room@1") -> {
+        d.has(TraitIds.VENTILATION_ROOM) -> {
             val base = d.state?.get("humidity")?.jsonPrimitive?.doubleOrNull ?: 50.0
             mapOf(
                 "humidity" to { ts -> r1(base - 6 + 8 * max(0.0, sin((hourOf(ts) - 6) / 3 * PI)) + 2 * sin(ts / 5000.0)) },
                 "flow" to { ts -> r1((d.state?.get("flow")?.jsonPrimitive?.doubleOrNull ?: 40.0) * (0.7 + 0.3 * sin(ts / 7000.0))) },
             )
         }
-        d.has("ventilation.unit@1") -> mapOf("flow" to { ts -> r1(110 + 25 * sin(ts / 6000.0)) })
+        d.has(TraitIds.VENTILATION_UNIT) -> mapOf("flow" to { ts -> r1(110 + 25 * sin(ts / 6000.0)) })
         else -> emptyMap()
     }
 

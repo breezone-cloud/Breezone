@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** How long the bridge is asked for its key of the stream, once its button is to be pressed. */
 const LINK_S = 90
@@ -31,7 +32,7 @@ const stateOf = (d: DeviceView): State => (d.state ?? {}) as State
 const words = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []
 
-export const isArea = (d: DeviceView) => d.traits.includes("light.show@1")
+export const isArea = (d: DeviceView) => d.traits.includes(TRAIT.lightShow)
 
 /**
  * The real time of a source's entertainment areas (`light.show@1`): link the bridge once (its

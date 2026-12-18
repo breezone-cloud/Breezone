@@ -25,6 +25,7 @@ import { energyLayout } from "@/components/overview/model"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { TRAIT } from "@/lib/traits.generated"
 
 const periodLabel = (p: Period) =>
   ({
@@ -86,7 +87,7 @@ export function EnergyPage() {
   const e = useEnergy(period, date)
   const anyRole = e.live && Object.values(e.live.roles).some(Boolean)
   const measured = (devices.data ?? []).filter(
-    (d) => d.source_id !== null && d.traits.includes("energy.power@1")
+    (d) => d.source_id !== null && d.traits.includes(TRAIT.energyPower)
   )
   const products = [
     ...new Set(

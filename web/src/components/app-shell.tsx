@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { lang, t } from "@/lib/i18n"
 import { uiIcon } from "@/lib/ui-icons"
+import { givesPage } from "@/lib/device-icons"
 import { isModuleClimate } from "@/components/overview/model"
 import { useProfileLanguage } from "@/hooks/use-profile-language"
 import { useProfilePalette } from "@/hooks/use-profile-palette"
@@ -69,17 +70,9 @@ type NavItem = {
   label: string
   icon: typeof Zap
   end: boolean
-  /** Shown only when a module provides it, or to administrators. */
-  when?:
-    | "climate"
-    | "energy"
-    | "solar"
-    | "charger"
-    | "light"
-    | "cover"
-    | "ventilation"
-    | "camera"
-    | "admin"
+  /** Shown only when a module provides it (`page:` a page of `PAGE_TRAITS`), or to
+   * administrators. */
+  when?: "climate" | "energy" | `page:${string}` | "admin"
 }
 
 /** The menu, in sections as in the mockups; a section without an item is not shown. */
@@ -113,42 +106,42 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
         label: t("Lumières"),
         icon: Lightbulb,
         end: false,
-        when: "light",
+        when: "page:lights",
       },
       {
         to: "/volets",
         label: t("Volets"),
         icon: Blinds,
         end: false,
-        when: "cover",
+        when: "page:shutters",
       },
       {
         to: "/ventilation",
         label: t("Ventilation"),
         icon: Fan,
         end: false,
-        when: "ventilation",
+        when: "page:ventilation",
       },
       {
         to: "/cameras",
         label: t("Caméras"),
         icon: Cctv,
         end: false,
-        when: "camera",
+        when: "page:cameras",
       },
       {
         to: "/solaire",
         label: t("Solaire"),
         icon: SolarPanel,
         end: false,
-        when: "solar",
+        when: "page:solar",
       },
       {
         to: "/recharge",
         label: t("Recharge"),
         icon: PlugZap,
         end: false,
-        when: "charger",
+        when: "page:charging",
       },
     ],
   },
@@ -223,8 +216,8 @@ function useEnergy() {
   )
 }
 
-/** The kinds of devices the installation chosen has (see [goesWith]), and whether this server's
- * modules go with it. */
+/** The pages the devices of the installation chosen give (see [goesWith], `PAGE_TRAITS`), and
+ * whether this server's modules go with it. */
 function useModules() {
   const goes = useGoesWithChosen()
   const devices = useQuery({
@@ -234,18 +227,7 @@ function useModules() {
   }).data?.filter(goes)
   return {
     ours: goes({ installation_id: null }),
-    charger: !!devices?.some((d) => d.traits.includes("ev.charger@1")),
-    solar: !!devices?.some(
-      (d) =>
-        d.traits.includes("solar.inverter@1") ||
-        d.traits.includes("solar.forecast@1")
-    ),
-    light: !!devices?.some((d) => d.traits.includes("light@1")),
-    cover: !!devices?.some((d) => d.traits.includes("cover.position@1")),
-    ventilation: !!devices?.some((d) =>
-      d.traits.includes("ventilation.unit@1")
-    ),
-    camera: !!devices?.some((d) => d.traits.includes("camera@1")),
+    gives: (page: string) => givesPage(devices, page),
   }
 }
 
@@ -402,12 +384,7 @@ export function AppShell({
     n.when === undefined ||
     (n.when === "climate" && climate) ||
     (n.when === "energy" && modules.ours && energy) ||
-    (n.when === "solar" && modules.solar) ||
-    (n.when === "light" && modules.light) ||
-    (n.when === "cover" && modules.cover) ||
-    (n.when === "ventilation" && modules.ventilation) ||
-    (n.when === "camera" && modules.camera) ||
-    (n.when === "charger" && modules.charger) ||
+    (!!n.when?.startsWith("page:") && modules.gives(n.when.slice(5))) ||
     // This server's modules, only while the installation chosen is its own.
     (n.when === "admin" && user?.role === "admin" && modules.ours)
   // The pages of this server's modules (an « Ambiance » page…), with its installations.

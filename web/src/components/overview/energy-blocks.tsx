@@ -28,6 +28,7 @@ import {
   type KpiId,
   type Period,
 } from "@/components/energy/sections"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** The period and the day the energy page shows: its blocks follow them unless set otherwise. */
 export const EnergyPeriodContext = createContext<{
@@ -220,7 +221,7 @@ export function EnergyFlowBlock() {
     )
   const panels = (devices.data ?? [])
     .filter(goes)
-    .filter((d) => d.traits.includes("solar.panel@1")).length
+    .filter((d) => d.traits.includes(TRAIT.solarPanel)).length
   return (
     <FlowCard
       live={e.live}

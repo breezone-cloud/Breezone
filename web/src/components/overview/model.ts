@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api"
 import { deviceType, typeOrder } from "@/lib/device-icons"
 import { lang, t } from "@/lib/i18n"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** The kinds of blocks of the overview, as the server knows them. */
 export type BlockType =
@@ -220,7 +221,7 @@ export function groupDevices(config: GroupConfig, devices: DeviceView[]) {
 export function shown(d: DeviceView) {
   return (
     !["remote", "other"].includes(deviceType(d).id) &&
-    !d.traits.includes("solar.panel@1")
+    !d.traits.includes(TRAIT.solarPanel)
   )
 }
 

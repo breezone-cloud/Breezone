@@ -172,7 +172,7 @@ fun generateMobileLayout(home: HomeFacts): DashboardLayout {
 }
 
 /** A device worth a line on a card: not a remote, nor a panel of a solar inverter. */
-fun DeviceView.shownOnCards() = !has(TraitIds.PANEL) && !traits.any { it.startsWith("button@") }
+fun DeviceView.shownOnCards() = !has(TraitIds.SOLAR_PANEL) && !traits.any { it.startsWith("button@") }
 
 /** The Airzone zone a device is (its reference), to drive it as the climate screens do. */
 fun DeviceView.zoneRef(): Pair<Long, Long>? {

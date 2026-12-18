@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from server/contracts/traits by `BREEZONE_WRITE_GENERATED=1 cargo test (test) generated` (in server/): do not edit. -->
+<resources>
+    <string name="device_kind_climate">Confort thermique</string>
+    <string name="device_kind_charger">Recharge</string>
+    <string name="device_kind_light">Lumières</string>
+    <string name="device_kind_shutter">Volets</string>
+    <string name="device_kind_window">Fenêtres</string>
+    <string name="device_kind_door">Portes</string>
+    <string name="device_kind_ventilation">Ventilation</string>
+    <string name="device_kind_room_air">Ventilation des pièces</string>
+    <string name="device_kind_switch">Prises et boutons</string>
+    <string name="device_kind_solar">Solaire</string>
+    <string name="device_kind_battery">Batterie</string>
+    <string name="device_kind_energy">Énergie</string>
+    <string name="device_kind_sensor">Capteurs</string>
+    <string name="device_kind_camera">Caméras</string>
+    <string name="device_kind_speaker">Enceintes</string>
+    <string name="device_kind_remote">Télécommandes</string>
+    <string name="device_kind_other">Autres</string>
+</resources>

@@ -95,6 +95,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TRAIT } from "@/lib/traits.generated"
 
 const ROLE_LABEL: Record<MeasureRole | "none", string> = {
   none: t("Simple mesure, non comptée"),
@@ -268,7 +269,7 @@ function DeviceRow({
     isCover(device)
       ? `${coverKind(device)} · ${coverText(coverView(device))}`
       : null,
-    device.traits.includes("button@1") && typeof s.buttons === "number"
+    device.traits.includes(TRAIT.button) && typeof s.buttons === "number"
       ? [
           t("{n} boutons", { n: s.buttons }),
           typeof s.last_button === "number" &&
@@ -289,7 +290,7 @@ function DeviceRow({
     typeof s.status === "string"
       ? (CHARGER_STATUS[chargerStatus(s)] ?? s.status)
       : null,
-    device.traits.includes("camera@1")
+    device.traits.includes(TRAIT.camera)
       ? [
           s.online === true ? t("en ligne") : t("hors ligne"),
           typeof s.last_event === "string" &&
@@ -299,9 +300,9 @@ function DeviceRow({
           .filter(Boolean)
           .join(" · ")
       : null,
-    device.traits.includes("environment.sensor@1") ? sensorText(s) : null,
+    device.traits.includes(TRAIT.environmentSensor) ? sensorText(s) : null,
     wattsOf(s.power),
-    device.traits.includes("solar.forecast@1") ? forecastText(s) : null,
+    device.traits.includes(TRAIT.solarForecast) ? forecastText(s) : null,
     typeof s.on === "boolean" && !d_light(s)
       ? s.on
         ? t("allumé")
@@ -313,7 +314,7 @@ function DeviceRow({
       ? t("{value} injectés", { value: kwhOf(s.energy_out)! })
       : null,
     typeof s.energy_today === "number" &&
-    !device.traits.includes("solar.forecast@1")
+    !device.traits.includes(TRAIT.solarForecast)
       ? t("{value} aujourd'hui", { value: kwhOf(s.energy_today)! })
       : null,
     typeof s.session_energy === "number" && s.session_energy > 0
@@ -517,7 +518,7 @@ function DeviceRow({
           )}
           {(role === "consumption" ||
             // A charger counts as a consumption without being told.
-            (role === null && device.traits.includes("ev.charger@1"))) && (
+            (role === null && device.traits.includes(TRAIT.evCharger))) && (
             <Input
               value={labelDraft ?? device.measures.label ?? ""}
               aria-label={t("Libellé dans Énergie")}
@@ -1273,7 +1274,7 @@ function SourceDetail({
   // Set in Settings › Accounts and services: a linked account, or an online service.
   const manifest = manifestOf(source.driver)
   const cloud = withAccount(manifest)
-  const charger = devices.find((x) => x.traits.includes("ev.charger@1"))
+  const charger = devices.find((x) => x.traits.includes(TRAIT.evCharger))
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
     cloud || (manifest?.config ?? []).some((f) => f.name === "host")
@@ -1420,7 +1421,7 @@ function SourceDetail({
           <div className="grid gap-1.5">
             <CardTitle>{t("Appareils")}</CardTitle>
             <CardDescription>
-              {devices.some((x) => x.traits.includes("energy.power@1"))
+              {devices.some((x) => x.traits.includes(TRAIT.energyPower))
                 ? t(
                     "Nommez chaque appareil et dites ce que mesure chaque voie : la page Énergie s'en sert."
                   )

@@ -213,7 +213,7 @@ internal fun ShutterRoomCard(serverId: String, room: Room?, list: List<DeviceVie
 fun ShuttersScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (() -> Unit)?) {
     val hub = koinInject<Hub>()
     val data = installationDevices(serverId, installationId)
-    val covers = data.withTrait(TraitIds.COVER)
+    val covers = data.withTrait(TraitIds.COVER_POSITION)
     // Faster while one moves: its position shows as it goes.
     val anyMoving = covers.any { hub.coverView(serverId, it).moving() }
     PageBoard(
@@ -226,7 +226,7 @@ fun ShuttersScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack
         nav = nav,
         everyMs = if (anyMoving) 1_500 else 5_000,
         generated = { ctx ->
-            groupByRoom(ctx.server.withTrait(TraitIds.COVER), ctx.rooms).map { (room, _) ->
+            groupByRoom(ctx.server.withTrait(TraitIds.COVER_POSITION), ctx.rooms).map { (room, _) ->
                 fixedBlock("room-${room?.id}", BlockTypes.SHUTTER_ROOM, config = mapOf("room_id" to (room?.id?.let(::JsonPrimitive) ?: JsonNull)))
             }
         },

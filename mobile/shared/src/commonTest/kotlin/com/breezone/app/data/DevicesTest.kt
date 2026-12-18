@@ -22,7 +22,7 @@ class DevicesTest {
         val light = devices.withTrait(TraitIds.LIGHT).single().stateAs(LightState.serializer())!!
         assertEquals(70L, light.brightness)
         assertEquals(LightMode.White, light.mode)
-        val cover = devices.withTrait(TraitIds.COVER).single().stateAs(CoverPositionState.serializer())!!
+        val cover = devices.withTrait(TraitIds.COVER_POSITION).single().stateAs(CoverPositionState.serializer())!!
         assertEquals(CoverPositionMoving.Closing, cover.moving)
         assertEquals(0L, cover.target)
     }

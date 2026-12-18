@@ -86,7 +86,7 @@ private fun WidgetCategory.label(): StringResource = when (this) {
     WidgetCategory.Shutters -> Res.string.house_shutters
     WidgetCategory.Charging -> Res.string.house_charging
     WidgetCategory.Scenes -> Res.string.widget_scenes
-    WidgetCategory.Other -> Res.string.kind_other
+    WidgetCategory.Other -> Res.string.device_kind_other
 }
 
 /** Chooses the element a widget shows, when it is placed (or reconfigured) on the home screen. */

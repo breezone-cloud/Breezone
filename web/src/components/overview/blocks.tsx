@@ -97,6 +97,7 @@ import {
   shown,
   zoneOf,
 } from "./model"
+import { TRAIT } from "@/lib/traits.generated"
 
 const state = (d: DeviceView) => (d.state ?? {}) as Record<string, unknown>
 const num = (v: unknown) => (typeof v === "number" ? v : null)
@@ -873,7 +874,7 @@ function PriceBlock() {
 /** One light, or the lights of a room together, with their brightness, whites and colours. */
 function LightPanelBlock({ config }: { config: Record<string, unknown> }) {
   const { devices, rooms } = useOverview()
-  const isLight = (d: DeviceView) => d.traits.includes("light@1")
+  const isLight = (d: DeviceView) => d.traits.includes(TRAIT.light)
   const room =
     typeof config.room_id === "number"
       ? rooms.find((r) => r.id === config.room_id)
@@ -996,7 +997,7 @@ function Missing() {
 /** A charger (the one chosen, else the first): its card of the charging page, or its curve. */
 function ChargerBlock({ id, curve }: { id?: number; curve: boolean }) {
   const { devices } = useOverview()
-  const chargers = devices.filter((d) => d.traits.includes("ev.charger@1"))
+  const chargers = devices.filter((d) => d.traits.includes(TRAIT.evCharger))
   const d = chargers.find((x) => x.id === id) ?? chargers[0]
   // When the devices were last read: the end of a charge is counted from it.
   const readAt =
@@ -1045,7 +1046,7 @@ function LightScenesBlock({
   const list = wide
     ? wideScenes(
         all,
-        devices.filter((d) => d.traits.includes("light@1"))
+        devices.filter((d) => d.traits.includes(TRAIT.light))
       )
     : all
   if (list.length === 0)

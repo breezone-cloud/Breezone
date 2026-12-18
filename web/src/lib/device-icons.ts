@@ -1,54 +1,40 @@
 import { createElement } from "react"
 import type { LucideIcon, LucideProps } from "lucide-react"
-import {
-  AppWindow,
-  BatteryMedium,
-  Blinds,
-  Box,
-  Cctv,
-  CloudSun,
-  DoorOpen,
-  Fan,
-  Gamepad2,
-  Gauge,
-  House,
-  Lightbulb,
-  PlugZap,
-  Power,
-  SolarPanel,
-  Sparkles,
-  Speaker,
-  Thermometer,
-  Wind,
-  Zap,
-} from "lucide-react"
+import { CloudSun, House, Sparkles } from "lucide-react"
 import type { DeviceView } from "@/lib/api"
-import { KINDS, TRAIT_KINDS, type KindId } from "@/lib/traits.generated"
-import { t } from "@/lib/i18n"
+import {
+  KIND_META,
+  KINDS,
+  PAGE_TRAITS,
+  TRAIT_KINDS,
+  type KindId,
+} from "@/lib/traits.generated"
+import { lang, t } from "@/lib/i18n"
+import { uiIcon } from "@/lib/ui-icons"
 
 /** A type of device, as lists group them (same icons as the menu). */
 export type DeviceType = { id: string; label: string; icon: LucideIcon }
 
-/** In the order of `KINDS` (contracts/ui.json). */
-export const TYPES: DeviceType[] = [
-  { id: "climate", label: t("Confort thermique"), icon: Thermometer },
-  { id: "charger", label: t("Recharge"), icon: PlugZap },
-  { id: "light", label: t("Lumières"), icon: Lightbulb },
-  { id: "shutter", label: t("Volets"), icon: Blinds },
-  { id: "window", label: t("Fenêtres"), icon: AppWindow },
-  { id: "door", label: t("Portes"), icon: DoorOpen },
-  { id: "ventilation", label: t("Ventilation"), icon: Fan },
-  { id: "room-air", label: t("Ventilation des pièces"), icon: Wind },
-  { id: "switch", label: t("Prises et boutons"), icon: Power },
-  { id: "solar", label: t("Solaire"), icon: SolarPanel },
-  { id: "battery", label: t("Batterie"), icon: BatteryMedium },
-  { id: "energy", label: t("Énergie"), icon: Zap },
-  { id: "sensor", label: t("Capteurs"), icon: Gauge },
-  { id: "camera", label: t("Caméras"), icon: Cctv },
-  { id: "speaker", label: t("Enceintes"), icon: Speaker },
-  { id: "remote", label: t("Télécommandes"), icon: Gamepad2 },
-  { id: "other", label: t("Autres"), icon: Box },
-]
+/** In the order of `KINDS`, with the words and icons of contracts/ui.json. */
+export const TYPES: DeviceType[] = KIND_META.map((k) => ({
+  id: k.id,
+  label: k.label[lang()],
+  icon: uiIcon(k.icon),
+}))
+
+/** The name of a trait without its version: `light@1` → `light`. */
+export const traitName = (id: string) => id.split("@")[0]
+
+/** Whether the device has the trait, whatever its version (for what is shown, not for its state). */
+export const hasTrait = (d: Pick<DeviceView, "traits">, name: string) =>
+  d.traits.some((id) => traitName(id) === name)
+
+/** Whether one of the devices gives the page (`PAGE_TRAITS`): a trait of a new version still does. */
+export const givesPage = (
+  devices: Pick<DeviceView, "traits">[] | undefined,
+  page: string
+) =>
+  !!devices?.some((d) => (PAGE_TRAITS[page] ?? []).some((n) => hasTrait(d, n)))
 
 /** What is not a device in the lists of the automations: the home as a whole, the scenes. */
 export const HOME_TYPE: DeviceType = {
@@ -74,7 +60,7 @@ export const SCENE_TYPE: DeviceType = {
 export function deviceType(d: Pick<DeviceView, "kind" | "traits">): DeviceType {
   const direct = TYPES.find((x) => x.id === d.kind && x.id !== "other")
   if (direct) return direct
-  const kinds = [d.kind, ...d.traits.map((t) => t.split("@")[0])]
+  const kinds = [d.kind, ...d.traits.map(traitName)]
     .map((name) => TRAIT_KINDS[name])
     .filter((k): k is string => !!k)
   const order = (id: string) => {

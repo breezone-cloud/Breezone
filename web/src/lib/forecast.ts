@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query"
 import type { DeviceView } from "@/lib/api"
 import { api } from "@/lib/api"
 import { stateNumber } from "@/lib/format"
+import { TRAIT } from "@/lib/traits.generated"
 
 export const isSolarForecast = (d: DeviceView) =>
-  d.traits.includes("solar.forecast@1")
+  d.traits.includes(TRAIT.solarForecast)
 
 /**
  * The value of a forecast curve at `ts`, between its points; 0 outside them and over a night (two

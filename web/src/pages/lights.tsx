@@ -30,6 +30,7 @@ import { Switch } from "@/components/ui/switch"
 import { errorText } from "@/lib/format"
 import { glow, kelvinColor } from "@/lib/light-color"
 import { hasSettings, panelLight } from "@/lib/light-panel"
+import { TRAIT } from "@/lib/traits.generated"
 
 /** The state of a light, as `light@1` describes it. */
 type LightState = {
@@ -464,7 +465,7 @@ function sceneRoom(scene: SceneView, lights: DeviceView[]) {
   return rooms.size === 1 ? only : null
 }
 
-const isLight = (d: DeviceView) => d.traits.includes("light@1")
+const isLight = (d: DeviceView) => d.traits.includes(TRAIT.light)
 
 /** The scenes over several rooms (or with no light known here): shown above the rooms. */
 export function wideScenes(scenes: SceneView[], lights: DeviceView[]) {

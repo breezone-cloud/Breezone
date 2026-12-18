@@ -88,7 +88,79 @@ fn typescript() -> String {
         "\n/** Kinds of devices, in the order of lists (`contracts/ui.json`). */\nexport const KINDS = [{}] as const\nexport type KindId = (typeof KINDS)[number]\n",
         order.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", ")
     );
+    out += "\n/** A kind of device (`contracts/ui.json`): its words, the name of its icon (`ui-icons.ts`), the page that handles it. */\n";
+    out += "export type KindMeta = { id: KindId; icon: string; page: string | null; label: { fr: string; en: string; es: string } }\n";
+    out += "\n/** Kinds of devices, in the order of lists. */\nexport const KIND_META: KindMeta[] = [\n";
+    for k in &vocabulary().kinds {
+        let page = k.page.as_deref().map(|p| format!("\"{p}\"")).unwrap_or_else(|| "null".into());
+        let _ = writeln!(
+            out,
+            "  {{ id: \"{}\", icon: \"{}\", page: {page}, label: {{ fr: {}, en: {}, es: {} }} }},",
+            k.id,
+            k.icon,
+            json(&k.label.fr),
+            json(&k.label.en),
+            json(&k.label.es)
+        );
+    }
+    out += "]\n";
+    out += "\n/** The id of each trait this version reads (`light` → `light@1`): a new major version changes it here. */\nexport const TRAIT = {\n";
+    for (name, id) in trait_ids() {
+        let _ = writeln!(out, "  {}: \"{id}\",", camel(&name));
+    }
+    out += "} as const\n";
+    out += "\n/** The pages of the app, with the traits (any version) whose devices give them. */\nexport const PAGE_TRAITS: Record<string, string[]> = {\n";
+    for (page, traits) in page_traits() {
+        let _ = writeln!(out, "  {page}: [{}],", traits.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "));
+    }
+    out += "}\n";
     out
+}
+
+fn json(s: &str) -> String {
+    serde_json::to_string(s).unwrap()
+}
+
+fn vocabulary() -> &'static breezone_server::traits::Vocabulary {
+    breezone_server::traits::vocabulary()
+}
+
+/// Each trait name with the id this version reads (its highest major version).
+fn trait_ids() -> Vec<(String, String)> {
+    let mut ids: std::collections::BTreeMap<String, (u32, String)> = std::collections::BTreeMap::new();
+    for t in catalog() {
+        let e = ids.entry(t.name.clone()).or_insert((t.version, t.id()));
+        if t.version > e.0 {
+            *e = (t.version, t.id());
+        }
+    }
+    ids.into_iter().map(|(n, (_, id))| (n, id)).collect()
+}
+
+/// Each page of the kinds (`contracts/ui.json`), with the names of the traits whose kind it handles.
+fn page_traits() -> Vec<(String, Vec<String>)> {
+    let mut pages: Vec<(String, Vec<String>)> = vec![];
+    for k in &vocabulary().kinds {
+        let Some(page) = &k.page else { continue };
+        let i = match pages.iter().position(|(p, _)| p == page) {
+            Some(i) => i,
+            None => {
+                pages.push((page.clone(), vec![]));
+                pages.len() - 1
+            }
+        };
+        for t in catalog() {
+            if t.ui.as_ref().is_some_and(|u| u.kind == k.id) && !pages[i].1.contains(&t.name) {
+                pages[i].1.push(t.name.clone());
+            }
+        }
+    }
+    pages
+}
+
+/// `room-air` → `ROOM_AIR`, `climate.zone` → `CLIMATE_ZONE`.
+fn upper_snake(s: &str) -> String {
+    s.replace(['.', '-'], "_").to_uppercase()
 }
 
 /// What the clients need of the presentation: revisions, kinds of the traits, order of the kinds.
@@ -197,6 +269,50 @@ fn kotlin() -> String {
         "\n/** Kinds of devices, in the order of lists (`contracts/ui.json`). */\nval KIND_IDS = listOf({})\n",
         order.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", ")
     );
+    out += "\n/** The id of each trait this version reads (`light` → `light@1`): a new major version changes it here. */\nobject TraitIds {\n";
+    for (name, id) in trait_ids() {
+        let _ = writeln!(out, "    const val {} = \"{id}\"", upper_snake(&name));
+    }
+    out += "}\n";
+    out += "\n/** The pages of the app, with the traits (any version) whose devices give them. */\nval PAGE_TRAITS = mapOf(\n";
+    for (page, traits) in page_traits() {
+        let _ = writeln!(out, "    \"{page}\" to listOf({}),", traits.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "));
+    }
+    out += ")\n";
+    out
+}
+
+/// The kinds of devices of the app: an enum, with their words as resources (`kinds.xml`).
+fn kotlin_kinds() -> String {
+    let mut out = format!("// {HEADER}\n\npackage com.breezone.app.ui.home\n\nimport com.breezone.app.resources.*\nimport org.jetbrains.compose.resources.StringResource\n\n");
+    out += "/**\n * A kind of device, as cards and lists group them (`contracts/ui.json`, the order of the web): its\n * name, the name of its icon ([uiIcon]) and the page that handles it ([AppPage.pageId]).\n */\n";
+    out += "enum class DeviceKind(val id: String, val label: StringResource, val iconName: String, val pageId: String?) {\n";
+    for k in &vocabulary().kinds {
+        let page = k.page.as_deref().map(|p| format!("\"{p}\"")).unwrap_or_else(|| "null".into());
+        let _ = writeln!(out, "    {}(\"{}\", Res.string.{}, \"{}\", {page}),", pascal(&k.id.replace('-', "_")), k.id, kind_key(&k.id), k.icon);
+    }
+    out += "    ;\n\n    companion object {\n        fun byId(id: String?) = entries.firstOrNull { it.id == id }\n    }\n}\n";
+    out
+}
+
+fn kind_key(id: &str) -> String {
+    format!("device_kind_{}", id.replace('-', "_"))
+}
+
+/// The words of the kinds, in one language, as Compose resources.
+fn kind_strings(lang: &str) -> String {
+    // `--` cannot be written in an XML comment.
+    let mut out = format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- {} -->\n<resources>\n", HEADER.replace("--test", "(test)"));
+    for k in &vocabulary().kinds {
+        let label = match lang {
+            "en" => &k.label.en,
+            "es" => &k.label.es,
+            _ => &k.label.fr,
+        };
+        let text = label.replace('&', "&amp;").replace('<', "&lt;").replace('\'', "\\'");
+        let _ = writeln!(out, "    <string name=\"{}\">{text}</string>", kind_key(&k.id));
+    }
+    out += "</resources>\n";
     out
 }
 
@@ -217,4 +333,21 @@ fn web_types_are_up_to_date() {
 #[test]
 fn mobile_types_are_up_to_date() {
     check(repo().join("mobile/shared/src/commonMain/kotlin/com/breezone/app/data/Traits.kt"), kotlin());
+}
+
+#[test]
+fn mobile_kinds_are_up_to_date() {
+    let app = repo().join("mobile/shared/src/commonMain");
+    check(app.join("kotlin/com/breezone/app/ui/home/DeviceKind.generated.kt"), kotlin_kinds());
+    for (dir, lang) in [("values", "fr"), ("values-en", "en"), ("values-es", "es")] {
+        check(app.join(format!("composeResources/{dir}/kinds.xml")), kind_strings(lang));
+    }
+}
+
+/// Every page a kind names has its traits: a kind without any would leave its page hidden.
+#[test]
+fn every_page_of_a_kind_has_traits() {
+    for (page, traits) in page_traits() {
+        assert!(!traits.is_empty(), "page {page}: no trait gives it");
+    }
 }
