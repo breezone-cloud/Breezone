@@ -906,41 +906,23 @@ fn reading_of(d: &DeviceView, kind: Kind, outdoor: Option<f64>) -> Reading {
     }
 }
 
-/// Sends a command to a device.
+/// Sends a command to a device, checked against its traits as any other action.
 async fn send(state: &AppState, d: &DeviceView, c: Command) -> Result<(), String> {
-    // A zone: as any change of a zone, through its installation.
-    if let Command::ClimateOn(_) | Command::ClimateOff(_) = c {
-        let mut params = Map::new();
-        match c {
-            Command::ClimateOn(sp) => {
-                params.insert("on".into(), json!(true));
-                params.insert("setpoint".into(), json!(sp));
-            }
-            Command::ClimateOff(before) => {
-                params.insert("on".into(), json!(false));
-                if let Some(sp) = before {
-                    params.insert("setpoint".into(), json!(sp));
-                }
-            }
-            _ => {}
-        }
-        let input = devices::ActionInput { trait_name: "climate.zone".into(), action: "set".into(), params };
-        return devices::apply(state, d, &input, "Breezone").await.map_err(|e| e.message.en);
-    }
-    let source = d.source_id.ok_or("no source")?;
-    let reference = d.reference.as_str().unwrap_or_default();
     let params = |v: Value| v.as_object().cloned().unwrap_or_else(Map::new);
-    let (trait_name, action, p) = match c {
+    let (trait_name, action, params) = match c {
         Command::Start(a) => ("ev.charger", "start", params(json!({ "limit": a }))),
         Command::Resume => ("ev.charger", "start", Map::new()),
         Command::Amps(a) => ("ev.charger", "set_limit", params(json!({ "limit": a }))),
         Command::Stop => ("ev.charger", "stop", Map::new()),
         Command::On => ("switch.relay", "set", params(json!({ "on": true }))),
         Command::Off => ("switch.relay", "set", params(json!({ "on": false }))),
-        Command::ClimateOn(_) | Command::ClimateOff(_) => return Ok(()),
+        Command::ClimateOn(sp) => ("climate.zone", "set", params(json!({ "on": true, "setpoint": sp }))),
+        Command::ClimateOff(Some(sp)) => ("climate.zone", "set", params(json!({ "on": false, "setpoint": sp }))),
+        Command::ClimateOff(None) => ("climate.zone", "set", params(json!({ "on": false }))),
     };
-    state.hub.note_action(&devices::action_key(d));
-    state.drivers.act(source, reference, trait_name, action, &p).await.map_err(|e| e.to_string())
+    let input = devices::ActionInput { trait_name: trait_name.into(), action: action.into(), params };
+    devices::check_action(d, &input).map_err(|e| e.message.en)?;
+    devices::apply(state, d, &input, "Breezone").await.map_err(|e| e.message.en)
 }
 
 /// The priority of each automation, by id.

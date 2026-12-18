@@ -378,17 +378,7 @@ impl Context {
                 None => crate::text!("scène supprimée", "deleted scene", "escena eliminada"),
             },
             Step::Device { device_id, trait_name, action, params } => self.describe_device_action(*device_id, trait_name, action, params),
-            Step::Group { device_type, room_id, trait_name, action, params } => {
-                let members = self.members(device_type, *room_id, trait_name);
-                let what = self.describe_action(members.first().map_or(0, |d| d.id), trait_name, action, params);
-                let kind = type_label(device_type);
-                let group =
-                    match room_id.map(|r| self.rooms.get(&r).map_or_else(|| crate::text!("pièce supprimée", "deleted room", "estancia eliminada"), |n| Text::plain(n.clone()))) {
-                        Some(room) => crate::text!("{0} · {1}", "{0} · {1}", "{0} · {1}", kind.arg(), room.arg()),
-                        None => crate::text!("{0} · toute la maison", "{0} · whole home", "{0} · toda la casa", kind.arg()),
-                    };
-                crate::text!("{0} ({1}) : {2}", "{0} ({1}): {2}", "{0} ({1}): {2}", group.arg(), members.len(), what.arg())
-            }
+            Step::Group(g) => self.describe_group(g),
             Step::Wait { seconds } => crate::text!("attendre {0}", "wait {0}", "esperar {0}", duration(*seconds)),
             Step::WaitUntil { condition, for_seconds, timeout_seconds, on_timeout } => {
                 let what = self.describe_condition(condition);
@@ -498,6 +488,19 @@ impl Context {
     }
 
     /// "Salon : allumer, 21°".
+    /// "Volets · Salon (3) : ouvrir".
+    pub(crate) fn describe_group(&self, g: &crate::commands::GroupCommand) -> Text {
+        let members = g.members(self);
+        let what = self.describe_action(members.first().map_or(0, |d| d.id), &g.trait_name, &g.action, &g.params);
+        let kind = type_label(&g.device_type);
+        let group = match g.room_id.map(|r| self.rooms.get(&r).map_or_else(|| crate::text!("pièce supprimée", "deleted room", "estancia eliminada"), |n| Text::plain(n.clone())))
+        {
+            Some(room) => crate::text!("{0} · {1}", "{0} · {1}", "{0} · {1}", kind.arg(), room.arg()),
+            None => crate::text!("{0} · toute la maison", "{0} · whole home", "{0} · toda la casa", kind.arg()),
+        };
+        crate::text!("{0} ({1}) : {2}", "{0} ({1}): {2}", "{0} ({1}): {2}", group.arg(), members.len(), what.arg())
+    }
+
     pub(crate) fn describe_device_action(&self, device_id: i64, trait_name: &str, action: &str, params: &Map<String, Value>) -> Text {
         let (name, what) = (self.device_name(device_id), self.describe_action(device_id, trait_name, action, params));
         crate::text!("{0} : {1}", "{0}: {1}", "{0}: {1}", name.arg(), what.arg())
@@ -519,10 +522,7 @@ impl Context {
                 return if on { crate::text!("Allumer", "Switch on", "Encender") } else { crate::text!("Éteindre", "Switch off", "Apagar") };
             }
         }
-        let described = self.device(device_id).and_then(|d| {
-            let version = d.traits.iter().find_map(|t| t.split_once('@').filter(|(n, _)| *n == trait_name)?.1.parse().ok())?;
-            crate::traits::get(trait_name, version)?.action(action)
-        });
+        let described = self.device(device_id).and_then(|d| d.trait_def(trait_name)?.action(action));
         let Some(a) = described else { return Text::plain(format!("{trait_name}.{action}")) };
         let given: Vec<Text> = a
             .params

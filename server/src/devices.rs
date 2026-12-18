@@ -6,7 +6,7 @@
 //! the modules by their source when it is read. Listing them writes nothing.
 
 use crate::db::{self, Db};
-use crate::drivers::{DriverError, SourceDevice};
+use crate::drivers::SourceDevice;
 use crate::error::{ApiError, ApiResult};
 use crate::hub::{InstallationView, ZoneView};
 use crate::AppState;
@@ -61,13 +61,62 @@ impl DeviceView {
     pub fn has_trait(&self, id: &str) -> bool {
         self.traits.iter().any(|t| t == id)
     }
+
+    /// The version of the trait `name` it has, whatever it is.
+    pub fn trait_version(&self, name: &str) -> Option<u32> {
+        self.traits.iter().find_map(|t| t.split_once('@').filter(|(n, _)| *n == name)?.1.parse().ok())
+    }
+
+    /// The trait `name`, at the version it has, as the catalog describes it.
+    pub fn trait_def(&self, name: &str) -> Option<&'static crate::traits::Trait> {
+        crate::traits::get(name, self.trait_version(name)?)
+    }
+
+    /// Every trait it has that the catalog describes.
+    pub fn trait_defs(&self) -> impl Iterator<Item = &'static crate::traits::Trait> + '_ {
+        self.traits.iter().filter_map(|t| {
+            let (name, version) = t.split_once('@')?;
+            crate::traits::get(name, version.parse().ok()?)
+        })
+    }
+}
+
+/// The zone an Airzone device stands for, written `installation/system/zone` in its `source_ref`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ZoneRef {
+    pub installation_id: i64,
+    pub system_id: i64,
+    pub zone_id: i64,
+}
+
+/// The source of the devices that stand for Airzone zones.
+pub const ZONE_SOURCE: &str = "airzone";
+
+impl ZoneRef {
+    /// The zone a device row stands for, if it stands for one.
+    pub fn of_device(d: &db::Device) -> Option<Self> {
+        Self::of(d.installation_id, &d.source_ref).filter(|_| d.source == ZONE_SOURCE)
+    }
+
+    /// Read from the device's installation and its `source_ref`.
+    pub fn of(installation_id: Option<i64>, source_ref: &str) -> Option<Self> {
+        let installation_id = installation_id?;
+        match source_ref.split('/').collect::<Vec<_>>()[..] {
+            [_, system, zone] => Some(Self { installation_id, system_id: system.parse().ok()?, zone_id: zone.parse().ok()? }),
+            _ => None,
+        }
+    }
+
+    pub fn source_ref(self) -> String {
+        format!("{}/{}/{}", self.installation_id, self.system_id, self.zone_id)
+    }
 }
 
 /// Roles of an energy measure.
 pub const ROLES: &[&str] = &["grid", "grid_backup", "solar", "battery", "consumption"];
 
 fn zone_ref(installation_id: i64, system_id: i64, zone_id: i64) -> String {
-    format!("{installation_id}/{system_id}/{zone_id}")
+    ZoneRef { installation_id, system_id, zone_id }.source_ref()
 }
 
 /// The zones of an installation, as the hub records them as devices (`source_ref`, installation,
@@ -126,8 +175,8 @@ fn view(d: db::Device, zone: Option<&ZoneView>, from_source: Option<SourceDevice
         (Some(_), None) => v.reference = json!(d.source_ref.split_once('/').map(|(_, r)| r).unwrap_or(&d.source_ref)),
         (None, _) => {
             v.installation_id = d.installation_id;
-            if let [_, system, zone_id] = d.source_ref.split('/').collect::<Vec<_>>()[..] {
-                v.reference = json!({ "system_id": system.parse::<i64>().ok(), "zone_id": zone_id.parse::<i64>().ok() });
+            if let Some(z) = ZoneRef::of(d.installation_id, &d.source_ref) {
+                v.reference = json!({ "system_id": z.system_id, "zone_id": z.zone_id });
             }
             if let Some(z) = zone {
                 v.name = d.name.unwrap_or_else(|| z.name.clone());
@@ -155,7 +204,7 @@ pub async fn list(state: &AppState) -> ApiResult<Vec<DeviceView>> {
         .await?
         .into_iter()
         .map(|d| {
-            let zone = zones.get(&d.source_ref).filter(|_| d.source == "airzone");
+            let zone = zones.get(&d.source_ref).filter(|_| d.source == ZONE_SOURCE);
             let from_source = d.source_id.and_then(|_| sources.remove(&d.source_ref));
             let mut v = view(d, zone, from_source);
             v.node_id = v.source_id.and_then(|s| nodes.get(&s).copied());
@@ -171,13 +220,9 @@ pub async fn get(state: &AppState, id: i64) -> ApiResult<Option<DeviceView>> {
         Some(_) => state.drivers.device(&d.source_ref).await,
         None => None,
     };
-    let parts: Vec<&str> = d.source_ref.split('/').collect();
-    let zone = match (d.source.as_str(), d.installation_id, parts.as_slice()) {
-        ("airzone", Some(inst), [_, system, zone_id]) => match (system.parse(), zone_id.parse()) {
-            (Ok(system), Ok(zone_id)) => state.hub.zone(inst, system, zone_id).await,
-            _ => None,
-        },
-        _ => None,
+    let zone = match ZoneRef::of_device(&d) {
+        Some(z) => state.hub.zone(z.installation_id, z.system_id, z.zone_id).await,
+        None => None,
     };
     let mut v = view(d, zone.as_ref(), from_source);
     if let Some(s) = v.source_id {
@@ -330,8 +375,7 @@ fn check_params(action: &crate::traits::Action, params: &Map<String, Value>, sta
 
 /// The action of a trait the device has, its parameters checked against the catalog.
 pub fn check_action(view: &DeviceView, input: &ActionInput) -> ApiResult<()> {
-    let version = view.traits.iter().find_map(|t| t.split_once('@').filter(|(n, _)| *n == input.trait_name).and_then(|(_, v)| v.parse::<u32>().ok()));
-    let action = version.and_then(|v| crate::traits::get(&input.trait_name, v)).and_then(|t| t.action(&input.action)).ok_or_else(|| {
+    let action = view.trait_def(&input.trait_name).and_then(|t| t.action(&input.action)).ok_or_else(|| {
         ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, format!("{}.{} is not an action of this device", input.trait_name, input.action)).with_detail("code", "unsupported")
     })?;
     check_params(action, &input.params, &view.state)
@@ -364,11 +408,7 @@ pub async fn apply(state: &AppState, view: &DeviceView, input: &ActionInput, act
         (None, Some(source_id)) => {
             let reference = view.reference.as_str().unwrap_or_default();
             state.hub.note_action(&action_key(view));
-            state.drivers.act(source_id, reference, &input.trait_name, &input.action, &input.params).await.map_err(|e| match e {
-                DriverError::Unreachable(m) => ApiError::bad_gateway(m),
-                DriverError::Unsupported(m) => ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, m).with_detail("code", "unsupported"),
-                DriverError::Invalid(m) => ApiError::bad_request(m),
-            })
+            Ok(state.drivers.act(source_id, reference, &input.trait_name, &input.action, &input.params).await?)
         }
         (None, None) => Err(ApiError::not_found("device not found")),
     }
@@ -386,6 +426,16 @@ pub async fn act(state: &AppState, id: i64, input: &ActionInput, actor: &str) ->
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn zone_ref_round_trips_and_needs_an_installation() {
+        let z = ZoneRef { installation_id: 3, system_id: 1, zone_id: 7 };
+        assert_eq!(z.source_ref(), "3/1/7");
+        assert_eq!(ZoneRef::of(Some(3), "3/1/7"), Some(z));
+        assert_eq!(ZoneRef::of(None, "3/1/7"), None, "a source's device has no installation");
+        assert_eq!(ZoneRef::of(Some(3), "12/switch:0"), None);
+        assert_eq!(ZoneRef::of(Some(3), "3/x/7"), None);
+    }
 
     fn params(v: Value) -> Map<String, Value> {
         v.as_object().unwrap().clone()

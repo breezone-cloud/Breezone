@@ -422,6 +422,9 @@ impl Hub {
         let before = {
             let mut nodes = self.nodes.write().await;
             let Some(n) = nodes.get_mut(&node_id) else { return };
+            if let Some(client) = &n.client {
+                client.knows(&caps);
+            }
             if n.peer_caps.as_ref() == Some(&caps) {
                 return;
             }

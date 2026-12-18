@@ -19,6 +19,12 @@
 //! keeps answers; beyond that, or when every place holds an action still running, the new one is
 //! refused (503, the client sends it again later with the same key) rather than run without
 //! protection.
+//!
+//! Between nodes the key follows the action: a node calling another one sends a key drawn from
+//! the action under way (`key_for`), the same each time this action runs, and sends the call again
+//! when its answer did not come (`federation::NodeClient`). The node called keeps the answers per
+//! calling node (`x-breezone-node`, its signature checked by the route): no token there, the key
+//! itself, drawn from a digest, cannot be guessed.
 
 use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
@@ -27,7 +33,7 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tracing::Instrument;
@@ -42,6 +48,42 @@ const MAX_BODY: u64 = 8 * 1024;
 
 /// A digest: of a token (the owner of an action), or of an action within the store.
 type Digest32 = [u8; 32];
+
+/// The digest of `parts`, each prefixed by its length so that they cannot run into each other.
+fn digest_of(parts: &[&[u8]]) -> Digest32 {
+    let mut h = Sha256::new();
+    for part in parts {
+        h.update((part.len() as u64).to_le_bytes());
+        h.update(part);
+    }
+    h.finalize().into()
+}
+
+tokio::task_local! {
+    /// The action under way, for the keys of the calls it makes to other nodes.
+    static UNDER_WAY: UnderWay;
+}
+
+struct UnderWay {
+    action: Digest32,
+    /// How many times each call (method, path, body) was made already.
+    calls: Mutex<HashMap<Digest32, u32>>,
+}
+
+/// The key of a call to another node: drawn from the action under way, so that the same call
+/// made when this action runs again carries the same key; random outside an action with a key.
+/// The same call made twice by one action (a routine) gets two keys.
+pub fn key_for(method: &str, path: &str, body: &[u8]) -> String {
+    let call = digest_of(&[method.as_bytes(), path.as_bytes(), body]);
+    let drawn = UNDER_WAY.try_with(|u| {
+        let mut calls = u.calls.lock().unwrap_or_else(PoisonError::into_inner);
+        let made = calls.entry(call).or_default();
+        let nth = *made;
+        *made += 1;
+        digest_of(&[b"node call", &u.action, &call, &nth.to_le_bytes()])
+    });
+    hex::encode(drawn.unwrap_or_else(|_| crate::auth::random_bytes::<32>()))
+}
 
 /// What the store holds at most, and for how long.
 #[derive(Debug, Clone, Copy)]
@@ -295,8 +337,9 @@ impl Drop for Claim {
     }
 }
 
-/// The owner and the key of an action within the store: the client's key, for this token and
-/// this route. Without a token nothing is kept: a stranger cannot fill the store.
+/// The owner and the key of an action within the store: the client's key, for this token (or
+/// the calling node) and this route. Without a token nothing is kept: a stranger cannot fill the
+/// store.
 fn scope(req: &Request) -> Option<(Digest32, Digest32)> {
     if !matches!(*req.method(), Method::POST | Method::PUT | Method::PATCH | Method::DELETE) {
         return None;
@@ -310,14 +353,14 @@ fn scope(req: &Request) -> Option<(Digest32, Digest32)> {
     if !(8..=128).contains(&key.len()) {
         return None;
     }
-    let auth = req.headers().get(header::AUTHORIZATION).map(|v| v.as_bytes()).filter(|a| a.len() > "Bearer ".len())?;
-    let owner: Digest32 = Sha256::digest(auth).into();
-    let mut h = Sha256::new();
-    for part in [&owner[..], req.method().as_str().as_bytes(), path.as_bytes(), req.uri().query().unwrap_or("").as_bytes(), key.as_bytes()] {
-        h.update((part.len() as u64).to_le_bytes());
-        h.update(part);
-    }
-    Some((h.finalize().into(), owner))
+    let owner: Digest32 = match req.headers().get(header::AUTHORIZATION).map(|v| v.as_bytes()).filter(|a| a.len() > "Bearer ".len()) {
+        Some(auth) => Sha256::digest(auth).into(),
+        // A forged node gets refused (forgotten) unless it holds the key of a real call.
+        None if path.starts_with("/api/federation/") => digest_of(&[b"node", req.headers().get(crate::federation::HEADER_NODE)?.as_bytes()]),
+        None => return None,
+    };
+    let id = digest_of(&[&owner, req.method().as_str().as_bytes(), path.as_bytes(), req.uri().query().unwrap_or("").as_bytes(), key.as_bytes()]);
+    Some((id, owner))
 }
 
 /// What becomes of an answer for its copies.
@@ -382,7 +425,8 @@ fn keep_read(claim: Claim, parts: axum::http::response::Parts, read: Result<Byte
 /// gone.
 async fn run(claim: Claim, req: Request, next: Next) -> Response {
     let lang = crate::i18n::current();
-    let task = tokio::spawn(crate::i18n::scope(lang, run_and_keep(claim, req, next)).instrument(tracing::Span::current()));
+    let under_way = UnderWay { action: claim.id, calls: Mutex::default() };
+    let task = tokio::spawn(UNDER_WAY.scope(under_way, crate::i18n::scope(lang, run_and_keep(claim, req, next))).instrument(tracing::Span::current()));
     // A panic of the action dropped its claim: the copies run it again.
     task.await.unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
@@ -496,6 +540,62 @@ mod tests {
         let anonymous = || Request::builder().method(Method::POST).uri("/api/next").header(HEADER, key).body(Body::empty()).unwrap();
         assert_eq!(text(app.clone().oneshot(anonymous()).await.unwrap()).await, "run 1");
         assert_eq!(text(app.clone().oneshot(anonymous()).await.unwrap()).await, "run 2");
+    }
+
+    #[tokio::test]
+    async fn the_answers_to_a_node_are_kept_for_that_node() {
+        let count = Arc::new(AtomicU32::new(0));
+        let c = Arc::clone(&count);
+        let app = Router::new()
+            .route("/api/federation/act", post(move || async move { format!("run {}", c.fetch_add(1, Ordering::SeqCst) + 1) }))
+            .layer(axum::middleware::from_fn_with_state(Store::new(), middleware));
+        let from = |node: &str, path: &str| {
+            Request::builder().method(Method::POST).uri(path).header(HEADER, "a1b2c3d4-node").header(crate::federation::HEADER_NODE, node).body(Body::empty()).unwrap()
+        };
+        assert_eq!(text(app.clone().oneshot(from("office", "/api/federation/act")).await.unwrap()).await, "run 1");
+        assert_eq!(text(app.clone().oneshot(from("office", "/api/federation/act")).await.unwrap()).await, "run 1", "the copy of the node");
+        assert_eq!(text(app.clone().oneshot(from("home", "/api/federation/act")).await.unwrap()).await, "run 2", "another node");
+        assert_eq!(count.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_node_is_an_owner_on_the_federation_routes_only() {
+        let app = app(Arc::new(AtomicU32::new(0)), StatusCode::OK);
+        let from_node = || {
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/next")
+                .header(HEADER, "a1b2c3d4-elsewhere")
+                .header(crate::federation::HEADER_NODE, "office")
+                .body(Body::empty())
+                .unwrap()
+        };
+        assert_eq!(text(app.clone().oneshot(from_node()).await.unwrap()).await, "run 1");
+        assert_eq!(text(app.clone().oneshot(from_node()).await.unwrap()).await, "run 2");
+    }
+
+    /// `/api/keys` answers the keys of two identical calls to another node.
+    fn keys_app() -> Router {
+        Router::new()
+            .route(
+                "/api/keys",
+                post(|| async { format!("{} {}", key_for("POST", "/api/federation/devices/1/actions", b"{}"), key_for("POST", "/api/federation/devices/1/actions", b"{}")) }),
+            )
+            .layer(axum::middleware::from_fn_with_state(Store::new(), middleware))
+    }
+
+    #[tokio::test]
+    async fn the_keys_handed_on_follow_the_action() {
+        let call = |key: &str| Request::builder().method(Method::POST).uri("/api/keys").header(header::AUTHORIZATION, "Bearer t").header(HEADER, key).body(Body::empty()).unwrap();
+        let first = text(keys_app().oneshot(call("a1b2c3d4-keys")).await.unwrap()).await;
+        let (a, b) = first.split_once(' ').unwrap();
+        assert_ne!(a, b, "two calls of one action, two keys");
+        assert!((8..=128).contains(&a.len()));
+        // The same action run again (on a server that forgot it) hands on the same keys.
+        assert_eq!(text(keys_app().oneshot(call("a1b2c3d4-keys")).await.unwrap()).await, first);
+        assert_ne!(text(keys_app().oneshot(call("a1b2c3d4-other")).await.unwrap()).await, first, "another action");
+        // Outside an action with a key: random.
+        assert_ne!(key_for("POST", "/x", b""), key_for("POST", "/x", b""));
     }
 
     #[tokio::test]

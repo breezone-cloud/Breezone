@@ -82,7 +82,7 @@ impl Touches {
         for a in actions {
             match a {
                 RoutineAction::Zone(z) => self.installation(z.installation_id),
-                RoutineAction::Device(d) => self.device(d.device_id),
+                RoutineAction::Device(d) => self.device(d.command.device_id),
             }
         }
     }
@@ -110,7 +110,7 @@ fn scene_types(ctx: &Context, actions: &[RoutineAction], types: &mut Vec<&'stati
     for a in actions {
         match a {
             RoutineAction::Zone(_) => push(types, Some("climate")),
-            RoutineAction::Device(d) => push(types, device_type(ctx, d.device_id)),
+            RoutineAction::Device(d) => push(types, device_type(ctx, d.command.device_id)),
         }
     }
 }
@@ -209,13 +209,13 @@ pub(super) async fn day(State(state): State<AppState>, user: AuthUser, Query(q):
         let mut scene = None;
         let mut touches = Touches::default();
         match &t.target {
-            Target::Device { device_id, .. } => {
-                push(&mut types, device_type(&ctx, *device_id));
-                touches.device(*device_id);
+            Target::Device(c) => {
+                push(&mut types, device_type(&ctx, c.device_id));
+                touches.device(c.device_id);
             }
-            Target::Devices { device_type, room_id, trait_name, .. } => {
-                push(&mut types, crate::devices::TYPES.iter().copied().find(|t| t == device_type));
-                for d in ctx.members(device_type, *room_id, trait_name) {
+            Target::Devices(g) => {
+                push(&mut types, crate::devices::TYPES.iter().copied().find(|t| *t == g.device_type));
+                for d in g.members(&ctx) {
                     touches.device(d.id);
                 }
             }

@@ -89,6 +89,19 @@ impl From<anyhow::Error> for ApiError {
     }
 }
 
+/// What a device or a source answered, the same on every route that drives or reads one. The
+/// forms (pairing, account check) map it themselves: there, `Invalid` is what was typed.
+impl From<crate::drivers::DriverError> for ApiError {
+    fn from(e: crate::drivers::DriverError) -> Self {
+        use crate::drivers::DriverError;
+        match e {
+            DriverError::Unreachable(m) => Self::bad_gateway(m),
+            DriverError::Unsupported(m) => Self::new(StatusCode::UNPROCESSABLE_ENTITY, m).with_detail("code", "unsupported"),
+            DriverError::Invalid(m) => Self::bad_request(m),
+        }
+    }
+}
+
 impl From<crate::airzone::AirzoneError> for ApiError {
     fn from(e: crate::airzone::AirzoneError) -> Self {
         Self::bad_gateway(e.to_string())

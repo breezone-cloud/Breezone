@@ -73,6 +73,17 @@ et l'application renvoient une action au plus deux fois (après 0,3 s puis 1 s),
 réponse ou un 502/503/504 d'un proxy, jamais sur un refus ; le web ne renvoie ni un fichier ni un
 corps de plus de 64 Kio. Sans l'en-tête, rien ne change.
 
+Entre serveurs (fonction `federation.idempotency@1`), la clé suit l'action : un serveur qui
+transmet une action à un autre (zone, appareil partagé, programmation) lui envoie un
+`Idempotency-Key` tiré de l'action en cours (la même quand cette action tourne de nouveau,
+aléatoire hors d'une action à clé ; deux appels identiques d'une même action ont deux clés). Le
+serveur appelé garde ses réponses par serveur appelant (`X-Breezone-Node`, sans jeton), sur les
+routes `/api/federation/` seulement. Quand la réponse n'arrive pas (connexion perdue, délai
+dépassé), le serveur appelant renvoie l'appel au plus deux fois (après 0,5 s puis 2 s), signé de
+nouveau, avec la même clé, et seulement si l'autre annonce la fonction : l'action ne tourne qu'une
+fois là-bas. Le dernier lien, vers l'appareil, reste « au plus une fois » pour une action qui ne se
+répète pas (`next`, `press`…).
+
 De son côté, le serveur redemande une fois, 0,3 s plus tard, un réglage qu'un appareil ou un
 WebServer Airzone n'a pas reçu (`set`, `set_*`, `stop`, `lock`, `stop_boost`, `stop_scenario`, et
 les commandes de zone) ; un appareil qui a un jumeau cloud passe tout de suite par le cloud. Une
@@ -257,10 +268,10 @@ avec un identifiant stable. Les routes des zones restent celles qui les pilotent
 
 | POST 🔒 | `/api/devices/{id}/actions` | `{trait, action, params}` : action d'un trait de l'appareil, quelle que soit sa source (`climate.zone` / `set` pour une zone Airzone, avec les droits de l'installation ; `switch.relay` / `set` pour un relais Shelly, réservé aux administrateurs pour l'instant). Paramètre inconnu → `422 unsupported` ; manquant ou mal typé → `400` → appareil à jour |
 | GET 🔒 | `/api/devices/{id}/history?hours=24&points=96` ou `?from=&until=&bucket=` | `{bucket, series:{field:[[ts, value]]}}` : chaque nombre de l'état d'un appareil d'une source (puissance, énergie, relais en 0/1…), moyenne par intervalle (dernière valeur pour un compteur `energy_in` / `energy_out`). Avec `from` et `until` (horodatages), sur cette période, par exemple un jour local, et `bucket` secondes par point. Un point est enregistré toutes les 5 min (`BREEZONE_HISTORY_INTERVAL_SECS`) : moyenne des lectures depuis le point précédent |
-| GET 🔒 | `/api/devices/{id}/picture` | Image du dernier événement d'une caméra (`camera@1`), déchiffrée : `image/jpeg` ou `image/png` ; `409` sans image (ou chiffrée sans code de vérification) |
+| GET 🔒 | `/api/devices/{id}/picture` | Image du dernier événement d'une caméra (`camera@1`), déchiffrée : `image/jpeg` ou `image/png` ; `422` (`code: "unsupported"`) sans image (ou chiffrée sans code de vérification) |
 | POST 🔒 | `/api/devices/{id}/live` | Ouvre (ou rejoint) le direct d'une caméra qui a une URL de flux (`camera@1`, `live: true`), avec les droits de l'appareil ; attend ses premières secondes (15 s au plus) : `{url: "/live/{token}/index.m3u8", codec, width, height}` (`codec` en RFC 6381). `409` sans URL de flux, `502` avec `code` : `unreachable`, `refused`, `no_video`, `codec` |
 | GET | `/live/{token}/{index.m3u8 \| init.mp4 \| N.m4s}` | Le direct en HLS (segments MP4 fragmentés, sans transcodage), lu par son jeton sans session. Un seul flux RTSP par caméra, partagé par les spectateurs, fermé une minute après la dernière requête ; le jeton ne vaut que tant que le flux est ouvert (`404` ensuite) |
-| GET 🔒 | `/api/devices/{id}/forecast` | Courbes prévues par l'appareil (le `forecast` de ses traits, ex. `solar.forecast@1` → `power` en W) : `{series: {power: [[ts, valeur]…]}}`, aujourd'hui et demain ; `409` si l'appareil ne prévoit rien |
+| GET 🔒 | `/api/devices/{id}/forecast` | Courbes prévues par l'appareil (le `forecast` de ses traits, ex. `solar.forecast@1` → `power` en W) : `{series: {power: [[ts, valeur]…]}}`, aujourd'hui et demain ; `422` (`code: "unsupported"`) si l'appareil ne prévoit rien |
 
 ### Énergie
 

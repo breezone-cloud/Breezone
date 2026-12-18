@@ -33,6 +33,9 @@ use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
 
 const TOKEN_PREFIX: &str = "bz2.";
 const LEGACY_TOKEN_PREFIX: &str = "bz1.";
@@ -50,6 +53,8 @@ const SETTING_NODE_NAME: &str = "node.name";
 const SETTING_PUBLIC_URL: &str = "node.public_url";
 /// Header carrying the user who sent a command through a node (for the activity feed).
 pub const ACTOR_HEADER: &str = "x-breezone-actor";
+/// The pauses before an action whose answer did not come is sent again to the node.
+const AGAIN_AFTER: [Duration; 2] = [Duration::from_millis(500), Duration::from_secs(2)];
 /// Longest a node holds a "tell me when it changes" read open (long polling) before answering
 /// "nothing new" (304, no body). Below the 60 s read timeout of common reverse proxies (Synology).
 pub const WATCH_SECS: u64 = 45;
@@ -401,6 +406,10 @@ pub struct NodeClient {
     /// Id of this (consuming) node and its signing key.
     node_id: String,
     key: SigningKey,
+    /// The node runs a call sent again with the same `Idempotency-Key` once
+    /// (`federation.idempotency`): an action whose answer was lost can be sent again. Shared by
+    /// the clones.
+    runs_copies_once: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for NodeClient {
@@ -414,7 +423,33 @@ impl NodeClient {
     /// `pinned`: certificate trusted by an administrator (only that one is then accepted).
     pub fn new(url: &str, node_id: &str, key: SigningKey, pinned: Option<&str>) -> Self {
         let http = crate::tls::node_http_client(pinned);
-        Self { http, url: url.trim_end_matches('/').to_string(), node_id: node_id.to_string(), key }
+        Self { http, url: url.trim_end_matches('/').to_string(), node_id: node_id.to_string(), key, runs_copies_once: Arc::default() }
+    }
+
+    /// What the node said it knows, for the actions sent to it again.
+    pub fn knows(&self, caps: &crate::capabilities::Capabilities) {
+        self.runs_copies_once.store(caps.has_feature("federation.idempotency", 1), Ordering::Relaxed);
+    }
+
+    /// Sends an action with a key drawn from the action under way (see `idempotency`). When no
+    /// answer came and the node runs copies once, it is sent again with the same key: the node
+    /// answers it without running it twice.
+    async fn send_action<T: serde::de::DeserializeOwned>(&self, method: reqwest::Method, path: &str, body: Vec<u8>, actor: &str) -> Result<T, NodeError> {
+        let key = crate::idempotency::key_for(method.as_str(), path, &body);
+        let mut pauses = AGAIN_AFTER.iter();
+        loop {
+            match self.request_keyed(method.clone(), path, Some(body.clone()), Some(actor), None, Some(&key)).await {
+                Ok(resp) => return Self::decode(resp).await,
+                Err(NodeError::Unreachable(text)) => match pauses.next().filter(|_| self.runs_copies_once.load(Ordering::Relaxed)) {
+                    Some(pause) => {
+                        tracing::debug!("no answer from {} to {method} {path}, sent again: {}", self.url, text.current());
+                        tokio::time::sleep(*pause).await;
+                    }
+                    None => return Err(NodeError::Unreachable(text)),
+                },
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     /// Sends a signed request (path relative to the node URL, e.g. `/api/federation/installations`).
@@ -443,6 +478,18 @@ impl NodeClient {
         actor: Option<&str>,
         timeout: Option<std::time::Duration>,
     ) -> Result<reqwest::Response, NodeError> {
+        self.request_keyed(method, path, body, actor, timeout, None).await
+    }
+
+    async fn request_keyed(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Vec<u8>>,
+        actor: Option<&str>,
+        timeout: Option<std::time::Duration>,
+        key: Option<&str>,
+    ) -> Result<reqwest::Response, NodeError> {
         let body = body.unwrap_or_default();
         let mut req = self.http.request(method.clone(), format!("{}{path}", self.url));
         // Its errors in the language of the person waiting for them (English in the background).
@@ -452,6 +499,9 @@ impl NodeClient {
         }
         for (name, value) in signed_headers(&self.key, &self.node_id, method.as_str(), path, &body) {
             req = req.header(name, value);
+        }
+        if let Some(key) = key {
+            req = req.header(crate::idempotency::HEADER, key);
         }
         if let Some(actor) = actor {
             req = req.header(ACTOR_HEADER, actor.chars().filter(|c| !c.is_control()).take(80).collect::<String>());
@@ -552,14 +602,14 @@ impl NodeClient {
     pub async fn control(&self, remote_id: i64, system_id: i64, zone_id: i64, cmd: &ZoneCommand, actor: &str) -> Result<FedInstallation, NodeError> {
         let path = format!("/api/federation/installations/{remote_id}/zones/{system_id}/{zone_id}");
         let body = serde_json::to_vec(cmd).expect("serializable command");
-        self.send(reqwest::Method::PATCH, &path, Some(body), Some(actor)).await
+        self.send_action(reqwest::Method::PATCH, &path, body, actor).await
     }
 
     /// Applies an action of a trait to a device the node shares (with control).
     pub async fn act(&self, remote_id: i64, input: &serde_json::Value, actor: &str) -> Result<serde_json::Value, NodeError> {
         let path = format!("/api/federation/devices/{remote_id}/actions");
         let body = serde_json::to_vec(input).expect("serializable action");
-        self.send(reqwest::Method::POST, &path, Some(body), Some(actor)).await
+        self.send_action(reqwest::Method::POST, &path, body, actor).await
     }
 
     /// What the accounts of the node read (`/api/federation/accounts/…`: the Linky readings, the
@@ -584,7 +634,7 @@ impl NodeClient {
     pub async fn schedule(&self, remote_id: i64, op: &crate::airzone_schedules::ScheduleOp, actor: &str) -> Result<serde_json::Value, NodeError> {
         let path = format!("/api/federation/installations/{remote_id}/schedules");
         let body = serde_json::to_vec(op).expect("serializable operation");
-        self.send(reqwest::Method::POST, &path, Some(body), Some(actor)).await
+        self.send_action(reqwest::Method::POST, &path, body, actor).await
     }
 }
 

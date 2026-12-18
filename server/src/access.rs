@@ -80,11 +80,8 @@ impl Access {
             if home != LOCAL_HOME {
                 homes.insert(id, home);
             }
-            let parts: Vec<&str> = source_ref.split('/').collect();
-            if let (Some(i), [_, system, zone]) = (installation_id, parts.as_slice()) {
-                if let (Ok(system), Ok(zone)) = (system.parse(), zone.parse()) {
-                    zones.insert((i, system, zone), ModuleDevice { id, room_id, kind: "climate" });
-                }
+            if let Some(z) = crate::devices::ZoneRef::of(installation_id, &source_ref) {
+                zones.insert((z.installation_id, z.system_id, z.zone_id), ModuleDevice { id, room_id, kind: "climate" });
             }
         }
         Ok(Self::new(grants, routines, homes, installations, zones))

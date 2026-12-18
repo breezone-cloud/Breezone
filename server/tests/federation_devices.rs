@@ -10,6 +10,7 @@ use axum::{Json, Router};
 use reqwest::{Method, StatusCode};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 async fn serve(router: Router) -> u16 {
@@ -19,13 +20,14 @@ async fn serve(router: Router) -> u16 {
     port
 }
 
-/// A Shelly Pro 3EM with one relay, answering its local RPC API.
-async fn fake_shelly(relay: Arc<Mutex<bool>>) -> u16 {
+/// A Shelly Pro 3EM with one relay, answering its local RPC API; `sets` counts the orders of
+/// its relay.
+async fn fake_shelly(relay: Arc<Mutex<bool>>, sets: Arc<AtomicU32>) -> u16 {
     let router = Router::new()
         .route("/rpc/Shelly.GetDeviceInfo", get(|| async { Json(json!({"id": "shellypro3em-c3d4", "app": "Pro3EM", "ver": "1.4.4", "gen": 2})) }))
         .route(
             "/rpc/Shelly.GetStatus",
-            get(|State(relay): State<Arc<Mutex<bool>>>| async move {
+            get(|State((relay, _)): State<(Arc<Mutex<bool>>, Arc<AtomicU32>)>| async move {
                 Json(json!({
                     "em:0": {"id": 0, "a_act_power": 100.0, "b_act_power": 100.0, "c_act_power": 100.0, "total_act_power": 300.0, "a_voltage": 232.1},
                     "emdata:0": {"id": 0, "total_act": 1000.0, "total_act_ret": 0.0},
@@ -36,12 +38,13 @@ async fn fake_shelly(relay: Arc<Mutex<bool>>) -> u16 {
         )
         .route(
             "/rpc/Switch.Set",
-            get(|State(relay): State<Arc<Mutex<bool>>>, Query(q): Query<HashMap<String, String>>| async move {
+            get(|State((relay, sets)): State<(Arc<Mutex<bool>>, Arc<AtomicU32>)>, Query(q): Query<HashMap<String, String>>| async move {
+                sets.fetch_add(1, Ordering::SeqCst);
                 *relay.lock().unwrap() = q.get("on").map(String::as_str) == Some("true");
                 Json(json!({"was_on": false}))
             }),
         )
-        .with_state(relay);
+        .with_state((relay, sets));
     serve(router).await
 }
 
@@ -87,6 +90,8 @@ struct Sites {
     office: Server,
     home: Server,
     relay: Arc<Mutex<bool>>,
+    /// The orders the relay received.
+    sets: Arc<AtomicU32>,
     share_id: i64,
     node_id: i64,
     /// The office's room of the relay.
@@ -97,10 +102,18 @@ impl Sites {
     /// The office has a Shelly (a meter and a relay, the relay in its « Bureau »), and shares
     /// `parts` with the home.
     async fn new(name: &str, parts: Value) -> Self {
+        Self::reached(name, parts, false).await
+    }
+
+    /// `lossy`: the home reaches the office through a link that loses the answer of its first
+    /// action.
+    async fn reached(name: &str, parts: Value, lossy: bool) -> Self {
         let relay = Arc::new(Mutex::new(false));
-        let shelly = fake_shelly(Arc::clone(&relay)).await;
+        let sets = Arc::new(AtomicU32::new(0));
+        let shelly = fake_shelly(Arc::clone(&relay), Arc::clone(&sets)).await;
         let office = Server::start(&format!("{name}-office")).await;
         let home = Server::start(&format!("{name}-home")).await;
+        let public_url = if lossy { format!("http://127.0.0.1:{}", losing_first_answer(office.base.clone()).await) } else { office.base.clone() };
 
         let (s, source) = office.call(Method::POST, "/api/sources", Some(json!({"driver":"shelly","name":"Tableau","config":{"host": format!("127.0.0.1:{shelly}")}}))).await;
         assert_eq!(s, StatusCode::CREATED, "{source}");
@@ -110,14 +123,14 @@ impl Sites {
         let (s, v) = office.call(Method::PUT, &format!("/api/devices/{relay_id}"), Some(json!({"room_id": office_room}))).await;
         assert_eq!(s, StatusCode::OK, "{v}");
 
-        office.call(Method::PUT, "/api/node", Some(json!({"name":"Atelier","public_url": office.base}))).await;
+        office.call(Method::PUT, "/api/node", Some(json!({"name":"Atelier","public_url": public_url}))).await;
         let (s, created) = office.call(Method::POST, "/api/shares", Some(json!({"label":"Maison","parts": parts}))).await;
         assert_eq!(s, StatusCode::CREATED, "{created}");
         let share_id = created["share"]["id"].as_i64().unwrap();
         let (s, node) = home.call(Method::POST, "/api/nodes", Some(json!({"token": created["token"]}))).await;
         assert_eq!(s, StatusCode::CREATED, "{node}");
         office.call(Method::POST, &format!("/api/shares/{share_id}/approve"), None).await;
-        let sites = Self { node_id: node["id"].as_i64().unwrap(), office, home, relay, share_id, office_room };
+        let sites = Self { node_id: node["id"].as_i64().unwrap(), office, home, relay, sets, share_id, office_room };
         sites.sync().await;
         sites
     }
@@ -132,6 +145,65 @@ impl Sites {
     async fn home_device(&self, with_trait: &str) -> Option<Value> {
         self.home.devices().await.into_iter().find(|d| d["source"] == "breezone.node" && d["traits"].as_array().is_some_and(|t| t.iter().any(|t| t == with_trait)))
     }
+}
+
+/// Passes the requests on to `target`, but drops the connection instead of giving the answer of
+/// the first action: done there, its answer lost on the way.
+async fn losing_first_answer(target: String) -> u16 {
+    let lost = Arc::new(AtomicBool::new(false));
+    let http = reqwest::Client::new();
+    let router = Router::new().fallback(move |req: axum::extract::Request| {
+        let (lost, http, target) = (Arc::clone(&lost), http.clone(), target.clone());
+        async move {
+            let (parts, body) = req.into_parts();
+            let body = axum::body::to_bytes(body, 1 << 20).await.unwrap();
+            let path = parts.uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_default();
+            let mut out = http.request(parts.method.clone(), format!("{target}{path}")).body(body.to_vec());
+            for (name, value) in parts.headers.iter().filter(|(n, _)| *n != axum::http::header::HOST && *n != axum::http::header::CONTENT_LENGTH) {
+                out = out.header(name, value);
+            }
+            let answer = out.send().await.unwrap();
+            if parts.method == Method::POST && path.ends_with("/actions") && !lost.swap(true, Ordering::SeqCst) {
+                // The connection closes without an answer.
+                panic!("the answer of the first action is lost on the way");
+            }
+            let mut resp = axum::response::Response::builder().status(answer.status());
+            for (name, value) in answer.headers() {
+                resp = resp.header(name, value);
+            }
+            resp.body(axum::body::Body::from(answer.bytes().await.unwrap())).unwrap()
+        }
+    });
+    serve(router).await
+}
+
+#[tokio::test]
+async fn an_action_whose_answer_is_lost_between_nodes_is_done_once() {
+    let sites = Sites::reached("lossy", json!([{"part":"other","permission":"control"}]), true).await;
+    let relay = sites.home_device("switch.relay@1").await.expect("the relay");
+    // The live link tells the home what the office knows.
+    tokio::spawn(Arc::clone(&sites.home.state.hub).run_node_links());
+    let mut greeted = false;
+    for _ in 0..100 {
+        let (_, nodes) = sites.home.call(Method::GET, "/api/nodes", None).await;
+        if nodes[0]["peer"]["version"].is_string() {
+            greeted = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert!(greeted, "the nodes exchanged their capabilities");
+
+    let (s, v) = sites.home.call(Method::POST, &format!("/api/devices/{}/actions", relay["id"]), Some(json!({"trait":"switch.relay","action":"set","params":{"on":true}}))).await;
+    assert_eq!(s, StatusCode::OK, "sent again by the home, answered by the office: {v}");
+    assert!(*sites.relay.lock().unwrap());
+    assert_eq!(sites.sets.load(Ordering::SeqCst), 1, "the office ran the copy once");
+
+    // The next action gets its own key: it runs.
+    let (s, v) = sites.home.call(Method::POST, &format!("/api/devices/{}/actions", relay["id"]), Some(json!({"trait":"switch.relay","action":"set","params":{"on":false}}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert!(!*sites.relay.lock().unwrap());
+    assert_eq!(sites.sets.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]

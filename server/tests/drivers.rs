@@ -1011,6 +1011,10 @@ async fn a_routine_drives_the_devices_of_the_modules() {
         )
         .await;
     assert_eq!(s, StatusCode::BAD_REQUEST, "no device in this group");
+    // Checked as the group of an automation: a type there is, an action every device can do.
+    let unknown_type = json!({"delay_minutes": 10, "target": {"kind": "devices", "device_type": "rocket", "trait": "switch.relay", "action": "set", "params": {"on": true}}});
+    let (s, _) = server.call("POST", "/api/timers", t, Some(unknown_type)).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "unknown device type");
     sqlx::query("UPDATE timers SET run_at = 0").execute(&server.state.db).await.unwrap();
     breezone_server::timers::run_due(&server.state).await;
     assert!(*relay.lock().unwrap(), "the timer switched the relays of the group on");

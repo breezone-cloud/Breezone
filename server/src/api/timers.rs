@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 /// scene drives (`None` for the zones, checked by installation).
 async fn scopes(state: &AppState, target: &Target, devices: &DeviceScopes) -> ApiResult<Option<Vec<Scope>>> {
     Ok(match target {
-        Target::Device { device_id, .. } => Some(vec![devices.device(*device_id)]),
+        Target::Device(c) => Some(vec![devices.device(c.device_id)]),
         Target::Scene { routine_id } => Some(match db::routine_by_id(&state.db, *routine_id).await? {
             Some(row) => devices.of(&routines::to_view(&row).actions),
             None => vec![Scope::Gone],
@@ -26,13 +26,13 @@ async fn scopes(state: &AppState, target: &Target, devices: &DeviceScopes) -> Ap
 }
 
 fn on_devices(target: &Target) -> bool {
-    matches!(target, Target::Device { .. } | Target::Scene { .. })
+    matches!(target, Target::Device(_) | Target::Scene { .. })
 }
 
 /// A group of devices, as an access to it is judged (a grant on all devices, the type or the room).
 fn group(target: &Target) -> Option<crate::access::ModuleDevice> {
     match target {
-        Target::Devices { device_type, room_id, .. } => Some(super::automations::group_scope((device_type, *room_id))),
+        Target::Devices(g) => Some(super::automations::group_scope((&g.device_type, g.room_id))),
         _ => None,
     }
 }

@@ -293,11 +293,8 @@ pub async fn forecast(State(state): State<AppState>, user: AuthUser, Path(id): P
         return Err(ApiError::not_found("device not found"));
     }
     let (Some(source_id), Some(reference)) = (view.source_id, view.reference.as_str()) else { return Err(ApiError::not_found("device not found")) };
-    match state.drivers.forecast(source_id, reference).await {
-        Ok(series) => Ok(Json(serde_json::json!({ "series": series }))),
-        Err(crate::drivers::DriverError::Unsupported(m)) => Err(ApiError::conflict(m)),
-        Err(e) => Err(ApiError::bad_gateway(e.to_string())),
-    }
+    let series = state.drivers.forecast(source_id, reference).await?;
+    Ok(Json(serde_json::json!({ "series": series })))
 }
 
 /// The last picture of a camera (its last event), for whom sees the camera.
@@ -309,11 +306,8 @@ pub async fn picture(State(state): State<AppState>, user: AuthUser, Path(id): Pa
         return Err(ApiError::not_found("device not found"));
     }
     let (Some(source_id), Some(reference)) = (view.source_id, view.reference.as_str()) else { return Err(ApiError::not_found("device not found")) };
-    match state.drivers.picture(source_id, reference).await {
-        Ok((bytes, kind)) => Ok(([(axum::http::header::CONTENT_TYPE, kind), (axum::http::header::CACHE_CONTROL, "private, no-store")], bytes).into_response()),
-        Err(crate::drivers::DriverError::Unsupported(m)) => Err(ApiError::conflict(m)),
-        Err(e) => Err(ApiError::bad_gateway(e.to_string())),
-    }
+    let (bytes, kind) = state.drivers.picture(source_id, reference).await?;
+    Ok(([(axum::http::header::CONTENT_TYPE, kind), (axum::http::header::CACHE_CONTROL, "private, no-store")], bytes).into_response())
 }
 
 #[cfg(test)]

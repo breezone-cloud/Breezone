@@ -414,17 +414,7 @@ pub enum Step {
     },
     /// The same action on every device of a module of a type, in a room or anywhere: found when the
     /// rule runs, so that a device added later follows.
-    Group {
-        /// See `devices::TYPES`.
-        device_type: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        room_id: Option<i64>,
-        #[serde(rename = "trait")]
-        trait_name: String,
-        action: String,
-        #[serde(default)]
-        params: Map<String, Value>,
-    },
+    Group(crate::commands::GroupCommand),
     Scene {
         routine_id: i64,
     },
@@ -666,7 +656,7 @@ impl Automation {
     pub fn driven_groups(&self) -> Vec<(&str, Option<i64>)> {
         self.steps()
             .filter_map(|s| match s {
-                Step::Group { device_type, room_id, .. } => Some((device_type.as_str(), *room_id)),
+                Step::Group(g) => Some((g.device_type.as_str(), g.room_id)),
                 _ => None,
             })
             .collect()
@@ -874,7 +864,7 @@ impl Context {
                 d.installation_id.is_none()
                     && devices::type_of(&d.kind, &d.traits) == device_type
                     && room_id.is_none_or(|r| d.room_id == Some(r))
-                    && d.traits.iter().any(|t| t.split_once('@').is_some_and(|(n, _)| n == trait_name))
+                    && d.trait_version(trait_name).is_some()
             })
             .collect()
     }
@@ -884,10 +874,10 @@ impl Context {
         steps
             .iter()
             .flat_map(|s| match s {
-                Step::Group { device_type, room_id, trait_name, action, params } => self
-                    .members(device_type, *room_id, trait_name)
+                Step::Group(g) => g
+                    .members(self)
                     .into_iter()
-                    .map(|d| Step::Device { device_id: d.id, trait_name: trait_name.clone(), action: action.clone(), params: params.clone() })
+                    .map(|d| Step::Device { device_id: d.id, trait_name: g.trait_name.clone(), action: g.action.clone(), params: g.params.clone() })
                     .collect(),
                 other => vec![other.clone()],
             })
@@ -896,10 +886,7 @@ impl Context {
 
     /// A field of the state of a device, as the catalog of traits describes it.
     fn field(&self, device_id: i64, name: &str) -> Option<&'static Field> {
-        self.device(device_id)?.traits.iter().find_map(|t| {
-            let (name_of, version) = t.split_once('@')?;
-            crate::traits::get(name_of, version.parse().ok()?)?.state.iter().find(|f| f.name == name)
-        })
+        self.device(device_id)?.trait_defs().find_map(|t| t.state.iter().find(|f| f.name == name))
     }
 
     /// A value of the state of a device that answers.

@@ -349,14 +349,6 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
     Ok(Json(serde_json::json!({ "subnet": subnet, "duration_ms": started.elapsed().as_millis() as u64, "products": found })))
 }
 
-fn driver_error(e: crate::drivers::DriverError) -> ApiError {
-    match e {
-        crate::drivers::DriverError::Unreachable(m) => ApiError::bad_gateway(m),
-        crate::drivers::DriverError::Unsupported(m) => ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, m).with_detail("code", "unsupported"),
-        crate::drivers::DriverError::Invalid(m) => ApiError::bad_request(m),
-    }
-}
-
 #[derive(Debug, Serialize)]
 pub(super) struct SceneView {
     pub source_id: i64,
@@ -389,7 +381,7 @@ pub(super) async fn scenes(State(state): State<AppState>, _user: crate::auth::Au
 
 /// Activates a scene of a module (administrators, as for the other devices of modules).
 pub(super) async fn activate_scene(State(state): State<AppState>, _admin: AdminUser, Path((source_id, scene)): Path<(i64, String)>) -> ApiResult<StatusCode> {
-    state.drivers.activate_scene(source_id, &scene).await.map_err(driver_error)?;
+    state.drivers.activate_scene(source_id, &scene).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -405,7 +397,7 @@ pub(super) struct RoomsTaken {
 /// devices not in a room yet go in theirs.
 pub(super) async fn take_rooms(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<RoomsTaken>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
-    let rooms = driver.rooms().await.map_err(driver_error)?;
+    let rooms = driver.rooms().await?;
     let ids = db::source_device_ids(&state.db).await?;
     let mut existing = db::list_rooms(&state.db).await?;
     let mut taken = RoomsTaken { created: vec![], placed: 0 };
@@ -460,7 +452,7 @@ pub(super) async fn unlock(State(state): State<AppState>, _admin: AdminUser, Pat
         return Err(ApiError::bad_request("clé invalide"));
     }
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
-    let accepted = driver.unlock(key).await.map_err(driver_error)?;
+    let accepted = driver.unlock(key).await?;
     if accepted {
         state.drivers.poll(id).await;
     }
@@ -472,9 +464,9 @@ pub(super) async fn unlock(State(state): State<AppState>, _admin: AdminUser, Pat
 pub(super) async fn diagnostic(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let source = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not configured"))?;
-    let hardware = driver.diagnostic().await.map_err(driver_error)?;
-    let read = driver.read().await.map_err(driver_error)?;
-    let described = driver.describe().await.map_err(driver_error)?;
+    let hardware = driver.diagnostic().await?;
+    let read = driver.read().await?;
+    let described = driver.describe().await?;
     Ok(Json(serde_json::json!({
         "breezone": env!("CARGO_PKG_VERSION"),
         "driver": source.driver,
@@ -633,14 +625,14 @@ async fn check_schedule(state: &AppState, source_id: i64, s: &mut crate::drivers
 /// The schedules the hardware of a source keeps.
 pub(super) async fn schedules(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
-    Ok(Json(driver.schedules().await.map_err(driver_error)?))
+    Ok(Json(driver.schedules().await?))
 }
 
 async fn save_schedule(state: &AppState, id: i64, mut schedule: crate::drivers::Schedule) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
     check_schedule(state, id, &mut schedule).await?;
-    driver.save_schedule(&schedule).await.map_err(driver_error)?;
-    Ok(Json(driver.schedules().await.map_err(driver_error)?))
+    driver.save_schedule(&schedule).await?;
+    Ok(Json(driver.schedules().await?))
 }
 
 /// Adds a schedule to the hardware; the schedules it keeps then.
@@ -662,7 +654,7 @@ pub(super) async fn update_schedule(
     Json(mut schedule): Json<crate::drivers::Schedule>,
 ) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
-    let current = driver.schedules().await.map_err(driver_error)?.into_iter().find(|s| s.id == schedule_id).ok_or_else(|| ApiError::not_found("schedule not found"))?;
+    let current = driver.schedules().await?.into_iter().find(|s| s.id == schedule_id).ok_or_else(|| ApiError::not_found("schedule not found"))?;
     if !current.editable {
         return Err(ApiError::new(StatusCode::CONFLICT, current.note.unwrap_or_else(|| "this schedule is changed in the hardware's app".into())));
     }
@@ -676,8 +668,8 @@ pub(super) async fn delete_schedule(
     Path((id, schedule_id)): Path<(i64, String)>,
 ) -> ApiResult<Json<Vec<crate::drivers::Schedule>>> {
     let driver = state.drivers.driver(id).await.ok_or_else(|| ApiError::not_found("source not found"))?;
-    driver.delete_schedule(&schedule_id).await.map_err(driver_error)?;
-    Ok(Json(driver.schedules().await.map_err(driver_error)?))
+    driver.delete_schedule(&schedule_id).await?;
+    Ok(Json(driver.schedules().await?))
 }
 
 #[cfg(test)]

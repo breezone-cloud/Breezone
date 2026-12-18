@@ -101,12 +101,8 @@ pub fn conflicts(rules: &[(AutomationRow, Automation)], ctx: &Context) -> HashMa
             };
             let Some((device, setting)) = found else { continue };
             let name = ctx.device_name(device);
-            let setting = ctx.device(device).and_then(|d| {
-                d.traits.iter().find_map(|t| {
-                    let (n, v) = t.split_once('@')?;
-                    crate::traits::get(n, v.parse().ok()?)?.actions.iter().flat_map(|a| &a.params).find(|p| p.name == setting).map(|p| label(&p.label))
-                })
-            });
+            let setting =
+                ctx.device(device).and_then(|d| d.trait_defs().find_map(|t| t.actions.iter().flat_map(|a| &a.params).find(|p| p.name == setting).map(|p| label(&p.label))));
             let what = match setting {
                 Some(s) => crate::text!("{0} ({1})", "{0} ({1})", "{0} ({1})", name.arg(), s.arg()),
                 None => name,

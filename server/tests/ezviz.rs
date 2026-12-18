@@ -228,6 +228,6 @@ async fn an_ezviz_doorbell_rings_and_shows_its_picture() {
     assert_eq!(resp.bytes().await.unwrap().as_ref(), b"\xff\xd8 la photo \xff\xd9");
     // None yet for the camera.
     let jardin = find(&devices, "Jardin").unwrap();
-    let (s, _) = c.call(reqwest::Method::GET, &format!("/api/devices/{}/picture", jardin["id"]), None).await;
-    assert_eq!(s, StatusCode::CONFLICT);
+    let (s, v) = c.call(reqwest::Method::GET, &format!("/api/devices/{}/picture", jardin["id"]), None).await;
+    assert_eq!((s, v["code"].clone()), (StatusCode::UNPROCESSABLE_ENTITY, json!("unsupported")));
 }

@@ -363,7 +363,7 @@ impl Driver for NodeDriver {
             let d = n.visible().find(|d| d.id.to_string() == reference).ok_or_else(|| DriverError::Unreachable(format!("{reference}: no longer shared")))?;
             let client = n.client.as_ref().ok_or_else(|| DriverError::Unreachable(format!("clé du nœud « {} » illisible : ajoutez-le de nouveau", n.name)))?;
             let (bytes, kind) = client.picture(d.id).await.map_err(|e| match e {
-                NodeError::Rejected { status: 404 | 409, message } => DriverError::Unsupported(message.current()),
+                NodeError::Rejected { status: 404 | 409 | 422, message } => DriverError::Unsupported(message.current()),
                 other => DriverError::Unreachable(other.text().current()),
             })?;
             let kind = match kind.split(';').next().unwrap_or_default().trim() {

@@ -25,7 +25,8 @@ export function CameraCard({ device }: { device: DeviceView }) {
   const lastAt = num(s.last_event_at)
   const rang = num(s.last_at)
   const missing =
-    picture.error instanceof ApiError && picture.error.status === 409
+    picture.error instanceof ApiError &&
+    picture.error.data.code === "unsupported"
       ? picture.error.message
       : picture.error
         ? t("L'image n'a pas pu être lue.")

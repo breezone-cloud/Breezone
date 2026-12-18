@@ -1280,11 +1280,8 @@ pub(super) async fn picture(State(state): State<AppState>, Path(id): Path<i64>, 
     }
     let view = all.iter().find(|d| d.id == id).ok_or_else(|| ApiError::not_found("appareil non partagé"))?;
     let (Some(source_id), Some(reference)) = (view.source_id, view.reference.as_str()) else { return Err(ApiError::not_found("appareil non partagé")) };
-    match state.drivers.picture(source_id, reference).await {
-        Ok((bytes, kind)) => Ok(([(axum::http::header::CONTENT_TYPE, kind), (axum::http::header::CACHE_CONTROL, "private, no-store")], bytes).into_response()),
-        Err(crate::drivers::DriverError::Unsupported(m)) => Err(ApiError::conflict(m)),
-        Err(e) => Err(ApiError::bad_gateway(e.to_string())),
-    }
+    let (bytes, kind) = state.drivers.picture(source_id, reference).await?;
+    Ok(([(axum::http::header::CONTENT_TYPE, kind), (axum::http::header::CACHE_CONTROL, "private, no-store")], bytes).into_response())
 }
 
 fn certificate_trusted(server: &str) -> Text {

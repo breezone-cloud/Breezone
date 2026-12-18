@@ -624,7 +624,10 @@ impl NodeState {
             latency_ms: None,
             permission: node.permission.clone(),
         };
-        let peer_caps = node.peer_caps.as_deref().and_then(|c| serde_json::from_str(c).ok());
+        let peer_caps: Option<Capabilities> = node.peer_caps.as_deref().and_then(|c| serde_json::from_str(c).ok());
+        if let (Some(client), Some(caps)) = (&client, &peer_caps) {
+            client.knows(caps);
+        }
         Self { node, client, status, failures: 0, persisted_at: 0, offered: vec![], watching: false, peer_caps }
     }
 
@@ -693,7 +696,7 @@ impl Hub {
     /// Sends the new view of an installation, once its new zones are recorded as devices (see
     /// `devices`).
     async fn publish(&self, view: InstallationView) {
-        if let Err(e) = db::ensure_devices(&self.db, "airzone", &crate::devices::zone_refs(&view)).await {
+        if let Err(e) = db::ensure_devices(&self.db, crate::devices::ZONE_SOURCE, &crate::devices::zone_refs(&view)).await {
             tracing::error!("cannot record the zones as devices: {e}");
         }
         self.send(HubMessage::Installation { installation: Arc::new(view) });

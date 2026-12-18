@@ -94,6 +94,7 @@ async fn a_solar_forecast_gives_its_curve_of_the_day() {
 
     // A relay forecasts nothing.
     let relay = find("switch.relay@1");
-    let (s, _) = c.call(Method::GET, &format!("/api/devices/{}/forecast", relay["id"]), None).await;
-    assert_eq!(s, StatusCode::CONFLICT);
+    let (s, v) = c.call(Method::GET, &format!("/api/devices/{}/forecast", relay["id"]), None).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["code"], "unsupported");
 }

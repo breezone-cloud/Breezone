@@ -496,8 +496,8 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
                 let r = drive(state, &ctx, p, *device_id, trait_name, action, params, &who).await;
                 p.out.push(done(what, r));
             }
-            Step::Group { device_type, room_id, trait_name, action, params } => {
-                let members: Vec<i64> = ctx.members(device_type, *room_id, trait_name).iter().map(|d| d.id).collect();
+            Step::Group(g) => {
+                let members: Vec<i64> = g.members(&ctx).iter().map(|d| d.id).collect();
                 let mut r = if members.is_empty() {
                     Err(ApiError::not_found(crate::text!("aucun appareil dans ce groupe", "no device in this group", "ningún dispositivo en este grupo")))
                 } else {
@@ -514,7 +514,7 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
                         continue;
                     }
                     state.automations.hold(row, id);
-                    let one = drive(state, &ctx, p, id, trait_name, action, params, &who).await;
+                    let one = drive(state, &ctx, p, id, &g.trait_name, &g.action, &g.params, &who).await;
                     if r.is_ok() {
                         r = one;
                     }

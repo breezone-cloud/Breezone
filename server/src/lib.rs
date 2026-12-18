@@ -17,6 +17,7 @@ pub mod backup;
 pub mod capabilities;
 pub mod charging;
 pub mod cloud;
+pub mod commands;
 pub mod config;
 pub mod cre;
 pub mod crypto;

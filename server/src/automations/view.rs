@@ -1,8 +1,8 @@
 //! What a rule looks like to the clients, and the checks of a rule before it is stored.
 
 use super::{
-    devices, time_of, ActionInput, ApiError, ApiResult, Automation, AutomationInput, AutomationRow, Condition, Conflict, Context, DeviceView, Match, Measure, RunMode, Serialize,
-    Step, TempoDay, Text, Trigger, Value, ZoneCommand, MAX_ACTIONS, MAX_CONDITIONS, MAX_FOR_MINUTES, MAX_MESSAGE, MAX_SUN_OFFSET, MAX_TRIGGERS, MAX_WAIT, PRESSES,
+    time_of, ActionInput, ApiError, ApiResult, Automation, AutomationInput, AutomationRow, Condition, Conflict, Context, DeviceView, Match, Measure, RunMode, Serialize, Step,
+    TempoDay, Text, Trigger, Value, MAX_ACTIONS, MAX_CONDITIONS, MAX_FOR_MINUTES, MAX_MESSAGE, MAX_SUN_OFFSET, MAX_TRIGGERS, MAX_WAIT, PRESSES,
 };
 
 /// The rule as a sentence: "Quand {when}, si {conditions}, alors {actions}, sinon {else}".
@@ -358,26 +358,9 @@ impl Context {
             }
             Step::Device { device_id, trait_name, action, params } => {
                 let device = self.known(*device_id)?;
-                devices::check_action(device, &ActionInput { trait_name: trait_name.clone(), action: action.clone(), params: params.clone() })?;
-                if (trait_name.as_str(), action.as_str()) == ("climate.zone", "set") && ZoneCommand::from_value_strict(Value::Object(params.clone()))?.is_empty() {
-                    return Err(ApiError::bad_request("every action must change at least one setting"));
-                }
-                Ok(())
+                crate::commands::check_action(device, &ActionInput { trait_name: trait_name.clone(), action: action.clone(), params: params.clone() })
             }
-            Step::Group { device_type, room_id, trait_name, action, params } => {
-                if !devices::TYPES.contains(&device_type.as_str()) {
-                    return Err(ApiError::bad_request("unknown device type"));
-                }
-                if room_id.is_some_and(|r| !self.rooms.contains_key(&r)) {
-                    return Err(ApiError::bad_request(crate::text!("pièce introuvable", "unknown room", "estancia desconocida")));
-                }
-                let members = self.members(device_type, *room_id, trait_name);
-                if members.is_empty() {
-                    return Err(ApiError::bad_request(crate::text!("aucun appareil dans ce groupe", "no device in this group", "ningún dispositivo en este grupo")));
-                }
-                let input = ActionInput { trait_name: trait_name.clone(), action: action.clone(), params: params.clone() };
-                members.into_iter().try_for_each(|d| devices::check_action(d, &input))
-            }
+            Step::Group(g) => g.check(self),
             Step::Wait { seconds } => Self::check_wait(*seconds, 1),
             Step::WaitUntil { condition, for_seconds, timeout_seconds, .. } => {
                 Self::check_wait(*timeout_seconds, 1)?;
@@ -479,7 +462,7 @@ impl Context {
         }
         for (i, s) in steps.iter().enumerate() {
             self.check_step(s)?;
-            if *s == Step::Restore && !before.iter().chain(&steps[..i]).any(|p| matches!(p, Step::Device { .. } | Step::Group { .. })) {
+            if *s == Step::Restore && !before.iter().chain(&steps[..i]).any(|p| matches!(p, Step::Device { .. } | Step::Group(_))) {
                 return Err(ApiError::bad_request(crate::text!(
                     "« remettre comme avant » vient après une action sur un appareil",
                     "“put back as before” comes after an action on a device",

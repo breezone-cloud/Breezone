@@ -6,14 +6,14 @@
 //! Fixed-time schedules are not routines: they are the schedules of the Airzone app, run by
 //! Airzone and edited from Breezone (see `airzone_schedules`).
 
+use crate::commands::DeviceCommand;
 use crate::db::{self, RoutineRow};
-use crate::devices::{self, ActionInput};
 use crate::error::{ApiError, ApiResult};
 use crate::hub::{Hub, ZoneCommand};
 use crate::i18n::Text;
 use crate::AppState;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Map, Value};
+use serde_json::json;
 use std::collections::HashMap;
 
 /// A command applied to one zone (also what a timer and the batch of zone commands run).
@@ -29,29 +29,13 @@ pub struct Action {
     pub delay_minutes: Option<i64>,
 }
 
-/// An action of a trait of a device, as `POST /api/devices/{id}/actions` takes it.
+/// An action of a device, run when the routine starts or `delay_minutes` later.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DeviceAction {
-    pub device_id: i64,
-    #[serde(rename = "trait")]
-    pub trait_name: String,
-    pub action: String,
-    #[serde(default)]
-    pub params: Map<String, Value>,
+    #[serde(flatten)]
+    pub command: DeviceCommand,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delay_minutes: Option<i64>,
-    /// A light set for that many milliseconds only (50 … 3 600 000), then put back (see `pulse`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub for_ms: Option<i64>,
-    /// What the light does after `for_ms`: back as it was (default) or off.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub then: Option<crate::pulse::Then>,
-}
-
-impl DeviceAction {
-    pub fn input(&self) -> ActionInput {
-        ActionInput { trait_name: self.trait_name.clone(), action: self.action.clone(), params: self.params.clone() }
-    }
 }
 
 /// One action of a routine. The zones keep the shape they were stored with: a routine written by
@@ -109,7 +93,7 @@ impl DeviceScopes {
             .iter()
             .map(|a| match a {
                 RoutineAction::Zone(z) => Scope::Zone(z.installation_id, z.system_id, z.zone_id),
-                RoutineAction::Device(d) => self.device(d.device_id),
+                RoutineAction::Device(d) => self.device(d.command.device_id),
             })
             .collect()
     }
@@ -164,34 +148,25 @@ pub fn validate(input: &RoutineInput) -> ApiResult<(String, String)> {
     if input.actions.iter().any(|a| a.delay_minutes().is_some_and(|d| !(0..=crate::timers::MAX_DELAY_MINUTES).contains(&d))) {
         return Err(ApiError::bad_request("délai entre 0 minute et 7 jours"));
     }
-    for a in &input.actions {
-        if let RoutineAction::Device(d) = a {
-            crate::pulse::check(&d.trait_name, &d.action, d.for_ms, d.then)?;
-        }
-    }
     let actions = serde_json::to_string(&input.actions).map_err(|e| ApiError::internal(e.to_string()))?;
     Ok((name, actions))
 }
 
-/// Every device action names a device there, and an action of one of its traits with valid
-/// parameters.
+/// Every device action names a device there, an action of one of its traits with valid
+/// parameters, and a pulse it can do.
 pub async fn check_devices(state: &AppState, actions: &[RoutineAction]) -> ApiResult<()> {
-    let devices: Vec<&DeviceAction> = actions
+    let commands: Vec<&DeviceCommand> = actions
         .iter()
         .filter_map(|a| match a {
-            RoutineAction::Device(d) => Some(d),
+            RoutineAction::Device(d) => Some(&d.command),
             RoutineAction::Zone(_) => None,
         })
         .collect();
-    if devices.is_empty() {
+    if commands.is_empty() {
         return Ok(());
     }
-    let views = devices::list(state).await?;
-    for d in devices {
-        let view = views.iter().find(|v| v.id == d.device_id).ok_or_else(|| ApiError::bad_request("unknown device"))?;
-        devices::check_action(view, &d.input())?;
-    }
-    Ok(())
+    let views = crate::devices::list(state).await?;
+    commands.into_iter().try_for_each(|c| c.check(&views))
 }
 
 pub fn to_view(row: &RoutineRow) -> RoutineView {
@@ -213,7 +188,7 @@ pub struct ActionResult {
 }
 
 impl ActionResult {
-    fn of(r: ApiResult<()>) -> Self {
+    pub fn of(r: ApiResult<()>) -> Self {
         Self { ok: r.is_ok(), error: r.err().map(|e| e.message) }
     }
 }
@@ -238,10 +213,7 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
     for a in &now {
         let r = match a {
             RoutineAction::Zone(z) => hub.control(z.installation_id, z.system_id, z.zone_id, &z.command, &who).await.map(|_| ()),
-            RoutineAction::Device(d) => match d.for_ms {
-                Some(ms) => crate::pulse::act(state, d.device_id, &d.input(), ms, d.then.unwrap_or_default(), &who).await,
-                None => devices::act(state, d.device_id, &d.input(), &who).await,
-            },
+            RoutineAction::Device(d) => d.command.run(state, &who).await,
         };
         results.push(ActionResult::of(r));
     }
@@ -260,12 +232,12 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
                 (target, z.command, crate::text!("{0} : {1}", "{0}: {1}", "{0}: {1}", place.arg(), command.arg()))
             }
             RoutineAction::Device(d) => {
+                let c = d.command;
                 let what = match &context {
-                    Some(ctx) => ctx.describe_device_action(d.device_id, &d.trait_name, &d.action, &d.params),
-                    None => Text::plain(format!("{}.{}", d.trait_name, d.action)),
+                    Some(ctx) => ctx.describe_device_action(c.device_id, &c.trait_name, &c.action, &c.params),
+                    None => Text::plain(format!("{}.{}", c.trait_name, c.action)),
                 };
-                let target = crate::timers::Target::Device { device_id: d.device_id, trait_name: d.trait_name, action: d.action, params: d.params, for_ms: d.for_ms, then: d.then };
-                (target, ZoneCommand::default(), what)
+                (crate::timers::Target::Device(c), ZoneCommand::default(), what)
             }
         };
         let label = crate::text!("{0} — {1}", "{0} — {1}", "{0} — {1}", row.name, what.arg()).store();
@@ -299,6 +271,7 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Map;
 
     fn zone(delay: Option<i64>) -> RoutineAction {
         RoutineAction::Zone(Action { installation_id: 1, system_id: 1, zone_id: 1, command: ZoneCommand { on: Some(true), ..Default::default() }, delay_minutes: delay })
@@ -324,7 +297,7 @@ mod tests {
         let stored = r#"[{"installation_id":1,"system_id":1,"zone_id":2,"on":false},{"device_id":7,"trait":"light","action":"set","params":{"on":false},"delay_minutes":30}]"#;
         let actions: Vec<RoutineAction> = serde_json::from_str(stored).unwrap();
         assert!(matches!(&actions[0], RoutineAction::Zone(z) if z.zone_id == 2 && z.command.on == Some(false)));
-        assert!(matches!(&actions[1], RoutineAction::Device(d) if d.device_id == 7 && d.trait_name == "light" && d.delay_minutes == Some(30)));
+        assert!(matches!(&actions[1], RoutineAction::Device(d) if d.command.device_id == 7 && d.command.trait_name == "light" && d.delay_minutes == Some(30)));
         // Written back, a zone keeps its shape.
         assert_eq!(serde_json::to_value(&actions[0]).unwrap(), json!({"installation_id":1,"system_id":1,"zone_id":2,"on":false}));
     }
@@ -334,13 +307,8 @@ mod tests {
         let other =
             RoutineAction::Zone(Action { installation_id: 2, system_id: 1, zone_id: 1, command: ZoneCommand { on: Some(true), ..Default::default() }, delay_minutes: None });
         let device = RoutineAction::Device(DeviceAction {
-            device_id: 7,
-            trait_name: "light".into(),
-            action: "set".into(),
-            params: Map::new(),
+            command: DeviceCommand { device_id: 7, trait_name: "light".into(), action: "set".into(), params: Map::new(), for_ms: None, then: None },
             delay_minutes: None,
-            for_ms: None,
-            then: None,
         });
         assert_eq!(installation_of(&[zone(None), zone(Some(30))]), Some(1));
         assert_eq!(installation_of(&[zone(None), other]), None, "across installations");
@@ -355,13 +323,8 @@ mod tests {
         let scopes = DeviceScopes(HashMap::from([(7, Scope::Module(lamp)), (8, Scope::Module(zone_device))]));
         let device = |id| {
             RoutineAction::Device(DeviceAction {
-                device_id: id,
-                trait_name: "light".into(),
-                action: "set".into(),
-                params: Map::new(),
+                command: DeviceCommand { device_id: id, trait_name: "light".into(), action: "set".into(), params: Map::new(), for_ms: None, then: None },
                 delay_minutes: None,
-                for_ms: None,
-                then: None,
             })
         };
         assert_eq!(scopes.of(&[zone(None), device(7), device(8), device(99)]), vec![Scope::Zone(1, 1, 1), Scope::Module(lamp), Scope::Module(zone_device), Scope::Gone]);

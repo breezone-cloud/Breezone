@@ -323,11 +323,8 @@ fn default_points() -> i64 {
 
 /// The zone an Airzone device stands for: (installation, system, zone).
 fn zone_of(device: &db::Device) -> Option<(i64, i64, i64)> {
-    let inst = device.installation_id.filter(|_| device.source == "airzone")?;
-    match device.source_ref.split('/').collect::<Vec<_>>()[..] {
-        [_, system, zone] => Some((inst, system.parse().ok()?, zone.parse().ok()?)),
-        _ => None,
-    }
+    let z = crate::devices::ZoneRef::of_device(device)?;
+    Some((z.installation_id, z.system_id, z.zone_id))
 }
 
 /// The readings of a zone as the samples of its device (fields of `climate.zone@1`).
@@ -362,7 +359,7 @@ pub async fn charted(State(state): State<AppState>, user: AuthUser) -> ApiResult
     }
     for (inst, system, zone, temp, humidity, setpoint) in db::charted_zones(&state.db, since).await? {
         let reference = format!("{inst}/{system}/{zone}");
-        if let Some(d) = devices.iter().find(|d| d.source == "airzone" && d.source_ref == reference) {
+        if let Some(d) = devices.iter().find(|d| d.source == crate::devices::ZONE_SOURCE && d.source_ref == reference) {
             let fields = [("room_temp", temp), ("humidity", humidity), ("setpoint", setpoint)];
             by_device.entry(d.id).or_default().extend(fields.into_iter().filter(|(_, has)| *has).map(|(f, _)| f.to_string()));
         }
