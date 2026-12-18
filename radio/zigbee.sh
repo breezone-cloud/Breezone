@@ -61,7 +61,8 @@ advanced:
   network_key: GENERATE
   channel: ${ZIGBEE_CHANNEL:-11}
 YAML
-    echo "Zigbee: configuration written. Token of the web interface (to give Breezone): $token"
+    # The token is a secret: never in the log. Breezone gave it; set by hand, it is in the configuration.
+    echo "Zigbee: configuration written (the token of the web interface is frontend.auth_token in $config)."
 fi
 
 touch "$setup/configured"

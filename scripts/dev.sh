@@ -80,6 +80,12 @@ if [ "${RADIO}" = "true" ]; then
   # The image of the radio containers: the published one of radio/VERSION, or a local build
   # (RADIO_IMAGE=breezone-radio RADIO_VERSION=local after `docker build -t breezone-radio:local radio`).
   RADIO_REF="${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-$(cat radio/VERSION)}"
+  # radio/VERSION raised: the image is published once pushed.
+  if ! docker image inspect "${RADIO_REF}" > /dev/null 2>&1 && ! docker pull -q "${RADIO_REF}" > /dev/null 2>&1; then
+    echo "No image ${RADIO_REF} (not published yet?): RADIO_VERSION=<a published one>, or" >&2
+    echo "  docker build -t breezone-radio:local radio && RADIO_IMAGE=breezone-radio RADIO_VERSION=local" >&2
+    exit 1
+  fi
   # The folder Breezone and the containers share (/radio-setup in production), and their data:
   # the keys of the Zigbee and Z-Wave networks and the Matter fabric (--reset deletes them too).
   RADIO_DIR="${DATA_DIR}/radio"
@@ -118,6 +124,18 @@ if [ "${RADIO}" = "true" ]; then
     echo "▸ Matter server :5580 (Node, log in ${RADIO_DIR}/matter.log)"
     STORAGE_PATH="${RADIO_DIR}/matter" LISTEN_ADDRESS=127.0.0.1 \
       node --enable-source-maps "${MATTER_DIR}/node_modules/matter-server/dist/esm/MatterServer.js" > "${RADIO_DIR}/matter.log" 2>&1 &
+    PIDS+=($!)
+    # In place of the thread service: the routes macOS learnt from the border routers (a /64 of
+    # unique local addresses through a link-local router), as thread-routes leaves them for Breezone.
+    THREAD_SETUP="${RADIO_DIR}/setup/thread"
+    (
+      while :; do
+        netstat -rn -f inet6 | awk '$1 ~ /^f[cd][0-9a-f]*:.*\/64$/ && $2 ~ /^fe80::/ && $3 ~ /G/ { sub(/%.*/, "", $2); print $1, $2, $4, "-" }' > "${THREAD_SETUP}/routes.new"
+        mv "${THREAD_SETUP}/routes.new" "${THREAD_SETUP}/routes"
+        touch "${THREAD_SETUP}/ready"
+        sleep 30
+      done
+    ) &
     PIDS+=($!)
   fi
   # The Matter server and the Zigbee container answer on this machine (development builds only).

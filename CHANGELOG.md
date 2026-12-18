@@ -214,6 +214,14 @@ All notable changes are documented here. The format follows
 - The address of a Zigbee network coordinator can be changed from the module's page: the radio
   container takes the new one and keeps the Zigbee network and its devices.
 
+### Fixed
+
+- Zigbee, just turned on: while Zigbee2MQTT reaches its coordinator and forms the network (about
+  a minute), its module shows that the network is starting instead of « Injoignable » and a
+  WebSocket error, and turns « Connecté » by itself once it answers.
+- Radio image 0.4.1: the token of the Zigbee2MQTT web interface is no longer written in the log of
+  the container; set by hand, it is `ZIGBEE_TOKEN`, or read in the configuration.
+
 ## [0.19.3] - 2026-12-18
 
 An action sent to another server runs once even when its answer is lost on the way.

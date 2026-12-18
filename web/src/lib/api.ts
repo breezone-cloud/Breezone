@@ -2041,6 +2041,8 @@ export type ZigbeeSetup = {
   coordinator: string | null
   /** A new address waits for the container to take it. */
   moving: boolean
+  /** Zigbee2MQTT is starting (it reaches its coordinator, forms the network the first time): not answering yet is no error. */
+  starting: boolean
   coordinators: ZigbeeCoordinator[]
 }
 

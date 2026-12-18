@@ -161,6 +161,8 @@ const en: Record<string, string> = {
   "Coordinateur Zigbee": "Zigbee coordinator",
   "Si le coordinateur a changé d'adresse, donnez la nouvelle : le réseau Zigbee et ses appareils sont gardés.":
     "If the coordinator's address changed, give the new one: the Zigbee network and its devices are kept.",
+  "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute.":
+    "The Zigbee network is starting: Zigbee2MQTT reaches its coordinator and, the first time, forms the network. It takes about a minute.",
   "Changer l'adresse": "Change the address",
   "Le Zigbee redémarre avec la nouvelle adresse.":
     "Zigbee is starting again with the new address.",

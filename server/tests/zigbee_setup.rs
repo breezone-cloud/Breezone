@@ -54,6 +54,12 @@ async fn the_coordinator_moves_through_the_shared_folder_and_only_for_an_admin()
     let (s, v) = call(&http, &base, &admin, Method::GET, "/api/zigbee/setup", None).await;
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!((&v["coordinator"], &v["moving"]), (&json!("192.168.1.40:6638"), &json!(false)), "{v}");
+    // Just started: Zigbee2MQTT does not answer yet, it is not an error.
+    assert_eq!(v["starting"], json!(true), "{v}");
+    // Started long ago: unreachable is unreachable.
+    std::fs::File::options().write(true).open(shared.join("configured")).unwrap().set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(600)).unwrap();
+    let (_, v) = call(&http, &base, &admin, Method::GET, "/api/zigbee/setup", None).await;
+    assert_eq!(v["starting"], json!(false), "{v}");
 
     for bad in ["", "a b", "x\nTOKEN=y", "$(id)", ":6638"] {
         let (s, v) = call(&http, &base, &admin, Method::PUT, path, to(bad)).await;

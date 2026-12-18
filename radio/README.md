@@ -45,7 +45,9 @@ per radio) and `TOKEN`. `zigbee.sh` writes the configuration once, with a token 
 interface, and leaves `zigbee/configured`.
 
 Or by hand, in `.env`: `ZIGBEE_COORDINATOR=<address>` (port 6638 unless given, `/dev/…` for a USB
-stick); the token of the web interface is then in `docker logs breezone-zigbee`. `ZIGBEE_CHANNEL`
+stick), and `ZIGBEE_TOKEN` the token of the web interface to give Breezone (without it, one is drawn
+and written to the configuration only, never to the log: `docker exec breezone-zigbee sed -n 's/^  auth_token: //p'
+/app/data/configuration.yaml`). `ZIGBEE_CHANNEL`
 sets the channel of a new network, `ZIGBEE_ADAPTER` the adapter (`zstack` unless given).
 
 A USB stick is given to the `zigbee` service with `devices` in `docker-compose.yml`.
