@@ -53,6 +53,7 @@ import type {
   ModuleManifest,
   Room,
   SourceView,
+  ZigbeeNetwork,
 } from "@/lib/api"
 import { api } from "@/lib/api"
 import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
@@ -71,6 +72,7 @@ import {
   ZigbeeCoordinatorCard,
   ZigbeePairCard,
   ZigbeeSetupCard,
+  hostOf,
 } from "@/components/zigbee-setup"
 import { AddNetworkDevice, NetworkView } from "@/components/network-view"
 import { holdsThread, ThreadCard } from "@/components/thread-card"
@@ -214,10 +216,11 @@ function useZigbeeStarting(enabled: boolean) {
     queryFn: api.zigbeeSetup,
     refetchOnWindowFocus: false,
     enabled,
-    refetchInterval: (q) => (q.state.data?.starting ? 5000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.networks.some((n) => n.starting) ? 5000 : false,
   })
   const data = setup.data
-  const starting = !!data?.starting
+  const starting = !!data?.networks.some((n) => n.starting)
   const wasStarting = useRef(false)
   useEffect(() => {
     if (starting || wasStarting.current)
@@ -227,7 +230,8 @@ function useZigbeeStarting(enabled: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setup.dataUpdatedAt])
   return (s: SourceView) =>
-    starting && s.status.state !== "online" && s.config.host === data?.host
+    s.status.state !== "online" &&
+    !!data?.networks.some((n) => n.starting && n.host === s.config.host)
 }
 
 /** What is shown of a source's state: one that starts waits, without an error. */
@@ -1908,7 +1912,7 @@ function CurrentOwner({ charger }: { charger: DeviceView }) {
   )
 }
 
-/** The devices of a source, and the map of its network when it has one. */
+/** The devices of a source, with its Thread networks and the map of its network when it has one. */
 function WithNetwork({
   gateway,
   devices,
@@ -1920,50 +1924,49 @@ function WithNetwork({
 }) {
   if (!gateway) return children
   return (
-    <Tabs defaultValue="devices" className="gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabsList>
-          <TabsTrigger value="devices">{t("Appareils")}</TabsTrigger>
-          <TabsTrigger value="network">{t("Réseau")}</TabsTrigger>
-        </TabsList>
-        <AddNetworkDevice gateway={gateway} />
-      </div>
-      <TabsContent value="devices">{children}</TabsContent>
-      <TabsContent value="network" className="grid gap-4">
-        {holdsThread(gateway) && <ThreadCard />}
-        <NetworkView gateway={gateway} devices={devices} />
-      </TabsContent>
-    </Tabs>
+    <>
+      {holdsThread(gateway) && <ThreadCard />}
+      {children}
+      <NetworkView gateway={gateway} devices={devices} />
+    </>
   )
 }
 
+/** A Zigbee network whose coordinator is a radio of the adapter. */
+type AdapterZigbee = {
+  network: ZigbeeNetwork
+  /** The radio chip of its coordinator (`CC2652P7`). */
+  chip?: string
+  /** The network map (the module's `network.mesh` device). */
+  gateway?: DeviceView
+  /** The Zigbee bridge, to open the network to new devices. */
+  bridge?: DeviceView
+  devices: DeviceView[]
+}
+
 /**
- * On the page of a radio adapter, a tab per network its radios carry: Zigbee (its coordinator) and
- * Thread (Matter on its border router), each with how to add a device, its devices and its map.
+ * On the page of a radio adapter, a tab per network its radios carry: each Zigbee network (one per
+ * coordinator) and Thread (Matter on its border router), each with how to add a device, its
+ * devices and its map.
  */
 function AdapterNetworks({
   zigbee,
-  zigbeeBridge,
-  zigbeeDevices,
   thread,
   threadDevices,
   all,
   rooms,
 }: {
-  /** The Zigbee network map (the module's `network.mesh` device). */
-  zigbee?: DeviceView
-  /** The Zigbee bridge, to open the network to new devices. */
-  zigbeeBridge?: DeviceView
-  zigbeeDevices: DeviceView[]
+  zigbee: AdapterZigbee[]
   /** The Matter server, whose Thread devices are those of the border router. */
   thread?: DeviceView
   threadDevices: DeviceView[]
   all: DeviceView[]
   rooms: Room[]
 }) {
-  // Zigbee first; chosen once both are known (they load one after the other).
+  // Zigbee first; chosen once all are known (they load one after the other).
   const [tab, setTab] = useState<string>()
-  if (!zigbee && !thread) return null
+  const shownZigbee = zigbee.filter((z) => z.gateway)
+  if (shownZigbee.length === 0 && !thread) return null
   const devicesCard = (
     title: string,
     devices: DeviceView[],
@@ -1991,34 +1994,38 @@ function AdapterNetworks({
       </CardContent>
     </Card>
   )
+  const several = shownZigbee.length > 1
+  const tabOf = (z: AdapterZigbee) => `zigbee-${z.network.id}`
   return (
     <Tabs
-      value={tab ?? (zigbee ? "zigbee" : "thread")}
+      value={tab ?? (shownZigbee[0] ? tabOf(shownZigbee[0]) : "thread")}
       onValueChange={setTab}
       className="gap-4"
     >
       <TabsList>
-        {zigbee && (
-          <TabsTrigger value="zigbee">
-            {t("Zigbee · {n}", { n: zigbeeDevices.length })}
+        {shownZigbee.map((z) => (
+          <TabsTrigger key={z.network.id} value={tabOf(z)}>
+            {several && z.chip
+              ? t("Zigbee {chip} · {n}", { chip: z.chip, n: z.devices.length })
+              : t("Zigbee · {n}", { n: z.devices.length })}
           </TabsTrigger>
-        )}
+        ))}
         {thread && (
           <TabsTrigger value="thread">
             {t("Thread · {n}", { n: threadDevices.length })}
           </TabsTrigger>
         )}
       </TabsList>
-      {zigbee && (
-        <TabsContent value="zigbee" className="grid gap-4">
-          {zigbeeBridge ? (
-            <ZigbeePairCard bridge={zigbeeBridge} title={t("Appareils Zigbee")}>
-              {zigbeeDevices.length === 0 ? (
+      {shownZigbee.map((z) => (
+        <TabsContent key={z.network.id} value={tabOf(z)} className="grid gap-4">
+          {z.bridge ? (
+            <ZigbeePairCard bridge={z.bridge} title={t("Appareils Zigbee")}>
+              {z.devices.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {t("Aucun appareil Zigbee pour l'instant.")}
                 </p>
               ) : (
-                zigbeeDevices.map((x) => (
+                z.devices.map((x) => (
                   <DeviceRow
                     key={x.id}
                     device={x}
@@ -2031,16 +2038,16 @@ function AdapterNetworks({
           ) : (
             devicesCard(
               t("Appareils Zigbee"),
-              zigbeeDevices,
+              z.devices,
               t("Aucun appareil Zigbee pour l'instant.")
             )
           )}
           <NetworkView
-            gateway={zigbee}
-            devices={all.filter((x) => x.source_id === zigbee.source_id)}
+            gateway={z.gateway!}
+            devices={all.filter((x) => x.source_id === z.gateway!.source_id)}
           />
         </TabsContent>
-      )}
+      ))}
       {thread && (
         <TabsContent value="thread" className="grid gap-4">
           {devicesCard(
@@ -2189,30 +2196,53 @@ function SourceDetail({
     refetchOnWindowFocus: false,
     enabled: !!radioAdapter,
   })
-  const usedForZigbee =
-    !!radioAdapter &&
-    !!host &&
-    zigbeeSetup.data?.coordinator?.replace(/:\d+$/, "") === host
-  const zigbee = (usedForZigbee ? all : devices).find(
-    (x) => x.traits.includes("zigbee.bridge@1") && x.available && x.can_control
-  )
-  // On the adapter's page, the network is that of the Zigbee bridge it carries.
-  const network = usedForZigbee
-    ? all.find(
+  // On a bridge's page, its own network; on the adapter's page, those of its radios, below.
+  const zigbee = radioAdapter
+    ? undefined
+    : devices.find(
         (x) =>
-          x.traits.includes("network.mesh@1") &&
-          x.source_id === zigbee?.source_id
+          x.traits.includes("zigbee.bridge@1") && x.available && x.can_control
       )
-    : mesh
-  const networkDevices = usedForZigbee
-    ? all.filter((x) => x.source_id === zigbee?.source_id)
-    : devices
   // The Matter devices on the Thread network of its border router, when Matter uses it.
   const sources = useQuery({
     queryKey: ["sources"],
     queryFn: api.sources,
     enabled: !!radioAdapter,
   })
+  // The Zigbee networks whose coordinator is a radio of this adapter, each with its module.
+  const zigbeeNetworks: AdapterZigbee[] =
+    radioAdapter && host
+      ? (zigbeeSetup.data?.networks ?? [])
+          .filter(
+            (n) =>
+              n.configured && n.coordinator && hostOf(n.coordinator) === host
+          )
+          .map((n) => {
+            const own = sources.data?.find(
+              (x) => x.driver === "zigbee2mqtt" && x.config.host === n.host
+            )
+            const of = own ? all.filter((x) => x.source_id === own.id) : []
+            const port = Number(n.coordinator!.match(/:(\d+)$/)?.[1] ?? 6638)
+            const radio =
+              radioAdapter.state?.[`radio${(port - 6638) / 1000 + 1}`]
+            return {
+              network: n,
+              chip: typeof radio === "string" ? radio : undefined,
+              gateway: of.find((x) => x.traits.includes("network.mesh@1")),
+              bridge: of.find(
+                (x) =>
+                  x.traits.includes("zigbee.bridge@1") &&
+                  x.available &&
+                  x.can_control
+              ),
+              devices: of.filter(
+                (x) =>
+                  !x.traits.includes("zigbee.bridge@1") &&
+                  !x.traits.includes("network.mesh@1")
+              ),
+            }
+          })
+      : []
   const matterSource = sources.data?.find((x) => x.driver === "matter")
   const threadAddress = radioAdapter?.state?.thread_address
   const matterGateway =
@@ -2238,14 +2268,6 @@ function SourceDetail({
           x.source_id === matterGateway.source_id &&
           x.id !== matterGateway.id &&
           threadNodes.has(String(x.reference).split("/")[0])
-      )
-    : []
-  const zigbeeDevices = usedForZigbee
-    ? all.filter(
-        (x) =>
-          x.source_id === zigbee?.source_id &&
-          !x.traits.includes("zigbee.bridge@1") &&
-          !x.traits.includes("network.mesh@1")
       )
     : []
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
@@ -2407,7 +2429,9 @@ function SourceDetail({
         <RadiosCard
           host={host}
           adapter={radioAdapter}
-          zigbeeDevices={zigbeeDevices.length}
+          zigbeeDevices={Object.fromEntries(
+            zigbeeNetworks.map((z) => [z.network.id, z.devices.length])
+          )}
           threadDevices={threadDevices.length}
         />
       )}
@@ -2424,16 +2448,14 @@ function SourceDetail({
       )}
       {radioAdapter ? (
         <AdapterNetworks
-          zigbee={usedForZigbee ? network : undefined}
-          zigbeeBridge={zigbee}
-          zigbeeDevices={zigbeeDevices}
+          zigbee={zigbeeNetworks}
           thread={matterGateway}
           threadDevices={threadDevices}
           all={all}
           rooms={rooms}
         />
       ) : (
-        <WithNetwork gateway={network} devices={networkDevices}>
+        <WithNetwork gateway={mesh} devices={devices}>
           <Card className="rounded-3xl">
             <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
               <div className="grid gap-1.5">
@@ -2446,6 +2468,7 @@ function SourceDetail({
                     : t("Nommez chaque appareil et choisissez sa pièce.")}
                 </CardDescription>
               </div>
+              {mesh && <AddNetworkDevice gateway={mesh} />}
               {has(manifest, "rooms") && devices.length > 0 && (
                 <Button
                   variant="outline"
@@ -2862,10 +2885,7 @@ export function AddModuleDialog({
               {action(p)}
             </div>
           ))}
-          {driver === "zigbee2mqtt" &&
-            !existing.data?.some((x) => x.driver === "zigbee2mqtt") && (
-              <ZigbeeSetupCard onDone={added} />
-            )}
+          {driver === "zigbee2mqtt" && <ZigbeeSetupCard onDone={added} />}
           {driver === "mqtt" && <MqttBrokerCard onDone={added} />}
           {driver === "mqtt" && <ZWaveSetupCard onDone={added} />}
           {configuring && configuringInfo && (

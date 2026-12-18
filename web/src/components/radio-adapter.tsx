@@ -15,7 +15,13 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
-import { chipMaker, hostOf, useZigbeeStart } from "@/components/zigbee-setup"
+import { useMatterThreadChoice } from "@/components/thread-choice"
+import {
+  adapterOfChip,
+  chipMaker,
+  hostOf,
+  useZigbeeStart,
+} from "@/components/zigbee-setup"
 
 const text = (v: unknown) => (typeof v === "string" && v ? v : undefined)
 const num = (v: unknown) => (typeof v === "number" ? v : undefined)
@@ -171,36 +177,21 @@ export function RadiosCard({
   /** Address of the adapter. */
   host: string
   adapter: DeviceView
-  zigbeeDevices: number
+  /** The devices of each Zigbee network of the adapter, by network. */
+  zigbeeDevices: Record<number, number>
   threadDevices: number
 }) {
-  const qc = useQueryClient()
   const s = adapter.state ?? {}
   const act = useAct(adapter)
   const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
-  const { setup, start, waiting } = useZigbeeStart((x) =>
+  const { setup, start, pending, waiting } = useZigbeeStart((x) =>
     toast.success(t("« {name} » ajouté", { name: x.name }))
   )
   const matter = sources.data?.find((x) => x.driver === "matter")
-  const zigbee = sources.data?.find((x) => x.driver === "zigbee2mqtt")
   const threadRadio = text(s.thread_radio)
   const threadAddress = text(s.thread_address)
-  const useForMatter = useMutation({
-    mutationFn: (on: boolean) => {
-      if (!matter) throw new Error(t("Ajoutez d'abord le module Matter."))
-      const config = { ...matter.config }
-      if (on) config.thread_border_router = threadAddress
-      else delete config.thread_border_router
-      return api.updateSource(matter.id, {
-        driver: matter.driver,
-        name: matter.name,
-        enabled: matter.enabled,
-        config,
-      })
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
-    onError: (e) => toast.error(errorText(e)),
-  })
+  // Its border router for Matter, or none: the network of the phone.
+  const { choose: forMatter } = useMatterThreadChoice()
   const matterUses =
     !!threadAddress && matter?.config.thread_border_router === threadAddress
   const data = setup.data
@@ -248,16 +239,21 @@ export function RadiosCard({
       <CardContent className="grid gap-3">
         {radios.map(({ n, chip, role, temperature }) => {
           const name = chip!
-          const coordinator = data?.coordinators.find(
-            (c) => hostOf(c.address) === host && c.chip === name
+          // As Breezone would find it: the stack its chip needs, Texas Instruments first.
+          const stack = adapterOfChip(name)
+          const recommended = stack === "zstack"
+          // Radio N of an SMLIGHT adapter listens on port 6638 + 1000 × (N − 1).
+          const port = String(6638 + 1000 * (n - 1))
+          const network = data?.networks.find(
+            (x) =>
+              !!x.coordinator &&
+              hostOf(x.coordinator) === host &&
+              (x.coordinator.match(/:(\d+)$/)?.[1] ?? "6638") === port
           )
           const zigbeeHere =
             role === "zigbee_coordinator" &&
-            !!data?.coordinator &&
-            (coordinator
-              ? data.coordinator === coordinator.address
-              : hostOf(data.coordinator) === host &&
-                data.coordinator.endsWith(`:${6638 + 1000 * (n - 1)}`))
+            !!network?.configured &&
+            network.id !== pending?.id
           const borderRouter = role === "thread" && threadRadio === name
           let status: ReactNode
           let badge: ReactNode = null
@@ -311,18 +307,20 @@ export function RadiosCard({
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={useForMatter.isPending}
-                    onClick={() => useForMatter.mutate(false)}
+                    disabled={forMatter.isPending}
+                    onClick={() => forMatter.mutate(null)}
                   >
                     {t("Ne plus l'utiliser pour Matter")}
                   </Button>
                 ) : (
                   <Button
                     size="sm"
-                    disabled={useForMatter.isPending || !matter}
-                    onClick={() => useForMatter.mutate(true)}
+                    disabled={forMatter.isPending || !matter}
+                    onClick={() =>
+                      forMatter.mutate({ border_router: threadAddress })
+                    }
                   >
-                    {useForMatter.isPending && (
+                    {forMatter.isPending && (
                       <Loader2 className="animate-spin" />
                     )}
                     {t("Utiliser pour Matter")}
@@ -356,10 +354,25 @@ export function RadiosCard({
           } else if (zigbeeHere) {
             status = t("Coordinateur Zigbee · Zigbee de Breezone")
             badge = <Badge on>{t("En marche")}</Badge>
-            body = zigbee && <Facts items={[[t("Appareils"), zigbeeDevices]]} />
+            body = zigbeeDevices[network!.id] !== undefined && (
+              <Facts items={[[t("Appareils"), zigbeeDevices[network!.id]]]} />
+            )
           } else if (role === "zigbee_coordinator") {
-            const startsHere = !!data?.token && !zigbee
-            if (data && !data.available) {
+            if (network) {
+              status = t("Coordinateur Zigbee")
+              body = waiting ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" />
+                  {t("Démarrage du Zigbee… cela peut prendre une minute.")}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Le coordinateur ne répond pas. Vérifiez son adresse et qu'aucun autre logiciel ne l'utilise."
+                  )}
+                </p>
+              )
+            } else if (data && !data.available) {
               status = t("Coordinateur Zigbee · libre")
               badge = <Badge>{t("Libre")}</Badge>
               body = (
@@ -369,9 +382,9 @@ export function RadiosCard({
                   )}
                 </p>
               )
-            } else if (data && !data.configured && !data.token) {
+            } else if (data?.more) {
               status = t("Coordinateur Zigbee · libre")
-              badge = coordinator?.recommended ? (
+              badge = recommended ? (
                 <Badge on>{t("Conseillée")}</Badge>
               ) : (
                 <Badge>{t("Libre")}</Badge>
@@ -380,14 +393,13 @@ export function RadiosCard({
                 <>
                   <Button
                     size="sm"
-                    variant={coordinator?.recommended ? "default" : "outline"}
+                    variant={recommended ? "default" : "outline"}
                     disabled={start.isPending}
                     onClick={() =>
                       start.mutate({
-                        address:
-                          coordinator?.address ??
-                          `${host}:${6638 + 1000 * (n - 1)}`,
-                        adapter: coordinator?.adapter,
+                        address: `${host}:${port}`,
+                        adapter: stack,
+                        name: `${adapter.name} · ${name}`,
                       })
                     }
                   >
@@ -396,14 +408,6 @@ export function RadiosCard({
                   </Button>
                   {restart(name)}
                 </>
-              )
-            } else if (startsHere && waiting) {
-              status = t("Coordinateur Zigbee")
-              body = (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  {t("Démarrage du Zigbee… cela peut prendre une minute.")}
-                </p>
               )
             } else {
               status = t("Coordinateur Zigbee · libre")

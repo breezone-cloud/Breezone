@@ -31,9 +31,10 @@ mod weather;
 pub mod ws;
 mod zigbee;
 
-/// The port of Zigbee published on this machine, if `BREEZONE_ZIGBEE_HOST` says so.
-pub fn zigbee_local_port() -> Option<u16> {
-    zigbee::local_port()
+/// Opens to the modules the ports of the Zigbee networks published on this machine, if
+/// `BREEZONE_ZIGBEE_HOST` says so.
+pub fn zigbee_open_local_ports() {
+    zigbee::open_local_ports()
 }
 
 mod zwave;
@@ -222,6 +223,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/zigbee/setup", get(zigbee::get).post(zigbee::post))
         .route("/api/zigbee/setup/coordinator", put(zigbee::move_coordinator))
         .route("/api/thread", get(thread::get))
+        .route("/api/thread/networks", get(thread::networks_heard))
         .route("/api/thread/credentials", get(thread::credentials))
         .route("/api/zwave/setup", get(zwave::get).post(zwave::post))
         .route("/api/mqtt/broker", get(mqtt::get).put(mqtt::put))

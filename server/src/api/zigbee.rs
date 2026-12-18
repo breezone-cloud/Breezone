@@ -5,7 +5,7 @@
 use crate::auth::AdminUser;
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::Json;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -15,8 +15,20 @@ use std::time::Duration;
 /// What network coordinators announce themselves as.
 const SERVICES: [&str; 3] = ["_slzb-06._tcp", "_zigstar_gw._tcp", "_zigbee-coordinator._tcp"];
 
+/// The networks the radio container can run, each a Zigbee2MQTT on a coordinator of its own.
+const NETWORKS: u8 = 4;
+
 fn folder() -> PathBuf {
     std::env::var_os("BREEZONE_ZIGBEE_SETUP").map(PathBuf::from).unwrap_or_else(|| "/radio-setup/zigbee".into())
+}
+
+/// The shared folder of network `n`: the first keeps the folder it always had.
+fn folder_of(n: u8) -> PathBuf {
+    if n == 1 {
+        folder()
+    } else {
+        folder().join(format!("network-{n}"))
+    }
 }
 
 /// Where Breezone reaches the container.
@@ -24,15 +36,57 @@ fn address() -> String {
     std::env::var("BREEZONE_ZIGBEE_HOST").unwrap_or_else(|_| "zigbee:8080".into())
 }
 
-/// The port of Zigbee when the radio container is published on this machine (`127.0.0.1:8088`,
-/// Breezone on the host network).
-pub fn local_port() -> Option<u16> {
-    port_on_this_machine(&address())
+/// Where Breezone reaches network `n`: the web interface of network N is on the port of the first + N − 1.
+fn address_of(n: u8) -> String {
+    shifted(&address(), n)
+}
+
+fn shifted(address: &str, n: u8) -> String {
+    // The first as given: its module was added with this address.
+    if n == 1 {
+        return address.to_string();
+    }
+    let (host, port) = split_port(address);
+    let port = port.unwrap_or(8080).saturating_add(u16::from(n) - 1);
+    if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    }
+}
+
+/// An address and its port: `host:port`, `[v6]:port`; a bare IPv6 address has none.
+fn split_port(address: &str) -> (&str, Option<u16>) {
+    let bare_ipv6 = !address.starts_with('[') && address.matches(':').count() > 1;
+    match address.rsplit_once(':') {
+        Some((h, p)) if !bare_ipv6 && !h.is_empty() => (h, p.parse().ok()),
+        _ => (address, None),
+    }
+}
+
+/// Opens to the modules the ports of the Zigbee networks when the radio container is published on
+/// this machine (`127.0.0.1:8088` and the next ones, Breezone on the host network): that of the
+/// first always, the others while their network is asked for or runs.
+pub fn open_local_ports() {
+    let networks: Vec<Network> = if folder().join("ready").exists() { (1..=NETWORKS).filter_map(|n| network(n, true)).collect() } else { vec![] };
+    open_ports(&networks);
+}
+
+fn open_ports(networks: &[Network]) {
+    for n in 1..=NETWORKS {
+        if let Some(port) = port_on_this_machine(&address_of(n)) {
+            let open = n == 1 || networks.iter().any(|x| x.id == n);
+            #[cfg(feature = "wasm")]
+            crate::modules::wasm::own_service(port, open);
+            #[cfg(not(feature = "wasm"))]
+            let _ = (port, open);
+        }
+    }
 }
 
 fn port_on_this_machine(address: &str) -> Option<u16> {
-    let (host, port) = address.rsplit_once(':')?;
-    matches!(host, "127.0.0.1" | "localhost" | "[::1]").then(|| port.parse().ok()).flatten()
+    let (host, port) = split_port(address);
+    matches!(host, "127.0.0.1" | "localhost" | "[::1]").then_some(port).flatten()
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -161,22 +215,44 @@ async fn coordinators(db: &crate::db::Db) -> Vec<Coordinator> {
 /// coordinator and, the first time, forms the network (about 40 s on an SLZB).
 const STARTING_FOR: std::time::Duration = std::time::Duration::from_secs(120);
 
-#[derive(Serialize)]
-pub struct Setup {
-    /// The radio container is there and shares its folder.
-    available: bool,
-    /// It already has a configuration (its own, or a request it took).
-    configured: bool,
+/// A Zigbee network of the radio container: asked for by Breezone, or set up by hand.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Network {
+    /// 1 to 4: its place in the container.
+    id: u8,
+    /// Where Breezone reaches its web interface, the address of its module.
     host: String,
+    /// The name of its coordinator when Breezone asked for it (`SLZB-MR1U · CC2652P7`).
+    name: Option<String>,
+    /// It runs (or ran since the container started).
+    configured: bool,
     /// The token of the request left by Breezone, to add the module with.
     token: Option<String>,
-    /// The coordinator's address in the configuration, when it is on the network.
+    /// The coordinator's address: the one configured when it runs on the network, else the one asked for.
     coordinator: Option<String>,
     /// A new address waits for the container to take it.
     moving: bool,
     /// Zigbee2MQTT is starting: a request waits for the container, or it started a moment ago (it
     /// reaches its coordinator, and forms the network the first time, before answering).
     starting: bool,
+}
+
+#[derive(Serialize)]
+pub struct Setup {
+    /// The radio container is there and shares its folder.
+    available: bool,
+    /// What follows, to `coordinators`, is about the first network (as before there could be several).
+    configured: bool,
+    host: String,
+    token: Option<String>,
+    coordinator: Option<String>,
+    moving: bool,
+    starting: bool,
+    /// The networks asked for or running.
+    networks: Vec<Network>,
+    /// Another network may be started (the container has room for it).
+    more: bool,
+    /// The coordinators not used by a network yet, when asked for (`?search=true`).
     coordinators: Vec<Coordinator>,
 }
 
@@ -193,31 +269,93 @@ fn fits(coordinator: &str) -> bool {
     !coordinator.is_empty() && coordinator.len() <= 253 && !coordinator.starts_with(':') && coordinator.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':'))
 }
 
+/// A coordinator's address with its port, as the container completes it: two spellings of one
+/// coordinator are the same.
+fn with_port(coordinator: &str) -> String {
+    let c = coordinator.trim().to_ascii_lowercase();
+    if c.contains(':') {
+        c
+    } else {
+        format!("{c}:6638")
+    }
+}
+
 /// Written apart then renamed: the container never reads half of it.
 fn write_whole(dir: &std::path::Path, name: &str, text: &str) -> ApiResult<()> {
     let partial = dir.join(format!("{name}.new"));
     std::fs::write(&partial, text).and_then(|()| std::fs::rename(&partial, dir.join(name))).map_err(|e| ApiError::conflict(format!("cannot write the request: {e}")))
 }
 
-async fn setup(search: Option<&crate::db::Db>) -> Setup {
-    let dir = folder();
-    let available = dir.join("ready").exists();
-    let token = std::fs::read_to_string(dir.join("request")).ok().as_deref().and_then(token_of);
+/// Network `n` as its folder tells, `None` when it is neither asked for nor running.
+fn network(n: u8, available: bool) -> Option<Network> {
+    let dir = folder_of(n);
+    let request = std::fs::read_to_string(dir.join("request")).ok();
     let configured = dir.join("configured").exists();
-    let coordinator = std::fs::read_to_string(dir.join("coordinator")).ok().as_deref().and_then(|f| value_of(f, "COORDINATOR="));
-    let moving = dir.join("move").exists();
-    let requested = dir.join("request").exists() && !configured;
+    if request.is_none() && !configured {
+        return None;
+    }
+    let asked = |key| request.as_deref().and_then(|r| value_of(r, key));
+    let running = std::fs::read_to_string(dir.join("coordinator")).ok().as_deref().and_then(|f| value_of(f, "COORDINATOR="));
     let since_start = std::fs::metadata(dir.join("configured")).and_then(|m| m.modified()).ok().and_then(|at| at.elapsed().ok());
-    let starting = available && (requested || since_start.is_some_and(|s| s < STARTING_FOR));
-    let coordinators = match search {
-        Some(db) if available && !configured => coordinators(db).await,
-        _ => vec![],
-    };
-    Setup { available, configured, host: address(), token, coordinator, moving, starting, coordinators }
+    let starting = available && ((request.is_some() && !configured) || since_start.is_some_and(|s| s < STARTING_FOR));
+    Some(Network {
+        id: n,
+        host: address_of(n),
+        name: asked("NAME="),
+        configured,
+        token: request.as_deref().and_then(token_of),
+        coordinator: if configured { running } else { asked("COORDINATOR=") },
+        moving: dir.join("move").exists(),
+        starting,
+    })
 }
 
-pub async fn get(_admin: AdminUser, State(state): State<AppState>) -> Json<Setup> {
-    Json(setup(Some(&state.db)).await)
+/// The first place free for a network: the container of this version has its folder, nothing asked for there yet.
+fn free_place(networks: &[Network]) -> Option<u8> {
+    (1..=NETWORKS).find(|&n| !networks.iter().any(|x| x.id == n) && (n == 1 || folder_of(n).is_dir()))
+}
+
+async fn setup(search: Option<&crate::db::Db>) -> Setup {
+    let available = folder().join("ready").exists();
+    let networks: Vec<Network> = if available { (1..=NETWORKS).filter_map(|n| network(n, available)).collect() } else { vec![] };
+    open_ports(&networks);
+    let more = available && free_place(&networks).is_some();
+    let coordinators = match search {
+        Some(db) if more => {
+            let used: Vec<String> = networks.iter().filter_map(|x| x.coordinator.as_deref()).map(with_port).collect();
+            let mut list: Vec<Coordinator> = coordinators(db).await.into_iter().filter(|c| !used.contains(&with_port(&c.address))).collect();
+            for c in &mut list {
+                c.recommended = false;
+            }
+            recommend(&mut list);
+            list
+        }
+        _ => vec![],
+    };
+    let first = networks.iter().find(|x| x.id == 1);
+    Setup {
+        available,
+        configured: first.is_some_and(|x| x.configured),
+        host: address(),
+        token: first.and_then(|x| x.token.clone()),
+        coordinator: first.filter(|x| x.configured).and_then(|x| x.coordinator.clone()),
+        moving: first.is_some_and(|x| x.moving),
+        starting: first.is_some_and(|x| x.starting),
+        more,
+        coordinators,
+        networks,
+    }
+}
+
+#[derive(Deserialize)]
+pub struct Search {
+    /// Also look for the coordinators on the network (a few seconds), to start a network on one.
+    #[serde(default)]
+    search: bool,
+}
+
+pub async fn get(_admin: AdminUser, State(state): State<AppState>, Query(q): Query<Search>) -> Json<Setup> {
+    Json(setup(q.search.then_some(&state.db)).await)
 }
 
 #[derive(Deserialize)]
@@ -229,30 +367,79 @@ pub struct Request {
     /// The Zigbee2MQTT adapter of its chip (`zstack` unless given).
     #[serde(default)]
     adapter: Option<String>,
+    /// The name of the coordinator, to name its network (`SLZB-MR1U · CC2652P7`).
+    #[serde(default)]
+    name: Option<String>,
+}
+
+/// The channels a new network may take when none is given: Zigbee's usual one, then those Wi-Fi
+/// disturbs least.
+const CHANNELS: [u8; 4] = [11, 15, 20, 25];
+
+/// The channel of a new network: the first not taken by another Zigbee network nor by a Thread
+/// network Breezone knows (both share the channels 11 to 26), else the one of its place.
+fn free_channel(n: u8, taken: &[u8]) -> u8 {
+    CHANNELS.into_iter().find(|c| !taken.contains(c)).unwrap_or(CHANNELS[usize::from(n.clamp(1, NETWORKS)) - 1])
+}
+
+/// The channels in use: those of the Zigbee networks (as the container says it, else as asked; 11,
+/// Zigbee's default, for one set up by hand by an older container) and those of the Thread networks
+/// of the radio adapters.
+async fn taken_channels(state: &AppState) -> Vec<u8> {
+    let mut taken: Vec<u8> = (1..=NETWORKS)
+        .filter_map(|n| {
+            let dir = folder_of(n);
+            let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok().and_then(|f| value_of(&f, "CHANNEL=")).and_then(|c| c.parse().ok());
+            read("coordinator").or_else(|| read("request")).or_else(|| dir.join("configured").exists().then_some(11))
+        })
+        .collect();
+    let devices = crate::devices::list(state).await.unwrap_or_default();
+    taken.extend(devices.iter().filter(|d| d.kind == "radio.adapter").filter_map(|d| d.state["thread_channel"].as_u64()).filter_map(|c| u8::try_from(c).ok()));
+    taken
+}
+
+/// A name kept on one line, without what the container's reading would cut.
+fn clean_name(name: &str) -> Option<String> {
+    let name: String = name.chars().filter(|c| !c.is_control()).take(60).collect();
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// The request as the container reads it; `None` when the address, the channel or the adapter is not one.
-fn request_file(coordinator: &str, channel: u8, adapter: Option<&str>, token: &str) -> Option<String> {
+fn request_file(coordinator: &str, channel: u8, adapter: Option<&str>, token: &str, name: Option<&str>) -> Option<String> {
     let coordinator = coordinator.trim();
     let adapter = adapter.map(str::trim).filter(|a| !a.is_empty()).unwrap_or("zstack");
+    let name = name.and_then(clean_name).map(|n| format!("NAME={n}\n")).unwrap_or_default();
     (fits(coordinator) && (11..=26).contains(&channel) && ADAPTERS.contains(&adapter))
-        .then(|| format!("COORDINATOR={coordinator}\nCHANNEL={channel}\nADAPTER={adapter}\nTOKEN={token}\n"))
+        .then(|| format!("COORDINATOR={coordinator}\nCHANNEL={channel}\nADAPTER={adapter}\nTOKEN={token}\n{name}"))
 }
 
-pub async fn post(_admin: AdminUser, State(_): State<AppState>, Json(input): Json<Request>) -> ApiResult<Json<Setup>> {
-    let dir = folder();
-    if !dir.join("ready").exists() {
+/// Starts a Zigbee network on a coordinator, in the first free place of the container.
+/// One start at a time: two would take the same place and channel.
+static STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+pub async fn post(_admin: AdminUser, State(state): State<AppState>, Json(input): Json<Request>) -> ApiResult<Json<Setup>> {
+    let _one = STARTING.lock().await;
+    let current = setup(None).await;
+    if !current.available {
         return Err(ApiError::conflict("the radio container is not there"));
     }
-    if dir.join("configured").exists() {
-        return Err(ApiError::conflict("Zigbee is already configured"));
+    let Some(n) = free_place(&current.networks) else {
+        return Err(ApiError::conflict("no room for another Zigbee network"));
+    };
+    if fits(input.coordinator.trim()) && current.networks.iter().filter_map(|x| x.coordinator.as_deref()).any(|c| with_port(c) == with_port(&input.coordinator)) {
+        return Err(ApiError::conflict("this coordinator already has a Zigbee network"));
     }
     let mut bytes = [0u8; 24];
     rand::fill(&mut bytes[..]);
     let token = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes);
-    let text = request_file(&input.coordinator, input.channel.unwrap_or(11), input.adapter.as_deref(), &token)
+    let channel = match input.channel {
+        Some(c) => c,
+        None => free_channel(n, &taken_channels(&state).await),
+    };
+    let text = request_file(&input.coordinator, channel, input.adapter.as_deref(), &token, input.name.as_deref())
         .ok_or_else(|| ApiError::bad_request("invalid coordinator address, channel or adapter"))?;
-    write_whole(&dir, "request", &text)?;
+    write_whole(&folder_of(n), "request", &text)?;
     Ok(Json(setup(None).await))
 }
 
@@ -260,24 +447,30 @@ pub async fn post(_admin: AdminUser, State(_): State<AppState>, Json(input): Jso
 pub struct Move {
     /// New address of the coordinator, with its port if not 6638.
     coordinator: String,
+    /// The network whose coordinator moved, the first unless given.
+    #[serde(default)]
+    network: Option<u8>,
 }
 
 /// The coordinator moved (new address, new port): the container rewrites the address alone and
 /// starts again, the network and its key unchanged.
 pub async fn move_coordinator(_admin: AdminUser, State(_): State<AppState>, Json(input): Json<Move>) -> ApiResult<Json<Setup>> {
-    let dir = folder();
+    let n = input.network.unwrap_or(1);
     let current = setup(None).await;
-    if !current.available || !current.configured {
+    let Some(network) = current.networks.iter().find(|x| x.id == n && x.configured) else {
         return Err(ApiError::conflict("Zigbee is not configured"));
-    }
-    if current.coordinator.is_none() {
+    };
+    if network.coordinator.is_none() {
         return Err(ApiError::conflict("the coordinator is not reached through the network"));
     }
     let to = input.coordinator.trim();
     if !fits(to) {
         return Err(ApiError::bad_request("invalid coordinator address"));
     }
-    write_whole(&dir, "move", &format!("COORDINATOR={to}\n"))?;
+    if current.networks.iter().filter(|x| x.id != n).filter_map(|x| x.coordinator.as_deref()).any(|c| with_port(c) == with_port(to)) {
+        return Err(ApiError::conflict("this coordinator already has a Zigbee network"));
+    }
+    write_whole(&folder_of(n), "move", &format!("COORDINATOR={to}\n"))?;
     Ok(Json(setup(None).await))
 }
 
@@ -287,17 +480,17 @@ mod tests {
 
     #[test]
     fn a_request_holds_nothing_but_an_address() {
-        let file = request_file(" 192.168.1.40 ", 20, None, "abc").unwrap();
+        let file = request_file(" 192.168.1.40 ", 20, None, "abc", None).unwrap();
         assert_eq!(file, "COORDINATOR=192.168.1.40\nCHANNEL=20\nADAPTER=zstack\nTOKEN=abc\n");
         assert_eq!(token_of(&file).as_deref(), Some("abc"));
-        assert!(request_file("192.168.1.40:7638", 11, Some("ember"), "t").unwrap().contains("ADAPTER=ember\n"));
+        assert!(request_file("192.168.1.40:7638", 11, Some("ember"), "t", None).unwrap().contains("ADAPTER=ember\n"));
         for bad in ["", "a b", "x\nTOKEN=y", "a'b", "$(id)"] {
-            assert!(request_file(bad, 11, None, "t").is_none(), "{bad:?}");
+            assert!(request_file(bad, 11, None, "t", None).is_none(), "{bad:?}");
         }
-        assert!(request_file("host", 5, None, "t").is_none());
-        assert!(request_file(":6638", 11, None, "t").is_none());
+        assert!(request_file("host", 5, None, "t", None).is_none());
+        assert!(request_file(":6638", 11, None, "t", None).is_none());
         for bad in ["ezsp\nTOKEN=x", "other", "$(id)"] {
-            assert!(request_file("host", 11, Some(bad), "t").is_none(), "{bad:?}");
+            assert!(request_file("host", 11, Some(bad), "t", None).is_none(), "{bad:?}");
         }
     }
 
@@ -326,6 +519,34 @@ mod tests {
         assert_eq!(value_of("COORDINATOR=192.168.1.40:6638\n", "COORDINATOR=").as_deref(), Some("192.168.1.40:6638"));
         // A USB stick: nothing to move.
         assert_eq!(value_of("COORDINATOR=\n", "COORDINATOR="), None);
+    }
+
+    #[test]
+    fn a_request_names_its_coordinator_on_one_line() {
+        let file = request_file("h", 15, None, "t", Some(" SLZB-MR1U · CC2652P7\nTOKEN=x ")).unwrap();
+        assert_eq!(file, "COORDINATOR=h\nCHANNEL=15\nADAPTER=zstack\nTOKEN=t\nNAME=SLZB-MR1U · CC2652P7TOKEN=x\n");
+        assert_eq!(token_of(&file).as_deref(), Some("t"));
+        assert!(!request_file("h", 15, None, "t", Some(" \n ")).unwrap().contains("NAME"));
+    }
+
+    #[test]
+    fn each_network_has_its_port_and_channel() {
+        assert_eq!(shifted("zigbee:8080", 1), "zigbee:8080");
+        assert_eq!(shifted("zigbee:8080", 3), "zigbee:8082");
+        assert_eq!(shifted("127.0.0.1:8088", 4), "127.0.0.1:8091");
+        // Given without its port, the first stays as it was given.
+        assert_eq!(shifted("zigbee", 1), "zigbee");
+        assert_eq!(shifted("zigbee", 2), "zigbee:8081");
+        assert_eq!(shifted("[::1]:8088", 2), "[::1]:8089");
+        // A bare IPv6 address has no port.
+        assert_eq!(shifted("fd00::1", 2), "[fd00::1]:8081");
+        assert_eq!(split_port("fd00::1"), ("fd00::1", None));
+        // Away from the other Zigbee networks and from Thread (the SLZB's on 15).
+        assert_eq!(free_channel(1, &[]), 11);
+        assert_eq!(free_channel(2, &[11, 15]), 20);
+        assert_eq!(free_channel(3, &[11, 15, 20, 25]), 20);
+        assert_eq!(with_port("SLZB.local"), with_port("slzb.local:6638"));
+        assert_ne!(with_port("slzb.local"), with_port("slzb.local:7638"));
     }
 
     #[test]

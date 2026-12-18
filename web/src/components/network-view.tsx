@@ -8,9 +8,11 @@ import { errorText, relativeTime } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import {
+  meshParts,
   meshTree,
   type MeshLink,
   type MeshNode,
+  type MeshPart,
   type Placed,
 } from "@/lib/network"
 import { Confirm } from "@/components/confirm"
@@ -181,6 +183,115 @@ function strengthText(strength?: string) {
   return t("Signal inconnu")
 }
 
+/** The map of nodes as a tree, rows by depth, the nodes no link reaches last. */
+function MeshDrawing({
+  placed,
+  links,
+  selected,
+  onSelect,
+  named,
+  kind,
+}: {
+  placed: Placed[]
+  links: MeshLink[]
+  selected?: string
+  onSelect: (id: string) => void
+  named: (node: MeshNode) => string
+  kind: (node: MeshNode) => string
+}) {
+  // The nodes no link reaches make the last row.
+  const deepest = Math.max(0, ...placed.map((p) => p.depth))
+  const rows: Placed[][] = []
+  for (const p of placed)
+    (rows[p.depth < 0 ? deepest + 1 : p.depth] ??= []).push(p)
+  const shown = rows.filter(Boolean)
+  const width = Math.max(640, ...shown.map((r) => r.length * 140))
+  const at = new Map(
+    shown.flatMap((row, y) =>
+      row.map(
+        (p, x) =>
+          [
+            p.node.id,
+            { x: ((x + 0.5) * width) / row.length, y: 40 + y * 110 },
+          ] as const
+      )
+    )
+  )
+  return (
+    <div className="hidden overflow-x-auto sm:block">
+      <svg
+        viewBox={`0 0 ${width} ${shown.length * 110}`}
+        style={{ minWidth: width > 640 ? width : undefined }}
+        className="mx-auto w-full max-w-3xl"
+      >
+        {links.map((l) => {
+          const a = at.get(l.source)
+          const b = at.get(l.target)
+          const style = STROKE[l.strength ?? ""]
+          return a && b ? (
+            <line
+              key={`${l.source}-${l.target}`}
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              strokeWidth={2.5}
+              strokeDasharray={style?.dash}
+              className={style?.className ?? "stroke-border"}
+            />
+          ) : null
+        })}
+        {placed.map(({ node }) => {
+          const p = at.get(node.id)!
+          return (
+            <g
+              key={node.id}
+              role="button"
+              tabIndex={0}
+              aria-label={named(node)}
+              className="cursor-pointer outline-none"
+              onClick={() => onSelect(node.id)}
+              onKeyDown={(e) => e.key === "Enter" && onSelect(node.id)}
+            >
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={node.role === "hub" ? 18 : 13}
+                strokeWidth={node.id === selected ? 4 : 2}
+                strokeDasharray={node.online ? undefined : "3 3"}
+                className={cn(
+                  node.role === "hub" ? "fill-primary" : "fill-card",
+                  !node.online
+                    ? "stroke-destructive"
+                    : node.role === "end"
+                      ? "stroke-border"
+                      : "stroke-primary"
+                )}
+              />
+              <text
+                x={p.x}
+                y={p.y + 34}
+                textAnchor="middle"
+                className="fill-foreground stroke-card stroke-[4px] text-xs [paint-order:stroke]"
+              >
+                {named(node)}
+              </text>
+              <text
+                x={p.x}
+                y={p.y + 48}
+                textAnchor="middle"
+                className="fill-muted-foreground stroke-card stroke-[4px] text-[11px] [paint-order:stroke]"
+              >
+                {kind(node)}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+    </div>
+  )
+}
+
 export function NetworkView({
   gateway,
   devices,
@@ -216,6 +327,7 @@ export function NetworkView({
     if (own.length > 0)
       return own.length > 1 ? `${own[0].name} +${own.length - 1}` : own[0].name
     if (node.role === "hub") {
+      if (node.label) return node.label
       if (node.network === "zigbee") return t("Coordinateur")
       if (node.network === "zwave") return t("Contrôleur Z-Wave")
       if (node.network === "thread") return t("Routeur de bordure Thread")
@@ -237,24 +349,18 @@ export function NetworkView({
       .join(" · ")
 
   const tree = meshTree(nodes, links)
-  // The nodes no link reaches make the last row.
-  const deepest = Math.max(0, ...tree.map((p) => p.depth))
-  const rows: Placed[][] = []
-  for (const p of tree)
-    (rows[p.depth < 0 ? deepest + 1 : p.depth] ??= []).push(p)
-  const shown = rows.filter(Boolean)
-  const width = Math.max(640, ...shown.map((r) => r.length * 140))
-  const at = new Map(
-    shown.flatMap((row, y) =>
-      row.map(
-        (p, x) =>
-          [
-            p.node.id,
-            { x: ((x + 0.5) * width) / row.length, y: 40 + y * 110 },
-          ] as const
-      )
-    )
-  )
+  const parts = meshParts(tree)
+  // A Thread network is named by its border routers, as on the Thread card (« Nest Wifi Router »).
+  const caption = (part: MeshPart) =>
+    part.group === undefined
+      ? t("Autres appareils")
+      : [
+          ...new Set(
+            part.placed
+              .filter((p) => p.depth === 0 && p.node.label)
+              .map((p) => p.node.label!.replace(/ #[0-9A-F]{4}$/, ""))
+          ),
+        ].join(" · ") || t("Réseau Thread {n}", { n: part.group })
   const picked = tree.find((p) => p.node.id === selected)
   const canManage = typeof state.adding === "string" && !!picked?.node.ref
   const zwave = isZWave(gateway)
@@ -284,104 +390,55 @@ export function NetworkView({
           </Button>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <div className="hidden overflow-x-auto sm:block">
-            <svg
-              viewBox={`0 0 ${width} ${shown.length * 110}`}
-              style={{ minWidth: width > 640 ? width : undefined }}
-              className="mx-auto w-full max-w-3xl"
-            >
-              {links.map((l) => {
-                const a = at.get(l.source)
-                const b = at.get(l.target)
-                const style = STROKE[l.strength ?? ""]
-                return a && b ? (
-                  <line
-                    key={`${l.source}-${l.target}`}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    strokeWidth={2.5}
-                    strokeDasharray={style?.dash}
-                    className={style?.className ?? "stroke-border"}
-                  />
-                ) : null
-              })}
-              {tree.map(({ node }) => {
-                const p = at.get(node.id)!
-                return (
-                  <g
-                    key={node.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={named(node)}
-                    className="cursor-pointer outline-none"
-                    onClick={() => setSelected(node.id)}
-                    onKeyDown={(e) => e.key === "Enter" && setSelected(node.id)}
-                  >
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r={node.role === "hub" ? 18 : 13}
-                      strokeWidth={node.id === selected ? 4 : 2}
-                      strokeDasharray={node.online ? undefined : "3 3"}
-                      className={cn(
-                        node.role === "hub" ? "fill-primary" : "fill-card",
-                        !node.online
-                          ? "stroke-destructive"
-                          : node.role === "end"
-                            ? "stroke-border"
-                            : "stroke-primary"
-                      )}
-                    />
-                    <text
-                      x={p.x}
-                      y={p.y + 34}
-                      textAnchor="middle"
-                      className="fill-foreground stroke-card stroke-[4px] text-xs [paint-order:stroke]"
-                    >
-                      {named(node)}
-                    </text>
-                    <text
-                      x={p.x}
-                      y={p.y + 48}
-                      textAnchor="middle"
-                      className="fill-muted-foreground stroke-card stroke-[4px] text-[11px] [paint-order:stroke]"
-                    >
-                      {kind(node)}
-                    </text>
-                  </g>
-                )
-              })}
-            </svg>
-          </div>
-          {/* A mesh drawn on a phone is unreadable: a list, each node under its relay. */}
-          <ul className="grid gap-2 sm:hidden">
-            {tree.map((p) => (
-              <li
-                key={p.node.id}
-                style={{ marginLeft: Math.max(0, p.depth) * 24 }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelected(p.node.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left"
-                >
-                  <span className="min-w-0">
-                    <b className="block truncate">{named(p.node)}</b>
-                    <span className="text-sm text-muted-foreground">
-                      {kind(p.node)}
-                    </span>
-                  </span>
-                  {p.link && (
-                    <span className="shrink-0 text-sm">
-                      {strengthText(p.link.strength)}
+          {parts.map((part) => (
+            <div key={part.group ?? "rest"} className="grid gap-2">
+              {parts.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  {caption(part)}
+                  {part.matter && (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
+                      {t("Utilisé par Matter")}
                     </span>
                   )}
-                </button>
-              </li>
-            ))}
-          </ul>
+                </div>
+              )}
+              <MeshDrawing
+                placed={part.placed}
+                links={links}
+                selected={selected}
+                onSelect={setSelected}
+                named={named}
+                kind={kind}
+              />
+              {/* A mesh drawn on a phone is unreadable: a list, each node under its relay. */}
+              <ul className="grid gap-2 sm:hidden">
+                {part.placed.map((p) => (
+                  <li
+                    key={p.node.id}
+                    style={{ marginLeft: Math.max(0, p.depth) * 24 }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelected(p.node.id)}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left"
+                    >
+                      <span className="min-w-0">
+                        <b className="block truncate">{named(p.node)}</b>
+                        <span className="text-sm text-muted-foreground">
+                          {kind(p.node)}
+                        </span>
+                      </span>
+                      {p.link && (
+                        <span className="shrink-0 text-sm">
+                          {strengthText(p.link.strength)}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <p className="hidden text-sm text-muted-foreground sm:block">
             {t(
               "Trait plein : bon signal. Tirets : moyen. Pointillés : faible. Cercle coloré : relaie le réseau."

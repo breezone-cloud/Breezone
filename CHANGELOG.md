@@ -8,6 +8,28 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- The Thread network of new Matter devices is chosen from those heard rather than typed: on the
+  Matter module's page, the Thread card shows each network as a box to pick, applied at once, with
+  « Rechercher », « Aucun » (the phone's network) and another border router by its address; the
+  page no longer has « Appareils » and « Réseau » tabs, the devices and the map show together. On
+  an adapter's page, « Utiliser pour Matter » is on its radios. The border router of a radio
+  adapter added to Breezone is marked « Votre adaptateur »; a network only the phone knows (Google's
+  Nest routers) can be chosen too, the Android app then puts new devices on the phone's own Thread
+  network. A route that does not end no longer says « Sans fin ».
+- Several Zigbee networks, each on a coordinator of its own (the two radios of an SLZB-MR1U, or two
+  adapters): each free radio of an adapter offers « Utiliser pour le Zigbee » even when Zigbee
+  already runs elsewhere, and « Ajouter un réseau Zigbee » picks another coordinator. Each network has
+  its Zigbee module, named by its coordinator, its channel (the first of 11, 15, 20 and 25 that no
+  other Zigbee network nor the Thread network of an adapter uses) and its own tab on the adapter's
+  page; moving a coordinator moves the network it carries. The radio image 0.4.2 runs up to
+  four Zigbee2MQTT in the `zigbee` container, whose ports are now 8088 to 8091 and memory 512 MB
+  (a `.env` that sets `ZIGBEE_HTTP_PORT` sets `ZIGBEE_HTTP_PORT_LAST` to it + 3).
+- Thread networks are named by their border router: the Thread tab says « SLZB-MR1U », network
+  « SLZB-a403 », used by Matter, rather than « Réseau Thread 2 », and the model and how many
+  routers hold a network kept by several (« Nest Wifi Router », 3 routers); the map of the Matter
+  network shows every Thread network apart, by its border routers' names, the one used by Matter
+  first, before any device. Several Thread networks are no longer advised against: Breezone drives
+  the devices of each, new devices join the one used by Matter.
 - A new Matter device, on Thread or Wi-Fi, is added from the Android app: « Scanner son code
   Matter » in the Matter network gives the phone the Thread network of the border router chosen for
   Matter (through Breezone, for administrators, and kept nowhere), the phone's own screen does the

@@ -51,9 +51,10 @@ services:
 
   # Alpha: Zigbee (Zigbee2MQTT). It waits, using next to no memory, until
   # Breezone turns it on (Modules) or it has a configuration (see radio/README.md). A coordinator on the network needs
-  # nothing more; a USB stick needs `devices`. Breezone reaches its web interface as zigbee:8080.
+  # nothing more; a USB stick needs `devices`. Breezone reaches its web interface as zigbee:8080, and
+  # that of the networks it adds on other coordinators (up to four) on the next ports.
   zigbee:
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.1}
+    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-zigbee
     restart: unless-stopped
     command: ["zigbee"]
@@ -64,20 +65,22 @@ services:
       ZIGBEE_CHANNEL: ${ZIGBEE_CHANNEL:-11}
       ZIGBEE_TOKEN: ${ZIGBEE_TOKEN:-}
     ports:
-      - "${ZIGBEE_HTTP_PORT:-8088}:8080"
+      # One per network: changing ZIGBEE_HTTP_PORT means setting ZIGBEE_HTTP_PORT_LAST to it + 3.
+      - "${ZIGBEE_HTTP_PORT:-8088}-${ZIGBEE_HTTP_PORT_LAST:-8091}:8080-8083"
     volumes:
       # Holds the key of the Zigbee network.
       - zigbee_data:/app/data
       - radio_setup:/app/setup
     # devices:
     #   - /dev/serial/by-id/usb-…:/dev/zigbee
-    mem_limit: 256m
+    # About 120 MB per Zigbee network.
+    mem_limit: 512m
 
   # Alpha: Z-Wave (zwave-bridge, on Breezone's MQTT broker). It waits, using next
   # to no memory, until Breezone turns it on (Modules) or it has a configuration (see radio/README.md). A controller on the
   # network needs nothing more; a USB stick needs `devices`.
   radio:
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.1}
+    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-radio
     restart: unless-stopped
     command: ["zwave"]
@@ -101,7 +104,7 @@ services:
   # listens for them and adds the routes itself. Linux only, next to no memory.
   thread:
     profiles: ["matter"]
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.1}
+    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-thread
     restart: unless-stopped
     network_mode: host
@@ -121,7 +124,7 @@ services:
   # host.docker.internal (MATTER_LISTEN to change that).
   matter:
     profiles: ["matter"]
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.1}
+    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-matter
     restart: unless-stopped
     command: ["matter"]

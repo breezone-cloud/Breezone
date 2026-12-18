@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { meshTree, type MeshNode } from "./network"
+import { meshParts, meshTree, type MeshNode } from "./network"
 
 const node = (id: string, role: MeshNode["role"] = "end"): MeshNode => ({
   id,
@@ -25,5 +25,44 @@ describe("meshTree", () => {
 
   it("keeps every node when there is no hub", () => {
     expect(meshTree([node("a")], []).map((p) => p.depth)).toEqual([-1])
+  })
+})
+
+describe("meshParts", () => {
+  const hub = (id: string, group?: number, matter?: boolean): MeshNode => ({
+    id,
+    role: "hub",
+    network: "thread",
+    online: true,
+    group,
+    matter,
+  })
+  const end = (id: string): MeshNode => ({ id, role: "end", online: true })
+
+  it("keeps one part for one network", () => {
+    const tree = meshTree(
+      [hub("a", 1), end("x")],
+      [{ source: "a", target: "x" }]
+    )
+    expect(meshParts(tree)).toHaveLength(1)
+  })
+
+  it("splits the Thread networks, the one of Matter first, the rest last", () => {
+    const nodes = [
+      hub("nest1", 1),
+      hub("nest2", 1),
+      hub("slzb", 2, true),
+      end("lamp"),
+      end("lost"),
+    ]
+    const tree = meshTree(nodes, [{ source: "slzb", target: "lamp" }])
+    const parts = meshParts(tree)
+    expect(
+      parts.map((p) => [p.group, p.matter, p.placed.map((x) => x.node.id)])
+    ).toEqual([
+      [2, true, ["slzb", "lamp"]],
+      [1, false, ["nest1", "nest2"]],
+      [undefined, false, ["lost"]],
+    ])
   })
 })

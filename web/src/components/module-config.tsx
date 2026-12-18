@@ -176,6 +176,9 @@ export function AddWithConfig({
   )
 }
 
+/** The settings of a module that puts new devices on a Thread network: chosen on its Thread card. */
+const THREAD_FIELDS = ["thread_border_router", "thread_network"]
+
 /** Settings › Modules › a module: what was typed when it was added, to change. */
 export function ModuleSettingsCard({ source }: { source: SourceView }) {
   const qc = useQueryClient()
@@ -218,7 +221,7 @@ export function ModuleSettingsCard({ source }: { source: SourceView }) {
     },
     onError: (e) => toast.error(errorText(e)),
   })
-  if (fields.length === 0) return null
+  if (!fields.some((f) => !THREAD_FIELDS.includes(f.name))) return null
   return (
     <Card className="rounded-3xl">
       <CardHeader>
@@ -239,7 +242,7 @@ export function ModuleSettingsCard({ source }: { source: SourceView }) {
         >
           <Fields
             id={`source-${source.id}`}
-            fields={fields}
+            fields={fields.filter((f) => !THREAD_FIELDS.includes(f.name))}
             values={shown}
             keptSecrets
             onChange={(k, v) => setValues({ ...shown, [k]: v })}
