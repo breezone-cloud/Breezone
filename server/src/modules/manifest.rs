@@ -728,7 +728,7 @@ mod tests {
     fn a_udp_hello_is_checked() {
         let m = Manifest::parse(include_str!("../../../modules/broadlink/manifest.json")).unwrap();
         assert_eq!((m.discovery.udp[0].port, m.discovery.udp[0].bytes().map(|b| b.len())), (80, Some(0x30)));
-        let mut bad = m.clone();
+        let mut bad = m;
         bad.discovery.udp = vec![UdpHint { port: 80, hello: "abc".into() }, UdpHint { port: 0, hello: "00".into() }, UdpHint { port: 80, hello: "00".repeat(513) }];
         assert_eq!(bad.validate().unwrap_err().len(), 3);
     }
@@ -753,7 +753,7 @@ mod tests {
         let m = Manifest::parse(include_str!("../../../modules/broadlink/manifest.json")).unwrap();
         assert_eq!(m.settings.iter().map(|b| b["block"].as_str().unwrap()).collect::<Vec<_>>(), ["flow", "items"]);
         let block = |v: serde_json::Value| v.as_object().unwrap().clone();
-        let mut bad = m.clone();
+        let mut bad = m;
         bad.settings = vec![
             block(serde_json::json!({"block": "items", "trait": "light", "field": "on", "actions": ["press"]})),
             block(serde_json::json!({"block": "flow", "trait": "remote.learner", "state": "remotes", "steps": {"dancing": ["jump"]}})),

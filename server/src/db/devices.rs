@@ -182,7 +182,7 @@ pub async fn delete_source(db: &Db, id: i64) -> sqlx::Result<bool> {
     let devices: Vec<i64> = sqlx::query_scalar("SELECT id FROM devices WHERE source_id = ?").bind(id).fetch_all(db).await?;
     let deleted = sqlx::query("DELETE FROM sources WHERE id = ?").bind(id).execute(db).await?.rows_affected() > 0;
     if deleted {
-        drop_device_blocks(db, &devices).await?;
+        super::drop_device_blocks(db, &devices).await?;
     }
     Ok(deleted)
 }
@@ -232,6 +232,6 @@ pub async fn delete_source_devices(db: &Db, source_id: i64, references: &[String
         gone.extend(sqlx::query_scalar::<_, i64>("SELECT id FROM devices WHERE source_id = ? AND source_ref = ?").bind(source_id).bind(&source_ref).fetch_all(db).await?);
         n += sqlx::query("DELETE FROM devices WHERE source_id = ? AND source_ref = ?").bind(source_id).bind(&source_ref).execute(db).await?.rows_affected();
     }
-    drop_device_blocks(db, &gone).await?;
+    super::drop_device_blocks(db, &gone).await?;
     Ok(n)
 }

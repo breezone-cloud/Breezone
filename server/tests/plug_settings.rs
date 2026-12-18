@@ -83,7 +83,7 @@ async fn a_plug_kept_on_stays_on_through_scenes_and_its_settings_stay_with_who_m
     let http = reqwest::Client::new();
     let admin = Client { token: token(&http, &base, "/api/setup", "admin").await, base: base.clone(), http: http.clone() };
     let relay = Arc::new(Mutex::new(true));
-    let port = fake_shelly(relay.clone()).await;
+    let port = fake_shelly(Arc::clone(&relay)).await;
     let (s, v) = admin.call(Method::POST, "/api/sources", Some(json!({"driver": "shelly", "name": "Tableau", "config": {"host": format!("127.0.0.1:{port}")}}))).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let (_, devices) = admin.call(Method::GET, "/api/devices", None).await;

@@ -251,7 +251,7 @@ fn constant_eq(a: &[u8], b: &[u8]) -> bool {
 
 /// Encrypts the way Home Assistant does: for the tests and the example backups.
 pub mod write {
-    use super::*;
+    use super::{stream, subkey, v2_key_iv, v3_root, BlockCipherEncrypt, KeyInit, MAGIC, TAG_FINAL, V3_ABYTES, V3_CHUNK};
 
     fn header(version: u8, len: usize) -> Vec<u8> {
         let mut out = MAGIC.to_vec();
@@ -283,9 +283,9 @@ pub mod write {
 
     pub fn v3(plain: &[u8], password: &str, salts: [[u8; 16]; 3]) -> Vec<u8> {
         let [root_salt, validation_salt, derivation_salt] = salts;
-        let root = v3_root(password.as_bytes(), &root_salt).unwrap();
-        let check = subkey(&root, &validation_salt).unwrap();
-        let key = subkey(&root, &derivation_salt).unwrap();
+        let root = v3_root(password.as_bytes(), &root_salt).expect("a password always derives a root key");
+        let check = subkey(&root, &validation_salt).expect("a 32-byte root always derives a subkey");
+        let key = subkey(&root, &derivation_salt).expect("a 32-byte root always derives a subkey");
         let mut state = stream::State::new();
         let mut stream_header = [0u8; 24];
         stream::crypto_secretstream_xchacha20poly1305_init_push(&mut state, &mut stream_header, &key);
@@ -297,7 +297,7 @@ pub mod write {
         for (i, part) in parts.iter().enumerate() {
             let tag = if i + 1 == parts.len() { TAG_FINAL } else { 0 };
             let mut c = vec![0u8; part.len() + V3_ABYTES];
-            stream::crypto_secretstream_xchacha20poly1305_push(&mut state, &mut c, part, None, tag).unwrap();
+            stream::crypto_secretstream_xchacha20poly1305_push(&mut state, &mut c, part, None, tag).expect("the output is sized for the chunk and its tag");
             out.extend(c);
         }
         out

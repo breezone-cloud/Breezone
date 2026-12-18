@@ -315,7 +315,7 @@ impl Engine {
     }
 
     /// One look: what the devices must do.
-    pub fn step(&mut self, i: &Input) -> Vec<Command> {
+    pub fn step(&mut self, i: &Input<'_>) -> Vec<Command> {
         let now = i.now;
         let mut out = vec![];
         let by_id: HashMap<i64, &Unit> = i.units.iter().map(|u| (u.device_id, u)).collect();
@@ -539,7 +539,7 @@ pub async fn tick(state: &AppState, now: i64) {
     let grid = if config.enabled { crate::energy::live_of(&state.db, &devices).await.ok().and_then(|l| l.live.flows.grid) } else { None };
     let entries = entries(&config, &units);
     let shedding = match (config.enabled, kva) {
-        (true, Some(kva)) => Some((entries.as_slice(), kva * 1000.0 * config.threshold as f64 / 100.0, kva * 1000.0 * restore_share(config.threshold) as f64 / 100.0)),
+        (true, Some(kva)) => Some((entries.as_slice(), kva * 1000.0 * f64::from(config.threshold) / 100.0, kva * 1000.0 * f64::from(restore_share(config.threshold)) / 100.0)),
         _ => None,
     };
     let windows = windows(state).await;

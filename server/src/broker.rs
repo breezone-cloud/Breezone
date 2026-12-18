@@ -146,7 +146,7 @@ fn start(password: &str, data_dir: &std::path::Path) -> anyhow::Result<()> {
     let rules = rules(password);
     let retainer = retainer(&data_dir.join("mqtt-retained"));
     let built = std::sync::Arc::new(std::sync::OnceLock::new());
-    let scx_kept = built.clone();
+    let scx_kept = std::sync::Arc::clone(&built);
     let task = tokio::spawn(async move {
         let scx = ServerContext::new().plugins_config_map_add("rmqtt-acl", &rules).plugins_config_map_add("rmqtt-retainer", &retainer).build().await;
         let _ = scx_kept.set(scx.clone());

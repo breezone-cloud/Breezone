@@ -195,13 +195,13 @@ fn shelly() -> Router {
 fn shelly_pilot_wire() -> Router {
     let relays = Relays::default();
     // The second heater in Éco.
-    relays.0.lock().unwrap().extend([(2, true), (3, true)]);
+    relays.0.lock().expect("mock state lock poisoned").extend([(2, true), (3, true)]);
     Router::new()
         .route("/rpc/Shelly.GetDeviceInfo", get(|| async { Json(json!({"id": "shellypro4pm-demo02", "app": "Pro4PM", "ver": "1.4.4", "gen": 2, "mac": "A0DD6C000002"})) }))
         .route(
             "/rpc/Shelly.GetStatus",
             get(|State(r): State<Relays>| async move {
-                let on = r.0.lock().unwrap().clone();
+                let on = r.0.lock().expect("mock state lock poisoned").clone();
                 let relay = |n: u32| *on.get(&n).unwrap_or(&false);
                 // A heater in Confort draws its power on the first relay of its pair.
                 let power = |n: u32| if !relay(n) && !relay(n + 1) { 1000.0 + 250.0 * f64::from(n) } else { 0.0 };
@@ -217,7 +217,7 @@ fn shelly_pilot_wire() -> Router {
             "/rpc/Switch.Set",
             get(|State(r): State<Relays>, Query(q): Query<HashMap<String, String>>| async move {
                 let id = q.get("id").and_then(|i| i.parse().ok()).unwrap_or(0);
-                r.0.lock().unwrap().insert(id, q.get("on").map(String::as_str) == Some("true"));
+                r.0.lock().expect("mock state lock poisoned").insert(id, q.get("on").map(String::as_str) == Some("true"));
                 Json(json!({"was_on": false}))
             }),
         )
@@ -645,7 +645,7 @@ fn fronius() -> Router {
                 let load = -(base(h) * 0.4).round();
                 // What the inverter gives to the house, the rest from or to the grid.
                 let inverter = pv + akku;
-                let day = (0..96).map(|q| solar(q as f64 / 4.0) * 0.6 / 4.0).take((h * 4.0) as usize).sum::<f64>().round();
+                let day = (0..96).map(|q| solar(f64::from(q) / 4.0) * 0.6 / 4.0).take((h * 4.0) as usize).sum::<f64>().round();
                 wrap(json!({
                     "Site": {"Mode": "bidirectional", "P_Grid": -(inverter + load), "P_Load": load, "P_Akku": akku, "P_PV": pv, "E_Day": null, "E_Total": 8_432_100.0, "Meter_Location": "grid"},
                     "Inverters": {"1": {"DT": 1, "P": inverter, "SOC": battery_soc(h), "Battery_Mode": "normal", "E_Day": day, "E_Total": 8_432_100.0}}
@@ -852,7 +852,7 @@ fn sonos() -> Router {
     let control = |service: &'static str| {
         post(move |State(sp): State<Arc<Mutex<Speaker>>>, headers: HeaderMap, body: String| async move {
             let action = headers.get("soapaction").and_then(|v| v.to_str().ok()).unwrap_or_default().trim_matches('"').rsplit('#').next().unwrap_or_default().to_string();
-            let xml = sonos_answer(&mut sp.lock().unwrap(), &action, service, &body);
+            let xml = sonos_answer(&mut sp.lock().expect("mock state lock poisoned"), &action, service, &body);
             ([("content-type", "text/xml; charset=\"utf-8\"")], xml)
         })
     };
