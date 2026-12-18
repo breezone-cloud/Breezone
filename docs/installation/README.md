@@ -235,7 +235,7 @@ services:
       - radio_setup:/radio-setup
 
   zigbee:
-    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.0
+    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.1
     container_name: breezone-zigbee
     restart: unless-stopped
     command: ["zigbee"]
@@ -252,7 +252,7 @@ services:
     mem_limit: 256m
 
   radio:
-    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.0
+    image: ghcr.io/emmanuelvinas/breezone-radio:0.4.1
     container_name: breezone-radio
     restart: unless-stopped
     command: ["zwave"]

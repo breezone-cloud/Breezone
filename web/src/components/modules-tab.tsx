@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
@@ -200,6 +200,40 @@ function modelDetail(source: SourceView) {
   if (!model || !model.startsWith(source.name)) return model
   const rest = model.slice(source.name.length).trim()
   return rest.replace(/^\((.*)\)$/, "$1") || null
+}
+
+/**
+ * Zigbee2MQTT of the radio container, while it starts (it reaches its coordinator and, the first
+ * time, forms the network): its source is waiting, not unreachable. Its state is read again meanwhile.
+ */
+function useZigbeeStarting(enabled: boolean) {
+  const qc = useQueryClient()
+  const setup = useQuery({
+    queryKey: ["zigbee-setup"],
+    queryFn: api.zigbeeSetup,
+    refetchOnWindowFocus: false,
+    enabled,
+    refetchInterval: (q) => (q.state.data?.starting ? 5000 : false),
+  })
+  const data = setup.data
+  const starting = !!data?.starting
+  const wasStarting = useRef(false)
+  useEffect(() => {
+    if (starting || wasStarting.current)
+      qc.invalidateQueries({ queryKey: ["sources"] })
+    wasStarting.current = starting
+    // Each new reading of the setup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setup.dataUpdatedAt])
+  return (s: SourceView) =>
+    starting && s.status.state !== "online" && s.config.host === data?.host
+}
+
+/** What is shown of a source's state: one that starts waits, without an error. */
+function shown(status: SourceView["status"], starting: boolean) {
+  return starting
+    ? { ...status, state: "unknown" as const, last_error: null }
+    : status
 }
 
 function StateBadge({ status }: { status: SourceView["status"] }) {
@@ -2135,6 +2169,10 @@ function SourceDetail({
   const d = DRIVER[source.driver]
   const Icon = d?.icon ?? Zap
   const host = typeof source.config.host === "string" ? source.config.host : ""
+  const zigbeeStarting = useZigbeeStarting(
+    !!host && source.status.state !== "online"
+  )(source)
+  const status = shown(source.status, zigbeeStarting)
   // Reached through its maker's cloud, by a linked account: no address of its own.
   // Set in Settings › Accounts and services: a linked account, or an online service.
   const manifest = manifestOf(source.driver)
@@ -2263,7 +2301,7 @@ function SourceDetail({
             <CardTitle>{t("Connexion")}</CardTitle>
             {d && <CardDescription>{d.connection}</CardDescription>}
           </div>
-          <StateBadge status={source.status} />
+          <StateBadge status={status} />
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-1.5">
@@ -2334,7 +2372,7 @@ function SourceDetail({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Tile label={t("État")} value={STATE_LABEL[source.status.state]} />
+            <Tile label={t("État")} value={STATE_LABEL[status.state]} />
             <Tile label={t("Firmware")} value={source.status.firmware ?? "–"} />
             <Tile
               label={t("Dernier relevé")}
@@ -2342,10 +2380,16 @@ function SourceDetail({
             />
             <Tile label={t("Relevé")} value={d?.every ?? "–"} />
           </div>
-          {source.status.state !== "online" && source.status.last_error && (
-            <p className="text-sm text-destructive">
-              {source.status.last_error}
+          {zigbeeStarting && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              {t(
+                "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute."
+              )}
             </p>
+          )}
+          {status.state !== "online" && status.last_error && (
+            <p className="text-sm text-destructive">{status.last_error}</p>
           )}
         </CardContent>
       </Card>
@@ -3355,6 +3399,11 @@ export function ModulesTab({
   const rooms = useChosenRooms()
   const status = useQuery({ queryKey: ["status"], queryFn: api.status })
   const manifestOf = useManifests()
+  const zigbeeStarting = useZigbeeStarting(
+    (sources.data ?? []).some(
+      (s) => s.status.state !== "online" && typeof s.config.host === "string"
+    )
+  )
 
   if (sources.isLoading) return <Skeleton className="h-48 rounded-3xl" />
   const all = devices.data ?? []
@@ -3405,11 +3454,13 @@ export function ModulesTab({
     </button>
   )
   const dotOf = (s: SourceView) =>
-    s.status.state === "online"
-      ? "bg-success"
-      : s.status.state === "offline" || s.status.state === "error"
-        ? "bg-destructive"
-        : "bg-muted-foreground"
+    zigbeeStarting(s)
+      ? "bg-muted-foreground"
+      : s.status.state === "online"
+        ? "bg-success"
+        : s.status.state === "offline" || s.status.state === "error"
+          ? "bg-destructive"
+          : "bg-muted-foreground"
 
   return (
     <div className="grid items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)]">

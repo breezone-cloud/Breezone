@@ -157,6 +157,10 @@ async fn coordinators(db: &crate::db::Db) -> Vec<Coordinator> {
     list
 }
 
+/// How long Zigbee2MQTT may take to answer after the container starts it: it reaches its
+/// coordinator and, the first time, forms the network (about 40 s on an SLZB).
+const STARTING_FOR: std::time::Duration = std::time::Duration::from_secs(120);
+
 #[derive(Serialize)]
 pub struct Setup {
     /// The radio container is there and shares its folder.
@@ -170,6 +174,9 @@ pub struct Setup {
     coordinator: Option<String>,
     /// A new address waits for the container to take it.
     moving: bool,
+    /// Zigbee2MQTT is starting: a request waits for the container, or it started a moment ago (it
+    /// reaches its coordinator, and forms the network the first time, before answering).
+    starting: bool,
     coordinators: Vec<Coordinator>,
 }
 
@@ -199,11 +206,14 @@ async fn setup(search: Option<&crate::db::Db>) -> Setup {
     let configured = dir.join("configured").exists();
     let coordinator = std::fs::read_to_string(dir.join("coordinator")).ok().as_deref().and_then(|f| value_of(f, "COORDINATOR="));
     let moving = dir.join("move").exists();
+    let requested = dir.join("request").exists() && !configured;
+    let since_start = std::fs::metadata(dir.join("configured")).and_then(|m| m.modified()).ok().and_then(|at| at.elapsed().ok());
+    let starting = available && (requested || since_start.is_some_and(|s| s < STARTING_FOR));
     let coordinators = match search {
         Some(db) if available && !configured => coordinators(db).await,
         _ => vec![],
     };
-    Setup { available, configured, host: address(), token, coordinator, moving, coordinators }
+    Setup { available, configured, host: address(), token, coordinator, moving, starting, coordinators }
 }
 
 pub async fn get(_admin: AdminUser, State(state): State<AppState>) -> Json<Setup> {
