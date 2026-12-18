@@ -6,6 +6,33 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-12-18
+
+An action sent to another server runs once even when its answer is lost on the way.
+
+### Added
+
+- Servers: an action sent to a linked server (a zone, a shared device, a schedule) carries a key
+  drawn from the action under way; when no answer comes, the server sends it again, at most twice
+  (after 0.5 s and 2 s), with the same key, and the other server runs it only once. Only towards a
+  server of this version or later.
+
+### Changed
+
+- Pages: the pages of the web UI and the app show once a device has one of their traits, whatever
+  its version; the ventilation page of the web UI now also shows with room valves alone, as in the
+  app.
+- Devices: the kinds of devices take their names and icons from the shared catalog (the sensors of
+  the app get the gauge of the web UI).
+- API: a camera without a picture and a device that forecasts nothing answer `422` with
+  `code: "unsupported"`, like any other action a device cannot do (they answered `409`).
+
+### Fixed
+
+- Solar surplus: its commands are checked like any other action of a device.
+- Timers: a timer on a group of devices is checked like the group of an automation, every device
+  of the group included.
+
 ## [0.19.2] - 2026-12-18
 
 Actions survive a flaky network, and a flash gives every light its look back.

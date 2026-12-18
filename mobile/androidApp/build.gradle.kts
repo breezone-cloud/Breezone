@@ -16,13 +16,13 @@ dependencies {
     implementation(libs.koin.android)
 }
 
-// Release signing (never committed): mobile/docs/stores/android/keystore.properties (see the
+// Release signing (never committed): mobile/stores/android/keystore.properties (see the
 // README of that folder), or mobile/keystore.properties.
 //   storeFile=keys/breezone-upload.jks   (relative to the properties file, or absolute)
 //   storePassword=…
 //   keyAlias=upload
 //   keyPassword=…
-val keystoreFile = listOf(rootProject.file("docs/stores/android/keystore.properties"), rootProject.file("keystore.properties"))
+val keystoreFile = listOf(rootProject.file("stores/android/keystore.properties"), rootProject.file("keystore.properties"))
     .firstOrNull { it.exists() }
 val keystoreProperties = Properties().apply {
     keystoreFile?.inputStream()?.use { load(it) }
