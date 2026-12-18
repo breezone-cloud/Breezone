@@ -6,6 +6,23 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-18
+
+Actions survive a flaky network, and a flash gives every light its look back.
+
+### Added
+
+- Network: the web UI and the app send an action again when the network loses it (twice, after
+  0.3 s and 1 s, on a network error or a 502, 503 or 504); an `Idempotency-Key` header lets the
+  server run it only once and answer the copies with the first result.
+- Devices: a setting a device missed (unreachable) is asked again once, only for actions that set
+  a state (`set`, `set_*`, stop, lock…) and never for a device that also has a cloud twin.
+
+### Fixed
+
+- Lights: a light that was off before a flash gets its colour and brightness back before going off
+  again, instead of keeping the colour of the flash when next turned on.
+
 ## [0.19.1] - 2026-12-17
 
 ### Fixed
@@ -2816,7 +2833,8 @@ solar surplus for the air conditioning…), and what follows.
 - Project renamed from FreeZone to Breezone (former `FREEZONE_*` variables and `freezone.db` are
   still recognised).
 
-[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/breezone-cloud/breezone/compare/v0.19.2...HEAD
+[0.19.2]: https://github.com/breezone-cloud/breezone/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/breezone-cloud/breezone/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/breezone-cloud/breezone/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/breezone-cloud/breezone/compare/v0.18.1...v0.18.2
