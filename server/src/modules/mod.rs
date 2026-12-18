@@ -412,7 +412,7 @@ pub fn udp_hellos() -> Vec<(u16, Vec<u8>)> {
 /// What the installed modules say of the hardware that answered their UDP hello: `identify` with
 /// `announced` = `{"udp": {"port", "reply"}}` (the answer in hexadecimal).
 pub async fn identify_heard(heard: &[crate::discovery::Heard]) -> Vec<crate::discovery::Product> {
-    #[cfg_attr(not(feature = "wasm"), allow(unused_mut))]
+    #[cfg_attr(not(feature = "wasm"), allow(unused_mut, reason = "only the WebAssembly modules identify what answered"))]
     let mut found = vec![];
     for h in heard {
         for m in manifests().filter(|m| m.has(Role::Driver) && identifies(m) && m.discovery.udp.iter().any(|u| u.port == h.port)) {
