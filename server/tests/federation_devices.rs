@@ -339,7 +339,8 @@ async fn what_the_accounts_read_comes_through_the_node_that_shares_them() {
     assert_eq!(s, StatusCode::OK, "{v}");
     let db = &sites.office.state.db;
     sqlx::query("INSERT INTO accounts (kind, config, created_at, updated_at) VALUES ('linky', '{\"prm\":\"12345678901234\"}', 0, 0)").execute(db).await.unwrap();
-    let yesterday = (chrono::Local::now() - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
+    let tz = sites.office.state.cfg.timezone;
+    let yesterday = (chrono::Utc::now().with_timezone(&tz) - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
     sqlx::query("INSERT INTO linky_days (prm, day, consumption) VALUES ('12345678901234', ?, 12000)").bind(&yesterday).execute(db).await.unwrap();
 
     // The share gives its accounts read only, whatever was asked.

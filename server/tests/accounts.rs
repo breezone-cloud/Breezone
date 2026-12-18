@@ -197,6 +197,7 @@ async fn accounts_are_linked_used_and_removed() {
     redirect("digital.iservices.rte-france.com", &format!("127.0.0.1:{}", serve(rte()).await));
     redirect("conso.boris.sh", &format!("127.0.0.1:{}", serve(conso()).await));
     redirect("api.netatmo.com", &format!("127.0.0.1:{}", serve(netatmo(Arc::clone(&used), Arc::clone(&set))).await));
+    let state_tz = cfg.timezone;
     let state = breezone_server::init_state(cfg).await.unwrap();
     let port = serve(breezone_server::app(state)).await;
     let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
@@ -240,8 +241,8 @@ async fn accounts_are_linked_used_and_removed() {
     assert_eq!(s, StatusCode::OK, "{view}");
     let days = view["days"].as_array().unwrap();
     assert!(days.len() >= 29, "{view}");
-    // The same days as the energy page: today included, so it starts 29 days ago.
-    let first = (chrono::Local::now() - chrono::Duration::days(29)).format("%Y-%m-%d").to_string();
+    // The same days as the energy page: today included, so it starts 29 days ago, in the server's time zone.
+    let first = (chrono::Utc::now().with_timezone(&state_tz) - chrono::Duration::days(29)).format("%Y-%m-%d").to_string();
     assert_eq!(days[0]["day"], json!(first), "{view}");
     assert_eq!(days.last().unwrap()["consumption"], 10.0);
     assert_eq!(days.last().unwrap()["cost"], Value::Null, "no tariff: no cost");
