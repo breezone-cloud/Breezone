@@ -246,6 +246,7 @@ async fn accounts_are_linked_used_and_removed() {
             "pvpc",
             "roborock",
             "rte",
+            "spotify",
             "switchbot",
             "edf",
             "xiaomi_cloud"

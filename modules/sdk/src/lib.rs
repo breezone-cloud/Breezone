@@ -128,6 +128,16 @@ pub trait Driver: Sized + 'static {
     fn live_stream(_config: Value, _secret: Option<Value>, _reference: &str) -> Result<Value> {
         unsupported("live_stream")
     }
+    /// A page of the music of a service (`browse` in `optional_calls`, interface 1.15:
+    /// `"requires": {"api": "^1.15"}`): `path` the page asked (empty: the first), `query` what is
+    /// searched (empty: nothing). `{"title", "items": [{"path"?, "title", "subtitle"?, "art"?,
+    /// "kind", "count"?, "url"?, "uri"?, "duration"?}], "more"?}`, `kind` one of folder, playlist,
+    /// album, artist, track: `path` opens the item, `url` a track a speaker plays (`http://…`),
+    /// `uri` what the module plays itself. From the source's configuration and secret, in an
+    /// instance of its own.
+    fn browse(_config: Value, _secret: Option<Value>, _path: &str, _query: &str) -> Result<Value> {
+        unsupported("browse")
+    }
     /// Ends the connections it keeps, before the server stops.
     fn close(&self) {}
     /// Whether this address is hardware of this module, and its name (the network scan, by a
@@ -391,6 +401,12 @@ macro_rules! module {
                 let config = $crate::serde_json::from_str(&config).map_err(|e| $crate::Error::Invalid(e.to_string()))?;
                 let secret = secret.map(|s| $crate::serde_json::from_str(&s).unwrap_or($crate::Value::String(s)));
                 Ok(<$driver as $crate::Driver>::live_stream(config, secret, &reference)?.to_string())
+            }
+
+            fn browse(config: String, secret: Option<String>, path: String, query: String) -> $crate::Result<String> {
+                let config = $crate::serde_json::from_str(&config).map_err(|e| $crate::Error::Invalid(e.to_string()))?;
+                let secret = secret.map(|s| $crate::serde_json::from_str(&s).unwrap_or($crate::Value::String(s)));
+                Ok(<$driver as $crate::Driver>::browse(config, secret, &path, &query)?.to_string())
             }
         }
 

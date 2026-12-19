@@ -109,6 +109,11 @@ pub trait Driver: Send + Sync {
     fn live_stream<'a>(&'a self, _reference: &'a str) -> DriverFuture<'a, serde_json::Value> {
         Box::pin(async { Err(DriverError::Unsupported("live_stream".into())) })
     }
+    /// A page of the music of a service: `path` the page (empty: the first), `query` a search.
+    /// `{"title", "items": [...], "more"?}`.
+    fn browse<'a>(&'a self, _path: &'a str, _query: &'a str) -> DriverFuture<'a, serde_json::Value> {
+        Box::pin(async { Err(DriverError::Unsupported("browse".into())) })
+    }
     /// The schedules the hardware keeps and runs itself (`schedule.hardware`).
     fn schedules(&self) -> DriverFuture<'_, Vec<Schedule>> {
         Box::pin(async { Err(DriverError::Unsupported("schedules".into())) })

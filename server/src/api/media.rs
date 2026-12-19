@@ -118,6 +118,11 @@ async fn lan_url(state: &AppState) -> (Option<String>, bool) {
     (crate::db::get_setting(&state.db, FOUND_SETTING).await.ok().flatten(), true)
 }
 
+/// The address speakers reach this server at (`http://192.168.1.10:8427`), when known.
+pub async fn own_lan_base(state: &AppState) -> Option<String> {
+    lan_url(state).await.0
+}
+
 /// The address at which a device of the local network reaches what this server serves at `path`
 /// (`/media/…`), for the modules (`host::lan_url`): the reason in English when it cannot be told.
 pub async fn lan_address(state: &AppState, path: &str) -> Result<String, String> {

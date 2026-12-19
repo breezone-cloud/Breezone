@@ -75,6 +75,8 @@ modules = [
     ("sonos", "Enceinte", {"host": "127.0.0.1"}),
     # The « Ambiance » page: its decks play on the speaker (and on the browser).
     ("ambiance", "Ambiance", {}),
+    # Its library: the music of a fake Plex server.
+    ("plex", "Plex", {"server": f"http://{host(10)}", "token": "demo"}),
 ]
 for driver, name, config in modules:
     if (driver, name) in named:

@@ -1,0 +1,24 @@
+{
+  "id": "spotify",
+  "version": "1.0.0-beta.1",
+  "name": {"en": "Spotify", "es": "Spotify", "fr": "Spotify"},
+  "description": {
+    "en": "The music of a Spotify Premium account: its playlists, albums and liked tracks, played through Spotify Connect on the speakers of the home",
+    "es": "La música de una cuenta Spotify Premium: sus listas, álbumes y canciones que le gustan, en los altavoces de la casa por Spotify Connect",
+    "fr": "La musique d'un compte Spotify Premium : ses playlists, albums et titres likés, joués par Spotify Connect sur les enceintes de la maison"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.15"},
+  "provides": {"traits": ["media.catalog@1.0"]},
+  "models": ["Spotify Premium"],
+  "permissions": {"network": {"lan": false, "hosts": ["api.spotify.com", "accounts.spotify.com"]}},
+  "read_every_s": 300,
+  "cloud": true,
+  "optional_calls": ["browse", "diagnostic"],
+  "config": [
+    {"name": "client_id", "type": "string", "label": {"fr": "ID client de l'application", "en": "Client id of the application", "es": "ID de cliente de la aplicación"}},
+    {"name": "client_secret", "type": "password", "label": {"fr": "Secret client", "en": "Client secret", "es": "Secreto de cliente"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code (l'adresse obtenue après l'autorisation)", "en": "Code (the address reached after the authorisation)", "es": "Código (la dirección obtenida tras la autorización)"}}
+  ],
+  "oauth": {"token_url": "https://accounts.spotify.com/api/token"}
+}

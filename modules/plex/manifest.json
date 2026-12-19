@@ -1,0 +1,34 @@
+{
+  "id": "plex",
+  "version": "1.0.0-beta.1",
+  "name": {"en": "Plex", "es": "Plex", "fr": "Plex"},
+  "description": {
+    "en": "The music of a Plex server: its albums, artists and playlists, played on any speaker of the local network",
+    "es": "La música de un servidor Plex: sus álbumes, artistas y listas, en cualquier altavoz de la red local",
+    "fr": "La musique d'un serveur Plex : ses albums, artistes et playlists, joués sur toute enceinte du réseau local"
+  },
+  "roles": ["driver"],
+  "requires": {"api": "^1.15"},
+  "provides": {"traits": ["media.catalog@1.0"]},
+  "models": ["Plex Media Server"],
+  "config": [
+    {
+      "name": "token",
+      "type": "password",
+      "label": {"fr": "Jeton Plex (X-Plex-Token)", "en": "Plex token (X-Plex-Token)", "es": "Token de Plex (X-Plex-Token)"}
+    },
+    {
+      "name": "server",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "fr": "Adresse du serveur (vide : trouvée par plex.tv)",
+        "en": "Address of the server (empty: found by plex.tv)",
+        "es": "Dirección del servidor (vacía: la encuentra plex.tv)"
+      }
+    }
+  ],
+  "permissions": {"network": {"lan": true, "hosts": ["plex.tv", "*.plex.direct"]}},
+  "optional_calls": ["browse", "diagnostic"],
+  "read_every_s": 300
+}

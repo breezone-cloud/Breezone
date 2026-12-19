@@ -16,6 +16,26 @@ All notable changes are documented here. The format follows
   list the rooms that have speakers, ticked or not, each with its speakers; a room the other deck
   plays in says so and comes over when ticked. A speaker later put in that room follows the deck on
   its own; a single speaker (this browser among them) can still be given to the deck alone.
+- The music of Plex in the ambience library (plex 1.0.0-beta.1): one tab per Plex account, its
+  playlists, albums and artists with their covers, a search; a track, an album or a playlist goes
+  onto deck A or B and plays on its speakers. The account is given by its token; the server is found
+  through plex.tv, or given by its address to work without it. The covers and the tracks are read
+  with a short-lived token of the server, never the account's.
+- The music of Spotify in the ambience library (spotify 1.0.0-beta.1): the playlists, saved albums
+  and liked tracks of a Premium account, a search; Spotify plays them through Spotify Connect on the
+  speaker leading the deck. The account is an app made on Spotify's developer site, authorised once
+  in the browser.
+- Modules may give a catalogue to browse (module interface 1.15, trait `media.catalog`): its pages,
+  folders and tracks, served at `GET /api/devices/{id}/browse`.
+- A deck shows the artist and the cover of the track it plays (ambiance 1.14.0, sonos 1.8.0): a
+  track of a library goes to the speaker with them, kept by a scenario too; the cover fills the
+  picture of a folded player and the label of the record on the table. A Sonos speaker shows them in
+  the Sonos app as well, and gives the cover of what it plays from its own services.
+- Breezone relays the covers and the tracks of the local network: those of a music library and the
+  covers of the speakers and decks come through Breezone by signed links, so that a page served over
+  https shows and plays them, and a phone away from home too; the address of the music server and
+  its token stay out of the page. Only addresses of the local network that Breezone signed are
+  relayed, for two days, and only pictures, sounds and videos, with the ranges a player asks for.
 - Sonos speakers are managed room by room, as in the Sonos app (sonos 1.7.0): on the module's page,
   each room lists the speakers it is made of (the soundbar, its rear speakers and its sub, the two
   speakers of a stereo pair) with their model and address. « Séparer » makes a rear speaker, the sub
@@ -253,6 +273,8 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- A Sonos speaker is told the right kind of a file whose address ends with a query (a FLAC of a
+  music server was announced as an MP3).
 - Ambience page: the speakers, playlist and lights of a deck open one at a time in its drawer
   (beside the deck, over it or under it as the width allows), its side button lit; pressed again,
   it folds it. Its sound (speed, bass, treble) stays beside play and pause. The lights panel no

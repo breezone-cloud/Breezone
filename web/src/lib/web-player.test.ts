@@ -22,6 +22,23 @@ beforeAll(() => {
 describe("the playlist of a stream", () => {
   const p = { queue: [song("a"), song("b"), song("c")], track: 2 }
 
+  it("keeps the artist and the cover of a file, when given", () => {
+    const given = {
+      ...song("x"),
+      artist: "Les Vagues",
+      art: "http://nas/x.jpg",
+    }
+    expect(edit(p, "queue_url", given, true)?.queue.at(-1)).toEqual(given)
+    expect(
+      edit(
+        p,
+        "queue_url",
+        { ...song("y"), artist: "", art: 3 },
+        true
+      )?.queue.at(-1)
+    ).toEqual(song("y"))
+  })
+
   it("is replaced by a file played, and grows by those queued", () => {
     expect(edit(p, "play_url", song("x"), true)).toEqual({
       queue: [song("x")],

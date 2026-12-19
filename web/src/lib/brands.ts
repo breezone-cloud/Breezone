@@ -59,6 +59,8 @@ export const BRAND: Record<string, string> = {
   bond: "Bond",
   gree: "Gree",
   elgato: "Elgato",
+  plex: "Plex",
+  spotify: "Spotify",
   hoben: "Hoben",
   openweathermap: "OpenWeather",
   meross: "Meross",

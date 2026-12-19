@@ -14,6 +14,7 @@ pub mod backfill;
 pub mod backup;
 pub mod broker;
 pub mod capabilities;
+pub mod catalog;
 pub mod charging;
 pub mod cloud;
 pub mod commands;

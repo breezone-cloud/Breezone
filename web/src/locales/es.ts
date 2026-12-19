@@ -3935,6 +3935,12 @@ const es: Record<string, string> = {
   "Joue dans": "Suena en",
   "Volume de la platine {deck}": "Volumen del plato {deck}",
   "Table et lumières": "Mesa y luces",
+  "Rien à jouer ici.": "Nada que reproducir aquí.",
+  "Résultats pour « {q} »": "Resultados para «{q}»",
+  "Rien trouvé.": "No se encontró nada.",
+  "Rien ici.": "No hay nada aquí.",
+  "Afficher plus": "Mostrar más",
+  "Chercher dans {name}…": "Buscar en {name}…",
 }
 
 export default es

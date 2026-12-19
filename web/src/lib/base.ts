@@ -10,5 +10,10 @@ export const basePath = document.querySelector("base")
 /** An absolute path of the server (`/api/…`) under the path of the app. */
 export const appUrl = (path: string) => `${basePath}${path}`
 
+/** A picture or a sound: a path of the server (a relayed cover, a file) under the path of the app,
+ * any other address as it is. */
+export const mediaSrc = (url: string) =>
+  url.startsWith("/") ? appUrl(url) : url
+
 /** The address of the server as the browser reaches it, for the phone and the MCP clients. */
 export const appOrigin = () => `${window.location.origin}${basePath}`

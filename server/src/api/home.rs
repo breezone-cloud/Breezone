@@ -83,7 +83,19 @@ pub async fn services(_user: AuthUser) -> Json<&'static [crate::services::Servic
 /// The devices the user can see, each saying whether they may drive it.
 pub async fn list_devices(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<DeviceView>>> {
     let access = Access::of(&state.db, &user).await?;
-    Ok(Json(devices::for_user(devices::list(&state).await?, &access)))
+    let mut list = devices::for_user(devices::list(&state).await?, &access);
+    relay_covers(&state, &mut list).await;
+    Ok(Json(list))
+}
+
+/// The covers of the speakers and the decks as a client gets them: those of the local network
+/// relayed by Breezone (a page over https shows them, a phone away from home too).
+async fn relay_covers(state: &AppState, devices: &mut [DeviceView]) {
+    let own = super::media::own_lan_base(state).await;
+    let now = crate::db::now();
+    for d in devices.iter_mut().filter(|d| matches!(d.kind.as_str(), "media.player" | "audio.deck")) {
+        super::relay::covers(&state.data_key, &mut d.state, own.as_deref(), now);
+    }
 }
 
 /// A field that may be absent (unchanged), `null` (cleared) or set.
@@ -229,7 +241,9 @@ pub async fn update_device(State(state): State<AppState>, user: AuthUser, Path(i
 /// The device as this user sees it.
 async fn viewed_by(state: &AppState, access: &Access, id: i64) -> ApiResult<Json<DeviceView>> {
     let device = devices::get(state, id).await?.ok_or_else(|| ApiError::not_found("device not found"))?;
-    devices::for_user(vec![device], access).pop().map(Json).ok_or_else(|| ApiError::not_found("device not found"))
+    let mut seen = devices::for_user(vec![device], access);
+    relay_covers(state, &mut seen).await;
+    seen.pop().map(Json).ok_or_else(|| ApiError::not_found("device not found"))
 }
 
 pub async fn list_rooms(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Vec<Room>>> {

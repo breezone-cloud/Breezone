@@ -520,3 +520,29 @@ fn a_name_given_in_breezone_names_the_sonos_room() {
     Sonos::rename(json!({"host": "192.168.1.27"}), None, "RINCON_AAA01400", "Salon").unwrap();
     assert!(did("192.168.1.27", "SetZoneAttributes").is_none());
 }
+
+#[test]
+fn a_file_keeps_its_artist_and_cover() {
+    household();
+    let sonos: Sonos = testing::open(json!({"host": "192.168.1.27"}), None);
+    let url = "http://192.168.1.10:32400/library/parts/1/2/a.flac?X-Plex-Token=t";
+    let art = "http://192.168.1.10:32400/photo/:/transcode?url=/x&X-Plex-Token=t";
+    sonos.act("RINCON_BBB01400", "media.player", "queue_url", &p(json!({"url": url, "title": "Écume", "artist": "Les Vagues", "art": art}))).unwrap();
+    let add = did("192.168.1.29", "AddURIToQueue").unwrap();
+    // The metadata is escaped in the call, its texts once more within it.
+    assert!(add.contains(&escape("<dc:creator>Les Vagues</dc:creator>")), "{add}");
+    assert!(add.contains(&escape(&format!("<upnp:albumArtURI>{}</upnp:albumArtURI>", escape(art)))), "{add}");
+    // Its kind from its name, the query of its address aside.
+    assert!(add.contains("audio/flac"), "{add}");
+    // Played, the speaker gives them back; its own covers come as a path, made whole.
+    let meta = escape("<DIDL-Lite><item><dc:title>Écume</dc:title><dc:creator>Les Vagues</dc:creator><upnp:albumArtURI>/getaa?s=1&amp;u=x</upnp:albumArtURI></item></DIDL-Lite>");
+    let song = playback_of(
+        "<CurrentTransportState>PLAYING</CurrentTransportState>",
+        &format!("<TrackMetaData>{meta}</TrackMetaData><TrackURI>{}</TrackURI>", escape(url)),
+        "<CurrentURI>x-rincon-queue:RINCON_BBB01400#0</CurrentURI>",
+    );
+    assert_eq!((song.artist.as_deref(), song.art.as_deref()), (Some("Les Vagues"), Some("/getaa?s=1&u=x")));
+    // Without them, the metadata has neither.
+    let bare = file_meta(&File { url: url.into(), title: "a".into(), ..File::default() });
+    assert!(!bare.contains("dc:creator") && !bare.contains("albumArtURI"), "{bare}");
+}

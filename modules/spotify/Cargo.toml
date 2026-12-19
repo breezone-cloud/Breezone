@@ -1,0 +1,11 @@
+[package]
+name = "breezone-module-spotify"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The music of a Spotify account: its playlists, albums and liked tracks, played through Spotify Connect on the speakers of the home"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }

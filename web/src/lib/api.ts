@@ -1235,6 +1235,25 @@ export type MediaSettings = {
   in_container: boolean
 }
 
+/** An item of a page of the music of a service (`media.catalog`): `path` opens it, `url` a track
+ * any speaker plays, `uri` what the service plays itself on a speaker. */
+export type CatalogItem = {
+  kind: "folder" | "playlist" | "album" | "artist" | "track"
+  title: string
+  subtitle?: string
+  /** A track's own artist, beside a subtitle that may tell its album too. */
+  artist?: string
+  path?: string
+  art?: string
+  url?: string
+  uri?: string
+  count?: number
+  duration?: number
+}
+
+/** A page of the music of a service; `more` the path of the next one. */
+export type CatalogPage = { title: string; items: CatalogItem[]; more?: string }
+
 /** A folder of the albums a module offers (its variable set on the server), read only. */
 export type MediaFolder = {
   configured: boolean
@@ -2149,6 +2168,11 @@ export const api = {
       file
     ),
   mediaSettings: () => request<MediaSettings>("GET", "/api/media/settings"),
+  browse: (device: number, path: string, query = "") =>
+    request<CatalogPage>(
+      "GET",
+      `/api/devices/${device}/browse?path=${encodeURIComponent(path)}&q=${encodeURIComponent(query)}`
+    ),
   mediaFolder: (module: string, path: string) =>
     request<MediaFolder>(
       "GET",

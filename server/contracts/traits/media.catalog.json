@@ -1,0 +1,15 @@
+{
+  "trait": "media.catalog",
+  "version": 1,
+  "revision": 0,
+  "label": {"fr": "Bibliothèque musicale", "en": "Music library", "es": "Biblioteca musical"},
+  "state": [
+    {"name": "account", "type": "string", "history": false, "optional": true, "label": {"fr": "Compte", "en": "Account", "es": "Cuenta"}},
+    {"name": "plays_on", "type": "enum", "history": false, "values": ["url", "speaker"], "value_labels": {"url": {"fr": "Toute enceinte (adresse des titres)", "en": "Any speaker (address of the tracks)", "es": "Cualquier altavoz (dirección de las pistas)"}, "speaker": {"fr": "Ses propres enceintes", "en": "Its own speakers", "es": "Sus propios altavoces"}}, "label": {"fr": "Se joue sur", "en": "Plays on", "es": "Suena en"}},
+    {"name": "speakers", "type": "list", "history": false, "optional": true, "label": {"fr": "Enceintes où il joue", "en": "Speakers it plays on", "es": "Altavoces donde suena"}}
+  ],
+  "actions": [
+    {"name": "play", "label": {"fr": "Jouer sur une enceinte", "en": "Play on a speaker", "es": "Reproducir en un altavoz"}, "params": [{"name": "uri", "type": "string", "label": {"fr": "Morceau, album ou playlist", "en": "Track, album or playlist", "es": "Pista, álbum o lista"}}, {"name": "speaker", "type": "string", "values_from": "speakers", "label": {"fr": "Enceinte", "en": "Speaker", "es": "Altavoz"}}]}
+  ],
+  "ui": {"kind": "other", "primary": "account", "card": [{"widget": "value", "field": "account"}]}
+}

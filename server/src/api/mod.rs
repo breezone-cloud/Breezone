@@ -3,6 +3,7 @@
 mod account;
 mod agenda;
 mod automations;
+mod catalog;
 mod charging;
 mod cloud;
 mod dashboard;
@@ -18,6 +19,7 @@ pub mod media;
 mod modules;
 mod mqtt;
 pub(crate) mod price;
+pub mod relay;
 mod routines;
 mod schedules;
 mod shedding;
@@ -56,6 +58,8 @@ pub fn router() -> Router<AppState> {
         .route("/media/{sig}/{file}/{name}", get(media::serve_named))
         .route("/media/folder/{sig}/{module}/{*path}", get(media::serve_folder))
         .route("/media/instance", get(media::instance))
+        // The covers and the tracks of the local network, relayed (signed links).
+        .route("/media/relay/{until}/{sig}/{data}/{name}", get(relay::serve))
         // The live view of a camera, read by its token (see `live`).
         .route("/live/{token}/{file}", get(live::file))
         .route("/api/media/folder", get(media::folder))
@@ -173,6 +177,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/devices/{id}/actions", post(home::act))
         .route("/api/devices/{id}/picture", get(home::picture))
         .route("/api/devices/{id}/live", post(live::open))
+        .route("/api/devices/{id}/browse", get(catalog::browse))
         .route("/api/devices/{id}/forecast", get(home::forecast))
         .route("/api/devices/charted", get(energy::charted))
         .route("/api/devices/{id}/history", get(energy::device_history))

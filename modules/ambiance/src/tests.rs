@@ -818,3 +818,27 @@ fn a_browser_on_a_deck_plays_alone_out_of_its_rooms() {
     t.decks[1].rooms = vec![4];
     assert_eq!(Table::from_json(&t.to_json()), t);
 }
+
+#[test]
+fn a_track_comes_with_its_artist_and_cover() {
+    testing::reset();
+    let mut salon = speaker(10, "Salon", 40, true, None);
+    salon["state"]["art"] = json!("http://192.168.1.27:1400/getaa?s=1&u=x");
+    testing::devices(vec![salon]);
+    let table: Ambiance = testing::open(json!({}), None);
+    table.act("deck_a", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Salon"}))).unwrap();
+    // Given to its leader as it comes.
+    let file = json!({"url": "http://192.168.1.10:32400/library/parts/1/2/a.flac", "title": "Écume", "artist": "Les Vagues", "art": "http://192.168.1.10:32400/photo/x"});
+    table.act("deck_a", "audio.deck", "queue_url", &p(file.clone())).unwrap();
+    assert_eq!(acted().last(), Some(&(10, "queue_url".into(), file.clone())));
+    // The deck shows the cover its leader shows.
+    let state = testing::check(&table, include_str!("../manifest.json"));
+    assert_eq!(state["deck_a"]["art"], json!("http://192.168.1.27:1400/getaa?s=1&u=x"));
+    // A scenario keeps them with its songs, and gives them to the speaker.
+    let step = scenario::Step::from_json(&json!({"deck": "a", "color": "#3366ff", "songs": [file, {"url": "/media/f/b.mp3", "title": "B", "art": "not an address"}]})).unwrap();
+    assert_eq!(
+        step.songs[0].params(),
+        json!({"url": "http://192.168.1.10:32400/library/parts/1/2/a.flac", "title": "Écume", "artist": "Les Vagues", "art": "http://192.168.1.10:32400/photo/x"})
+    );
+    assert_eq!(step.songs[1].params(), json!({"url": "/media/f/b.mp3", "title": "B"}), "a cover that is no address is left out");
+}

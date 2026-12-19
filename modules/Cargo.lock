@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-ambiance"
-version = "1.13.0"
+version = "1.14.0"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -575,6 +575,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-plex"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-pvpc"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -671,7 +678,14 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-sonos"
-version = "1.7.0"
+version = "1.8.0"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-spotify"
+version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
 ]

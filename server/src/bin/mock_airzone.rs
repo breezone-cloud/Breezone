@@ -9,7 +9,7 @@
 //!
 //! With MOCK_DEVICES_PORT=3100 it also starts one fake module of each kind (Shelly, Hue, Trydan,
 //! Renson, Tasmota, ESPHome, Forecast.Solar, a Zigbee bridge, Fronius, a Shelly on the pilot wire of
-//! two heaters) on ports 3100 to 3109, and a Sonos speaker on 1400: `scripts/demo-modules.py` adds
+//! two heaters) on ports 3100 to 3110, and a Sonos speaker on 1400: `scripts/demo-modules.py` adds
 //! them to a Breezone server.
 
 use breezone_server::mock;

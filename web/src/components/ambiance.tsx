@@ -1,3 +1,4 @@
+import { mediaSrc } from "@/lib/base"
 import {
   Fragment,
   memo,
@@ -13,6 +14,7 @@ import {
   type RefObject,
 } from "react"
 import {
+  useInfiniteQuery,
   useIsFetching,
   useMutation,
   useQuery,
@@ -52,7 +54,12 @@ import {
 } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
-import type { Automation, AutomationInput, DeviceView } from "@/lib/api"
+import type {
+  Automation,
+  AutomationInput,
+  CatalogItem,
+  DeviceView,
+} from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { deviceType } from "@/lib/device-icons"
 import { errorText } from "@/lib/format"
@@ -88,6 +95,7 @@ import {
   VideoBadge,
 } from "@/components/ambiance-scenarios"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -132,7 +140,7 @@ const FOLDER_SONGS = 500
 const FOLDER_DEPTH = 3
 /** A title of a playlist dragged to another place of it: its deck and its number. */
 const TRACK_TYPE = "text/x-breezone-track"
-type Song = { url: string; title: string }
+type Song = { url: string; title: string; artist?: string; art?: string }
 
 /** Songs at the end of a deck's playlist: played at once when the deck plays nothing. */
 async function addSongs(d: DeviceView, songs: Song[]) {
@@ -1643,6 +1651,27 @@ const SCRATCH_IDLE_MS = 200
  * direction of the hand, and runs on from there once let go. Elsewhere, turned by hand, it moves
  * within the track (a turn is 20 s), and the speakers go there once it is let go. A favourite
  * dropped on it is loaded. */
+/** The cover of the track a deck plays; nothing while there is none or it cannot be read. */
+function TrackCover({
+  src,
+  className,
+}: {
+  src?: string | null
+  className: string
+}) {
+  const [broken, setBroken] = useState<string | null>(null)
+  if (!src || broken === src) return null
+  return (
+    <img
+      src={mediaSrc(src)}
+      alt=""
+      draggable={false}
+      onError={() => setBroken(src)}
+      className={className}
+    />
+  )
+}
+
 function Jog({
   letter,
   color,
@@ -1653,9 +1682,12 @@ function Jog({
   onSeek,
   onDrop,
   onSongs,
+  art,
 }: {
   letter: string
   color: string
+  /** The cover of the track, on the label of the record. */
+  art?: string | null
   playing: boolean
   heard: Heard
   duration: number | null
@@ -1830,10 +1862,16 @@ function Jog({
         >
           <i className="absolute inset-[16%] rounded-full bg-[repeating-radial-gradient(circle,oklch(0.16_0.02_262)_0_2px,oklch(0.19_0.022_262)_2px_4px)]" />
           <i
-            className="absolute inset-[38%] grid place-items-center rounded-full text-lg font-extrabold text-primary-foreground not-italic"
+            className="absolute inset-[38%] grid place-items-center overflow-hidden rounded-full text-lg font-extrabold text-primary-foreground not-italic"
             style={{ background: color }}
           >
-            {letter}
+            <TrackCover
+              src={art}
+              className="absolute inset-0 size-full object-cover"
+            />
+            <span className="relative drop-shadow-[0_1px_2px_#000a]">
+              {letter}
+            </span>
           </i>
           <i className="absolute top-[9%] left-[calc(50%-2px)] h-[13%] w-1 rounded-full bg-foreground" />
         </div>
@@ -2607,7 +2645,7 @@ function DeckPlayer({
       <div className="flex min-w-0 gap-4 @max-[26rem]:flex-col">
         <div
           aria-hidden
-          className="relative grid size-28 shrink-0 place-items-center rounded-2xl @max-[26rem]:size-20"
+          className="relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-2xl @max-[26rem]:size-20"
           style={{
             background: `radial-gradient(circle at 35% 30%, color-mix(in oklch, ${color} 70%, white 10%), color-mix(in oklch, ${color} 12%, var(--color-card)) 75%)`,
           }}
@@ -2615,6 +2653,10 @@ function DeckPlayer({
           <Disc3
             className={cn("size-10 opacity-70", playing && "animate-spin")}
             style={{ animationDuration: "4s" }}
+          />
+          <TrackCover
+            src={text(st.art)}
+            className="absolute inset-0 size-full object-cover"
           />
           <span
             className="absolute top-2 left-2 rounded px-1.5 text-[10px] font-bold"
@@ -3858,6 +3900,7 @@ function Deck({
     <Jog
       letter={letter}
       color={color}
+      art={text(s.art)}
       playing={playing && d.available}
       heard={heard}
       duration={duration}
@@ -4679,7 +4722,7 @@ function FavoriteCover({ art, service }: { art: string; service: string }) {
   if (art && !broken)
     return (
       <img
-        src={art}
+        src={mediaSrc(art)}
         alt=""
         loading="lazy"
         referrerPolicy="no-referrer"
@@ -4697,6 +4740,294 @@ function FavoriteCover({ art, service }: { art: string; service: string }) {
 
 /** The music to load on the decks: the favourites of the speakers and the albums of the folder
  * the module offers (dragged on a wheel, or « A » / « B »). */
+/** The tracks of an item of a catalog, all its pages (an album, a playlist): those with a file. */
+/** A track of a catalogue as a deck plays it: its artist and cover with it. */
+function songOf(item: CatalogItem): Song {
+  return {
+    url: item.url ?? "",
+    title: item.title,
+    ...(item.artist && { artist: item.artist }),
+    ...(item.art && { art: item.art }),
+  }
+}
+
+async function tracksOf(
+  catalog: DeviceView,
+  item: CatalogItem
+): Promise<Song[]> {
+  if (item.kind === "track") return item.url ? [songOf(item)] : []
+  const out: Song[] = []
+  let path: string | undefined = item.path
+  // A long playlist comes in pages: a few hundred titles at most.
+  for (let pages = 0; path && pages < 10; pages++) {
+    const page = await api.browse(catalog.id, path)
+    for (const it of page.items)
+      if (it.kind === "track" && it.url) out.push(songOf(it))
+    path = page.more
+  }
+  return out
+}
+
+/** The music of a service (Plex…), page by page: its folders, albums, playlists and tracks, each
+ * loaded on a deck. What the service plays only itself (`uri`) is asked of it, on the leader of the
+ * deck. */
+function CatalogBrowser({
+  catalog,
+  devices,
+  hasSpeaker,
+  search,
+}: {
+  catalog: DeviceView
+  devices: (DeviceView | undefined)[]
+  hasSpeaker: boolean[]
+  search: string
+}) {
+  const qc = useQueryClient()
+  const [trail, setTrail] = useState<{ path: string; title: string }[]>([])
+  const [query, setQuery] = useState("")
+  const [loading, setLoading] = useState(false)
+  /* The search asked once the typing pauses. */
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), 400)
+    return () => clearTimeout(id)
+  }, [search])
+  const path = query ? "" : (trail.at(-1)?.path ?? "")
+  const pages = useInfiniteQuery({
+    queryKey: ["catalog", catalog.id, path, query],
+    queryFn: ({ pageParam }) => api.browse(catalog.id, pageParam, query),
+    initialPageParam: path,
+    getNextPageParam: (last) => last.more,
+    staleTime: 60_000,
+  })
+  const items = pages.data?.pages.flatMap((p) => p.items) ?? []
+  const load = async (task: () => Promise<void>) => {
+    setLoading(true)
+    try {
+      await task()
+    } catch (e) {
+      toast.error(errorText(e))
+    } finally {
+      setLoading(false)
+      qc.invalidateQueries({ queryKey: ["devices"] })
+    }
+  }
+  /* Played by the service on the speaker leading the deck. */
+  const playThere = (d: DeviceView, uri: string) =>
+    api.act(catalog.id, "media.catalog", "play", {
+      uri,
+      speaker: words(stateOf(d).zone_speakers)[0] ?? "",
+    })
+  const onDeck = (item: CatalogItem, now: boolean) => (d: DeviceView) =>
+    void load(async () => {
+      if (item.uri && !item.url) return void (await playThere(d, item.uri))
+      const songs = await tracksOf(catalog, item)
+      if (!songs.length) throw new Error(t("Rien à jouer ici."))
+      await (now ? playSongs(d, songs) : addSongs(d, songs))
+    })
+  const open = (item: CatalogItem) =>
+    item.path &&
+    setTrail((tr) => [...tr, { path: item.path!, title: item.title }])
+  const boxes = items.filter((i) => i.kind !== "track")
+  const tracks = items.filter((i) => i.kind === "track")
+  return (
+    <div className="mt-3" data-catalog={catalog.id}>
+      <div className="flex flex-wrap items-center gap-1 text-sm">
+        {query ? (
+          <span className="font-semibold">
+            {t("Résultats pour « {q} »", { q: query })}
+          </span>
+        ) : (
+          [{ path: "", title: catalog.name }, ...trail].map((c, i) => {
+            const last = i === trail.length
+            return (
+              <span
+                key={`${i}-${c.path}`}
+                className="flex min-w-0 items-center gap-1"
+              >
+                {i > 0 && (
+                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <button
+                  type="button"
+                  disabled={last}
+                  onClick={() => setTrail((tr) => tr.slice(0, i))}
+                  className={cn(
+                    "truncate rounded px-1",
+                    last
+                      ? "font-semibold"
+                      : "text-muted-foreground hover:underline"
+                  )}
+                >
+                  {c.title}
+                </button>
+              </span>
+            )
+          })
+        )}
+        {tracks.some((x) => x.url) && (
+          <span className="flex flex-1 items-center justify-end gap-2 text-xs text-muted-foreground">
+            {tn(tracks.length, "{n} titre", "{n} titres")}
+            <span>{t("Tout ajouter")}</span>
+            <DeckButtons
+              devices={devices}
+              hasSpeaker={hasSpeaker}
+              disabled={loading}
+              add
+              onLoad={(d) =>
+                void load(() =>
+                  addSongs(
+                    d,
+                    tracks.flatMap((x) => (x.url ? [songOf(x)] : []))
+                  )
+                )
+              }
+            />
+          </span>
+        )}
+      </div>
+      {pages.isError ? (
+        <p className="mt-3 rounded-xl border border-warning/40 bg-warning/5 px-3 py-2 text-sm">
+          {errorText(pages.error)}
+        </p>
+      ) : pages.isLoading ? (
+        <Skeleton className="mt-3 h-40 rounded-2xl" />
+      ) : !items.length ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {query ? t("Rien trouvé.") : t("Rien ici.")}
+        </p>
+      ) : (
+        <>
+          {!!boxes.length && (
+            <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+              {boxes.map((item, i) => (
+                <div
+                  key={`${item.path ?? item.title}-${i}`}
+                  className="min-w-0"
+                >
+                  <button
+                    type="button"
+                    onClick={() => open(item)}
+                    disabled={!item.path}
+                    aria-label={item.title}
+                    className="group relative block aspect-square w-full overflow-hidden rounded-2xl bg-muted text-left"
+                  >
+                    {item.art ? (
+                      <img
+                        src={mediaSrc(item.art)}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover transition group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <span className="grid size-full place-items-center text-muted-foreground">
+                        {item.kind === "folder" ? (
+                          <Folder className="size-10" />
+                        ) : item.kind === "playlist" ? (
+                          <ListMusic className="size-10" />
+                        ) : (
+                          <Disc3 className="size-10" />
+                        )}
+                      </span>
+                    )}
+                  </button>
+                  <div className="mt-2 flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className="truncate text-sm font-medium"
+                        title={item.title}
+                      >
+                        {item.title}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {[
+                          item.subtitle,
+                          item.count !== undefined
+                            ? tn(item.count, "{n} titre", "{n} titres")
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    {item.kind !== "folder" && item.kind !== "artist" && (
+                      <div className="flex shrink-0 gap-1">
+                        <DeckButtons
+                          devices={devices}
+                          hasSpeaker={hasSpeaker}
+                          disabled={loading}
+                          add
+                          onLoad={onDeck(item, false)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {!!tracks.length && (
+            <div className="mt-3 grid gap-x-6 md:grid-cols-2">
+              {tracks.map((item, i) => (
+                <div
+                  key={`${item.url ?? item.uri ?? item.title}-${i}`}
+                  className="flex items-center gap-3 border-t px-1.5 py-2 text-sm first:border-t-0 md:[&:nth-child(2)]:border-t-0"
+                >
+                  <Music className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{item.title}</span>
+                    {item.subtitle && (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {item.subtitle}
+                      </span>
+                    )}
+                  </span>
+                  {item.duration !== undefined && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {clock(item.duration)}
+                    </span>
+                  )}
+                  <DeckButtons
+                    devices={devices}
+                    hasSpeaker={hasSpeaker}
+                    disabled={loading}
+                    add
+                    onLoad={onDeck(item, false)}
+                  />
+                  <SongMenu
+                    devices={devices}
+                    hasSpeaker={hasSpeaker}
+                    disabled={loading}
+                    onPlay={onDeck(item, true)}
+                    onNext={(d) =>
+                      void load(async () => {
+                        if (!item.url) return
+                        const at = (num(stateOf(d).track) ?? 0) + 1
+                        await insertSongs(d, [songOf(item)], at)
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {pages.hasNextPage && (
+            <div className="mt-3 flex justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pages.isFetchingNextPage}
+                onClick={() => void pages.fetchNextPage()}
+              >
+                {t("Afficher plus")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export function MusicLibrary({
   module,
   decks,
@@ -4708,9 +5039,11 @@ export function MusicLibrary({
   const act = useAct()
   const qc = useQueryClient()
   const [search, setSearch] = useState("")
-  const [chosen, setChosen] = useState<
-    "favorites" | "folder" | "scenarios" | null
-  >(null)
+  /* `catalog:<id>`: the music of a service (Plex…), one tab per library. */
+  const [chosen, setChosen] = useState<string | null>(null)
+  const catalogs = (
+    useQuery({ queryKey: ["devices"], queryFn: api.devices }).data ?? []
+  ).filter((d) => d.traits.some((x) => x.startsWith("media.catalog@")))
   const [path, setPath] = useState("")
   const root = useQuery({
     queryKey: ["media-folder", module, ""],
@@ -4718,6 +5051,9 @@ export function MusicLibrary({
   })
   const hasFolder = root.data?.configured === true
   const tab = chosen ?? (hasFolder ? "folder" : "favorites")
+  const catalog = tab.startsWith("catalog:")
+    ? catalogs.find((c) => `catalog:${c.id}` === tab)
+    : undefined
   const devices = decks.map((r) => of(r))
   // The table of the same module keeps the scenarios (a tab of its own when it has them).
   const table = of("table")
@@ -4733,10 +5069,7 @@ export function MusicLibrary({
   const hasZone = devices.map((d) => words(stateOf(d).zone_speakers).length > 0)
   /* The songs and the favourites go to a deck with speakers (this browser among them). */
   const hasSpeaker = hasZone
-  const tabButton = (
-    id: "favorites" | "folder" | "scenarios",
-    label: string
-  ) => (
+  const tabButton = (id: string, label: string) => (
     <button
       type="button"
       onClick={() => {
@@ -4762,10 +5095,15 @@ export function MusicLibrary({
             {t("charger sur la platine A ou B")}
           </span>
         </h2>
-        {hasFolder || scenarios ? (
+        {hasFolder || scenarios || catalogs.length ? (
           <>
             {hasFolder && tabButton("folder", t("Albums"))}
             {tabButton("favorites", t("Favoris"))}
+            {catalogs.map((c) => (
+              <Fragment key={c.id}>
+                {tabButton(`catalog:${c.id}`, c.name)}
+              </Fragment>
+            ))}
             {scenarios && tabButton("scenarios", t("Scénarios"))}
           </>
         ) : (
@@ -4777,11 +5115,13 @@ export function MusicLibrary({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={
-            tab === "folder"
-              ? t("Chercher dans ce dossier…")
-              : tab === "scenarios"
-                ? t("Chercher un scénario…")
-                : t("Chercher un favori…")
+            catalog
+              ? t("Chercher dans {name}…", { name: catalog.name })
+              : tab === "folder"
+                ? t("Chercher dans ce dossier…")
+                : tab === "scenarios"
+                  ? t("Chercher un scénario…")
+                  : t("Chercher un favori…")
           }
           className="h-9 w-64 max-w-full rounded-xl border bg-transparent px-3 text-sm"
         />
@@ -4808,7 +5148,7 @@ export function MusicLibrary({
         </p>
       ) : !hasSpeaker.some(Boolean) ? (
         <p className="mt-3 text-sm text-muted-foreground">
-          {tab === "folder"
+          {tab === "folder" || catalog
             ? t(
                 "Choisissez d'abord où joue une platine (bouton Pièces) pour y jouer les albums."
               )
@@ -4816,6 +5156,14 @@ export function MusicLibrary({
                 "Choisissez d'abord où joue une platine (bouton Pièces) : ses favoris s'affichent ici."
               )}
         </p>
+      ) : catalog ? (
+        <CatalogBrowser
+          key={catalog.id}
+          catalog={catalog}
+          devices={devices}
+          hasSpeaker={hasSpeaker}
+          search={search}
+        />
       ) : tab === "folder" ? (
         <FolderBrowser
           module={module}

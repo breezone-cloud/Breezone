@@ -24,6 +24,7 @@ const FILES: &[(&str, &str)] = &[
     ("light.json", include_str!("../contracts/traits/light.json")),
     ("light.show.json", include_str!("../contracts/traits/light.show.json")),
     ("lock.json", include_str!("../contracts/traits/lock.json")),
+    ("media.catalog.json", include_str!("../contracts/traits/media.catalog.json")),
     ("media.player.json", include_str!("../contracts/traits/media.player.json")),
     ("media.tv.json", include_str!("../contracts/traits/media.tv.json")),
     ("solar.inverter.json", include_str!("../contracts/traits/solar.inverter.json")),

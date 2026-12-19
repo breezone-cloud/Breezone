@@ -324,6 +324,7 @@ test("une platine joue dans une pièce, prise à l'autre platine", async ({
     id: number
     name: string
     kind: string
+    room_id: number | null
     state: Record<string, unknown>
   }
   const speakers = (await api.get<Device[]>("/api/devices")).filter(
@@ -373,7 +374,10 @@ test("une platine joue dans une pièce, prise à l'autre platine", async ({
   await expect(
     page.locator('[data-player="B"]').getByRole("button", { name: room.name })
   ).toHaveCount(0, { timeout: 10_000 })
-  await api.send("PUT", `/api/devices/${speakers[0].id}`, { room_id: null })
+  // The speaker goes back to its room, for the other tests.
+  await api.send("PUT", `/api/devices/${speakers[0].id}`, {
+    room_id: speakers[0].room_id,
+  })
   await api.remove(`/api/rooms/${room.id}`)
 })
 
@@ -404,4 +408,81 @@ test("replier la page ramène le crossfader au milieu", async ({
   await expect
     .poll(async () => (await mixer()).state.crossfader, { timeout: 10_000 })
     .toBe(50)
+})
+
+test("la bibliothèque parcourt la musique de Plex et la charge sur une platine", async ({
+  page,
+  request,
+}) => {
+  const api = await admin(request)
+  type Device = {
+    id: number
+    source: string
+    reference: string
+    room_id: number | null
+    state: Record<string, unknown>
+  }
+  const devices = () => api.get<Device[]>("/api/devices")
+  const all = await devices()
+  const deck = all.find(
+    (d) => d.source === "ambiance" && d.reference === "deck_a"
+  )!
+  const sonos = all.find((d) => d.source === "sonos")!
+  // Deck A plays in a room holding the speaker of the demonstration home.
+  const rooms = await api.get<{ id: number }[]>("/api/rooms")
+  const room = sonos.room_id ?? rooms[0].id
+  if (sonos.room_id !== room)
+    await api.send("PUT", `/api/devices/${sonos.id}`, { room_id: room })
+  if (
+    !((deck.state?.rooms as string[] | undefined) ?? []).includes(String(room))
+  )
+    await api.send("POST", `/api/devices/${deck.id}/actions`, {
+      trait: "audio.deck",
+      action: "toggle_room",
+      params: { room },
+    })
+  await openFolded(page)
+  await page.getByRole("button", { name: /^Plex · / }).click()
+  const library = page.locator("[data-catalog]")
+  await library.getByRole("button", { name: "Albums" }).first().click()
+  await expect(library.getByText("Nuits claires")).toBeVisible()
+  // The covers come through Breezone: a page over https shows them, and the address of the music
+  // server and its token stay out of the page.
+  const cover = library.locator("img").first()
+  await expect(cover).toHaveAttribute("src", /^\/media\/relay\//)
+  await expect
+    .poll(() => cover.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0)
+  expect(await page.content()).not.toContain("X-Plex-Token")
+  // « A » under the album adds its tracks to deck A.
+  const album = library
+    .locator("div.min-w-0", { hasText: "Nuits claires" })
+    .first()
+  await album.getByRole("button", { name: "A", exact: true }).click()
+  await expect
+    .poll(
+      async () =>
+        ((await devices()).find((d) => d.id === deck.id)!.state.queue as
+          string[] | undefined) ?? [],
+      { timeout: 15_000 }
+    )
+    .toEqual(
+      expect.arrayContaining(["Lueurs du soir", "Ciel d'encre", "Veilleuse"])
+    )
+  // The deck shows the artist and the cover of the track it plays, given with it.
+  const player = page.locator('[data-player="A"]')
+  await expect(player.getByText(/Lumen/)).toBeVisible({ timeout: 15_000 })
+  const playing = player.locator("img")
+  await expect(playing).toHaveAttribute("src", /^\/media\/relay\//)
+  await expect
+    .poll(() => playing.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0)
+  // A search finds a track.
+  await page.getByPlaceholder(/^Chercher dans Plex/).fill("embruns")
+  await expect(library.getByText("Embruns", { exact: true })).toBeVisible({
+    timeout: 10_000,
+  })
+  await api.send("PUT", `/api/devices/${sonos.id}`, {
+    room_id: sonos.room_id,
+  })
 })

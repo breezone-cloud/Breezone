@@ -30,6 +30,28 @@ const LATE_MS: i64 = 3000;
 pub struct Song {
     pub url: String,
     pub title: String,
+    /// Its artist and its cover (an address), when the library gave them.
+    pub artist: Option<String>,
+    pub art: Option<String>,
+}
+
+impl Song {
+    /// What a speaker is given to play it (`play_url`, `queue_url`).
+    pub fn params(&self) -> Value {
+        let mut p = json!({"url": self.url, "title": self.title});
+        if let Some(a) = &self.artist {
+            p["artist"] = json!(a);
+        }
+        if let Some(a) = &self.art {
+            p["art"] = json!(a);
+        }
+        p
+    }
+}
+
+/// A text field of a saved song, trimmed, kept when not empty.
+fn kept(v: &Value, field: &str, max: usize) -> Option<String> {
+    v[field].as_str().map(str::trim).filter(|t| !t.is_empty() && t.len() <= max).map(str::to_string)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -85,7 +107,12 @@ impl Step {
             .filter_map(|s| {
                 let url = s["url"].as_str()?.trim();
                 // A song Breezone serves comes as its path on the server; saved earlier, as an address.
-                (url.starts_with("/media/") || url.starts_with("http")).then(|| Song { url: url.to_string(), title: s["title"].as_str().unwrap_or_default().trim().to_string() })
+                (url.starts_with("/media/") || url.starts_with("http")).then(|| Song {
+                    url: url.to_string(),
+                    title: s["title"].as_str().unwrap_or_default().trim().to_string(),
+                    artist: kept(s, "artist", 300),
+                    art: kept(s, "art", 2000).filter(|a| a.starts_with("http") || a.starts_with('/')),
+                })
             })
             .take(200)
             .collect();
@@ -123,7 +150,7 @@ impl Step {
     }
 
     pub fn to_json(&self) -> Value {
-        let songs: Vec<Value> = self.songs.iter().map(|s| json!({"url": s.url, "title": s.title})).collect();
+        let songs: Vec<Value> = self.songs.iter().map(Song::params).collect();
         let mut v = json!({"deck": self.deck, "favorite": self.favorite, "songs": songs, "color": self.color, "effect": self.effect, "speed": self.speed,
             "fade_s": self.fade_s, "crossfader": self.crossfader, "next": self.next, "after_s": self.after_s});
         if self.start_ms > 0 {
@@ -147,7 +174,7 @@ impl Step {
     /// How its first song is played: from where, at what speed (a speaker of several streams; any
     /// other is sent to the point after).
     fn play_params(&self, song: &Song, shared: bool) -> Value {
-        let mut p = json!({"url": song.url, "title": song.title});
+        let mut p = song.params();
         if shared {
             p["rate"] = json!(self.rate.unwrap_or(100));
             if self.start_ms > 0 {
@@ -322,7 +349,7 @@ pub fn enter(t: &mut Table, sc: &Scenario, step: usize, speakers: &[Speaker], ar
                             let _ = send(&leader, deck, "seek", json!({"position": s.start_ms / 1000}));
                         }
                     } else {
-                        send(&leader, deck, "queue_url", json!({"url": song.url, "title": song.title}))?;
+                        send(&leader, deck, "queue_url", song.params())?;
                     }
                 }
             }

@@ -13,6 +13,7 @@
 //! * Forecast.Solar: the forecast of the day;
 //! * Fronius Symo GEN24 (Solar API): a second roof and a home battery, charged at midday and drawn
 //!   in the evening;
+//! * a Plex Media Server: a music library of invented albums, a playlist and a search;
 //! * a Sonos speaker on port 1400 (the port Sonos always uses), which plays what it is given: the
 //!   speaker of the « Ambiance » page.
 //!
@@ -110,6 +111,7 @@ pub async fn spawn(first_port: u16) -> std::io::Result<Vec<Module>> {
     serve(first_port + 7, zigbee_bridge()).await?;
     serve(first_port + 8, fronius()).await?;
     serve(first_port + 9, shelly_pilot_wire()).await?;
+    serve(first_port + 10, plex()).await?;
     // Sonos answers on 1400 only: another fake (a second server) may hold it already.
     let sonos_up = serve(SONOS_PORT, sonos()).await.is_ok();
     let mut out = vec![
@@ -128,6 +130,12 @@ pub async fn spawn(first_port: u16) -> std::io::Result<Vec<Module>> {
         },
         Module { driver: "fronius", name: "Onduleur et batterie", host: host(8), config: json!({}) },
         Module { driver: "shelly", name: "Radiateurs", host: host(9), config: json!({"pilot_wire": true}) },
+        Module {
+            driver: "plex",
+            name: "Plex",
+            host: String::new(),
+            config: json!({"server": format!("http://{}", host(10)), "token": "demo", "url": format!("http://{}", host(10))}),
+        },
     ];
     if sonos_up {
         out.push(Module { driver: "sonos", name: "Enceinte", host: "127.0.0.1".into(), config: json!({}) });
@@ -668,7 +676,7 @@ struct Speaker {
     state: &'static str,
     uri: String,
     meta: String,
-    queue: Vec<(String, String)>,
+    queue: Vec<Queued>,
     track: usize,
     volume: i64,
     muted: bool,
@@ -676,6 +684,15 @@ struct Speaker {
     treble: i64,
     loudness: bool,
     since: Option<std::time::Instant>,
+}
+
+/// A track of the queue: its address and what its metadata said of it.
+#[derive(Clone, Default)]
+struct Queued {
+    uri: String,
+    title: String,
+    artist: String,
+    art: String,
 }
 
 fn xml_escape(s: &str) -> String {
@@ -704,11 +721,17 @@ fn title_of(meta: &str, uri: &str) -> String {
 }
 
 fn didl_item(id: &str, title: &str, artist: &str, uri: &str, class: &str) -> String {
+    didl_track(id, &Queued { uri: uri.into(), title: title.into(), artist: artist.into(), art: String::new() }, class)
+}
+
+/// A track as Sonos tells it: what it was given with it (artist, cover), nothing invented.
+fn didl_track(id: &str, q: &Queued, class: &str) -> String {
+    let creator = if q.artist.is_empty() { String::new() } else { format!("<dc:creator>{}</dc:creator>", xml_escape(&q.artist)) };
+    let art = if q.art.is_empty() { String::new() } else { format!("<upnp:albumArtURI>{}</upnp:albumArtURI>", xml_escape(&q.art)) };
     format!(
-        r#"<item id="{id}" parentID="x" restricted="true"><dc:title>{}</dc:title><dc:creator>{}</dc:creator><upnp:album>Démonstration</upnp:album><upnp:class>{class}</upnp:class><res>{}</res></item>"#,
-        xml_escape(title),
-        xml_escape(artist),
-        xml_escape(uri)
+        r#"<item id="{id}" parentID="x" restricted="true"><dc:title>{}</dc:title>{creator}{art}<upnp:class>{class}</upnp:class><res>{}</res></item>"#,
+        xml_escape(&q.title),
+        xml_escape(&q.uri)
     )
 }
 
@@ -736,12 +759,13 @@ fn sonos_answer(sp: &mut Speaker, action: &str, service: &str, body: &str) -> St
             format!("<NrTracks>{}</NrTracks><CurrentURI>{}</CurrentURI><CurrentURIMetaData>{}</CurrentURIMetaData>", sp.queue.len(), xml_escape(&sp.uri), xml_escape(&sp.meta))
         }
         "GetPositionInfo" => {
-            let (uri, title) = if sp.uri.starts_with("x-rincon-queue:") {
+            let q = if sp.uri.starts_with("x-rincon-queue:") {
                 sp.queue.get(sp.track.saturating_sub(1)).cloned().unwrap_or_default()
             } else {
-                (sp.uri.clone(), title_of(&sp.meta, &sp.uri))
+                Queued { uri: sp.uri.clone(), title: title_of(&sp.meta, &sp.uri), ..Queued::default() }
             };
-            let meta = if uri.is_empty() { String::new() } else { didl(&didl_item("-1", &title, "Breezone", &uri, "object.item.audioItem.musicTrack")) };
+            let uri = q.uri.clone();
+            let meta = if uri.is_empty() { String::new() } else { didl(&didl_track("-1", &q, "object.item.audioItem.musicTrack")) };
             let elapsed = sp.since.map_or(0, |t| t.elapsed().as_secs() % 210);
             format!(
                 "<Track>{}</Track><TrackDuration>0:03:30</TrackDuration><TrackMetaData>{}</TrackMetaData><TrackURI>{}</TrackURI><RelTime>0:{:02}:{:02}</RelTime>",
@@ -760,8 +784,9 @@ fn sonos_answer(sp: &mut Speaker, action: &str, service: &str, body: &str) -> St
         }
         "AddURIToQueue" => {
             let uri = tag(body, "EnqueuedURI");
-            let title = title_of(&tag(body, "EnqueuedURIMetaData"), &uri);
-            sp.queue.push((uri, title));
+            let meta = tag(body, "EnqueuedURIMetaData");
+            let (title, artist, art) = (title_of(&meta, &uri), tag(&meta, "dc:creator"), tag(&meta, "upnp:albumArtURI"));
+            sp.queue.push(Queued { uri, title, artist, art });
             format!("<FirstTrackNumberEnqueued>{}</FirstTrackNumberEnqueued><NumTracksAdded>1</NumTracksAdded><NewQueueLength>{}</NewQueueLength>", sp.queue.len(), sp.queue.len())
         }
         "RemoveAllTracksFromQueue" => {
@@ -834,9 +859,7 @@ fn sonos_answer(sp: &mut Speaker, action: &str, service: &str, body: &str) -> St
                         xml_escape(&radio)
                     )
                 }
-                "Q:0" => {
-                    sp.queue.iter().enumerate().map(|(i, (uri, title))| didl_item(&format!("Q:0/{}", i + 1), title, "Breezone", uri, "object.item.audioItem.musicTrack")).collect()
-                }
+                "Q:0" => sp.queue.iter().enumerate().map(|(i, q)| didl_track(&format!("Q:0/{}", i + 1), q, "object.item.audioItem.musicTrack")).collect(),
                 _ => String::new(),
             };
             let n = items.matches("<item ").count();
@@ -874,4 +897,149 @@ fn sonos() -> Router {
         .route("/MediaServer/ContentDirectory/Control", control("ContentDirectory"))
         .route("/DeviceProperties/Control", control("DeviceProperties"))
         .with_state(speaker)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plex Media Server: a music library of invented albums, a playlist, a search; covers drawn as
+// gradients and tracks as short tones (WAV), served with CORS as Plex does.
+// ---------------------------------------------------------------------------------------------
+
+/// (key, title, artist, year, hue of its cover, its tracks)
+type PlexAlbum = (u32, &'static str, &'static str, u32, u32, &'static [&'static str]);
+
+const PLEX_ALBUMS: &[PlexAlbum] = &[
+    (42, "Nuits claires", "Lumen", 2024, 280, &["Lueurs du soir", "Ciel d'encre", "Veilleuse"]),
+    (43, "Côte sauvage", "Les Vagues", 2023, 200, &["Marée basse", "Embruns", "Le phare"]),
+    (44, "Matin calme", "Aube", 2025, 35, &["Réveil en douceur", "Rosée", "Premier café"]),
+];
+
+fn plex_track(album: &(u32, &str, &str, u32, u32, &[&str]), i: usize) -> Value {
+    let (key, title, artist, _, _, tracks) = *album;
+    let id = key * 10 + i as u32;
+    json!({"type": "track", "ratingKey": id.to_string(), "title": tracks[i], "grandparentTitle": artist, "parentTitle": title,
+        "duration": 8000, "thumb": format!("/library/metadata/{key}/thumb/1"), "Media": [{"Part": [{"key": format!("/library/parts/{id}/1700000000/file.wav")}]}]})
+}
+
+fn plex_album(album: &(u32, &str, &str, u32, u32, &[&str])) -> Value {
+    let (key, title, artist, year, _, tracks) = *album;
+    json!({"type": "album", "ratingKey": key.to_string(), "title": title, "parentTitle": artist, "year": year, "leafCount": tracks.len(), "thumb": format!("/library/metadata/{key}/thumb/1")})
+}
+
+/// A tone of 8 s (16-bit mono WAV at 22 050 Hz), its pitch by the track.
+fn plex_tone(id: u32) -> Vec<u8> {
+    let rate = 22_050u32;
+    let n = rate * 8;
+    let pitch = 220.0 * 2f64.powf(f64::from(id % 12) / 12.0);
+    let mut wav = Vec::with_capacity(44 + n as usize * 2);
+    let mut put = |b: &[u8]| wav.extend_from_slice(b);
+    put(b"RIFF");
+    put(&(36 + n * 2).to_le_bytes());
+    put(b"WAVEfmt ");
+    put(&16u32.to_le_bytes());
+    put(&1u16.to_le_bytes());
+    put(&1u16.to_le_bytes());
+    put(&rate.to_le_bytes());
+    put(&(rate * 2).to_le_bytes());
+    put(&2u16.to_le_bytes());
+    put(&16u16.to_le_bytes());
+    put(b"data");
+    put(&(n * 2).to_le_bytes());
+    for s in 0..n {
+        let t = f64::from(s) / f64::from(rate);
+        // A soft pulse, twice a second.
+        let env = 0.35 * (0.6 + 0.4 * (2.0 * PI * 2.0 * t).cos());
+        let v = (env * (2.0 * PI * pitch * t).sin() * f64::from(i16::MAX)) as i16;
+        wav.extend_from_slice(&v.to_le_bytes());
+    }
+    wav
+}
+
+fn plex_cover(hue: u32) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><radialGradient id="g" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="hsl({} 90% 70%)"/><stop offset="1" stop-color="hsl({hue} 70% 22%)"/></radialGradient></defs><rect width="300" height="300" fill="url(#g)"/></svg>"#,
+        (hue + 30) % 360
+    )
+}
+
+fn plex() -> Router {
+    let cors = [("access-control-allow-origin", "*")];
+    let page =
+        |items: Vec<Value>, title: &str| Json(json!({"MediaContainer": {"size": items.len(), "totalSize": items.len(), "title": title, "title2": title, "Metadata": items}}));
+    // Plex's own path of the covers starts a segment with `:`.
+    Router::new()
+        .without_v07_checks()
+        .route("/", get(|| async { Json(json!({"MediaContainer": {"friendlyName": "Musique de démonstration", "machineIdentifier": "demo-plex", "version": "1.41.3"}})) }))
+        .route("/identity", get(|| async { Json(json!({"MediaContainer": {"machineIdentifier": "demo-plex"}})) }))
+        .route("/security/token", get(|| async { Json(json!({"MediaContainer": {"token": "demo-transient"}})) }))
+        .route("/library/sections", get(|| async { Json(json!({"MediaContainer": {"Directory": [{"key": "3", "type": "artist", "title": "Musique"}]}})) }))
+        .route(
+            "/library/sections/3/all",
+            get(move |Query(q): Query<HashMap<String, String>>| async move {
+                if q.get("type").map(String::as_str) == Some("8") {
+                    let artists = PLEX_ALBUMS.iter().map(|a| json!({"type": "artist", "ratingKey": format!("{}", a.0 + 100), "title": a.2})).collect();
+                    page(artists, "Artistes")
+                } else {
+                    page(PLEX_ALBUMS.iter().map(plex_album).collect(), "Albums")
+                }
+            }),
+        )
+        .route(
+            "/library/metadata/{key}/children",
+            get(move |Path(key): Path<u32>| async move {
+                if let Some(a) = PLEX_ALBUMS.iter().find(|a| a.0 == key) {
+                    page((0..a.5.len()).map(|i| plex_track(a, i)).collect(), a.1)
+                } else if let Some(a) = PLEX_ALBUMS.iter().find(|a| a.0 + 100 == key) {
+                    page(vec![plex_album(a)], a.2)
+                } else {
+                    page(vec![], "")
+                }
+            }),
+        )
+        .route(
+            "/playlists",
+            get(move || async move {
+                page(vec![json!({"type": "playlist", "ratingKey": "900", "title": "Soirée au jardin", "leafCount": 4, "composite": "/library/metadata/42/thumb/1"})], "Playlists")
+            }),
+        )
+        .route(
+            "/playlists/900/items",
+            get(move || async move {
+                page(vec![plex_track(&PLEX_ALBUMS[0], 0), plex_track(&PLEX_ALBUMS[1], 0), plex_track(&PLEX_ALBUMS[2], 1), plex_track(&PLEX_ALBUMS[0], 2)], "Soirée au jardin")
+            }),
+        )
+        .route(
+            "/hubs/search",
+            get(move |Query(q): Query<HashMap<String, String>>| async move {
+                let q = q.get("query").map(|s| s.to_lowercase()).unwrap_or_default();
+                let tracks: Vec<Value> = PLEX_ALBUMS
+                    .iter()
+                    .flat_map(|a| (0..a.5.len()).map(move |i| plex_track(a, i)))
+                    .filter(|t| t["title"].as_str().unwrap_or_default().to_lowercase().contains(&q))
+                    .collect();
+                let albums: Vec<Value> = PLEX_ALBUMS.iter().filter(|a| a.1.to_lowercase().contains(&q) || a.2.to_lowercase().contains(&q)).map(plex_album).collect();
+                Json(json!({"MediaContainer": {"Hub": [{"type": "album", "Metadata": albums}, {"type": "track", "Metadata": tracks}]}}))
+            }),
+        )
+        .route(
+            "/photo/:/transcode",
+            get(move |Query(q): Query<HashMap<String, String>>| async move {
+                let key: u32 = q.get("url").and_then(|u| u.split('/').nth(3)).and_then(|k| k.parse().ok()).unwrap_or(0);
+                let hue = PLEX_ALBUMS.iter().find(|a| a.0 == key).map(|a| a.4).unwrap_or(0);
+                ([("content-type", "image/svg+xml"), cors[0]], plex_cover(hue))
+            }),
+        )
+        .route(
+            "/library/parts/{id}/{stamp}/{file}",
+            get(move |Path((id, _, _)): Path<(u32, String, String)>| async move { ([("content-type", "audio/wav"), cors[0]], plex_tone(id)) }),
+        )
+}
+
+#[cfg(test)]
+mod plex_tests {
+    #[test]
+    fn the_fake_plex_server_builds_and_its_tones_are_wav() {
+        let _ = super::plex();
+        let wav = super::plex_tone(420);
+        assert_eq!((&wav[..4], &wav[8..12], wav.len()), (&b"RIFF"[..], &b"WAVE"[..], 44 + 22_050 * 8 * 2));
+    }
 }

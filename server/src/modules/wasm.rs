@@ -1624,6 +1624,24 @@ impl WasmModule {
         answer.map_err(from_wit)
     }
 
+    /// `extras.browse` on an instance of its own: a page of the music of a service.
+    pub async fn browse(&self, config: &serde_json::Value, secret: Option<&str>, path: &str, query: &str) -> Result<serde_json::Value, DriverError> {
+        let (mut store, _, instance) = self.instantiate_with(self.one_shot()).await?;
+        let missing = || DriverError::Unsupported(format!("{}: no music to browse", self.id));
+        let extras = instance.get_export_index(&mut store, None, EXTRAS).ok_or_else(missing)?;
+        let index = instance.get_export_index(&mut store, Some(&extras), "browse").ok_or_else(missing)?;
+        let func = instance
+            .get_typed_func::<(String, Option<String>, String, String), (Result<String, WitError>,)>(&mut store, &index)
+            .map_err(|e| DriverError::Invalid(format!("{}: browse: {e}", self.id)))?;
+        let args = (config.to_string(), secret.map(str::to_string), path.to_string(), query.to_string());
+        let (answer,) = tokio::time::timeout(CALL_TIMEOUT, func.call_async(&mut store, args))
+            .await
+            .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
+            .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?;
+        let page: serde_json::Value = serde_json::from_str(&answer.map_err(from_wit)?).map_err(|e| DriverError::Invalid(format!("{}: browse: {e}", self.id)))?;
+        Ok(crate::catalog::checked(page))
+    }
+
     /// `extras.live-stream` on an instance of its own: where the live video of a camera is. Its host
     /// must be one the module may reach (it is read by the server, not by the module).
     pub async fn live_stream(&self, config: &serde_json::Value, secret: Option<&str>, reference: &str) -> Result<serde_json::Value, DriverError> {
@@ -2071,6 +2089,14 @@ impl Driver for WasmSource {
         })
     }
 
+    fn browse<'a>(&'a self, path: &'a str, query: &'a str) -> DriverFuture<'a, serde_json::Value> {
+        Box::pin(async move {
+            self.has("browse")?;
+            let config = serde_json::from_str(&self.config).unwrap_or(serde_json::Value::Null);
+            self.module.browse(&config, self.secret.as_deref(), path, query).await
+        })
+    }
+
     fn live_stream<'a>(&'a self, reference: &'a str) -> DriverFuture<'a, serde_json::Value> {
         Box::pin(async move {
             self.has("live_stream")?;
@@ -2158,6 +2184,11 @@ pub fn own_service(port: u16, open: bool) {
 
 /// The machine itself is reachable by the modules (tests and development only).
 static LOOPBACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the machine itself may be reached (as the modules may: development only).
+pub fn loopback_allowed() -> bool {
+    LOOPBACK.load(std::sync::atomic::Ordering::SeqCst)
+}
 
 #[doc(hidden)]
 pub fn allow_loopback(allowed: bool) {

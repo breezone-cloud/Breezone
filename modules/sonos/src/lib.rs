@@ -266,6 +266,8 @@ pub struct Playback {
     pub title: Option<String>,
     pub artist: Option<String>,
     pub album: Option<String>,
+    /// The cover of the track playing, as the speaker says it (its own covers by their path).
+    pub art: Option<String>,
     pub station: Option<String>,
     /// Where it is in the track, and how long the track is (seconds): music only.
     pub position: Option<i64>,
@@ -282,9 +284,22 @@ pub fn queue_of(result: &str) -> Vec<String> {
     elements(result, "item").into_iter().map(|i| text(i.inner, "dc:title").unwrap_or_default()).collect()
 }
 
-/// The metadata Sonos keeps with a file it is given by its address.
-pub fn file_meta(url: &str, title: &str) -> String {
-    let ext = url.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
+/// A file to play, given by its address (`play_url`, `queue_url`, `insert_url`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct File {
+    pub url: String,
+    pub title: String,
+    pub artist: Option<String>,
+    /// Its cover: an address the speaker fetches (and shows in the Sonos app).
+    pub art: Option<String>,
+}
+
+/// The metadata Sonos keeps with a file it is given by its address: its title, artist and cover,
+/// which it gives back while it plays it.
+pub fn file_meta(file: &File) -> String {
+    let url = file.url.as_str();
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    let ext = path.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
     let mime = match ext.as_str() {
         "flac" => "audio/flac",
         "m4a" => "audio/mp4",
@@ -294,8 +309,10 @@ pub fn file_meta(url: &str, title: &str) -> String {
         _ => "audio/mpeg",
     };
     format!(
-        r#"<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="-1" parentID="-1" restricted="true"><dc:title>{}</dc:title><upnp:class>object.item.audioItem.musicTrack</upnp:class><res protocolInfo="http-get:*:{mime}:*">{}</res></item></DIDL-Lite>"#,
-        escape(title),
+        r#"<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="-1" parentID="-1" restricted="true"><dc:title>{}</dc:title>{}{}<upnp:class>object.item.audioItem.musicTrack</upnp:class><res protocolInfo="http-get:*:{mime}:*">{}</res></item></DIDL-Lite>"#,
+        escape(&file.title),
+        file.artist.as_deref().map(|a| format!("<dc:creator>{}</dc:creator>", escape(a))).unwrap_or_default(),
+        file.art.as_deref().map(|a| format!("<upnp:albumArtURI>{}</upnp:albumArtURI>", escape(a))).unwrap_or_default(),
         escape(url)
     )
 }
@@ -315,7 +332,7 @@ pub fn seconds(hms: &str) -> Option<i64> {
 /// themselves, over HTTP on the local network: a song Breezone serves comes as its path on the
 /// server (`/media/…`), made the address Breezone answers at on the local network; an address
 /// `http://…` is taken as it is.
-fn file_of(params: &State) -> Result<(String, String)> {
+fn file_of(params: &State) -> Result<File> {
     let given = params
         .get("url")
         .and_then(Value::as_str)
@@ -334,7 +351,15 @@ fn file_of(params: &State) -> Result<(String, String)> {
         .filter(|t| !t.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| given.rsplit('/').next().unwrap_or(given).to_string());
-    Ok((url, title))
+    let field = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
+    let artist = field("artist").map(str::to_string);
+    // A cover Breezone serves is made an address of the local network, as the file.
+    let art = field("art").filter(|a| !a.contains(char::is_whitespace)).and_then(|a| match a {
+        a if a.starts_with('/') => host::lan_url(a).ok(),
+        a if a.starts_with("http://") || a.starts_with("https://") => Some(a.to_string()),
+        _ => None,
+    });
+    Ok(File { url, title, artist, art })
 }
 
 /// 102 seconds → "0:01:42", as `Seek` takes it.
@@ -379,6 +404,7 @@ pub fn playback_of(transport: &str, position: &str, media: &str) -> Playback {
             p.title = text(&track, "dc:title");
             p.artist = text(&track, "dc:creator");
             p.album = text(&track, "upnp:album");
+            p.art = text(&track, "upnp:albumArtURI");
             p.duration = text(position, "TrackDuration").and_then(|d| seconds(&d)).filter(|d| *d > 0);
             p.position = p.duration.and(text(position, "RelTime").and_then(|t| seconds(&t)));
         }
@@ -582,16 +608,16 @@ impl Sonos {
     }
 
     /// Adds a file to the queue of a group: the number of its track.
-    fn enqueue(coordinator: &Zone, url: &str, title: &str) -> Result<i64> {
-        Self::enqueue_at(coordinator, url, title, 0)
+    fn enqueue(coordinator: &Zone, file: &File) -> Result<i64> {
+        Self::enqueue_at(coordinator, file, 0)
     }
 
     /// Adds a file to the queue of a group at a place (1, 2…; 0: at the end): the number of its track.
-    fn enqueue_at(coordinator: &Zone, url: &str, title: &str, at: i64) -> Result<i64> {
+    fn enqueue_at(coordinator: &Zone, file: &File, at: i64) -> Result<i64> {
         let add = format!(
             "{INSTANCE}<EnqueuedURI>{}</EnqueuedURI><EnqueuedURIMetaData>{}</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>{at}</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>",
-            escape(url),
-            escape(&file_meta(url, title))
+            escape(&file.url),
+            escape(&file_meta(file))
         );
         let answer = soap(&coordinator.base, AV_TRANSPORT, "AddURIToQueue", &add)?;
         Ok(text(&answer, "FirstTrackNumberEnqueued").and_then(|n| n.parse().ok()).unwrap_or(1))
@@ -704,6 +730,15 @@ fn name_room(base: &str, name: &str, icon: &str, configuration: &str) -> Result<
     soap(base, PROPERTIES, "SetZoneAttributes", &args).map(|_| ())
 }
 
+/// A cover as an address: those of the speaker (`/getaa?…`) made whole.
+fn whole(art: &str, base: &str) -> Option<String> {
+    if art.starts_with('/') {
+        Some(format!("{base}{art}"))
+    } else {
+        (art.starts_with("http://") || art.starts_with("https://")).then(|| art.to_string())
+    }
+}
+
 /// The state of a speaker as `media.player@1` describes it.
 pub fn state_of(zone: &Zone, zones: &[Zone], playback: &Playback, volume: Option<i64>, muted: Option<bool>, favorites: &[Favorite]) -> State {
     let mut s = Map::new();
@@ -729,6 +764,9 @@ pub fn state_of(zone: &Zone, zones: &[Zone], playback: &Playback, volume: Option
     if let Some(u) = &playback.track_url {
         s.insert("track_url".into(), json!(u));
     }
+    if let Some(a) = playback.art.as_deref().and_then(|a| whole(a, &zone.base)) {
+        s.insert("art".into(), json!(a));
+    }
     if let (Some(at), Some(of)) = (playback.position, playback.duration) {
         s.insert("track_position".into(), json!(at.clamp(0, of)));
         s.insert("track_duration".into(), json!(of));
@@ -737,11 +775,7 @@ pub fn state_of(zone: &Zone, zones: &[Zone], playback: &Playback, volume: Option
         s.insert("favorites".into(), json!(favorites.iter().map(|f| f.title.clone()).collect::<Vec<_>>()));
         // Beside each favourite: its cover (an address, those of the speaker made whole; "" without
         // one) and where it comes from ("" unknown).
-        let art = |f: &Favorite| match f.art.as_deref() {
-            Some(a) if a.starts_with('/') => format!("{}{a}", zone.base),
-            Some(a) if a.starts_with("http://") || a.starts_with("https://") => a.to_string(),
-            _ => String::new(),
-        };
+        let art = |f: &Favorite| f.art.as_deref().and_then(|a| whole(a, &zone.base)).unwrap_or_default();
         s.insert("favorite_arts".into(), json!(favorites.iter().map(art).collect::<Vec<_>>()));
         s.insert("favorite_services".into(), json!(favorites.iter().map(|f| f.service.unwrap_or_default()).collect::<Vec<_>>()));
     }
@@ -891,15 +925,15 @@ impl Driver for Sonos {
             }
             // A file Breezone serves (dropped on a deck): the queue is it alone, and plays.
             "play_url" => {
-                let (url, title) = file_of(params)?;
+                let file = file_of(params)?;
                 transport("RemoveAllTracksFromQueue", INSTANCE)?;
-                let n = Self::enqueue(&coordinator, &url, &title)?;
+                let n = Self::enqueue(&coordinator, &file)?;
                 Self::play_queue(&coordinator, n)
             }
             // At the end of the queue; played at once when nothing played.
             "queue_url" => {
-                let (url, title) = file_of(params)?;
-                let n = Self::enqueue(&coordinator, &url, &title)?;
+                let file = file_of(params)?;
+                let n = Self::enqueue(&coordinator, &file)?;
                 let playing = Self::playback(&coordinator.base).map(|p| p.playing && p.uri.starts_with("x-rincon-queue:")).unwrap_or(false);
                 if playing {
                     Ok(())
@@ -913,9 +947,9 @@ impl Driver for Sonos {
             }
             // At a place of the queue; played at once when nothing played, like `queue_url`.
             "insert_url" => {
-                let (url, title) = file_of(params)?;
+                let file = file_of(params)?;
                 let at = params.get("position").and_then(Value::as_i64).filter(|n| *n >= 1).ok_or_else(|| Error::Invalid("`position`: 1, 2…".into()))?;
-                let n = Self::enqueue_at(&coordinator, &url, &title, at)?;
+                let n = Self::enqueue_at(&coordinator, &file, at)?;
                 let playing = Self::playback(&coordinator.base).map(|p| p.playing && p.uri.starts_with("x-rincon-queue:")).unwrap_or(false);
                 if playing {
                     Ok(())

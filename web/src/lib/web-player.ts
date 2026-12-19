@@ -18,7 +18,7 @@ import { appUrl } from "@/lib/base"
 import { lang } from "@/lib/i18n"
 import scratchWorklet from "@/lib/scratch-worklet.js?url&no-inline"
 
-export type Song = { url: string; title: string }
+export type Song = { url: string; title: string; artist?: string; art?: string }
 
 export type StreamView = {
   queue: Song[]
@@ -172,14 +172,15 @@ export function edit(
 ): Change | null {
   const n = (k: string) =>
     typeof params[k] === "number" ? Math.round(params[k]) : 0
+  const word = (k: string) =>
+    typeof params[k] === "string" && params[k] ? params[k] : undefined
   const song = (): Song | null =>
     typeof params.url === "string" && params.url
       ? {
           url: params.url,
-          title:
-            typeof params.title === "string" && params.title
-              ? params.title
-              : (params.url.split("/").pop() ?? params.url),
+          title: word("title") ?? params.url.split("/").pop() ?? params.url,
+          ...(word("artist") && { artist: word("artist") }),
+          ...(word("art") && { art: word("art") }),
         }
       : null
   switch (action) {
@@ -528,6 +529,9 @@ function start(i: number, track: number, at: Start = {}) {
   const song = p.view.queue[track - 1]
   if (!song) return
   uncue(p)
+  /* A file of another server (a Plex one) asked with CORS: else the sound reaches the equalizer
+   * as silence. */
+  p.audio.crossOrigin = song.url.startsWith("/") ? null : "anonymous"
   p.audio.src = source(song.url)
   raise(p, song.url)
   const from = Math.max(0, at.from ?? 0)
@@ -838,6 +842,8 @@ function streamState(p: Player) {
     muted: v.muted,
     source: "music",
     title: song?.title ?? null,
+    artist: song?.artist ?? null,
+    art: song?.art ?? null,
     track_url: song?.url ?? null,
     queue: v.queue.map((s) => s.title),
     queue_kinds: v.queue.map((s) => (isVideo(s.url) ? "video" : "audio")),
@@ -869,6 +875,8 @@ function tell() {
       volume: Math.max(...streams.map((s) => s.volume)),
       source: "music",
       title: on.title,
+      artist: on.artist,
+      art: on.art,
       track_url: on.track_url,
       stream_states: streams,
     }

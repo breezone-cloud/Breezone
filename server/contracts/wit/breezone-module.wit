@@ -35,7 +35,8 @@
 // address that sent it) and `mdns://<service>` subscriptions (the instances of a service of the
 // manifest's `permissions.network.mdns` heard on the local network, each as JSON). Version 1.14:
 // `extras.live-stream` (where the live video of a camera is, for a camera whose address comes from its
-// service).
+// service). Version 1.15: `extras.browse` (a page of the music of a service: its playlists, albums,
+// tracks and a search).
 package breezone:module@1.0.0;
 
 interface types {
@@ -402,6 +403,15 @@ interface extras {
     /// (`https://…m3u8`) it relays; never shown to the viewers. Its host must be one the module may
     /// reach. An error when the camera cannot stream now (asleep, off the network).
     live-stream: func(config: json, secret: option<string>, reference: string) -> result<json, error>;
+
+    /// A page of the music of a service (`browse` in `optional-calls`, interface 1.15), from the
+    /// source's configuration and secret, in an instance of its own: `path` the page asked (empty:
+    /// the first), `query` what is searched (empty: nothing). JSON: `{"title", "items": [{"path"?,
+    /// "title", "subtitle"?, "art"?, "kind", "count"?, "url"?, "uri"?, "duration"?}], "more"?}`:
+    /// `kind` one of folder, playlist, album, artist, track; `path` opens an item as a page; `url`
+    /// a track any speaker of the local network plays (`http://…`); `uri` what the module itself
+    /// plays (its `act`); `more` the path of the next page.
+    browse: func(config: json, secret: option<string>, path: string, query: string) -> result<json, error>;
 }
 
 /// What a module is built against.
