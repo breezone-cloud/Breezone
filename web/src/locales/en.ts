@@ -2214,7 +2214,6 @@ const en: Record<string, string> = {
   "← Fondu vers A": "← Fade to A",
   "Fondu vers B →": "Fade to B →",
   "charger sur la platine A ou B": "load on deck A or B",
-  "charger sur la platine {deck}": "load on deck {deck}",
   Favoris: "Favourites",
   "Lecture impossible : « {title} »": "Cannot play « {title} »",
   "Chercher un favori…": "Search a favourite…",

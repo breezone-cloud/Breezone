@@ -2241,7 +2241,6 @@ const es: Record<string, string> = {
   "← Fondu vers A": "← Fundido hacia A",
   "Fondu vers B →": "Fundido hacia B →",
   "charger sur la platine A ou B": "cargar en el plato A o B",
-  "charger sur la platine {deck}": "cargar en el plato {deck}",
   Favoris: "Favoritos",
   "Lecture impossible : « {title} »": "No se puede reproducir « {title} »",
   "Chercher un favori…": "Buscar un favorito…",

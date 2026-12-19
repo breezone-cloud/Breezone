@@ -245,6 +245,16 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Ambience page: the speakers, playlist and lights of a deck open one at a time in its drawer
+  (beside the deck, over it or under it as the width allows), its side button lit; pressed again,
+  it folds it. Its sound (speed, bass, treble) stays beside play and pause. The lights panel no
+  longer runs over the table, the name of an entertainment area keeps its place, and a narrow deck
+  puts its wheel above its controls. The « Musique » button of a deck is gone: the library always
+  shows under the console.
+- Ambience page, lighter to draw: the beams of the spots are gradients instead of a blur redrawn at
+  each frame of a real-time area, the equalizer and the video stop drawing while nothing plays and
+  no longer measure the page at each frame, and only the time and the wheel of a deck follow the
+  track, not the whole deck.
 - Zigbee, just turned on: while Zigbee2MQTT reaches its coordinator and forms the network (about
   a minute), its module shows that the network is starting instead of « Injoignable » and a
   WebSocket error, and turns « Connecté » by itself once it answers.

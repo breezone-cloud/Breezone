@@ -2,8 +2,8 @@
 //! drives, answering as the real hardware does, with values that follow the time of day.
 //!
 //! * Shelly Pro EM (`/rpc`): the grid and the solar production, a water heater and a plug relay;
-//! * Philips Hue bridge (API v1): three lights, two rooms and their scenes; its button is always
-//!   « pressed »;
+//! * Philips Hue bridge (API v1): three lights, two rooms, an entertainment area and their scenes;
+//!   its button is always « pressed »;
 //! * V2C Trydan: a charger, charging in the afternoon;
 //! * Renson Healthbox 3.0: the ventilation and three rooms with their measures;
 //! * Tasmota: a lamp with a dimmer, a plug that measures, a temperature and humidity sensor;
@@ -250,7 +250,9 @@ fn hue() -> Router {
             get(|| async {
                 Json(json!({
                     "1": {"name": "Salon", "type": "Room", "lights": ["1", "2"]},
-                    "2": {"name": "Chambre", "type": "Room", "lights": ["3"]}
+                    "2": {"name": "Chambre", "type": "Room", "lights": ["3"]},
+                    // A long name, as people give them: the ambience page must keep it in its deck.
+                    "200": {"name": "Coin télé et canapé du salon", "type": "Entertainment", "lights": ["1", "2"]}
                 }))
             }),
         )

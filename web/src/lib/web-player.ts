@@ -12,7 +12,7 @@
  * Kept in the browser: its id, and per stream the playlist, the title, the volume, the sound and
  * the speed; a page opened again finds them paused.
  */
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { getAccessToken, mediaBoost } from "@/lib/api"
 import { appUrl } from "@/lib/base"
 import { lang } from "@/lib/i18n"
@@ -1277,6 +1277,32 @@ export function useMixing(): number | null {
 /** A stream of this browser, followed. */
 export function useStream(i: number): StreamView {
   return useSyncExternalStore(webPlayer.subscribe, () => webPlayer.stream(i))
+}
+
+/** A stream of this browser, followed but for where it is in its title (several times a second):
+ * what shows the position follows it with `useStreamPosition`. */
+export function useStreamSettled(i: number): StreamView {
+  const last = useRef<StreamView | null>(null)
+  return useSyncExternalStore(webPlayer.subscribe, () => {
+    const now = webPlayer.stream(i)
+    const was = last.current
+    if (was && sameBut(was, now, "position")) return was
+    last.current = now
+    return now
+  })
+}
+
+/** Where a stream of this browser is in its title (seconds). */
+export function useStreamPosition(i: number, on: boolean): number | null {
+  return useSyncExternalStore(webPlayer.subscribe, () =>
+    on ? webPlayer.stream(i).position : null
+  )
+}
+
+function sameBut<T extends object>(a: T, b: T, skip: keyof T) {
+  for (const k of Object.keys(b) as (keyof T)[])
+    if (k !== skip && a[k] !== b[k]) return false
+  return true
 }
 
 /** Whether this browser is offered as a speaker now, whether a gesture is awaited to sound, and
