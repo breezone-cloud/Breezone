@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.1] - 2026-12-19
+
 ### Added
 
 - The ambience page opens folded, kept by each browser: one plain player per deck (its title,
