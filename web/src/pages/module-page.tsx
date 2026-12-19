@@ -1,4 +1,3 @@
-import { createContext, useContext, useState } from "react"
 import { useGoesWithChosen } from "@/lib/selected-installation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "react-router"
@@ -33,12 +32,6 @@ const KNOWN = new Set([
   "library",
   "items",
   "flow",
-])
-
-/** The deck the library loads on, chosen by the MUSIQUE button of a deck. */
-const LibraryFocus = createContext<[0 | 1 | null, (d: 0 | 1 | null) => void]>([
-  null,
-  () => {},
 ])
 
 /** A speaker drawn flat, lit while it plays. */
@@ -288,27 +281,14 @@ function Block({ module, block }: { module: string; block: UiBlock }) {
 }
 
 function Console({ module, parts }: { module: string; parts: UiBlock[] }) {
-  const [, setFocus] = useContext(LibraryFocus)
-  return (
-    <AmbianceConsole
-      module={module}
-      parts={parts}
-      onLibrary={(deck) => {
-        setFocus(deck)
-        document
-          .getElementById("ambiance-library")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" })
-      }}
-    />
-  )
+  return <AmbianceConsole module={module} parts={parts} />
 }
 
 function Library({ module, block }: { module: string; block: UiBlock }) {
-  const [focus] = useContext(LibraryFocus)
   const decks = Array.isArray(block.decks)
     ? block.decks.filter((d): d is string => typeof d === "string")
     : []
-  return <MusicLibrary module={module} decks={decks} focus={focus} />
+  return <MusicLibrary module={module} decks={decks} />
 }
 
 /** A page a module adds (`pages` of its manifest), drawn from its blocks. */
@@ -316,7 +296,6 @@ export function ModulePage() {
   const { module, page } = useParams()
   const pages = useQuery({ queryKey: ["ui-pages"], queryFn: api.uiPages })
   const found = pages.data?.find((p) => p.module === module && p.id === page)
-  const focus = useState<0 | 1 | null>(null)
   if (pages.isLoading) return <Skeleton className="h-64 rounded-3xl" />
   if (!found)
     return (
@@ -325,7 +304,7 @@ export function ModulePage() {
       </p>
     )
   return (
-    <LibraryFocus.Provider value={focus}>
+    <>
       {/* Spots on its sides: room for them on a wide screen. */}
       <div
         className={cn(
@@ -343,6 +322,6 @@ export function ModulePage() {
           ))}
         </div>
       </div>
-    </LibraryFocus.Provider>
+    </>
   )
 }

@@ -374,6 +374,9 @@ export function useLiveLight<T extends HTMLElement>(
   useEffect(() => {
     if (!on) return
     let frame = 0
+    // Written only when they change: a new `--lamp` restyles the whole spot.
+    let opacity = ""
+    let color = ""
     const draw = () => {
       frame = requestAnimationFrame(draw)
       const node = el.current
@@ -385,8 +388,11 @@ export function useLiveLight<T extends HTMLElement>(
       const song = h ? h.position * 1000 + 500 + (t - h.at) - offset : null
       const [factor, rgb] = lampAt(deck, s, lamp, profile, kicks, song, t)
       const brightness = (num(s.light_brightness) ?? 70) / 100
-      node.style.opacity = String(Math.min(1, 0.62 * factor * brightness))
-      ;(root.current ?? node).style.setProperty("--lamp", css(rgb))
+      const o = Math.min(1, 0.62 * factor * brightness).toFixed(3)
+      if (o !== opacity) node.style.opacity = opacity = o
+      const c = css(rgb)
+      if (c !== color)
+        (root.current ?? node).style.setProperty("--lamp", (color = c))
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)

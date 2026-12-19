@@ -1,5 +1,6 @@
 import {
   Fragment,
+  memo,
   useEffect,
   useId,
   useRef,
@@ -67,6 +68,8 @@ import {
   useLive,
   useMixing,
   useStream,
+  useStreamPosition,
+  useStreamSettled,
   webPlayer,
 } from "@/lib/web-player"
 import { cn } from "@/lib/utils"
@@ -482,6 +485,33 @@ function DeckTag({ deck }: { deck: 0 | 1 | null }) {
 /** Columns of coloured cells and their reflection behind the speakers, moving while the table
  * plays (higher as the volume rises), dying down when it stops. Sonos does not give the sound itself:
  * for speakers, an animation; for the decks played in this browser, the spectrum of what plays. */
+/** The size a canvas is shown at, in device pixels, followed by a ResizeObserver: read at each
+ * frame, the layout of the page was worked out again at each frame. `apply` sizes the canvas to
+ * it (`changed`: it was just resized, so cleared). */
+function canvasSize(c: HTMLCanvasElement) {
+  let w = 0
+  let h = 0
+  const measure = () => {
+    const r = c.getBoundingClientRect()
+    const dpr = window.devicePixelRatio || 1
+    w = Math.round(r.width * dpr)
+    h = Math.round(r.height * dpr)
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(c)
+  const size = {
+    changed: false,
+    apply() {
+      size.changed = c.width !== w || c.height !== h
+      if (c.width !== w) c.width = w
+      if (c.height !== h) c.height = h
+    },
+    stop: () => observer.disconnect(),
+  }
+  return size
+}
+
 function Equalizer({ level }: { level: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const target = useRef(level)
@@ -499,19 +529,22 @@ function Equalizer({ level }: { level: number }) {
     let shown = 0
     let frame = 0
     let t = 0
+    // Nothing drawn: the canvas stays as it is until the music comes back.
+    let blank = false
+    const size = canvasSize(c)
     const draw = () => {
-      const r = c.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
-      if (c.width !== Math.round(r.width * dpr))
-        c.width = Math.round(r.width * dpr)
-      if (c.height !== Math.round(r.height * dpr))
-        c.height = Math.round(r.height * dpr)
+      size.apply()
       const w = c.width
       const h = c.height
-      g.clearRect(0, 0, w, h)
       const live = localSpectrum(columns)
       shown += ((live ? 1 : target.current) - shown) * 0.04
       t += still ? 0 : 0.016
+      if (shown <= 0.01 && blank && !size.changed) {
+        frame = requestAnimationFrame(draw)
+        return
+      }
+      g.clearRect(0, 0, w, h)
+      blank = shown <= 0.01
       if (shown > 0.01) {
         const cw = w / columns
         const base = h * 0.72
@@ -551,7 +584,10 @@ function Equalizer({ level }: { level: number }) {
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      size.stop()
+    }
   }, [])
   return (
     <canvas
@@ -651,6 +687,8 @@ function VideoLayer({
     const crops = new WeakMap<HTMLVideoElement, { crop: Crop; at: number }>()
     let shown: number | null = null
     let frame = 0
+    let blank = false
+    const size = canvasSize(c)
     const draw = () => {
       frame = requestAnimationFrame(draw)
       const pictures = localPictures()
@@ -659,13 +697,15 @@ function VideoLayer({
         shown = now
         told.current(now)
       }
-      const r = c.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
-      const [w, h] = [Math.round(r.width * dpr), Math.round(r.height * dpr)]
-      if (c.width !== w) c.width = w
-      if (c.height !== h) c.height = h
+      size.apply()
+      const [w, h] = [c.width, c.height]
+      if (!pictures.length || hidden) {
+        if (!blank || size.changed) g.clearRect(0, 0, w, h)
+        blank = true
+        return
+      }
+      blank = false
       g.clearRect(0, 0, w, h)
-      if (hidden) return
       pictures.forEach((p) => {
         const v = p.element
         const t0 = performance.now()
@@ -701,7 +741,10 @@ function VideoLayer({
       g.globalAlpha = 1
     }
     frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      size.stop()
+    }
   }, [hidden])
   return (
     <canvas
@@ -940,6 +983,13 @@ function SpotDrawing({ lit, color }: { lit: boolean; color: string }) {
 }
 
 /** A light as a spot: lit, it throws its colour on the page; a click switches it, a drag on its name sets its brightness. */
+/** The light of a spot: a cone from the lamp, its edges fading out. */
+function beamOf(side: "l" | "r", color: string) {
+  const mid = side === "l" ? 90 : 270
+  const at = side === "l" ? "0 50%" : "100% 50%"
+  return `conic-gradient(from 0deg at ${at}, transparent ${mid - 24}deg, ${color} ${mid - 9}deg, ${color} ${mid + 9}deg, transparent ${mid + 24}deg)`
+}
+
 function Spot({
   d,
   side,
@@ -1003,7 +1053,7 @@ function Spot({
         <div
           aria-hidden="true"
           className={cn(
-            "absolute top-5 h-[560px] w-[820px] mix-blend-screen blur-[26px]",
+            "absolute top-5 h-[560px] w-[820px]",
             !live && "transition-opacity duration-500"
           )}
           style={{
@@ -1014,15 +1064,14 @@ function Spot({
             transform: `rotate(${side === "l" ? 18 : -18}deg)`,
           }}
         >
+          {/* A cone with soft edges drawn by gradients alone: a blur over it was redrawn at each
+           * frame of a real-time area, for each lamp, and made the page lag. */}
           <i
             ref={beam}
             className="absolute inset-0"
             style={{
-              background: `linear-gradient(${side === "l" ? 90 : 270}deg, ${color}, color-mix(in oklch, ${color} 45%, transparent) 40%, transparent 95%)`,
-              clipPath:
-                side === "l"
-                  ? "polygon(0 47%,100% 2%,100% 98%,0 53%)"
-                  : "polygon(100% 47%,0 2%,0 98%,100% 53%)",
+              background: beamOf(side, color),
+              maskImage: `linear-gradient(${side === "l" ? 90 : 270}deg, #000, #0008 40%, transparent 95%)`,
             }}
           />
         </div>
@@ -1502,6 +1551,80 @@ function usePosition(position: number | null, playing: boolean) {
   return position === null ? null : position + ticks / 2
 }
 
+/** What tells where a deck is in its track: this browser's player when the deck plays here, the
+ * last reading of the server otherwise. */
+type Heard = {
+  index: 0 | 1
+  here: boolean
+  /** The server's reading (seconds), and whether it plays. */
+  reading: number | null
+  playing: boolean
+}
+
+/** Where a deck is heard in its track. Read by the little parts that show it, not by the whole
+ * deck: it moves several times a second. */
+function useHeard({ index, here, reading, playing }: Heard) {
+  const server = usePosition(reading, !here && playing)
+  const local = useStreamPosition(index, here)
+  return here ? local : server
+}
+
+/** The time played and left of a deck, and the bar to go anywhere in its track. */
+function DeckClock({
+  heard,
+  duration,
+  color,
+  disabled,
+  onSeek,
+}: {
+  heard: Heard
+  duration: number | null
+  color: string
+  disabled: boolean
+  onSeek: (to: number) => void
+}) {
+  const position = useHeard(heard)
+  return (
+    <>
+      <div className="mt-2 flex justify-between text-[11px] text-muted-foreground tabular-nums">
+        <span>{position !== null ? clock(position) : " "}</span>
+        <span>
+          {position !== null && duration !== null
+            ? `−${clock(duration - position)}`
+            : ""}
+        </span>
+      </div>
+      <button
+        type="button"
+        aria-label={t("Aller à")}
+        disabled={disabled || duration === null}
+        className="relative mt-1 block h-7 w-full overflow-hidden rounded-lg bg-muted disabled:cursor-default"
+        onClick={(e) => {
+          if (duration === null) return
+          const r = e.currentTarget.getBoundingClientRect()
+          onSeek(Math.round(((e.clientX - r.left) / r.width) * duration))
+        }}
+      >
+        {position !== null && duration !== null && (
+          <>
+            <i
+              className="absolute inset-y-0 left-0"
+              style={{
+                width: `${(position / duration) * 100}%`,
+                background: `color-mix(in oklch, ${color} 30%, transparent)`,
+              }}
+            />
+            <i
+              className="absolute inset-y-0 w-0.5 bg-foreground"
+              style={{ left: `${(position / duration) * 100}%` }}
+            />
+          </>
+        )}
+      </button>
+    </>
+  )
+}
+
 /** A turn of the record under the hand, as a vinyl at 33 rpm (s of the track). */
 const SCRATCH_TURN_S = 1.8
 /** Seconds of the track for a pixel of wheel or trackpad over the record, and how long after the
@@ -1518,7 +1641,7 @@ function Jog({
   letter,
   color,
   playing,
-  position,
+  heard,
   duration,
   stream,
   onSeek,
@@ -1528,7 +1651,7 @@ function Jog({
   letter: string
   color: string
   playing: boolean
-  position: number | null
+  heard: Heard
   duration: number | null
   /** The stream of this browser that plays the deck, when it does (it can be scratched). */
   stream: number | null
@@ -1536,6 +1659,7 @@ function Jog({
   onDrop: (favorite: string) => void
   onSongs: (songs: Song[]) => void
 }) {
+  const position = useHeard(heard)
   const [turned, setTurned] = useState(0)
   const [shift, setShift] = useState<number | null>(null)
   const [held, setHeld] = useState(false)
@@ -1788,7 +1912,10 @@ const sameTarget = (a: PadTarget | null, b: PadTarget | null) =>
 
 /* The pads of a deck: a pad nothing listens to opens its sheet (name, colour, what it does); the
  * others are pressed, and the pencil turns them all into sheets. */
-function Pads({
+/* Drawn again only when their devices change, not each time their deck does. */
+const Pads = memo(PadGrid)
+
+function PadGrid({
   d,
   deck,
   letter,
@@ -2314,10 +2441,12 @@ function DeckLights({
   const speed = text(s.light_speed) ?? "medium"
   const [draft, setDraft] = useState<number | null>(null)
   return (
-    <div className="grid gap-2 text-xs">
+    <div className="grid min-w-0 gap-2 text-xs">
       <div className="flex items-center gap-2">
         <Lightbulb className="size-4 shrink-0" style={{ color }} />
-        <span className="flex-1 font-semibold">{t("Synchro")}</span>
+        <span className="min-w-0 flex-1 truncate font-semibold">
+          {t("Synchro")}
+        </span>
         <button
           type="button"
           role="switch"
@@ -2325,7 +2454,7 @@ function DeckLights({
           aria-label={t("Synchro des lumières")}
           disabled={!usable}
           onClick={() => send("set_lights", { sync: !sync })}
-          className="relative h-6 w-10 rounded-full border disabled:opacity-50"
+          className="relative h-6 w-10 shrink-0 rounded-full border disabled:opacity-50"
           style={{ background: sync ? color : "var(--color-muted)" }}
         >
           <i
@@ -2356,8 +2485,8 @@ function DeckLights({
                 type="button"
                 disabled={!usable}
                 onClick={() => send("toggle_light", { light: name })}
-                title={on ? undefined : t("Un clic la donne à cette platine")}
-                className="flex items-center gap-1 rounded-full border px-2.5 py-1 disabled:opacity-50"
+                title={on ? name : t("Un clic la donne à cette platine")}
+                className="flex max-w-full min-w-0 items-center gap-1 rounded-full border px-2.5 py-1 disabled:opacity-50"
                 style={
                   on
                     ? {
@@ -2369,7 +2498,8 @@ function DeckLights({
                     : undefined
                 }
               >
-                <Lightbulb className="size-3" /> {name}
+                <Lightbulb className="size-3 shrink-0" />
+                <span className="truncate">{name}</span>
               </button>
             )
           })
@@ -2421,7 +2551,7 @@ function DeckLights({
         ))}
         {effect !== "fixed" && (
           <div
-            className="ml-auto inline-flex rounded-lg border p-0.5"
+            className="ml-auto inline-flex max-w-full rounded-lg border p-0.5"
             role="group"
             aria-label={t("Vitesse")}
           >
@@ -2469,7 +2599,7 @@ function DeckLights({
             if (draft !== null) send("set_lights", { brightness: draft })
             setDraft(null)
           }}
-          className="flex-1"
+          className="w-0 min-w-0 flex-1"
           style={{ accentColor: color }}
         />
         <span className="w-9 text-right text-foreground tabular-nums">
@@ -2498,7 +2628,7 @@ function DeckLights({
                   send("set_lights", { offset_ms: offsetDraft })
                 setOffsetDraft(null)
               }}
-              className="flex-1"
+              className="w-0 min-w-0 flex-1"
               style={{ accentColor: "var(--color-primary)" }}
             />
             <span className="w-12 text-right text-foreground tabular-nums">
@@ -2547,65 +2677,74 @@ function AreaRow({
   return (
     <div
       className={cn(
-        "grid gap-1.5 rounded-xl border p-2",
+        "grid min-w-0 gap-1.5 rounded-xl border p-2",
         on && "border-warning/55 bg-warning/10"
       )}
     >
-      <div className="flex items-center gap-2">
+      {/* The name keeps a line of its own: beside the count and the switch, a narrow deck left
+       * it no room. */}
+      <div className="flex min-w-0 items-center gap-2">
         <Zap className="size-3.5 shrink-0 text-warning" />
-        <span className="flex-1 truncate font-semibold">{area.name}</span>
-        {!linked ? (
-          <Link
-            to={`/settings?tab=modules&module=${area.source_id}`}
-            className="font-semibold text-primary"
-          >
-            {t("Relier le pont pour le temps réel ›")}
-          </Link>
-        ) : on && streaming ? (
+        <span
+          className="min-w-0 flex-1 truncate font-semibold"
+          title={area.name}
+        >
+          {area.name}
+        </span>
+        {!linked ? null : on && streaming ? (
           <LiveBadge />
         ) : (
-          <>
-            {!on && (
-              <span className="text-muted-foreground">
-                {tn(
-                  lamps.length,
-                  "{n} lampe · temps réel",
-                  "{n} lampes · temps réel"
-                )}
-              </span>
-            )}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={on}
-              aria-label={t("Temps réel sur « {name} »", { name: area.name })}
-              disabled={!usable}
-              onClick={onToggle}
-              className="relative h-5 w-8 rounded-full border disabled:opacity-50"
-              style={{ background: on ? color : "var(--color-muted)" }}
-            >
-              <i
-                className={cn(
-                  "absolute top-0.5 size-3.5 rounded-full bg-background transition-all",
-                  on ? "left-3.5" : "left-0.5"
-                )}
-              />
-            </button>
-          </>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label={t("Temps réel sur « {name} »", { name: area.name })}
+            disabled={!usable}
+            onClick={onToggle}
+            className="relative h-5 w-8 shrink-0 rounded-full border disabled:opacity-50"
+            style={{ background: on ? color : "var(--color-muted)" }}
+          >
+            <i
+              className={cn(
+                "absolute top-0.5 size-3.5 rounded-full bg-background transition-all",
+                on ? "left-3.5" : "left-0.5"
+              )}
+            />
+          </button>
         )}
       </div>
+      {!linked ? (
+        <Link
+          to={`/settings?tab=modules&module=${area.source_id}`}
+          className="font-semibold text-primary"
+        >
+          {t("Relier le pont pour le temps réel ›")}
+        </Link>
+      ) : (
+        !on && (
+          <span className="text-muted-foreground">
+            {tn(
+              lamps.length,
+              "{n} lampe · temps réel",
+              "{n} lampes · temps réel"
+            )}
+          </span>
+        )
+      )}
       {on && (
         <div className="flex flex-wrap items-center gap-1">
           {lamps.map((name) => (
             <span
               key={name}
-              className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+              title={name}
+              className="flex max-w-full min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
               style={{
                 background: color,
                 color: "var(--color-primary-foreground)",
               }}
             >
-              <Lightbulb className="size-3" /> {name}
+              <Lightbulb className="size-3 shrink-0" />
+              <span className="truncate">{name}</span>
             </span>
           ))}
           {streaming && (
@@ -2722,8 +2861,12 @@ function SideButton({
   )
 }
 
-/** Where the playlist of a deck shows: folded, beside the deck (room enough in width), over
- * the deck (the console in a row without that room), under the deck (the console in a column). */
+/** What the drawer of a deck shows. */
+type Panel = "speakers" | "queue" | "lights"
+
+/** Where the drawer of a deck (its playlist, speakers or lights) shows: folded, beside the
+ * deck (room enough in width), over the deck (the console in a row without that room), under the
+ * deck (the console in a column). */
 type QueuePlace = "closed" | "side" | "over" | "under"
 
 /** A deck: what it plays, its wheel, its transport, its sound or its speakers, its pads. */
@@ -2732,7 +2875,6 @@ function Deck({
   pads,
   index,
   speakers,
-  onLibrary,
   queue: place,
   onQueue,
 }: {
@@ -2740,15 +2882,24 @@ function Deck({
   pads: DeviceView | undefined
   index: 0 | 1
   speakers: string[]
-  onLibrary: () => void
   queue: QueuePlace
   /** Opens or folds the playlist (`true`: opens it). */
   onQueue: (open?: boolean) => void
 }) {
   const act = useAct()
   const qc = useQueryClient()
-  const [panel, setPanel] = useState<"sound" | "speakers" | "lights">("sound")
-  const showQueue = place !== "closed"
+  const [panel, setPanel] = useState<Panel>("queue")
+  const shown = place !== "closed"
+  /* One side button at a time shows its panel in the drawer; pressed again, it folds it. */
+  const openPanel = (p: Panel) => {
+    if (shown && panel === p) return onQueue(false)
+    setPanel(p)
+    onQueue(true)
+  }
+  const openQueue = () => {
+    setPanel("queue")
+    onQueue(true)
+  }
   const [dropping, setDropping] = useState(false)
   const [sending, setSending] = useState<string | null>(null)
   /* Where a title dragged over the playlist goes: before the title of this index (the number of
@@ -2756,11 +2907,10 @@ function Deck({
   const [dropAt, setDropAt] = useState<number | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const st = stateOf(d)
-  const heard = usePosition(num(st.track_position), st.playing === true)
   /* This browser as a speaker: the deck plays here when it is among its speakers (on the stream
    * of the deck: A on the first, B on the second). */
   const me = useMyPlayer()
-  const local = useStream(index)
+  const local = useStreamSettled(index)
   const link = usePlayerLink()
   const zoneNames = words(st.zone_speakers)
   const here = !!me && zoneNames.includes(me.name)
@@ -2793,7 +2943,7 @@ function Deck({
         )
         first = false
       }
-      onQueue(true)
+      openQueue()
     } catch (e) {
       toast.error(errorText(e))
     } finally {
@@ -2807,7 +2957,12 @@ function Deck({
   /* Played here, what the player of this browser says is fresher than the server's reading. */
   const playing = here ? local.playing : s.playing === true
   const duration = here ? local.duration : num(s.track_duration)
-  const position = here ? local.position : heard
+  const heard: Heard = {
+    index,
+    here,
+    reading: num(st.track_position) ?? null,
+    playing: st.playing === true,
+  }
   const zone = zoneNames
   const heardSomewhere = zone.length > 0
   /* Played here but not heard: the crossfader, the deck's volume or the main one is at nothing. */
@@ -2826,43 +2981,27 @@ function Deck({
   const side = (
     <div className="flex flex-col gap-2">
       <SideButton
-        on={panel === "sound"}
-        color={color}
-        label={t("Son")}
-        onClick={() => setPanel("sound")}
-      >
-        <Volume2 />
-      </SideButton>
-      <SideButton
-        on={false}
-        color={color}
-        label={t("Musique")}
-        onClick={onLibrary}
-      >
-        <Music />
-      </SideButton>
-      <SideButton
-        on={panel === "speakers"}
+        on={shown && panel === "speakers"}
         color={color}
         label={t("Enceintes")}
-        onClick={() => setPanel("speakers")}
+        onClick={() => openPanel("speakers")}
       >
         <Speaker />
       </SideButton>
       <SideButton
-        on={showQueue}
+        on={shown && panel === "queue"}
         color={color}
         label={t("Playlist")}
-        onClick={() => onQueue()}
+        onClick={() => openPanel("queue")}
       >
         <ListMusic />
       </SideButton>
       {s.sync !== undefined && (
         <SideButton
-          on={panel === "lights"}
+          on={shown && panel === "lights"}
           color={color}
           label={t("Lumières")}
-          onClick={() => setPanel("lights")}
+          onClick={() => openPanel("lights")}
         >
           <Lightbulb />
         </SideButton>
@@ -2918,17 +3057,6 @@ function Deck({
       >
         <X className="size-4" />
       </button>
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        accept={AUDIO_ACCEPT}
-        className="hidden"
-        onChange={(e) => {
-          void sendFiles([...(e.target.files ?? [])])
-          e.target.value = ""
-        }}
-      />
     </div>
   )
   /* A title of the playlist moved, or songs of the library dropped, at `slot` (before the title of
@@ -3072,131 +3200,68 @@ function Deck({
         {dropAt === queue.length && line}
       </ol>
     )
-  const border = `color-mix(in oklch, ${color} 45%, transparent)`
-  /* Beside the deck: as high as the console, never higher (its list scrolls). */
-  const queueSide = place === "side" && (
-    <div
-      className="relative min-h-72 rounded-3xl border bg-card"
-      style={{ borderColor: border }}
-    >
-      <div className="absolute inset-0 flex flex-col p-3.5">
-        {queueHead}
-        {queueList("min-h-0 flex-1 overflow-y-auto")}
-      </div>
-    </div>
-  )
-  /* Over the deck, from its outer edge. */
-  const queueOver = place === "over" && (
-    <div
-      className={cn(
-        "absolute inset-y-0 z-20 flex w-[min(300px,88%)] flex-col rounded-3xl border bg-card p-3.5 shadow-2xl",
-        index === 0 ? "left-0" : "right-0"
+  /* The sound of the deck, always beside its transport. */
+  const sound = (
+    <div className="flex flex-wrap items-end justify-around gap-x-1 gap-y-2">
+      {here && (
+        <Knob
+          label={t("Vitesse")}
+          value={Math.round(local.rate * 100)}
+          min={RATE_MIN * 100}
+          max={RATE_MAX * 100}
+          unit=" %"
+          log
+          travel={360}
+          reset={100}
+          color={color}
+          disabled={!usable}
+          onCommit={(v) => webPlayer.setSpeed(index, { rate: v / 100 })}
+        />
       )}
-      style={{ borderColor: border }}
-    >
-      {queueHead}
-      {queueList("min-h-0 flex-1 overflow-y-auto")}
+      <Knob
+        label={t("Graves")}
+        value={here && playing ? live.bass : (num(s.bass) ?? 0)}
+        min={-10}
+        max={10}
+        signed
+        color={color}
+        disabled={!usable || !heardSomewhere}
+        onCommit={(v) => send("tone", { bass: v })}
+      />
+      <Knob
+        label={t("Aigus")}
+        value={here && playing ? live.treble : (num(s.treble) ?? 0)}
+        min={-10}
+        max={10}
+        signed
+        color={color}
+        disabled={!usable || !heardSomewhere}
+        onCommit={(v) => send("tone", { treble: v })}
+      />
+      {here ? (
+        <Switch
+          label={t("Ton fixe")}
+          on={local.keepPitch}
+          color={color}
+          disabled={!usable}
+          onChange={(on) => webPlayer.setSpeed(index, { keepPitch: on })}
+        />
+      ) : (
+        <Switch
+          label={t("Loudness")}
+          on={s.loudness === true}
+          color={color}
+          disabled={!usable || !zone.length}
+          onChange={(on) => send("tone", { loudness: on })}
+        />
+      )}
     </div>
   )
-  const queueUnder = place === "under" && (
-    <div className="mt-3 rounded-xl bg-background/60 p-2.5">
-      {queueHead}
-      {queueList("max-h-56 overflow-y-auto")}
-    </div>
-  )
-  const controls = (
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={!usable}
-          onClick={() => send("previous")}
-          aria-label={t("Précédent")}
-          className="grid size-11 place-items-center rounded-xl border disabled:opacity-50"
-        >
-          <SkipBack className="size-4" />
-        </button>
-        <button
-          type="button"
-          disabled={!usable || !heardSomewhere}
-          onClick={() => send("set", { playing: !playing })}
-          aria-label={playing ? t("Pause") : t("Lecture")}
-          className="grid size-15 place-items-center rounded-2xl text-primary-foreground disabled:opacity-50"
-          style={{ background: color }}
-        >
-          {playing ? (
-            <Pause className="size-6 fill-current" />
-          ) : (
-            <Play className="size-6 fill-current" />
-          )}
-        </button>
-        <button
-          type="button"
-          disabled={!usable}
-          onClick={() => send("next")}
-          aria-label={t("Suivant")}
-          className="grid size-11 place-items-center rounded-xl border disabled:opacity-50"
-        >
-          <SkipForward className="size-4" />
-        </button>
-      </div>
-      <div className="rounded-xl bg-background/60 p-2.5">
-        {panel === "sound" ? (
-          <div className="flex flex-wrap items-end justify-around gap-x-1 gap-y-2">
-            {here && (
-              <Knob
-                label={t("Vitesse")}
-                value={Math.round(local.rate * 100)}
-                min={RATE_MIN * 100}
-                max={RATE_MAX * 100}
-                unit=" %"
-                log
-                travel={360}
-                reset={100}
-                color={color}
-                disabled={!usable}
-                onCommit={(v) => webPlayer.setSpeed(index, { rate: v / 100 })}
-              />
-            )}
-            <Knob
-              label={t("Graves")}
-              value={here && playing ? live.bass : (num(s.bass) ?? 0)}
-              min={-10}
-              max={10}
-              signed
-              color={color}
-              disabled={!usable || !heardSomewhere}
-              onCommit={(v) => send("tone", { bass: v })}
-            />
-            <Knob
-              label={t("Aigus")}
-              value={here && playing ? live.treble : (num(s.treble) ?? 0)}
-              min={-10}
-              max={10}
-              signed
-              color={color}
-              disabled={!usable || !heardSomewhere}
-              onCommit={(v) => send("tone", { treble: v })}
-            />
-            {here ? (
-              <Switch
-                label={t("Ton fixe")}
-                on={local.keepPitch}
-                color={color}
-                disabled={!usable}
-                onChange={(on) => webPlayer.setSpeed(index, { keepPitch: on })}
-              />
-            ) : (
-              <Switch
-                label={t("Loudness")}
-                on={s.loudness === true}
-                color={color}
-                disabled={!usable || !zone.length}
-                onChange={(on) => send("tone", { loudness: on })}
-              />
-            )}
-          </div>
-        ) : panel === "lights" ? (
+  /* What the drawer of the deck shows: one panel at a time, opened by its side button. */
+  const panelBody =
+    panel === "queue" ? null : (
+      <>
+        {panel === "lights" ? (
           <DeckLights d={d} color={color} usable={usable} send={send} />
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -3254,7 +3319,8 @@ function Deck({
                           params: { speaker: name },
                         })
                       }}
-                      className="rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
+                      title={name}
+                      className="max-w-full truncate rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
                       style={
                         mine
                           ? {
@@ -3277,7 +3343,123 @@ function Deck({
             )}
           </div>
         )}
+      </>
+    )
+  const PANEL_HEAD: Record<
+    Exclude<Panel, "queue">,
+    [string, typeof Volume2]
+  > = {
+    speakers: [t("Enceintes"), Speaker],
+    lights: [t("Lumières"), Lightbulb],
+  }
+  const head =
+    panel === "queue" ? (
+      queueHead
+    ) : (
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold">
+        {(() => {
+          const [label, Icon] = PANEL_HEAD[panel]
+          return (
+            <>
+              <Icon className="size-4 shrink-0" style={{ color }} />
+              <span className="flex-1 truncate">{label}</span>
+            </>
+          )
+        })()}
+        <button
+          type="button"
+          onClick={() => onQueue(false)}
+          title={t("Replier")}
+          aria-label={t("Replier")}
+          className="grid size-8 shrink-0 place-items-center rounded-lg border text-foreground"
+        >
+          <X className="size-4" />
+        </button>
       </div>
+    )
+  const content = (list: string) =>
+    panel === "queue" ? (
+      queueList(list)
+    ) : (
+      <div data-deck-panel className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {panelBody}
+      </div>
+    )
+  const border = `color-mix(in oklch, ${color} 45%, transparent)`
+  /* Beside the deck: as high as the console, never higher (its list scrolls). */
+  const queueSide = place === "side" && (
+    <div
+      data-drawer={letter}
+      className="relative min-h-72 rounded-3xl border bg-card"
+      style={{ borderColor: border }}
+    >
+      <div className="absolute inset-0 flex flex-col p-3.5">
+        {head}
+        {content("min-h-0 flex-1 overflow-y-auto")}
+      </div>
+    </div>
+  )
+  /* Over the deck, from its outer edge. */
+  const queueOver = place === "over" && (
+    <div
+      data-drawer={letter}
+      className={cn(
+        "absolute inset-y-0 z-20 flex w-[min(300px,calc(100%-74px))] flex-col rounded-3xl border bg-card p-3.5 shadow-2xl",
+        // Beside the side buttons, never over them: they choose what it shows.
+        index === 0 ? "left-[66px]" : "right-[66px]"
+      )}
+      style={{ borderColor: border }}
+    >
+      {head}
+      {content("min-h-0 flex-1 overflow-y-auto")}
+    </div>
+  )
+  const queueUnder = place === "under" && (
+    <div
+      data-drawer={letter}
+      className="mt-3 flex max-h-96 flex-col rounded-xl bg-background/60 p-2.5"
+    >
+      {head}
+      {content("max-h-56 overflow-y-auto")}
+    </div>
+  )
+  const controls = (
+    <div className="flex min-w-0 flex-1 flex-col gap-3 @max-[34rem]:w-full">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={!usable}
+          onClick={() => send("previous")}
+          aria-label={t("Précédent")}
+          className="grid size-11 place-items-center rounded-xl border disabled:opacity-50"
+        >
+          <SkipBack className="size-4" />
+        </button>
+        <button
+          type="button"
+          disabled={!usable || !heardSomewhere}
+          onClick={() => send("set", { playing: !playing })}
+          aria-label={playing ? t("Pause") : t("Lecture")}
+          className="grid size-15 place-items-center rounded-2xl text-primary-foreground disabled:opacity-50"
+          style={{ background: color }}
+        >
+          {playing ? (
+            <Pause className="size-6 fill-current" />
+          ) : (
+            <Play className="size-6 fill-current" />
+          )}
+        </button>
+        <button
+          type="button"
+          disabled={!usable}
+          onClick={() => send("next")}
+          aria-label={t("Suivant")}
+          className="grid size-11 place-items-center rounded-xl border disabled:opacity-50"
+        >
+          <SkipForward className="size-4" />
+        </button>
+      </div>
+      <div className="min-w-0 rounded-xl bg-background/60 p-2.5">{sound}</div>
     </div>
   )
   const jog = (
@@ -3285,14 +3467,14 @@ function Deck({
       letter={letter}
       color={color}
       playing={playing && d.available}
-      position={position}
+      heard={heard}
       duration={duration}
       stream={here ? index : null}
       onSeek={(to) => send("seek", { position: to })}
       onDrop={(favorite) => send("play_favorite", { favorite })}
       onSongs={(songs) => {
         addSongs(d, songs)
-          .then(() => onQueue(true))
+          .then(openQueue)
           .catch((e) => toast.error(errorText(e)))
           .finally(() => qc.invalidateQueries({ queryKey: ["devices"] }))
       }}
@@ -3302,6 +3484,7 @@ function Deck({
     <>
       {index === 0 && queueSide}
       <div
+        data-deck={letter}
         className={cn(
           "@container relative grid gap-3 rounded-3xl bg-card p-3.5",
           index === 0
@@ -3342,6 +3525,17 @@ function Deck({
           </div>
         )}
         {index === 0 && side}
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          accept={AUDIO_ACCEPT}
+          className="hidden"
+          onChange={(e) => {
+            void sendFiles([...(e.target.files ?? [])])
+            e.target.value = ""
+          }}
+        />
         <div className="min-w-0">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
@@ -3391,52 +3585,24 @@ function Deck({
               )
             )}
           </div>
-          <div className="mt-2 flex justify-between text-[11px] text-muted-foreground tabular-nums">
-            <span>{position !== null ? clock(position) : " "}</span>
-            <span>
-              {position !== null && duration !== null
-                ? `−${clock(duration - position)}`
-                : ""}
-            </span>
-          </div>
-          <button
-            type="button"
-            aria-label={t("Aller à")}
-            disabled={!usable || duration === null}
-            className="relative mt-1 block h-7 w-full overflow-hidden rounded-lg bg-muted disabled:cursor-default"
-            onClick={(e) => {
-              if (duration === null) return
-              const r = e.currentTarget.getBoundingClientRect()
-              send("seek", {
-                position: Math.round(
-                  ((e.clientX - r.left) / r.width) * duration
-                ),
-              })
-            }}
-          >
-            {position !== null && duration !== null && (
-              <>
-                <i
-                  className="absolute inset-y-0 left-0"
-                  style={{
-                    width: `${(position / duration) * 100}%`,
-                    background: `color-mix(in oklch, ${color} 30%, transparent)`,
-                  }}
-                />
-                <i
-                  className="absolute inset-y-0 w-0.5 bg-foreground"
-                  style={{ left: `${(position / duration) * 100}%` }}
-                />
-              </>
-            )}
-          </button>
+          <DeckClock
+            heard={heard}
+            duration={duration}
+            color={color}
+            disabled={!usable}
+            onSeek={(to) => send("seek", { position: to })}
+          />
+          {/* A narrow deck (playlists beside it) puts its wheel above its controls: beside it, they
+           * had no room left. */}
           <div
             className={cn(
-              "mt-3 flex items-center gap-3",
+              "mt-3 flex items-center gap-3 @max-[34rem]:flex-col",
               index === 1 && "flex-row-reverse"
             )}
           >
-            <div className="w-[44%] min-w-32 shrink-0">{jog}</div>
+            <div className="w-[44%] min-w-32 shrink-0 @max-[34rem]:w-full @max-[34rem]:max-w-60">
+              {jog}
+            </div>
             {controls}
           </div>
           {queueUnder}
@@ -3541,7 +3707,7 @@ function Mixer({
       })
   }
   return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-card p-3.5">
+    <div data-mixer className="flex flex-col gap-3 rounded-3xl bg-card p-3.5">
       <div className="flex items-center justify-between font-semibold">
         {t("Table")}
         <button
@@ -3669,11 +3835,9 @@ function useWidth() {
 export function AmbianceConsole({
   module,
   parts,
-  onLibrary,
 }: {
   module: string
   parts: { block: string; reference?: unknown; pads?: unknown }[]
-  onLibrary: (deck: 0 | 1) => void
 }) {
   const { of } = useTable(module)
   const [ref, width] = useWidth()
@@ -3733,7 +3897,6 @@ export function AmbianceConsole({
             pads={of(String(decks[0].pads))}
             index={0}
             speakers={speakers}
-            onLibrary={() => onLibrary(0)}
             queue={places[0]}
             onQueue={toggle(0)}
           />
@@ -3747,7 +3910,6 @@ export function AmbianceConsole({
             pads={of(String(decks[1].pads))}
             index={1}
             speakers={speakers}
-            onLibrary={() => onLibrary(1)}
             queue={places[1]}
             onQueue={toggle(1)}
           />
@@ -3794,14 +3956,12 @@ function LanAddress() {
 function DeckButtons({
   devices,
   hasSpeaker,
-  focus,
   disabled,
   add,
   onLoad,
 }: {
   devices: (DeviceView | undefined)[]
   hasSpeaker: boolean[]
-  focus: 0 | 1 | null
   disabled?: boolean
   /** They add to the end of the playlist (else they load). */
   add?: boolean
@@ -3823,8 +3983,7 @@ function DeckButtons({
         }
         className={cn(
           "rounded-lg border px-2.5 py-1 text-[11px] font-bold disabled:opacity-40",
-          i === 0 ? "text-primary" : "text-warning",
-          focus === i && "ring-2 ring-current"
+          i === 0 ? "text-primary" : "text-warning"
         )}
       >
         {i === 0 ? "A" : "B"}
@@ -3887,7 +4046,6 @@ function FolderBrowser({
   module,
   devices,
   hasSpeaker,
-  focus,
   search,
   path,
   onPath,
@@ -3895,7 +4053,6 @@ function FolderBrowser({
   module: string
   devices: (DeviceView | undefined)[]
   hasSpeaker: boolean[]
-  focus: 0 | 1 | null
   search: string
   path: string
   onPath: (path: string) => void
@@ -3964,7 +4121,6 @@ function FolderBrowser({
             <DeckButtons
               devices={devices}
               hasSpeaker={hasSpeaker}
-              focus={focus}
               disabled={loading || !songs.length}
               add
               onLoad={(d) => void load(() => addSongs(d, songs))}
@@ -4045,7 +4201,6 @@ function FolderBrowser({
                 <DeckButtons
                   devices={devices}
                   hasSpeaker={hasSpeaker}
-                  focus={focus}
                   disabled={loading || from < 0}
                   add
                   onLoad={(d) => void load(() => addSongs(d, [songs[from]]))}
@@ -4151,11 +4306,9 @@ function FavoriteCover({ art, service }: { art: string; service: string }) {
 export function MusicLibrary({
   module,
   decks,
-  focus,
 }: {
   module: string
   decks: string[]
-  focus: 0 | 1 | null
 }) {
   const { of } = useTable(module)
   const act = useAct()
@@ -4212,11 +4365,7 @@ export function MusicLibrary({
         <h2 className="flex-1 font-semibold">
           {t("Bibliothèque")}
           <span className="ml-2 text-xs font-normal text-muted-foreground">
-            {focus === null
-              ? t("charger sur la platine A ou B")
-              : t("charger sur la platine {deck}", {
-                  deck: focus === 0 ? "A" : "B",
-                })}
+            {t("charger sur la platine A ou B")}
           </span>
         </h2>
         {hasFolder || scenarios ? (
@@ -4278,7 +4427,6 @@ export function MusicLibrary({
           module={module}
           devices={devices}
           hasSpeaker={hasSpeaker}
-          focus={focus}
           search={search}
           path={path}
           onPath={(p) => {
@@ -4333,7 +4481,6 @@ export function MusicLibrary({
                 <DeckButtons
                   devices={devices}
                   hasSpeaker={hasZone}
-                  focus={focus}
                   onLoad={(d) =>
                     act.mutate({
                       d,
