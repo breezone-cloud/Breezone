@@ -81,7 +81,7 @@ const SWATCHES = [
 
 /** The trait a light is switched with: its own, or the relay of a plug said to feed a lamp. */
 const lightTrait = (d: DeviceView) =>
-  d.traits.includes("light@1") ? "light" : "switch.relay"
+  d.traits.includes(TRAIT.light) ? "light" : "switch.relay"
 
 function useSet() {
   const qc = useQueryClient()
@@ -468,7 +468,7 @@ function sceneRoom(scene: SceneView, lights: DeviceView[]) {
   return rooms.size === 1 ? only : null
 }
 
-const isLight = (d: DeviceView) => d.traits.includes("light@1") || isLampPlug(d)
+const isLight = (d: DeviceView) => d.traits.includes(TRAIT.light) || isLampPlug(d)
 
 /** The scenes over several rooms (or with no light known here): shown above the rooms. */
 export function wideScenes(scenes: SceneView[], lights: DeviceView[]) {

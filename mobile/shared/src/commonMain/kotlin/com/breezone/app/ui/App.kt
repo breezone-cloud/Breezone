@@ -254,7 +254,7 @@ fun App() {
                     DeviceKind.Switch -> nav.navigate(PlugRoute(serverId, d.id))
                     DeviceKind.RoomAir -> nav.navigate(VentilationRoomRoute(serverId, d.id))
                     DeviceKind.Camera -> if (d.stateAs(CameraState.serializer())?.live == true) nav.navigate(CameraLiveRoute(serverId, d.id)) else c?.let { switchTo(nav, AppPage.Cameras.route(it)) }
-                    DeviceKind.Climate -> if (d.has(TraitIds.HEATER)) nav.navigate(HeaterRoomRoute(serverId, heaterRoomKey(d))) else d.zoneRef()?.let { (sys, zone) -> d.installationId?.let { nav.navigate(ZoneRoute(serverId, it, sys, zone)) } }
+                    DeviceKind.Climate -> if (d.has(TraitIds.CLIMATE_HEATER)) nav.navigate(HeaterRoomRoute(serverId, heaterRoomKey(d))) else d.zoneRef()?.let { (sys, zone) -> d.installationId?.let { nav.navigate(ZoneRoute(serverId, it, sys, zone)) } }
                     else -> d.deviceKind.page?.let { page -> if (c != null) switchTo(nav, page.route(c)) }
                 }
             }

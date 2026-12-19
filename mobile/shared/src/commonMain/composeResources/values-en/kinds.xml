@@ -9,7 +9,7 @@
     <string name="device_kind_door">Doors</string>
     <string name="device_kind_ventilation">Ventilation</string>
     <string name="device_kind_room_air">Room ventilation</string>
-    <string name="device_kind_switch">Plugs and buttons</string>
+    <string name="device_kind_switch">Plugs and remotes</string>
     <string name="device_kind_solar">Solar</string>
     <string name="device_kind_battery">Battery</string>
     <string name="device_kind_energy">Energy</string>

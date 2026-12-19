@@ -330,7 +330,7 @@ fun PlugScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
     LaunchedEffect(serverId, deviceId, timersRead) {
         timers = hub.attempt(serverId) { timers() }.orEmpty().filter { it.deviceId == deviceId }.sortedBy { it.runAt }
     }
-    val measures = d?.has(TraitIds.POWER) == true
+    val measures = d?.has(TraitIds.ENERGY_POWER) == true
     var history by remember { mutableStateOf<DeviceHistory?>(null) }
     LaunchedEffect(serverId, deviceId, measures) {
         if (measures) history = hub.attempt(serverId) { deviceHistory(deviceId, 24, 96) }

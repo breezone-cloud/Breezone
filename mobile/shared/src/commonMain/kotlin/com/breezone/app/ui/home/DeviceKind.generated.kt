@@ -18,7 +18,7 @@ enum class DeviceKind(val id: String, val label: StringResource, val iconName: S
     Door("door", Res.string.device_kind_door, "door-open", "shutters"),
     Ventilation("ventilation", Res.string.device_kind_ventilation, "fan", "ventilation"),
     RoomAir("room-air", Res.string.device_kind_room_air, "wind", "ventilation"),
-    Switch("switch", Res.string.device_kind_switch, "power", null),
+    Switch("switch", Res.string.device_kind_switch, "power", "plugs"),
     Solar("solar", Res.string.device_kind_solar, "solar-panel", "solar"),
     Battery("battery", Res.string.device_kind_battery, "battery", "energy"),
     Energy("energy", Res.string.device_kind_energy, "zap", "energy"),
@@ -26,7 +26,7 @@ enum class DeviceKind(val id: String, val label: StringResource, val iconName: S
     Camera("camera", Res.string.device_kind_camera, "cctv", "cameras"),
     Speaker("speaker", Res.string.device_kind_speaker, "speaker", null),
     Tv("tv", Res.string.device_kind_tv, "tv", null),
-    Remote("remote", Res.string.device_kind_remote, "gamepad", null),
+    Remote("remote", Res.string.device_kind_remote, "gamepad", "plugs"),
     Other("other", Res.string.device_kind_other, "box", null),
     ;
 

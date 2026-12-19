@@ -140,8 +140,8 @@ data class HeaterRoom(val key: String, val name: String, val room: Room?, val he
 fun heaterRoomKey(d: DeviceView): String = d.roomId?.let { "r$it" } ?: "d${d.id}"
 
 /** The heaters by room, in the order of the rooms; those in no room come last, one each. */
-fun heaterRooms(server: ServerDevices, devices: List<DeviceView> = server.withTrait(TraitIds.HEATER)): List<HeaterRoom> {
-    val heaters = devices.filter { it.has(TraitIds.HEATER) }
+fun heaterRooms(server: ServerDevices, devices: List<DeviceView> = server.withTrait(TraitIds.CLIMATE_HEATER)): List<HeaterRoom> {
+    val heaters = devices.filter { it.has(TraitIds.CLIMATE_HEATER) }
     val rooms = server.rooms.sortedBy { it.position }
     val byRoom = rooms.mapNotNull { r -> heaters.filter { it.roomId == r.id }.takeIf { it.isNotEmpty() }?.let { HeaterRoom("r${r.id}", r.name, r, it) } }
     val alone = heaters.filter { d -> rooms.none { it.id == d.roomId } }.map { HeaterRoom("d${it.id}", it.name, null, listOf(it)) }
@@ -382,7 +382,7 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                         serverId,
                         room.room?.id,
                         shedding,
-                        server.modules.filter { it.roomId == room.room?.id && it.has(TraitIds.CONTACT) },
+                        server.modules.filter { it.roomId == room.room?.id && it.has(TraitIds.SENSOR_CONTACT) },
                         room.heaters.any { it.usable },
                     ) { refresh++ }
                 }

@@ -1494,6 +1494,7 @@ object TraitIds {
     const val AUDIO_MIXER = "audio.mixer@1"
     const val BUTTON = "button@1"
     const val CAMERA = "camera@1"
+    const val CLIMATE_HEATER = "climate.heater@1"
     const val CLIMATE_ZONE = "climate.zone@1"
     const val COVER_POSITION = "cover.position@1"
     const val ENERGY_BATTERY = "energy.battery@1"
@@ -1511,9 +1512,13 @@ object TraitIds {
     const val LIGHT = "light@1"
     const val LIGHT_SHOW = "light.show@1"
     const val LOCK = "lock@1"
+    const val MEDIA_CATALOG = "media.catalog@1"
     const val MEDIA_PLAYER = "media.player@1"
     const val MEDIA_TV = "media.tv@1"
     const val NETWORK_MESH = "network.mesh@1"
+    const val RADIO_ADAPTER = "radio.adapter@1"
+    const val REMOTE_CODES = "remote.codes@1"
+    const val REMOTE_LEARNER = "remote.learner@1"
     const val SENSOR_CONTACT = "sensor.contact@1"
     const val SENSOR_LEAK = "sensor.leak@1"
     const val SENSOR_MOTION = "sensor.motion@1"
@@ -1524,6 +1529,7 @@ object TraitIds {
     const val SOLAR_INVERTER = "solar.inverter@1"
     const val SOLAR_PANEL = "solar.panel@1"
     const val SWITCH_RELAY = "switch.relay@1"
+    const val VACUUM = "vacuum@1"
     const val VENTILATION_ROOM = "ventilation.room@1"
     const val VENTILATION_UNIT = "ventilation.unit@1"
     const val ZIGBEE_BRIDGE = "zigbee.bridge@1"
@@ -1531,11 +1537,12 @@ object TraitIds {
 
 /** The pages of the app, with the traits (any version) whose devices give them. */
 val PAGE_TRAITS = mapOf(
-    "climate" to listOf("climate.zone"),
+    "climate" to listOf("climate.heater", "climate.zone"),
     "charging" to listOf("ev.charger"),
     "lights" to listOf("light", "light.show"),
     "shutters" to listOf("cover.position"),
     "ventilation" to listOf("ventilation.unit", "ventilation.room"),
+    "plugs" to listOf("switch.relay", "button", "remote.codes"),
     "solar" to listOf("solar.inverter", "solar.panel", "solar.forecast"),
     "energy" to listOf("energy.battery", "energy.meter", "energy.power"),
     "cameras" to listOf("camera"),

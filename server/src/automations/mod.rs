@@ -1175,13 +1175,13 @@ mod tests {
         c.devices = vec![opening(10, "shutter", None), opening(11, "gate", None), opening(12, "garage", None), opening(13, "awning", Some(true)), opening(14, "gate", Some(false))];
         let ids: Vec<i64> = c.members("shutter", None, "cover.position").iter().map(|d| d.id).collect();
         assert_eq!(ids, [10, 14], "a gate told otherwise follows the group");
-        let open = Step::Group {
+        let open = Step::Group(crate::commands::GroupCommand {
             device_type: "shutter".into(),
             room_id: None,
             trait_name: "cover.position".into(),
             action: "set".into(),
             params: json!({"position": 100}).as_object().unwrap().clone(),
-        };
+        });
         assert_eq!(c.expand(&[open]).len(), 2);
         // Named, it is driven.
         let named = Step::Device { device_id: 11, trait_name: "cover.position".into(), action: "set".into(), params: Map::new() };

@@ -44,7 +44,7 @@ data class DeviceView(
     fun hasTrait(name: String) = traits.any { it.substringBefore('@') == name }
 
     /** A plug said to feed a lamp: shown with the lights too. */
-    val isLampPlug get() = usage == "light" && has(TraitIds.RELAY) && !has(TraitIds.LIGHT)
+    val isLampPlug get() = usage == "light" && has(TraitIds.SWITCH_RELAY) && !has(TraitIds.LIGHT)
 
     /** Its controls are enabled: it answers, and this user may drive it. */
     val usable get() = available && canControl != false

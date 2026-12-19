@@ -9,7 +9,7 @@
     <string name="device_kind_door">Portes</string>
     <string name="device_kind_ventilation">Ventilation</string>
     <string name="device_kind_room_air">Ventilation des pièces</string>
-    <string name="device_kind_switch">Prises et boutons</string>
+    <string name="device_kind_switch">Prises et télécommandes</string>
     <string name="device_kind_solar">Solaire</string>
     <string name="device_kind_battery">Batterie</string>
     <string name="device_kind_energy">Énergie</string>
