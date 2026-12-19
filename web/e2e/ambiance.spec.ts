@@ -175,3 +175,18 @@ test("le son reste à côté du transport, quel que soit le tiroir", async ({
     await expect(deck.getByRole("button", { name: /^Graves/ })).toBeVisible()
   }
 })
+
+test("une platine montre une seule rangée de pads", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1400 })
+  await openAmbiance(page)
+  for (const letter of ["A", "B"]) {
+    const pads = page
+      .locator(`[data-deck="${letter}"]`)
+      .getByRole("button", { name: /^\+ Pad \d$/ })
+    await expect(pads).toHaveCount(4)
+    const tops = await pads.evaluateAll((list) =>
+      list.map((e) => Math.round(e.getBoundingClientRect().top))
+    )
+    expect(new Set(tops).size).toBe(1)
+  }
+})
