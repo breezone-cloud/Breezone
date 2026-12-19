@@ -1912,6 +1912,9 @@ const sameTarget = (a: PadTarget | null, b: PadTarget | null) =>
 
 /* The pads of a deck: a pad nothing listens to opens its sheet (name, colour, what it does); the
  * others are pressed, and the pencil turns them all into sheets. */
+/** The pads a deck shows: one row (more only once used). */
+const PADS_SHOWN = 4
+
 /* Drawn again only when their devices change, not each time their deck does. */
 const Pads = memo(PadGrid)
 
@@ -1947,6 +1950,11 @@ function PadGrid({
   const labels = words(s.labels)
   const colors = words(s.colors)
   const count = Math.max(1, num(s.buttons) ?? 8)
+  /* A pad past the first row shows once it is used: named, coloured or listened to. */
+  const used = (i: number) =>
+    !!labels[i] ||
+    /^#[0-9a-f]{6}$/i.test(colors[i] ?? "") ||
+    listenersOf(automations.data, d, i + 1).length > 0
   const settable = admin && deck.can_control && automations.isSuccess
   /** What pressing the pad does, for a pad without a name: its routine, its scenario, or the
    * automation that listens to it. */
@@ -1996,75 +2004,79 @@ function PadGrid({
           </button>
         </div>
       )}
-      <div className="grid grid-cols-4 gap-2 rounded-2xl bg-black/30 p-2 shadow-[inset_0_2px_6px_#000a] @xl:grid-cols-8">
-        {Array.from({ length: count }, (_, i) => {
-          const own = /^#[0-9a-f]{6}$/i.test(colors[i] ?? "") ? colors[i] : null
-          const empty = !own && !labels[i]
-          const unwired =
-            settable && listenersOf(automations.data, d, i + 1).length === 0
-          const what = settable && !unwired ? doing(i + 1) : null
-          const name = labels[i] || what || t("Pad {n}", { n: i + 1 })
-          return (
-            <button
-              key={i}
-              type="button"
-              disabled={!d.can_control || !d.available}
-              title={
-                settable
-                  ? `${name} · ${t("clic droit ou appui long pour le régler")}`
-                  : name
-              }
-              onPointerDown={() => {
-                if (!settable) return
-                release()
-                hold.current.opened = false
-                hold.current.timer = window.setTimeout(() => open(i + 1), 550)
-              }}
-              onPointerUp={release}
-              onPointerLeave={release}
-              onPointerCancel={release}
-              onContextMenu={(e) => {
-                if (!settable) return
-                e.preventDefault()
-                open(i + 1)
-              }}
-              onClick={() => {
-                if (hold.current.opened) {
-                  hold.current.opened = false
-                  return
+      <div className="grid grid-cols-4 gap-2 rounded-2xl bg-black/30 p-2 shadow-[inset_0_2px_6px_#000a]">
+        {Array.from({ length: count }, (_, i) => i)
+          .filter((i) => i < PADS_SHOWN || used(i))
+          .map((i) => {
+            const own = /^#[0-9a-f]{6}$/i.test(colors[i] ?? "")
+              ? colors[i]
+              : null
+            const empty = !own && !labels[i]
+            const unwired =
+              settable && listenersOf(automations.data, d, i + 1).length === 0
+            const what = settable && !unwired ? doing(i + 1) : null
+            const name = labels[i] || what || t("Pad {n}", { n: i + 1 })
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={!d.can_control || !d.available}
+                title={
+                  settable
+                    ? `${name} · ${t("clic droit ou appui long pour le régler")}`
+                    : name
                 }
-                if (settable && (editing || unwired)) setSheet(i + 1)
-                else
-                  act.mutate({
-                    d,
-                    trait: "button",
-                    action: "press",
-                    params: { button: i + 1, press: "single" },
-                  })
-              }}
-              data-empty={empty || undefined}
-              className={cn(
-                "fz-pad flex h-12 flex-col justify-between overflow-hidden rounded-xl p-1.5 text-left text-[10.5px] leading-tight font-bold select-none [-webkit-touch-callout:none] disabled:opacity-50",
-                editing &&
-                  "outline-1 outline-offset-2 outline-white/35 outline-dashed"
-              )}
-              style={{ ["--c" as string]: own ?? color }}
-            >
-              <span className="text-[11px] leading-none opacity-70">
-                {editing ? (
-                  <Pencil className="size-3" />
-                ) : unwired ? (
-                  "+"
-                ) : labels[i] || what ? (
-                  i + 1
-                ) : (
-                  ""
+                onPointerDown={() => {
+                  if (!settable) return
+                  release()
+                  hold.current.opened = false
+                  hold.current.timer = window.setTimeout(() => open(i + 1), 550)
+                }}
+                onPointerUp={release}
+                onPointerLeave={release}
+                onPointerCancel={release}
+                onContextMenu={(e) => {
+                  if (!settable) return
+                  e.preventDefault()
+                  open(i + 1)
+                }}
+                onClick={() => {
+                  if (hold.current.opened) {
+                    hold.current.opened = false
+                    return
+                  }
+                  if (settable && (editing || unwired)) setSheet(i + 1)
+                  else
+                    act.mutate({
+                      d,
+                      trait: "button",
+                      action: "press",
+                      params: { button: i + 1, press: "single" },
+                    })
+                }}
+                data-empty={empty || undefined}
+                className={cn(
+                  "fz-pad flex h-12 flex-col justify-between overflow-hidden rounded-xl p-1.5 text-left text-[10.5px] leading-tight font-bold select-none [-webkit-touch-callout:none] disabled:opacity-50",
+                  editing &&
+                    "outline-1 outline-offset-2 outline-white/35 outline-dashed"
                 )}
-              </span>
-              <span className="truncate">{name}</span>
-            </button>
-          )
-        })}
+                style={{ ["--c" as string]: own ?? color }}
+              >
+                <span className="text-[11px] leading-none opacity-70">
+                  {editing ? (
+                    <Pencil className="size-3" />
+                  ) : unwired ? (
+                    "+"
+                  ) : labels[i] || what ? (
+                    i + 1
+                  ) : (
+                    ""
+                  )}
+                </span>
+                <span className="truncate">{name}</span>
+              </button>
+            )
+          })}
       </div>
       {sheet !== null && (
         <PadSheet

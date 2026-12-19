@@ -249,7 +249,8 @@ All notable changes are documented here. The format follows
   it folds it. Its sound (speed, bass, treble) stays beside play and pause. The lights panel no
   longer runs over the table, the name of an entertainment area keeps its place, and a narrow deck
   puts its wheel above its controls. The « Musique » button of a deck is gone: the library always
-  shows under the console.
+  shows under the console. A deck shows one row of four pads; the others show once named,
+  coloured or listened to by an automation.
 - Ambience page, lighter to draw: the beams of the spots are gradients instead of a blur redrawn at
   each frame of a real-time area, the equalizer and the video stop drawing while nothing plays and
   no longer measure the page at each frame, and only the time and the wheel of a deck follow the
