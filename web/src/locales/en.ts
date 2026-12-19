@@ -2269,12 +2269,12 @@ const en: Record<string, string> = {
   télévision: "TV",
   "API locale des enceintes (port 1400), par l'une d'elles : sans compte Sonos":
     "Local API of the speakers (port 1400), through one of them: no Sonos account",
-  "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris et groupes de chaque enceinte":
-    "what plays (title, artist, radio, TV), volume, mute, favourites and groups of each speaker",
-  "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes":
-    "play and pause, next or previous track, volume, mute, a favourite to play, grouping of the speakers",
-  "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur enceinte principale. Les favoris se gèrent dans l'application Sonos.":
-    "One source for the whole Sonos household: the surrounds, the sub and the second speaker of a stereo pair belong to their main speaker. Favourites are managed in the Sonos app.",
+  "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris, groupes et enceintes de chaque pièce":
+    "what plays (title, artist, radio, TV), volume, mute, favourites, groups and speakers of each room",
+  "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes, nom des pièces, enceintes séparées ou rattachées":
+    "play and pause, next or previous track, volume, mute, a favourite to play, grouping of the speakers, name of the rooms, speakers separated or attached",
+  "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur pièce. Séparez-les ou rattachez-les depuis les appareils ci-dessus ; le nom donné à un appareil devient celui de sa pièce Sonos. Les favoris se gèrent dans l'application Sonos.":
+    "One source for the whole Sonos household: the surrounds, the sub and the second speaker of a stereo pair belong to their room. Separate or attach them from the devices above; the name given to a device becomes that of its Sonos room. Favourites are managed in the Sonos app.",
   "en ligne": "online",
   "hors ligne": "offline",
   "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ":
@@ -3864,6 +3864,31 @@ const en: Record<string, string> = {
   "Radio {n} · {chip}": "Radio {n} · {chip}",
   "Son interface web": "Its web interface",
   "Aucun appareil Zigbee pour l'instant.": "No Zigbee device yet.",
+  Principale: "Main",
+  Gauche: "Left",
+  Droite: "Right",
+  "Arrière gauche": "Left rear",
+  "Arrière droite": "Right rear",
+  "Caisson de basses": "Subwoofer",
+  "Enceinte séparée : elle apparaît comme un appareil à part":
+    "Speaker separated: it shows as a device of its own",
+  "Enceinte rattachée": "Speaker attached",
+  Enceinte: "Speaker",
+  "Enceintes de cette pièce": "Speakers of this room",
+  "Une seule enceinte": "A single speaker",
+  Séparer: "Separate",
+  "Rattacher à une autre pièce": "Attach to another room",
+  "Séparer « {speaker} » de « {room} » ?":
+    "Separate “{speaker}” from “{room}”?",
+  "Elle devient une pièce à part dans l'application de la marque, et un appareil de Breezone que vous placez dans la pièce de votre choix. « {room} » joue aussitôt sans elle.":
+    "It becomes a room of its own in the brand's app, and a Breezone device you place in the room of your choice. “{room}” plays without it at once.",
+  "Nom de sa pièce": "Name of its room",
+  "Bureau, Chambre…": "Office, Bedroom…",
+  "Rattacher « {name} »": "Attach “{name}”",
+  "Elle joue alors avec cette pièce, comme une de ses enceintes arrière, son caisson ou la droite d'une paire stéréo, et n'est plus un appareil à part.":
+    "It then plays with that room, as one of its rear speakers, its subwoofer or the right of a stereo pair, and is no longer a device of its own.",
+  "Pièce à rejoindre": "Room to join",
+  Rattacher: "Attach",
 }
 
 export default en

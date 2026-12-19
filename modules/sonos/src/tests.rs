@@ -448,3 +448,75 @@ fn the_queue_is_edited_title_by_title() {
     sonos.act("RINCON_BBB01400", "media.player", "clear_queue", &p(json!({}))).unwrap();
     assert!(did("192.168.1.29", "RemoveAllTracksFromQueue").is_some());
 }
+
+#[test]
+fn a_room_is_made_of_its_speakers() {
+    let zones = zones_of(&text(&topology(), "ZoneGroupState").unwrap());
+    let salon = zones.iter().find(|z| z.name == "Salon").unwrap();
+    let roles: Vec<(&str, &str)> = salon.members.iter().map(|m| (m.uid.as_str(), m.role)).collect();
+    assert_eq!(roles, [("RINCON_AAA01400", "main"), ("RINCON_SAT101400", "left_rear"), ("RINCON_SAT201400", "right_rear")]);
+    assert_eq!(salon.members[1].base, "http://192.168.1.163:1400");
+    let cuisine = zones.iter().find(|z| z.name == "Cuisine").unwrap();
+    assert_eq!(cuisine.members.len(), 1, "a speaker alone");
+    // A stereo pair with a sub: the right speaker and the sub are invisible members of the group.
+    let pair = r#"<ZoneGroups><ZoneGroup Coordinator="RINCON_L01400" ID="RINCON_L01400:5"><ZoneGroupMember UUID="RINCON_L01400" Location="http://192.168.1.40:1400/xml/device_description.xml" ZoneName="Chambre" Icon="x-rincon-roomicon:bedroom" Configuration="1" ChannelMapSet="RINCON_L01400:LF,LF;RINCON_R01400:RF,RF;RINCON_S01400:SW,SW"/><ZoneGroupMember UUID="RINCON_R01400" Location="http://192.168.1.41:1400/xml/device_description.xml" ZoneName="Chambre" Invisible="1" ChannelMapSet="RINCON_L01400:LF,LF;RINCON_R01400:RF,RF;RINCON_S01400:SW,SW"/><ZoneGroupMember UUID="RINCON_S01400" Location="http://192.168.1.42:1400/xml/device_description.xml" ZoneName="Chambre" Invisible="1" ChannelMapSet="RINCON_L01400:LF,LF;RINCON_R01400:RF,RF;RINCON_S01400:SW,SW"/></ZoneGroup></ZoneGroups>"#;
+    let zones = zones_of(pair);
+    assert_eq!(zones.len(), 1);
+    let roles: Vec<&str> = zones[0].members.iter().map(|m| m.role).collect();
+    assert_eq!(roles, ["left", "right", "sub"]);
+    assert_eq!((zones[0].icon.as_str(), zones[0].configuration.as_str()), ("x-rincon-roomicon:bedroom", "1"));
+}
+
+#[test]
+fn the_speakers_of_a_room_are_read() {
+    household();
+    for (ip, model) in [("192.168.1.27", "Sonos Beam"), ("192.168.1.163", "Sonos One SL"), ("192.168.1.164", "Sonos One SL")] {
+        testing::respond("GET", &format!("{ip}:1400/xml/device_description.xml"), move |_, _| ok(format!("<root><device><modelName>{model}</modelName></device></root>")));
+    }
+    let sonos: Sonos = testing::open(json!({"host": "192.168.1.27"}), None);
+    let state = testing::check(&sonos, MANIFEST);
+    let salon = &state["RINCON_AAA01400"];
+    assert_eq!(salon["members"], json!(["Sonos Beam", "Sonos One SL", "Sonos One SL"]));
+    assert_eq!(salon["member_roles"], json!(["main", "left_rear", "right_rear"]));
+    assert_eq!(salon["member_ids"], json!(["RINCON_AAA01400", "RINCON_SAT101400", "RINCON_SAT201400"]));
+    assert_eq!(salon["member_addresses"], json!(["192.168.1.27", "192.168.1.163", "192.168.1.164"]));
+    assert_eq!(state["RINCON_CCC01400"]["member_ids"], json!(["RINCON_CCC01400"]));
+}
+
+#[test]
+fn a_surround_is_separated_and_attached_again() {
+    household();
+    speaker("192.168.1.163", |action, _| ok(envelope(action, "DeviceProperties", "")));
+    let sonos: Sonos = testing::open(json!({"host": "192.168.1.27"}), None);
+    // It leaves the home cinema, asked of the soundbar, and its room takes the name given.
+    sonos.act("RINCON_AAA01400", "media.player", "separate", &p(json!({"member": "RINCON_SAT101400", "name": "Bureau d'en haut"}))).unwrap();
+    assert!(did("192.168.1.27", "RemoveHTSatellite").unwrap().contains("<SatRoomUUID>RINCON_SAT101400</SatRoomUUID>"));
+    let named = did("192.168.1.163", "SetZoneAttributes").unwrap();
+    assert!(named.contains("<DesiredZoneName>Bureau d&apos;en haut</DesiredZoneName>"), "{named}");
+    // The soundbar itself, or a speaker of another room, is not separated.
+    assert!(sonos.act("RINCON_AAA01400", "media.player", "separate", &p(json!({"member": "RINCON_AAA01400"}))).is_err());
+    assert!(sonos.act("RINCON_AAA01400", "media.player", "separate", &p(json!({"member": "RINCON_CCC01400"}))).is_err());
+    // A speaker alone joins a home cinema: its whole map, with the new one.
+    sonos.act("RINCON_CCC01400", "media.player", "attach", &p(json!({"speaker": "Salon", "role": "sub"}))).unwrap();
+    let map = did("192.168.1.27", "AddHTSatellite").unwrap();
+    assert!(map.contains("<HTSatChanMapSet>RINCON_AAA01400:LF,RF;RINCON_SAT101400:LR;RINCON_SAT201400:RR;RINCON_CCC01400:SW</HTSatChanMapSet>"), "{map}");
+    // A place already taken, or a room of several speakers, is refused.
+    assert!(sonos.act("RINCON_CCC01400", "media.player", "attach", &p(json!({"speaker": "Salon", "role": "left_rear"}))).is_err());
+    assert!(sonos.act("RINCON_AAA01400", "media.player", "attach", &p(json!({"speaker": "Cuisine", "role": "right"}))).is_err());
+    // Two speakers alone make a stereo pair, asked of the left one.
+    sonos.act("RINCON_CCC01400", "media.player", "attach", &p(json!({"speaker": "RINCON_BBB01400", "role": "right"}))).unwrap();
+    let pair = did("192.168.1.29", "CreateStereoPair").unwrap();
+    assert!(pair.contains("<ChannelMapSet>RINCON_BBB01400:LF,LF;RINCON_CCC01400:RF,RF</ChannelMapSet>"), "{pair}");
+}
+
+#[test]
+fn a_name_given_in_breezone_names_the_sonos_room() {
+    household();
+    Sonos::rename(json!({"host": "192.168.1.27"}), None, "RINCON_CCC01400", " Cuisine d'été ").unwrap();
+    let named = did("192.168.1.28", "SetZoneAttributes").unwrap();
+    assert!(named.contains("<DesiredZoneName>Cuisine d&apos;été</DesiredZoneName>"), "{named}");
+    // The same name: nothing asked.
+    ASKED.with(|a| a.borrow_mut().clear());
+    Sonos::rename(json!({"host": "192.168.1.27"}), None, "RINCON_AAA01400", "Salon").unwrap();
+    assert!(did("192.168.1.27", "SetZoneAttributes").is_none());
+}

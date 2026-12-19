@@ -2296,12 +2296,12 @@ const es: Record<string, string> = {
   télévision: "televisión",
   "API locale des enceintes (port 1400), par l'une d'elles : sans compte Sonos":
     "API local de los altavoces (puerto 1400), a través de uno de ellos: sin cuenta Sonos",
-  "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris et groupes de chaque enceinte":
-    "lo que suena (título, artista, radio, televisión), volumen, silencio, favoritos y grupos de cada altavoz",
-  "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes":
-    "reproducción y pausa, pista siguiente o anterior, volumen, silencio, favorito que reproducir, agrupación de los altavoces",
-  "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur enceinte principale. Les favoris se gèrent dans l'application Sonos.":
-    "Una sola fuente para todo el hogar Sonos: los altavoces traseros, el subwoofer y el segundo altavoz de un par estéreo forman parte de su altavoz principal. Los favoritos se gestionan en la aplicación Sonos.",
+  "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris, groupes et enceintes de chaque pièce":
+    "lo que suena (título, artista, radio, televisión), volumen, silencio, favoritos, grupos y altavoces de cada estancia",
+  "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes, nom des pièces, enceintes séparées ou rattachées":
+    "reproducción y pausa, pista siguiente o anterior, volumen, silencio, favorito que reproducir, agrupación de los altavoces, nombre de las estancias, altavoces separados o vinculados",
+  "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur pièce. Séparez-les ou rattachez-les depuis les appareils ci-dessus ; le nom donné à un appareil devient celui de sa pièce Sonos. Les favoris se gèrent dans l'application Sonos.":
+    "Una sola fuente para todo el hogar Sonos: los altavoces traseros, el subwoofer y el segundo altavoz de un par estéreo forman parte de su estancia. Sepárelos o vincúlelos desde los dispositivos de arriba; el nombre dado a un dispositivo pasa a ser el de su estancia Sonos. Los favoritos se gestionan en la aplicación Sonos.",
   "en ligne": "en línea",
   "hors ligne": "sin conexión",
   "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ":
@@ -3905,6 +3905,30 @@ const es: Record<string, string> = {
   "Radio {n} · {chip}": "Radio {n} · {chip}",
   "Son interface web": "Su interfaz web",
   "Aucun appareil Zigbee pour l'instant.": "Aún no hay dispositivos Zigbee.",
+  Principale: "Principal",
+  Gauche: "Izquierdo",
+  Droite: "Derecho",
+  "Arrière gauche": "Trasero izquierdo",
+  "Arrière droite": "Trasero derecho",
+  "Caisson de basses": "Subwoofer",
+  "Enceinte séparée : elle apparaît comme un appareil à part":
+    "Altavoz separado: aparece como un dispositivo aparte",
+  "Enceinte rattachée": "Altavoz vinculado",
+  Enceinte: "Altavoz",
+  "Enceintes de cette pièce": "Altavoces de esta estancia",
+  "Une seule enceinte": "Un solo altavoz",
+  Séparer: "Separar",
+  "Rattacher à une autre pièce": "Vincular a otra estancia",
+  "Séparer « {speaker} » de « {room} » ?": "¿Separar «{speaker}» de «{room}»?",
+  "Elle devient une pièce à part dans l'application de la marque, et un appareil de Breezone que vous placez dans la pièce de votre choix. « {room} » joue aussitôt sans elle.":
+    "Pasa a ser una estancia aparte en la aplicación de la marca, y un dispositivo de Breezone que coloca en la estancia que quiera. «{room}» suena sin él al instante.",
+  "Nom de sa pièce": "Nombre de su estancia",
+  "Bureau, Chambre…": "Despacho, Dormitorio…",
+  "Rattacher « {name} »": "Vincular «{name}»",
+  "Elle joue alors avec cette pièce, comme une de ses enceintes arrière, son caisson ou la droite d'une paire stéréo, et n'est plus un appareil à part.":
+    "Suena entonces con esa estancia, como uno de sus altavoces traseros, su subwoofer o el derecho de un par estéreo, y deja de ser un dispositivo aparte.",
+  "Pièce à rejoindre": "Estancia a la que unirse",
+  Rattacher: "Vincular",
 }
 
 export default es
