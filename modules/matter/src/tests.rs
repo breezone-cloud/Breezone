@@ -348,7 +348,9 @@ fn border_routers() -> Value {
         {"extAddressHex": "5EB8A50DE95F5583", "addresses": ["192.168.1.38"], "extendedPanIdHex": "799F0B2B7AEF3EE1",
          "hostname": "7e91c748ff3829dcc87ef4416b2530b5.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Nest Wifi Router"},
         {"extAddressHex": "7A5DF4EBEB855BBE", "addresses": ["192.168.1.26"], "extendedPanIdHex": "799F0B2B7AEF3EE1",
-         "hostname": "869cfc52fc262e98d8a075566b251361.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Nest Wifi Router"}
+         "hostname": "869cfc52fc262e98d8a075566b251361.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Nest Wifi Router"},
+        {"extAddressHex": "62C1B2A40E7D019F", "addresses": ["192.168.1.45"], "extendedPanIdHex": "799F0B2B7AEF3EE1",
+         "hostname": "fuchsia-1c53-f9f6-978f.local", "networkName": "NEST-PAN-67BC", "vendorName": "Google Inc.", "modelName": "Google Nest Hub"}
     ])
 }
 
@@ -364,10 +366,10 @@ fn the_map_shows_the_border_routers_by_their_names() {
     m.on_message(1, &bytes(json!({"message_id": "routers", "result": border_routers()}))).unwrap();
     let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
     let labels: Vec<&str> = nodes.as_array().unwrap().iter().map(|n| n["label"].as_str().unwrap()).collect();
-    assert_eq!(labels, ["SLZB-MR1U", "Nest Wifi Router #5583", "Nest Wifi Router #5BBE"]);
+    assert_eq!(labels, ["SLZB-MR1U", "Nest Wifi Router #5583", "Nest Wifi Router #5BBE", "Google Nest Hub #019F"]);
     assert_eq!(nodes[0], json!({"id": "thread:7E8654F1B6AC6403", "ref": null, "role": "hub", "network": "thread", "online": true, "label": "SLZB-MR1U", "group": 1}));
     let groups: Vec<&Value> = nodes.as_array().unwrap().iter().map(|n| &n["group"]).collect();
-    assert_eq!(groups, [&json!(1), &json!(2), &json!(2)]);
+    assert_eq!(groups, [&json!(1), &json!(2), &json!(2), &json!(2)]);
     assert!(!nodes.to_string().contains("SLZB-a403") && !nodes.to_string().contains("NEST-PAN") && !nodes.to_string().contains("799F0B2B"));
 
     // The SLZB chosen for Matter: every network still drawn, its own first and marked.
@@ -378,7 +380,7 @@ fn the_map_shows_the_border_routers_by_their_names() {
     m.read().unwrap();
     m.on_message(1, &bytes(json!({"message_id": "routers", "result": border_routers()}))).unwrap();
     let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
-    assert_eq!(nodes.as_array().unwrap().len(), 3, "{nodes}");
+    assert_eq!(nodes.as_array().unwrap().len(), 4, "{nodes}");
     assert_eq!((&nodes[0]["label"], &nodes[0]["group"], &nodes[0]["matter"]), (&json!("SLZB-MR1U"), &json!(1), &json!(true)));
     assert_eq!((&nodes[1]["group"], &nodes[1]["matter"]), (&json!(2), &Value::Null));
 
@@ -400,5 +402,5 @@ fn the_map_shows_the_border_routers_by_their_names() {
     m.on_message(1, &bytes(json!({"message_id": "topology", "result": map}))).unwrap();
     let nodes = testing::check(&m, MANIFEST)["server"]["nodes"].clone();
     assert_eq!(nodes[0], json!({"id": "br1", "ref": null, "role": "hub", "network": "thread", "online": true, "label": "SLZB-MR1U", "group": 1, "matter": true}));
-    assert_eq!(nodes.as_array().unwrap().len(), 3, "{nodes}");
+    assert_eq!(nodes.as_array().unwrap().len(), 4, "{nodes}");
 }

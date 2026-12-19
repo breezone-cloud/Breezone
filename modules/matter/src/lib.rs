@@ -316,7 +316,7 @@ fn host_of(address: &str) -> &str {
 /// of its address when the host name is a hash (« Nest Wifi Router #5583 », as Google Home names it).
 fn router_label(router: &Value) -> Option<String> {
     let host = router["hostname"].as_str().map(|h| h.trim_end_matches('.').trim_end_matches(".local")).filter(|h| !h.is_empty());
-    let hashed = host.is_some_and(|h| h.len() >= 16 && h.bytes().all(|b| b.is_ascii_hexdigit()));
+    let hashed = host.is_some_and(generated_host);
     let model = router["modelName"].as_str().filter(|m| !m.is_empty() && *m != "BorderRouter");
     let tail = router["extAddressHex"].as_str().and_then(|e| e.get(e.len().saturating_sub(4)..));
     match (host, model, tail) {
@@ -325,6 +325,17 @@ fn router_label(router: &Value) -> Option<String> {
         (_, Some(m), None) => Some(m.to_string()),
         _ => None,
     }
+}
+
+/// A host name made by the system rather than given: a hash (Google's routers), or a word then
+/// groups of hex digits (`fuchsia-1c53-f9f6-978f`, a Nest Hub).
+fn generated_host(host: &str) -> bool {
+    let hex = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit());
+    if host.len() >= 16 && hex(host) {
+        return true;
+    }
+    let groups: Vec<&str> = host.split('-').skip(1).collect();
+    groups.len() >= 3 && groups.iter().all(|g| hex(g))
 }
 
 /// The digits of a manual code, or the text of a QR code.
