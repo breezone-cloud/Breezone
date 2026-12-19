@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-ambiance"
-version = "1.12.3"
+version = "1.13.0"
 dependencies = [
  "breezone-module-sdk",
 ]

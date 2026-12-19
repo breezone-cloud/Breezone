@@ -2198,8 +2198,8 @@ const es: Record<string, string> = {
     "Solo archivos de audio: MP3, M4A, AAC, FLAC, WAV u OGG",
   "Ajouter des fichiers": "Añadir archivos",
   "Sans titre": "Sin título",
-  "Donnez d'abord une enceinte à la platine (bouton ENCEINTES).":
-    "Primero dé un altavoz al plato (botón ALTAVOCES).",
+  "Choisissez d'abord où joue la platine (bouton Pièces).":
+    "Elige primero dónde suena el plato (botón Estancias).",
   "Envoi de « {name} »…": "Enviando «{name}»…",
   "Déposez pour jouer sur la platine {deck}":
     "Suelte para reproducir en el plato {deck}",
@@ -2244,16 +2244,16 @@ const es: Record<string, string> = {
   Favoris: "Favoritos",
   "Lecture impossible : « {title} »": "No se puede reproducir « {title} »",
   "Chercher un favori…": "Buscar un favorito…",
-  "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) : ses favoris s'affichent ici.":
-    "Primero dé un altavoz a un plato (botón ALTAVOCES): sus favoritos aparecen aquí.",
+  "Choisissez d'abord où joue une platine (bouton Pièces) : ses favoris s'affichent ici.":
+    "Elige primero dónde suena un plato (botón Estancias): sus favoritos aparecen aquí.",
   Albums: "Álbumes",
   "Rien ne correspond.": "Nada coincide.",
   "Ni dossier ni fichier audio ici.": "Ni carpeta ni archivo de audio aquí.",
   "Dossier trop grand : seules les 2 000 premières entrées sont affichées.":
     "Carpeta demasiado grande: solo se muestran sus 2000 primeras entradas.",
   "Chercher dans ce dossier…": "Buscar en esta carpeta…",
-  "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) pour y jouer les albums.":
-    "Primero dé un altavoz a un plato (botón ALTAVOCES) para reproducir los álbumes en él.",
+  "Choisissez d'abord où joue une platine (bouton Pièces) pour y jouer les albums.":
+    "Elige primero dónde suena un plato (botón Estancias) para reproducir los álbumes.",
   "Pour jouer les fichiers et les albums, les enceintes doivent joindre Breezone sur le réseau local.":
     "Para reproducir los archivos y los álbumes, los altavoces deben alcanzar Breezone en la red local.",
   "Indiquer son adresse dans Réglages › Serveurs":
@@ -3928,6 +3928,13 @@ const es: Record<string, string> = {
     "Suena entonces con esa estancia, como uno de sus altavoces traseros, su subwoofer o el derecho de un par estéreo, y deja de ser un dispositivo aparte.",
   "Pièce à rejoindre": "Estancia a la que unirse",
   Rattacher: "Vincular",
+  "Une enceinte seule": "Un solo altavoz",
+  "Aucune pièce n'a d'enceinte : rangez les enceintes dans leurs pièces depuis leur fiche.":
+    "Ninguna estancia tiene altavoz: coloca los altavoces en sus estancias desde su ficha.",
+  "joue sur {deck}": "suena en {deck}",
+  "Joue dans": "Suena en",
+  "Volume de la platine {deck}": "Volumen del plato {deck}",
+  "Table et lumières": "Mesa y luces",
 }
 
 export default es

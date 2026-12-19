@@ -1,4 +1,10 @@
-import { expect, test, type Page } from "@playwright/test"
+import {
+  expect,
+  test as base,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test"
 
 /* The ambience page of the demonstration home (scripts/dev.sh --modules): its two decks, its
  * table, the speakers and the Hue lights with an entertainment area of a long name. */
@@ -7,20 +13,78 @@ const PAGE = "/m/ambiance/ambiance"
 const USER = process.env.BREEZONE_E2E_USER ?? "admin"
 const PASSWORD = process.env.BREEZONE_E2E_PASSWORD ?? "motdepasse1"
 
+/* Signed in once for all the tests, in one browser context: the server refuses a burst of sign-ins,
+ * and a refresh token serves once (a saved session would be stale by the second test). */
+const test = base.extend<object, { signedIn: BrowserContext }>({
+  signedIn: [
+    async ({ browser }, provide) => {
+      const context = await browser.newContext({
+        baseURL: process.env.BREEZONE_E2E_URL ?? "http://localhost:5173",
+        locale: "fr-FR",
+        colorScheme: "dark",
+      })
+      const page = await context.newPage()
+      await page.goto("/login")
+      await page.getByLabel("Identifiant").fill(USER)
+      await page.getByLabel("Mot de passe").fill(PASSWORD)
+      await page.getByRole("button", { name: "Se connecter" }).click()
+      await page.waitForURL((url) => !url.pathname.endsWith("/login"))
+      await page.close()
+      await provide(context)
+      await context.close()
+    },
+    { scope: "worker" },
+  ],
+  page: async ({ signedIn }, provide) => {
+    const page = await signedIn.newPage()
+    await provide(page)
+    await page.close()
+  },
+})
+
 const WIDTHS = [1024, 1280, 1440, 1920, 2560]
-const PANELS = ["Enceintes", "Lumières"] as const
+const PANELS = ["Pièces", "Lumières"] as const
+// Where this browser keeps whether the page shows its table and its lights (src/lib/ambiance-view.ts).
+const TABLE_KEY = "breezone.ambiance.table"
 
-async function signIn(page: Page) {
-  await page.goto("/login")
-  await page.getByLabel("Identifiant").fill(USER)
-  await page.getByLabel("Mot de passe").fill(PASSWORD)
-  await page.getByRole("button", { name: "Se connecter" }).click()
-  await page.waitForURL((url) => !url.pathname.endsWith("/login"))
-}
-
+/** The page with its table and its lights. */
 async function openAmbiance(page: Page) {
+  await page.evaluate((key) => localStorage.setItem(key, "1"), TABLE_KEY)
   await page.goto(PAGE)
   await expect(page.locator("[data-deck]")).toHaveCount(2)
+}
+
+/** The page folded: one plain player per deck, as a browser first sees it. */
+async function openFolded(page: Page) {
+  await page.evaluate((key) => localStorage.removeItem(key), TABLE_KEY)
+  await page.goto(PAGE)
+  await expect(page.locator("[data-player]")).toHaveCount(2)
+}
+
+/** The API as the administrator, to set the home up around a test. */
+async function admin(request: APIRequestContext) {
+  const login = await request.post("/api/auth/login", {
+    data: { username: USER, password: PASSWORD, device_name: "e2e" },
+  })
+  expect(login.ok()).toBeTruthy()
+  const { access_token } = await login.json()
+  const headers = { Authorization: `Bearer ${access_token}` }
+  return {
+    remove: async (path: string) => {
+      await request.delete(path, { headers })
+    },
+    get: async <T>(path: string): Promise<T> =>
+      (await request.get(path, { headers })).json(),
+    send: async <T>(
+      method: "POST" | "PUT",
+      path: string,
+      data: unknown
+    ): Promise<T> => {
+      const r = await request.fetch(path, { method, headers, data })
+      expect(r.ok(), `${method} ${path}: ${r.status()}`).toBeTruthy()
+      return r.json()
+    },
+  }
 }
 
 /** What of a deck or of its drawer shows outside it (not clipped by a part that scrolls or hides),
@@ -73,7 +137,8 @@ function layoutFaults(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page)
+  // The page of the app, to reach its storage before the ambience page opens.
+  await page.goto("/")
 })
 
 for (const width of WIDTHS) {
@@ -151,14 +216,14 @@ test("un seul panneau à la fois, dans le tiroir de la platine", async ({
   const button = (name: string) =>
     deck.getByRole("button", { name, exact: true })
   await button("Lumières").click()
-  await button("Enceintes").click()
-  await expect(button("Enceintes")).toHaveAttribute("aria-pressed", "true")
+  await button("Pièces").click()
+  await expect(button("Pièces")).toHaveAttribute("aria-pressed", "true")
   await expect(button("Lumières")).toHaveAttribute("aria-pressed", "false")
-  await expect(page.locator('[data-drawer="A"]')).toContainText("Enceintes")
+  await expect(page.locator('[data-drawer="A"]')).toContainText("Pièces")
   // Pressed again, the button folds the drawer.
-  await button("Enceintes").click()
+  await button("Pièces").click()
   await expect(page.locator('[data-drawer="A"]')).toHaveCount(0)
-  await expect(button("Enceintes")).toHaveAttribute("aria-pressed", "false")
+  await expect(button("Pièces")).toHaveAttribute("aria-pressed", "false")
 })
 
 test("le son reste à côté du transport, quel que soit le tiroir", async ({
@@ -189,4 +254,154 @@ test("une platine montre une seule rangée de pads", async ({ page }) => {
     )
     expect(new Set(tops).size).toBe(1)
   }
+})
+
+test("repliée, la page montre un lecteur par platine, sans table ni lumières", async ({
+  page,
+}) => {
+  await openFolded(page)
+  await expect(page.locator("[data-deck]")).toHaveCount(0)
+  await expect(page.locator("[data-mixer]")).toHaveCount(0)
+  for (const letter of ["A", "B"]) {
+    const player = page.locator(`[data-player="${letter}"]`)
+    for (const name of ["Précédent", "Suivant", "Pièce"])
+      await expect(player.getByRole("button", { name })).toBeVisible()
+    await expect(
+      player.getByRole("slider", { name: `Volume de la platine ${letter}` })
+    ).toBeVisible()
+  }
+  // The library stays, under the players.
+  await expect(page.getByText("charger sur la platine A ou B")).toBeVisible()
+  const table = page.getByRole("switch", { name: "Table et lumières" })
+  await table.click()
+  await expect(page.locator("[data-deck]")).toHaveCount(2)
+  await expect(page.locator("[data-player]")).toHaveCount(0)
+  // Kept by this browser.
+  await page.reload()
+  await expect(page.locator("[data-deck]")).toHaveCount(2)
+  await page.getByRole("switch", { name: "Table et lumières" }).click()
+  await expect(page.locator("[data-player]")).toHaveCount(2)
+})
+
+for (const width of [390, 1024, 1440]) {
+  test(`à ${width} px, les lecteurs repliés tiennent dans la page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await openFolded(page)
+    await page
+      .locator('[data-player="A"]')
+      .getByRole("button", { name: "Pièce" })
+      .click()
+    const faults = await page.evaluate(() => {
+      const out: string[] = []
+      for (const p of document.querySelectorAll<HTMLElement>("[data-player]")) {
+        const box = p.getBoundingClientRect()
+        for (const e of p.querySelectorAll("*")) {
+          const r = e.getBoundingClientRect()
+          if (!r.width || e.closest("[data-rooms-popover]")) continue
+          if (r.left < box.left - 1 || r.right > box.right + 1)
+            out.push(
+              `${p.dataset.player} : ${(e.textContent ?? e.tagName).slice(0, 30)}`
+            )
+        }
+      }
+      const root = document.scrollingElement!
+      if (root.scrollWidth > window.innerWidth + 1)
+        out.push(`la page défile en largeur (${root.scrollWidth} px)`)
+      return out
+    })
+    expect(faults).toEqual([])
+  })
+}
+
+test("une platine joue dans une pièce, prise à l'autre platine", async ({
+  page,
+  request,
+}) => {
+  const api = await admin(request)
+  type Device = {
+    id: number
+    name: string
+    kind: string
+    state: Record<string, unknown>
+  }
+  const speakers = (await api.get<Device[]>("/api/devices")).filter(
+    (d) => d.kind === "media.player" && !((d.state?.streams as number) > 1)
+  )
+  expect(
+    speakers.length,
+    "the demonstration home has speakers"
+  ).toBeGreaterThan(0)
+  const room = await api.send<{ id: number; name: string }>(
+    "POST",
+    "/api/rooms",
+    {
+      name: `Pièce de test ${Date.now() % 100000}`,
+      position: 99,
+    }
+  )
+  await api.send("PUT", `/api/devices/${speakers[0].id}`, { room_id: room.id })
+  await openFolded(page)
+  const pick = async (letter: "A" | "B") => {
+    const player = page.locator(`[data-player="${letter}"]`)
+    await player.getByRole("button", { name: "Pièce", exact: true }).click()
+    const popover = page.locator(`[data-rooms-popover="${letter}"]`)
+    const box = popover.getByRole("checkbox", { name: new RegExp(room.name) })
+    await box.click()
+    await expect(box).toHaveAttribute("aria-checked", "true", {
+      timeout: 10_000,
+    })
+    await popover.getByRole("button", { name: "Fermer" }).click()
+    await expect(player.getByRole("button", { name: room.name })).toBeVisible()
+  }
+  await pick("A")
+  // Taken by deck B, the room leaves deck A.
+  await pick("B")
+  await expect(
+    page.locator('[data-player="A"]').getByRole("button", { name: room.name })
+  ).toHaveCount(0, { timeout: 10_000 })
+  // Given back: the room off deck B.
+  await page
+    .locator('[data-player="B"]')
+    .getByRole("button", { name: room.name })
+    .click()
+  await page
+    .locator('[data-rooms-popover="B"]')
+    .getByRole("checkbox", { name: new RegExp(room.name) })
+    .click()
+  await expect(
+    page.locator('[data-player="B"]').getByRole("button", { name: room.name })
+  ).toHaveCount(0, { timeout: 10_000 })
+  await api.send("PUT", `/api/devices/${speakers[0].id}`, { room_id: null })
+  await api.remove(`/api/rooms/${room.id}`)
+})
+
+test("replier la page ramène le crossfader au milieu", async ({
+  page,
+  request,
+}) => {
+  const api = await admin(request)
+  type Device = {
+    id: number
+    source: string
+    reference: string
+    state: Record<string, unknown>
+  }
+  const mixer = async () =>
+    (await api.get<Device[]>("/api/devices")).find(
+      (d) => d.source === "ambiance" && d.reference === "table"
+    )!
+  const table = await mixer()
+  await api.send("POST", `/api/devices/${table.id}/actions`, {
+    trait: "audio.mixer",
+    action: "set",
+    params: { crossfader: 20 },
+  })
+  await openAmbiance(page)
+  await page.getByRole("switch", { name: "Table et lumières" }).click()
+  await expect(page.locator("[data-player]")).toHaveCount(2)
+  await expect
+    .poll(async () => (await mixer()).state.crossfader, { timeout: 10_000 })
+    .toBe(50)
 })

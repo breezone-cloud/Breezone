@@ -739,3 +739,82 @@ fn a_scenario_run_again_waits_for_its_point_not_where_the_last_run_ended() {
     testing::devices(vec![browser(at(24_000, 1_000_025), idle())]);
     assert_eq!(testing::check(&table, MANIFEST)["table"]["scenario_step"], 2, "past its point");
 }
+
+fn in_room(mut v: Value, room: i64) -> Value {
+    v["room_id"] = json!(room);
+    v
+}
+
+/// The Salon (room 1) has a soundbar and a sub, the Cuisine (room 2) one speaker, the Terrasse none.
+fn rooms() {
+    testing::reset();
+    testing::devices(vec![
+        in_room(speaker(10, "Barre du salon", 40, true, None), 1),
+        in_room(speaker(11, "Sub du salon", 40, false, None), 1),
+        in_room(speaker(12, "Cuisine", 20, false, None), 2),
+        speaker(13, "Terrasse", 30, false, None),
+    ]);
+}
+
+#[test]
+fn a_deck_plays_in_rooms() {
+    rooms();
+    let table: Ambiance = testing::open(json!({}), None);
+    table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 1}))).unwrap();
+    let state = testing::check(&table, MANIFEST);
+    assert_eq!((state["deck_a"]["rooms"].clone(), state["deck_a"]["zone"].clone()), (json!(["1"]), json!("Barre du salon + Sub du salon")));
+    assert!(acted().contains(&(11, "join".into(), json!({"speaker": "Barre du salon"}))), "the Salon plays: its sub joins at once");
+    // Deck B takes the Salon: deck A gives it up, speakers and all.
+    table.act("deck_b", "audio.deck", "toggle_room", &p(json!({"room": "1"}))).unwrap();
+    table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 2}))).unwrap();
+    let t = Ambiance::table();
+    assert_eq!((t.decks[0].rooms.clone(), t.decks[0].zone.clone()), (vec![2], vec![12]));
+    assert_eq!((t.decks[1].rooms.clone(), t.decks[1].zone.clone()), (vec![1], vec![10, 11]));
+    // A speaker of the Salon taken off alone: the Salon is no longer whole on deck B.
+    table.act("deck_b", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Sub du salon"}))).unwrap();
+    let t = Ambiance::table();
+    assert_eq!((t.decks[1].rooms.clone(), t.decks[1].zone.clone()), (vec![], vec![10]));
+    // Taken off again, a room leaves the deck with its speakers.
+    table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 2}))).unwrap();
+    assert_eq!((Ambiance::table().decks[0].rooms.clone(), Ambiance::table().decks[0].zone.clone()), (vec![], vec![]));
+    assert!(table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 9}))).is_err(), "a room without speakers");
+    assert!(table.act("deck_a", "audio.deck", "toggle_room", &Map::new()).is_err());
+}
+
+#[test]
+fn a_speaker_added_to_a_room_joins_its_deck() {
+    rooms();
+    let table: Ambiance = testing::open(json!({}), None);
+    table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 2}))).unwrap();
+    table.act("deck_b", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Terrasse"}))).unwrap();
+    // The Terrasse speaker is moved to the Cuisine: it follows the deck playing there.
+    testing::devices(vec![
+        in_room(speaker(10, "Barre du salon", 40, true, None), 1),
+        in_room(speaker(11, "Sub du salon", 40, false, None), 1),
+        in_room(speaker(12, "Cuisine", 20, false, None), 2),
+        in_room(speaker(13, "Terrasse", 30, false, None), 2),
+    ]);
+    let state = testing::check(&table, MANIFEST);
+    assert_eq!(state["deck_a"]["zone"], json!("Cuisine + Terrasse"));
+    assert_eq!(state["deck_b"].get("zone"), None, "taken from deck B");
+    assert_eq!(Ambiance::table().decks[0].rooms, vec![2]);
+}
+
+#[test]
+fn a_browser_on_a_deck_plays_alone_out_of_its_rooms() {
+    rooms();
+    let mut devices = vec![in_room(speaker(10, "Barre du salon", 40, true, None), 1), in_room(speaker(11, "Sub du salon", 40, false, None), 1)];
+    let mut browser = speaker(50, "Mac", 50, false, None);
+    browser["state"]["streams"] = json!(2);
+    devices.push(browser);
+    testing::devices(devices);
+    let table: Ambiance = testing::open(json!({}), None);
+    table.act("deck_a", "audio.deck", "toggle_room", &p(json!({"room": 1}))).unwrap();
+    table.act("deck_a", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Mac"}))).unwrap();
+    let state = testing::check(&table, MANIFEST);
+    assert_eq!((state["deck_a"]["zone"].clone(), state["deck_a"]["rooms"].clone()), (json!("Mac"), json!([])), "the Salon does not come back");
+    // The rooms are kept by the store.
+    let mut t = Table::default();
+    t.decks[1].rooms = vec![4];
+    assert_eq!(Table::from_json(&t.to_json()), t);
+}

@@ -8,6 +8,14 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- The ambience page opens folded, kept by each browser: one plain player per deck (its title,
+  where it is, previous / play / next, the rooms it plays in, its volume) above the library, without
+  the table, the stage and the lights; « Table et lumières » at the top of the page brings them back.
+  Folding the page brings the crossfader back to the middle, both decks heard.
+- A deck plays in rooms (ambiance 1.13.0): its « Pièces » button, and « Pièce » on a folded player,
+  list the rooms that have speakers, ticked or not, each with its speakers; a room the other deck
+  plays in says so and comes over when ticked. A speaker later put in that room follows the deck on
+  its own; a single speaker (this browser among them) can still be given to the deck alone.
 - Sonos speakers are managed room by room, as in the Sonos app (sonos 1.7.0): on the module's page,
   each room lists the speakers it is made of (the soundbar, its rear speakers and its sub, the two
   speakers of a stereo pair) with their model and address. « Séparer » makes a rear speaker, the sub

@@ -1,7 +1,7 @@
 import { useGoesWithChosen } from "@/lib/selected-installation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "react-router"
-import { CircleAlert } from "lucide-react"
+import { CircleAlert, SlidersHorizontal } from "lucide-react"
 import { toast } from "sonner"
 import type { DeviceView, UiBlock } from "@/lib/api"
 import { api } from "@/lib/api"
@@ -10,17 +10,22 @@ import { errorText } from "@/lib/format"
 import { primaryText } from "@/lib/generic-device"
 import { lang, t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { setTableShown, useTableShown } from "@/lib/ambiance-view"
 import { PageHeader } from "@/components/app-shell"
 import { GenericControls } from "@/components/generic-controls"
 import {
   AmbianceConsole,
+  AmbiancePlayers,
   LightSpots,
   MusicLibrary,
   SpeakerStage,
+  useAct,
+  useTable,
 } from "@/components/ambiance"
 import { FlowBlock, ItemsBlock } from "@/components/module-blocks"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 
 /** The blocks this version draws; any other says that it needs an update. */
 const KNOWN = new Set([
@@ -281,7 +286,60 @@ function Block({ module, block }: { module: string; block: UiBlock }) {
 }
 
 function Console({ module, parts }: { module: string; parts: UiBlock[] }) {
-  return <AmbianceConsole module={module} parts={parts} />
+  /* The table and the lights folded away: one plain player per deck. */
+  const table = useTableShown()
+  return table ? (
+    <AmbianceConsole module={module} parts={parts} />
+  ) : (
+    <AmbiancePlayers module={module} parts={parts} />
+  )
+}
+
+/** A page with decks: its mixing table and its lights, or plain players. */
+const hasDecks = (blocks: UiBlock[]) =>
+  blocks.some(
+    (b) =>
+      b.block === "console" &&
+      Array.isArray(b.parts) &&
+      (b.parts as UiBlock[]).some((p) => p.block === "deck")
+  )
+
+/** Shows or folds the table and the lights. Folded, the crossfader is out of reach: it goes back
+ * to the middle, both decks heard. */
+function TableSwitch({
+  module,
+  blocks,
+}: {
+  module: string
+  blocks: UiBlock[]
+}) {
+  const on = useTableShown()
+  const act = useAct()
+  const { of } = useTable(module)
+  const parts = blocks.flatMap((b) =>
+    b.block === "console" && Array.isArray(b.parts)
+      ? (b.parts as UiBlock[])
+      : []
+  )
+  const mixer = parts.find((p) => p.block === "mixer")
+  const table = mixer ? of(String(mixer.reference)) : undefined
+  const change = (show: boolean) => {
+    setTableShown(show)
+    if (!show && table?.can_control && table.state?.crossfader !== 50)
+      act.mutate({
+        d: table,
+        trait: "audio.mixer",
+        action: "set",
+        params: { crossfader: 50 },
+      })
+  }
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3 py-2 text-sm font-medium">
+      <SlidersHorizontal className="size-4 text-muted-foreground" />
+      {t("Table et lumières")}
+      <Switch checked={on} onCheckedChange={change} />
+    </label>
+  )
 }
 
 function Library({ module, block }: { module: string; block: UiBlock }) {
@@ -296,6 +354,7 @@ export function ModulePage() {
   const { module, page } = useParams()
   const pages = useQuery({ queryKey: ["ui-pages"], queryFn: api.uiPages })
   const found = pages.data?.find((p) => p.module === module && p.id === page)
+  const table = useTableShown()
   if (pages.isLoading) return <Skeleton className="h-64 rounded-3xl" />
   if (!found)
     return (
@@ -303,21 +362,41 @@ export function ModulePage() {
         {t("Cette page n'existe plus : son module a été retiré ou désactivé.")}
       </p>
     )
+  const decks = hasDecks(found.blocks)
+  /* Folded, the spots and the stage go with the table. */
+  const blocks =
+    decks && !table
+      ? found.blocks.filter((b) => b.style !== "spots" && b.style !== "stage")
+      : found.blocks
   return (
     <>
       {/* Spots on its sides: room for them on a wide screen. */}
       <div
         className={cn(
           "relative",
-          found.blocks.some((b) => b.style === "spots") && "xl:px-24"
+          blocks.some((b) => b.style === "spots") && "xl:px-24"
         )}
       >
         {/* A mixing console speaks for itself: no title above it. */}
-        {!found.blocks.some((b) => b.block === "console") && (
-          <PageHeader title={found.label[lang()]} />
+        {decks
+          ? !table && (
+              <PageHeader
+                title={found.label[lang()]}
+                actions={
+                  <TableSwitch module={found.module} blocks={found.blocks} />
+                }
+              />
+            )
+          : !found.blocks.some((b) => b.block === "console") && (
+              <PageHeader title={found.label[lang()]} />
+            )}
+        {decks && table && (
+          <div className="mb-4 flex justify-end">
+            <TableSwitch module={found.module} blocks={found.blocks} />
+          </div>
         )}
         <div className="grid gap-6">
-          {found.blocks.map((b, i) => (
+          {blocks.map((b, i) => (
             <Block key={i} module={found.module} block={b} />
           ))}
         </div>

@@ -45,6 +45,9 @@ pub const LIGHT_COLOR: &str = "#ffb46b";
 pub struct Deck {
     /// The ids of its speakers (Breezone's), the leader first.
     pub zone: Vec<i64>,
+    /// The rooms it plays in (Breezone's ids): all their speakers are in its zone, those added to
+    /// the room later too.
+    pub rooms: Vec<i64>,
     pub volume: i64,
     pub pads: Vec<String>,
     pub colors: Vec<String>,
@@ -86,6 +89,7 @@ impl Default for Deck {
     fn default() -> Self {
         Deck {
             zone: vec![],
+            rooms: vec![],
             volume: 50,
             pads: vec![String::new(); PADS],
             colors: vec![NO_COLOR.to_string(); PADS],
@@ -134,6 +138,7 @@ impl Table {
             let ids = |k: &str| d[k].as_array().map(|z| z.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
             t.decks[i] = Deck {
                 zone: ids("zone"),
+                rooms: ids("rooms"),
                 volume: d["volume"].as_i64().unwrap_or(50).clamp(0, 100),
                 pads: padded(strings(&d["pads"])),
                 colors: padded(strings(&d["colors"])),
@@ -162,7 +167,7 @@ impl Table {
             .decks
             .iter()
             .map(|d| {
-                json!({"zone": d.zone, "volume": d.volume, "pads": d.pads, "colors": d.colors, "lights": d.lights, "sync": d.sync,
+                json!({"zone": d.zone, "rooms": d.rooms, "volume": d.volume, "pads": d.pads, "colors": d.colors, "lights": d.lights, "sync": d.sync,
                     "light_color": d.light_color, "light_colors": d.light_colors, "light_brightness": d.light_brightness, "track_colors": d.track_colors,
                     "light_effect": d.light_effect, "light_speed": d.light_speed, "light_offset_ms": d.light_offset_ms})
             })
@@ -187,6 +192,55 @@ impl Table {
             out.extend(d.zone.iter().map(|id| (*id, i, v.round() as i64)));
         }
         out
+    }
+
+    /// Puts a room on a deck, or takes it off: its speakers (those of one stream) go with it, taken
+    /// from the other deck. A speaker of several streams plays alone, so it gives way.
+    pub fn toggle_room(&mut self, deck: usize, room: i64, speakers: &[Speaker]) -> bool {
+        let of_room: Vec<i64> = speakers.iter().filter(|s| s.room == Some(room) && !s.shared()).map(|s| s.id).collect();
+        if let Some(at) = self.decks[deck].rooms.iter().position(|r| *r == room) {
+            self.decks[deck].rooms.remove(at);
+            self.decks[deck].zone.retain(|id| !of_room.contains(id));
+            return false;
+        }
+        self.decks[1 - deck].rooms.retain(|r| *r != room);
+        self.decks[1 - deck].zone.retain(|id| !of_room.contains(id));
+        self.decks[deck].rooms.push(room);
+        let shared = |id: i64| speakers.iter().any(|x| x.id == id && x.shared());
+        self.decks[deck].zone.retain(|id| !shared(*id));
+        for id in of_room {
+            if !self.decks[deck].zone.contains(&id) {
+                self.decks[deck].zone.push(id);
+            }
+        }
+        true
+    }
+
+    /// A speaker added to a room since joins the deck that plays there (taken from the other).
+    /// Tells whether anything changed.
+    pub fn follow_rooms(&mut self, speakers: &[Speaker]) -> bool {
+        let mut changed = false;
+        for deck in 0..2 {
+            for r in self.decks[deck].rooms.clone() {
+                for s in speakers.iter().filter(|s| s.room == Some(r) && !s.shared()) {
+                    if !self.decks[deck].zone.contains(&s.id) {
+                        self.decks[1 - deck].zone.retain(|id| *id != s.id);
+                        self.decks[deck].zone.push(s.id);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        changed
+    }
+
+    /// A speaker put on a deck or taken off one alone: the rooms it leaves are no longer whole.
+    pub fn speaker_moved(&mut self, room: Option<i64>) {
+        if let Some(r) = room {
+            for d in &mut self.decks {
+                d.rooms.retain(|x| *x != r);
+            }
+        }
     }
 
     /// Puts a light on a deck, or takes it off: a light follows one deck at most.
@@ -229,6 +283,8 @@ impl Table {
 pub struct Speaker {
     pub id: i64,
     pub name: String,
+    /// Its room in the home (Breezone's id).
+    pub room: Option<i64>,
     pub available: bool,
     pub state: Map<String, Value>,
     /// How many streams it plays at once (1: one deck at most).
@@ -244,6 +300,7 @@ impl Speaker {
         Some(Speaker {
             id: v["id"].as_i64()?,
             name: v["name"].as_str().unwrap_or_default().to_string(),
+            room: v["room_id"].as_i64(),
             available: v["available"].as_bool().unwrap_or(false),
             state: v["state"].as_object().cloned().unwrap_or_default(),
             streams: v["state"]["streams"].as_i64().unwrap_or(1).max(1),
@@ -368,6 +425,7 @@ pub fn deck_state(table: &Table, deck: usize, speakers: &[Speaker], lights: &[Li
         s.insert("zone".into(), json!(names.join(" + ")));
     }
     s.insert("zone_speakers".into(), json!(names));
+    s.insert("rooms".into(), json!(d.rooms.iter().map(i64::to_string).collect::<Vec<_>>()));
     s.insert("speakers".into(), json!(speakers.iter().filter(|x| x.available).map(|x| x.name.as_str()).collect::<Vec<_>>()));
     let own: Vec<&str> = d.lights.iter().filter_map(|id| lights.iter().find(|l| l.id == *id)).map(|l| l.name.as_str()).collect();
     s.insert("deck_lights".into(), json!(own));
@@ -749,6 +807,12 @@ impl Ambiance {
                 let name = params.get("speaker").and_then(Value::as_str).unwrap_or_default();
                 let s = speakers.iter().find(|s| s.name == name).ok_or_else(|| Error::Invalid(format!("no speaker « {name} »")))?;
                 let added = t.toggle(deck, s.id, |id| speakers.iter().any(|x| x.id == id && x.shared()));
+                if s.shared() && added {
+                    // It plays alone on the deck: no room is the deck's any longer.
+                    t.decks[deck].rooms.clear();
+                } else {
+                    t.speaker_moved(s.room);
+                }
                 Ambiance::save(&t);
                 if added {
                     // A deck that plays takes it in its group at once.
@@ -760,6 +824,28 @@ impl Ambiance {
                     Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
                 } else if !s.shared() && !s.group().is_empty() {
                     host::act(s.id, PLAYER, "leave", &json!({}))?;
+                }
+                Ok(())
+            }
+            "toggle_room" => {
+                let room = params.get("room").and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok())).ok_or_else(|| Error::Invalid("`room` is required".into()))?;
+                if !speakers.iter().any(|s| s.room == Some(room) && !s.shared()) {
+                    return Err(Error::Invalid(format!("no speaker in room {room}")));
+                }
+                let before = t.decks[deck].zone.clone();
+                let added = t.toggle_room(deck, room, &speakers);
+                Ambiance::save(&t);
+                if added {
+                    let playing =
+                        t.decks[deck].zone.first().and_then(|id| speakers.iter().find(|x| x.id == *id)).and_then(|l| l.on(deck).state.get("playing")?.as_bool()) == Some(true);
+                    if playing && t.decks[deck].zone.len() > 1 {
+                        Ambiance::group(&t, deck, &speakers)?;
+                    }
+                    Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+                } else {
+                    for s in speakers.iter().filter(|s| before.contains(&s.id) && !t.decks[deck].zone.contains(&s.id) && !s.group().is_empty()) {
+                        host::act(s.id, PLAYER, "leave", &json!({}))?;
+                    }
                 }
                 Ok(())
             }
@@ -958,6 +1044,10 @@ impl Driver for Ambiance {
         let mut t = Ambiance::table();
         let (speakers, lights) = Ambiance::home()?;
         let now = host::now();
+        if t.follow_rooms(&speakers) {
+            Ambiance::save(&t);
+            Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
+        }
         scenario::tick(&mut t, &speakers, now);
         let mut out = vec![];
         for (i, r) in DECKS.iter().enumerate() {

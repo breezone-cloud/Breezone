@@ -3,6 +3,7 @@ import {
   memo,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -18,7 +19,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import {
+  Check,
   ChevronRight,
+  Disc3,
   Folder,
   GripVertical,
   Laptop,
@@ -30,6 +33,7 @@ import {
   Radio,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   SkipBack,
   SkipForward,
@@ -73,6 +77,7 @@ import {
   webPlayer,
 } from "@/lib/web-player"
 import { cn } from "@/lib/utils"
+import { useChosenRooms } from "@/lib/selected-installation"
 import { LIGHT_COLORS, LIGHT_EFFECTS, LIGHT_SPEEDS } from "@/lib/ambiance-looks"
 import { usePresenting } from "@/components/app-shell"
 import { Confirm } from "@/components/confirm"
@@ -2420,6 +2425,371 @@ function PadSheet({
 
 /* The lights of a deck: in sync, those it takes follow what it plays, in its colour (or that of the
  * track playing), at its brightness. A light follows one deck at most. */
+/** The rooms of the installation that have speakers, each with its speakers (those of one
+ * stream: a browser plays alone, never as part of a room). */
+function useSpeakerRooms() {
+  const rooms = useChosenRooms()
+  const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices }).data
+  return useMemo(() => {
+    const all = speakersOf(devices).filter(
+      (d) => d.source !== "breezone.node" && (num(stateOf(d).streams) ?? 1) <= 1
+    )
+    return (rooms ?? [])
+      .map((room) => ({
+        room,
+        speakers: all.filter((s) => s.room_id === room.id),
+      }))
+      .filter((r) => r.speakers.length)
+  }, [rooms, devices])
+}
+
+/** The rooms a deck plays in, one tick each: a room the other deck plays in says so, and comes
+ * over when ticked. */
+function DeckRooms({
+  d,
+  other,
+  index,
+  usable,
+}: {
+  d: DeviceView
+  other: DeviceView | undefined
+  index: 0 | 1
+  usable: boolean
+}) {
+  const act = useAct()
+  const rooms = useSpeakerRooms()
+  const mine = words(stateOf(d).rooms)
+  const theirs = words(stateOf(other).rooms)
+  const color = DECK_COLOR[index]
+  const them = DECK_COLOR[1 - index]
+  const otherLetter = index === 0 ? "B" : "A"
+  if (!rooms.length)
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "Aucune pièce n'a d'enceinte : rangez les enceintes dans leurs pièces depuis leur fiche."
+        )}
+      </p>
+    )
+  return (
+    <ul data-deck-rooms className="grid gap-1.5">
+      {rooms.map(({ room, speakers }) => {
+        const on = mine.includes(String(room.id))
+        const taken = theirs.includes(String(room.id))
+        return (
+          <li key={room.id}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              disabled={!usable}
+              onClick={() =>
+                act.mutate({
+                  d,
+                  trait: "audio.deck",
+                  action: "toggle_room",
+                  params: { room: room.id },
+                })
+              }
+              className="flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left disabled:opacity-50"
+              style={
+                on
+                  ? {
+                      borderColor: color,
+                      background: `color-mix(in oklch, ${color} 10%, transparent)`,
+                    }
+                  : undefined
+              }
+            >
+              <span
+                className="grid size-4.5 shrink-0 place-items-center rounded-[5px] border"
+                style={
+                  on
+                    ? {
+                        background: color,
+                        borderColor: "transparent",
+                        color: "var(--color-primary-foreground)",
+                      }
+                    : undefined
+                }
+              >
+                {on && <Check className="size-3" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-medium">
+                    {room.name}
+                  </span>
+                  {taken && (
+                    <span
+                      className="shrink-0 rounded px-1 text-[10px] font-bold"
+                      style={{
+                        background: them,
+                        color: "var(--color-primary-foreground)",
+                      }}
+                    >
+                      {otherLetter}
+                    </span>
+                  )}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {speakers.map((x) => x.name).join(" + ")}
+                </span>
+                {taken && (
+                  <span className="block text-xs" style={{ color: them }}>
+                    {t("joue sur {deck}", { deck: otherLetter })}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** A deck as a plain player, the table and the lights folded away: what it plays, where it is,
+ * previous / play / next, the rooms it plays in and its volume. */
+function DeckPlayer({
+  d,
+  other,
+  index,
+}: {
+  d: DeviceView | undefined
+  other: DeviceView | undefined
+  index: 0 | 1
+}) {
+  const act = useAct()
+  const [choosing, setChoosing] = useState(false)
+  const [volume, setVolume] = useState<number | null>(null)
+  const rooms = useSpeakerRooms()
+  const me = useMyPlayer()
+  const local = useStreamSettled(index)
+  if (!d) return null
+  const st = stateOf(d)
+  const zone = words(st.zone_speakers)
+  const here = !!me && zone.includes(me.name)
+  const color = DECK_COLOR[index]
+  const letter = index === 0 ? "A" : "B"
+  const playing = here ? local.playing : st.playing === true
+  const duration = here ? local.duration : num(st.track_duration)
+  const heard: Heard = {
+    index,
+    here,
+    reading: num(st.track_position) ?? null,
+    playing: st.playing === true,
+  }
+  const usable = d.can_control && d.available
+  const send = (action: string, params: Record<string, unknown> = {}) =>
+    act.mutate({ d, trait: "audio.deck", action, params })
+  const title =
+    text(st.title)?.replace(AUDIO_EXT, "") ??
+    text(st.station) ??
+    (zone.length ? t("Rien en lecture") : t("Aucune enceinte"))
+  const subtitle = [text(st.artist), text(st.title) ? text(st.station) : null]
+    .filter(Boolean)
+    .join(" · ")
+  const mine = words(st.rooms)
+  const playedIn = rooms.filter((r) => mine.includes(String(r.room.id)))
+  /* Speakers of the deck outside its rooms (taken one by one, this browser): told by name. */
+  const roomed = new Set(playedIn.flatMap((r) => r.speakers.map((x) => x.name)))
+  const alone = zone.filter((n) => !roomed.has(n))
+  const level = volume ?? num(st.volume) ?? 0
+  const chip =
+    "inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2.5 py-1 text-xs font-semibold"
+  return (
+    <section
+      data-player={letter}
+      className="@container relative min-w-0 rounded-3xl border bg-card p-4"
+      style={{ borderColor: `color-mix(in oklch, ${color} 45%, transparent)` }}
+    >
+      <div className="flex min-w-0 gap-4 @max-[26rem]:flex-col">
+        <div
+          aria-hidden
+          className="relative grid size-28 shrink-0 place-items-center rounded-2xl @max-[26rem]:size-20"
+          style={{
+            background: `radial-gradient(circle at 35% 30%, color-mix(in oklch, ${color} 70%, white 10%), color-mix(in oklch, ${color} 12%, var(--color-card)) 75%)`,
+          }}
+        >
+          <Disc3
+            className={cn("size-10 opacity-70", playing && "animate-spin")}
+            style={{ animationDuration: "4s" }}
+          />
+          <span
+            className="absolute top-2 left-2 rounded px-1.5 text-[10px] font-bold"
+            style={{
+              background: color,
+              color: "var(--color-primary-foreground)",
+            }}
+          >
+            {letter}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-lg font-semibold" title={title}>
+            {title}
+          </div>
+          <div className="truncate text-sm text-muted-foreground">
+            {subtitle || " "}
+          </div>
+          <DeckClock
+            heard={heard}
+            duration={duration}
+            color={color}
+            disabled={!usable}
+            onSeek={(to) => send("seek", { position: to })}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!usable}
+              onClick={() => send("previous")}
+              aria-label={t("Précédent")}
+              className="grid size-10 place-items-center rounded-xl border disabled:opacity-50"
+            >
+              <SkipBack className="size-4" />
+            </button>
+            <button
+              type="button"
+              disabled={!usable || !zone.length}
+              onClick={() => send("set", { playing: !playing })}
+              aria-label={playing ? t("Pause") : t("Lecture")}
+              className="grid size-12 place-items-center rounded-2xl text-primary-foreground disabled:opacity-50"
+              style={{ background: color }}
+            >
+              {playing ? (
+                <Pause className="size-5 fill-current" />
+              ) : (
+                <Play className="size-5 fill-current" />
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={!usable}
+              onClick={() => send("next")}
+              aria-label={t("Suivant")}
+              className="grid size-10 place-items-center rounded-xl border disabled:opacity-50"
+            >
+              <SkipForward className="size-4" />
+            </button>
+            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+              {playedIn.map((r) => (
+                <button
+                  key={r.room.id}
+                  type="button"
+                  onClick={() => setChoosing((c) => !c)}
+                  className={chip}
+                  style={{ borderColor: color, color }}
+                >
+                  <Speaker className="size-3.5 shrink-0" />
+                  <span className="truncate">{r.room.name}</span>
+                </button>
+              ))}
+              {alone.map((n) => (
+                <span
+                  key={n}
+                  className={chip}
+                  style={{ borderColor: color, color }}
+                >
+                  {me?.name === n ? (
+                    <Laptop className="size-3.5 shrink-0" />
+                  ) : (
+                    <Speaker className="size-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {me?.name === n ? t("Cet appareil") : n}
+                  </span>
+                </span>
+              ))}
+              <button
+                type="button"
+                aria-expanded={choosing}
+                onClick={() => setChoosing((c) => !c)}
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Plus className="size-3.5" />
+                {t("Pièce")}
+              </button>
+            </div>
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <Volume2 className="size-4 shrink-0" aria-label={t("Volume")} />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={level}
+              disabled={!usable}
+              aria-label={t("Volume de la platine {deck}", { deck: letter })}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              onPointerUp={() => {
+                if (volume !== null) send("set", { volume })
+                setVolume(null)
+              }}
+              onKeyUp={() => {
+                if (volume !== null) send("set", { volume })
+                setVolume(null)
+              }}
+              className="w-0 min-w-0 flex-1"
+              style={{ accentColor: color }}
+            />
+            <span className="w-9 text-right tabular-nums">{level} %</span>
+          </label>
+        </div>
+      </div>
+      {choosing && (
+        <div
+          data-rooms-popover={letter}
+          className="absolute top-full right-4 z-30 mt-2 w-[min(320px,calc(100%-2rem))] rounded-2xl border bg-popover p-3 shadow-2xl"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {t("Joue dans")}
+            </span>
+            <button
+              type="button"
+              onClick={() => setChoosing(false)}
+              aria-label={t("Fermer")}
+              className="grid size-7 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <DeckRooms d={d} other={other} index={index} usable={usable} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** The decks as plain players, side by side when there is room. */
+export function AmbiancePlayers({
+  module,
+  parts,
+}: {
+  module: string
+  parts: { block: string; reference?: unknown }[]
+}) {
+  const { of } = useTable(module)
+  useEffect(() => webPlayer.start(), [])
+  useQuery({
+    queryKey: ["devices"],
+    queryFn: api.devices,
+    refetchInterval: 3000,
+  })
+  const decks = parts
+    .filter((p) => p.block === "deck")
+    .map((p) => of(String(p.reference)))
+  return (
+    <div data-ambiance-players className="grid gap-4 lg:grid-cols-2">
+      {decks.slice(0, 2).map((d, i) => (
+        <DeckPlayer key={i} d={d} other={decks[1 - i]} index={i as 0 | 1} />
+      ))}
+    </div>
+  )
+}
+
 function DeckLights({
   d,
   color,
@@ -2887,6 +3257,7 @@ function Deck({
   d,
   pads,
   index,
+  other,
   speakers,
   queue: place,
   onQueue,
@@ -2894,6 +3265,8 @@ function Deck({
   d: DeviceView | undefined
   pads: DeviceView | undefined
   index: 0 | 1
+  /** The other deck: the rooms it plays in. */
+  other: DeviceView | undefined
   speakers: string[]
   queue: QueuePlace
   /** Opens or folds the playlist (`true`: opens it). */
@@ -2996,7 +3369,7 @@ function Deck({
       <SideButton
         on={shown && panel === "speakers"}
         color={color}
-        label={t("Enceintes")}
+        label={t("Pièces")}
         onClick={() => openPanel("speakers")}
       >
         <Speaker />
@@ -3277,84 +3650,90 @@ function Deck({
         {panel === "lights" ? (
           <DeckLights d={d} color={color} usable={usable} send={send} />
         ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={!usable || !me}
-              title={
-                me
-                  ? undefined
-                  : link.connected
-                    ? t("Breezone prépare cet appareil…")
-                    : t("Cet appareil n'est pas relié à Breezone.")
-              }
-              onClick={() =>
-                me &&
-                act.mutate({
-                  d,
-                  trait: "audio.deck",
-                  action: "toggle_speaker",
-                  params: { speaker: me.name },
-                })
-              }
-              aria-pressed={here}
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
-              style={
-                here
-                  ? {
-                      background: color,
-                      borderColor: "transparent",
-                      color: "var(--color-primary-foreground)",
-                      fontWeight: 600,
-                    }
-                  : undefined
-              }
-            >
-              <Laptop className="size-3.5" />
-              {t("Cet appareil")}
-            </button>
-            <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-            {speakers.filter((name) => name !== me?.name).length ? (
-              speakers
-                .filter((name) => name !== me?.name)
-                .map((name) => {
-                  const mine = zone.includes(name)
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={!usable}
-                      onClick={() => {
-                        act.mutate({
-                          d,
-                          trait: "audio.deck",
-                          action: "toggle_speaker",
-                          params: { speaker: name },
-                        })
-                      }}
-                      title={name}
-                      className="max-w-full truncate rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
-                      style={
-                        mine
-                          ? {
-                              background: color,
-                              borderColor: "transparent",
-                              color: "var(--color-primary-foreground)",
-                              fontWeight: 600,
-                            }
-                          : undefined
+          <>
+            <DeckRooms d={d} other={other} index={index} usable={usable} />
+            <p className="mt-4 mb-1.5 text-xs font-semibold text-muted-foreground">
+              {t("Une enceinte seule")}
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!usable || !me}
+                title={
+                  me
+                    ? undefined
+                    : link.connected
+                      ? t("Breezone prépare cet appareil…")
+                      : t("Cet appareil n'est pas relié à Breezone.")
+                }
+                onClick={() =>
+                  me &&
+                  act.mutate({
+                    d,
+                    trait: "audio.deck",
+                    action: "toggle_speaker",
+                    params: { speaker: me.name },
+                  })
+                }
+                aria-pressed={here}
+                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
+                style={
+                  here
+                    ? {
+                        background: color,
+                        borderColor: "transparent",
+                        color: "var(--color-primary-foreground)",
+                        fontWeight: 600,
                       }
-                    >
-                      {name}
-                    </button>
-                  )
-                })
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                {t("Aucune enceinte.")}
-              </span>
-            )}
-          </div>
+                    : undefined
+                }
+              >
+                <Laptop className="size-3.5" />
+                {t("Cet appareil")}
+              </button>
+              <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
+              {speakers.filter((name) => name !== me?.name).length ? (
+                speakers
+                  .filter((name) => name !== me?.name)
+                  .map((name) => {
+                    const mine = zone.includes(name)
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={!usable}
+                        onClick={() => {
+                          act.mutate({
+                            d,
+                            trait: "audio.deck",
+                            action: "toggle_speaker",
+                            params: { speaker: name },
+                          })
+                        }}
+                        title={name}
+                        className="max-w-full truncate rounded-full border px-2.5 py-1 text-xs disabled:opacity-50"
+                        style={
+                          mine
+                            ? {
+                                background: color,
+                                borderColor: "transparent",
+                                color: "var(--color-primary-foreground)",
+                                fontWeight: 600,
+                              }
+                            : undefined
+                        }
+                      >
+                        {name}
+                      </button>
+                    )
+                  })
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {t("Aucune enceinte.")}
+                </span>
+              )}
+            </div>
+          </>
         )}
       </>
     )
@@ -3362,7 +3741,7 @@ function Deck({
     Exclude<Panel, "queue">,
     [string, typeof Volume2]
   > = {
-    speakers: [t("Enceintes"), Speaker],
+    speakers: [t("Pièces"), Speaker],
     lights: [t("Lumières"), Lightbulb],
   }
   const head =
@@ -3521,7 +3900,7 @@ function Deck({
           setDropping(false)
           if (!heardSomewhere) {
             toast.error(
-              t("Donnez d'abord une enceinte à la platine (bouton ENCEINTES).")
+              t("Choisissez d'abord où joue la platine (bouton Pièces).")
             )
             return
           }
@@ -3909,6 +4288,7 @@ export function AmbianceConsole({
             d={deckDevices[0]}
             pads={of(String(decks[0].pads))}
             index={0}
+            other={deckDevices[1]}
             speakers={speakers}
             queue={places[0]}
             onQueue={toggle(0)}
@@ -3922,6 +4302,7 @@ export function AmbianceConsole({
             d={deckDevices[1]}
             pads={of(String(decks[1].pads))}
             index={1}
+            other={deckDevices[0]}
             speakers={speakers}
             queue={places[1]}
             onQueue={toggle(1)}
@@ -4429,10 +4810,10 @@ export function MusicLibrary({
         <p className="mt-3 text-sm text-muted-foreground">
           {tab === "folder"
             ? t(
-                "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) pour y jouer les albums."
+                "Choisissez d'abord où joue une platine (bouton Pièces) pour y jouer les albums."
               )
             : t(
-                "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) : ses favoris s'affichent ici."
+                "Choisissez d'abord où joue une platine (bouton Pièces) : ses favoris s'affichent ici."
               )}
         </p>
       ) : tab === "folder" ? (

@@ -2172,8 +2172,8 @@ const en: Record<string, string> = {
     "Audio files only: MP3, M4A, AAC, FLAC, WAV or OGG",
   "Ajouter des fichiers": "Add files",
   "Sans titre": "Untitled",
-  "Donnez d'abord une enceinte à la platine (bouton ENCEINTES).":
-    "First give the deck a speaker (SPEAKERS button).",
+  "Choisissez d'abord où joue la platine (bouton Pièces).":
+    "First choose where the deck plays (Rooms button).",
   "Envoi de « {name} »…": "Sending « {name} »…",
   "Déposez pour jouer sur la platine {deck}": "Drop to play on deck {deck}",
   "{n} titre": "{n} track",
@@ -2217,16 +2217,16 @@ const en: Record<string, string> = {
   Favoris: "Favourites",
   "Lecture impossible : « {title} »": "Cannot play « {title} »",
   "Chercher un favori…": "Search a favourite…",
-  "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) : ses favoris s'affichent ici.":
-    "First give a deck a speaker (SPEAKERS button): its favourites show here.",
+  "Choisissez d'abord où joue une platine (bouton Pièces) : ses favoris s'affichent ici.":
+    "First choose where a deck plays (Rooms button): its favourites show here.",
   Albums: "Albums",
   "Rien ne correspond.": "Nothing matches.",
   "Ni dossier ni fichier audio ici.": "No folder nor audio file here.",
   "Dossier trop grand : seules les 2 000 premières entrées sont affichées.":
     "Folder too large: only its first 2,000 entries are shown.",
   "Chercher dans ce dossier…": "Search this folder…",
-  "Donnez d'abord une enceinte à une platine (bouton ENCEINTES) pour y jouer les albums.":
-    "First give a deck a speaker (SPEAKERS button) to play the albums on it.",
+  "Choisissez d'abord où joue une platine (bouton Pièces) pour y jouer les albums.":
+    "First choose where a deck plays (Rooms button) to play the albums there.",
   "Pour jouer les fichiers et les albums, les enceintes doivent joindre Breezone sur le réseau local.":
     "To play the files and the albums, the speakers must reach Breezone on the local network.",
   "Indiquer son adresse dans Réglages › Serveurs":
@@ -3888,6 +3888,13 @@ const en: Record<string, string> = {
     "It then plays with that room, as one of its rear speakers, its subwoofer or the right of a stereo pair, and is no longer a device of its own.",
   "Pièce à rejoindre": "Room to join",
   Rattacher: "Attach",
+  "Une enceinte seule": "A single speaker",
+  "Aucune pièce n'a d'enceinte : rangez les enceintes dans leurs pièces depuis leur fiche.":
+    "No room has a speaker: put the speakers in their rooms from their card.",
+  "joue sur {deck}": "plays on {deck}",
+  "Joue dans": "Plays in",
+  "Volume de la platine {deck}": "Volume of deck {deck}",
+  "Table et lumières": "Table and lights",
 }
 
 export default en
