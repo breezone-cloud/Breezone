@@ -86,6 +86,7 @@ import {
 import { brand } from "@/lib/brands"
 import { HardwareSchedulesCard } from "@/components/hardware-schedules"
 import { SettingsBlock } from "@/components/module-blocks"
+import { SpeakerMembers } from "@/components/speaker-members"
 import { GROUPS, GroupDetail, groupId } from "@/components/module-group"
 import { RealtimeCard } from "@/components/realtime-areas"
 import { Badge } from "@/components/ui/badge"
@@ -439,6 +440,9 @@ function DeviceRow({
               />
             </div>
           )}
+        {device.available && Array.isArray(s.member_ids) && (
+          <SpeakerMembers device={device} devices={devices} />
+        )}
       </div>
       {measuresEnergy && counting && (
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -769,13 +773,13 @@ const DRIVER: Record<
     ),
     every: t("toutes les 5 s"),
     reads: t(
-      "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris et groupes de chaque enceinte"
+      "lecture en cours (titre, artiste, radio, télévision), volume, son coupé, favoris, groupes et enceintes de chaque pièce"
     ),
     writes: t(
-      "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes"
+      "lecture et pause, morceau suivant ou précédent, volume, son coupé, favori à jouer, regroupement des enceintes, nom des pièces, enceintes séparées ou rattachées"
     ),
     note: t(
-      "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur enceinte principale. Les favoris se gèrent dans l'application Sonos."
+      "Une seule source pour tout le réseau Sonos : les enceintes arrière, le caisson et la seconde enceinte d'une paire stéréo font partie de leur pièce. Séparez-les ou rattachez-les depuis les appareils ci-dessus ; le nom donné à un appareil devient celui de sa pièce Sonos. Les favoris se gèrent dans l'application Sonos."
     ),
   },
   hue: {

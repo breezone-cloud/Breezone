@@ -145,6 +145,26 @@ pub struct Zone {
     /// The uid of the coordinator of its group (itself when it plays alone or leads).
     pub coordinator: String,
     pub firmware: Option<String>,
+    /// The speakers it is made of, itself first: the surrounds and the sub of a home cinema, the
+    /// second speaker of a stereo pair.
+    pub members: Vec<Member>,
+    /// "RINCON_A:LF,RF;RINCON_B:LR": the speakers of its home cinema and their channels.
+    pub ht_map: Option<String>,
+    /// "RINCON_A:LF,LF;RINCON_B:RF,RF": the speakers of its stereo pair and their channels.
+    pub pair_map: Option<String>,
+    /// Kept as they are when the room is named again.
+    pub icon: String,
+    pub configuration: String,
+}
+
+/// A speaker a zone is made of.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Member {
+    pub uid: String,
+    pub base: String,
+    /// `main` (a speaker alone, a soundbar), `left`, `right` (a stereo pair), `left_rear`,
+    /// `right_rear`, `sub`, or `other` (a channel Breezone does not know).
+    pub role: &'static str,
 }
 
 /// "http://192.168.1.27:1400/xml/device_description.xml" → "http://192.168.1.27:1400".
@@ -154,19 +174,66 @@ fn base_of(location: &str) -> Option<String> {
     Some(format!("http://{host_}"))
 }
 
+/// The channels of a speaker in a map ("RINCON_A:LF,RF;RINCON_B:LR" → "LR" for B).
+fn channels<'a>(map: &'a str, uid: &str) -> Option<&'a str> {
+    map.split(';').find_map(|e| e.split_once(':').filter(|(u, _)| *u == uid).map(|(_, c)| c))
+}
+
+fn role_of(channels: &str) -> &'static str {
+    match channels.split(',').next().unwrap_or_default() {
+        "LR" => "left_rear",
+        "RR" => "right_rear",
+        "SW" => "sub",
+        "LF" if channels == "LF,LF" => "left",
+        "RF" => "right",
+        "LF" => "main",
+        _ => "other",
+    }
+}
+
 /// The speakers of `GetZoneGroupState` (its `ZoneGroupState`, unescaped once): the visible
-/// members of each group, without the surrounds, the subs, the second speaker of a stereo pair
-/// (invisible) or a bridge.
+/// members of each group, without a bridge; the surrounds, the subs and the second speaker of a
+/// stereo pair (invisible) are members of the one they play with.
 pub fn zones_of(state: &str) -> Vec<Zone> {
     let mut out = vec![];
     for group in elements(state, "ZoneGroup") {
         let Some(coordinator) = group.attr("Coordinator") else { continue };
-        for m in elements(group.inner, "ZoneGroupMember") {
+        let all = elements(group.inner, "ZoneGroupMember");
+        for m in &all {
             if m.attr("Invisible").as_deref() == Some("1") || m.attr("IsZoneBridge").as_deref() == Some("1") {
                 continue;
             }
             let (Some(uid), Some(base)) = (m.attr("UUID"), m.attr("Location").as_deref().and_then(base_of)) else { continue };
-            out.push(Zone { name: m.attr("ZoneName").unwrap_or_else(|| uid.clone()), uid, base, coordinator: coordinator.clone(), firmware: m.attr("SoftwareVersion") });
+            let ht_map = m.attr("HTSatChanMapSet").filter(|s| !s.is_empty());
+            let pair_map = m.attr("ChannelMapSet").filter(|s| !s.is_empty());
+            let own = pair_map.as_deref().and_then(|p| channels(p, &uid)).map_or("main", role_of);
+            let mut members = vec![Member { uid: uid.clone(), base: base.clone(), role: own }];
+            for sat in elements(m.inner, "Satellite") {
+                let (Some(u), Some(b)) = (sat.attr("UUID"), sat.attr("Location").as_deref().and_then(base_of)) else { continue };
+                let role = ht_map.as_deref().and_then(|h| channels(h, &u)).map_or("other", role_of);
+                members.push(Member { uid: u, base: b, role });
+            }
+            // The other speakers of its stereo pair: invisible members of the group.
+            if let Some(pair) = &pair_map {
+                for other in all.iter().filter(|o| o.attr("Invisible").as_deref() == Some("1")) {
+                    let (Some(u), Some(b)) = (other.attr("UUID"), other.attr("Location").as_deref().and_then(base_of)) else { continue };
+                    if let Some(c) = channels(pair, &u).filter(|_| u != uid) {
+                        members.push(Member { uid: u, base: b, role: role_of(c) });
+                    }
+                }
+            }
+            out.push(Zone {
+                name: m.attr("ZoneName").unwrap_or_else(|| uid.clone()),
+                uid,
+                base,
+                coordinator: coordinator.clone(),
+                firmware: m.attr("SoftwareVersion"),
+                members,
+                ht_map,
+                pair_map,
+                icon: m.attr("Icon").unwrap_or_default(),
+                configuration: m.attr("Configuration").unwrap_or_default(),
+            });
         }
     }
     out.sort_by(|a, b| (&a.name, &a.uid).cmp(&(&b.name, &b.uid)));
@@ -539,14 +606,66 @@ impl Sonos {
     }
 
     /// The model of a speaker ("Sonos Beam"), from its description, read once.
-    fn model(&self, z: &Zone) -> Option<String> {
-        if let Some(m) = self.models.borrow().get(&z.uid) {
+    fn model(&self, uid: &str, base: &str) -> Option<String> {
+        if let Some(m) = self.models.borrow().get(uid) {
             return Some(m.clone());
         }
-        let a = host::request("GET", &format!("{}/xml/device_description.xml", z.base), &[], None, 3000).ok().filter(|a| a.status == 200)?;
+        let a = host::request("GET", &format!("{base}/xml/device_description.xml"), &[], None, 3000).ok().filter(|a| a.status == 200)?;
         let m = text(&String::from_utf8_lossy(&a.body), "modelName")?;
-        self.models.borrow_mut().insert(z.uid.clone(), m.clone());
+        self.models.borrow_mut().insert(uid.to_string(), m.clone());
         Some(m)
+    }
+
+    /// A surround or the sub leaves its home cinema, the right speaker its stereo pair: each
+    /// becomes a room of its own, named `name` when given.
+    fn separate(zone: &Zone, member: &str, name: Option<&str>) -> Result<()> {
+        let m =
+            zone.members.iter().find(|m| m.uid == member && m.uid != zone.uid).ok_or_else(|| Error::Invalid(format!("{member}: not a speaker « {} » can separate", zone.name)))?;
+        match (m.role, &zone.ht_map, &zone.pair_map) {
+            ("left_rear" | "right_rear" | "sub" | "other", Some(_), _) => {
+                soap(&zone.base, PROPERTIES, "RemoveHTSatellite", &format!("<SatRoomUUID>{}</SatRoomUUID>", escape(&m.uid)))?;
+            }
+            ("right", _, Some(pair)) => {
+                soap(&zone.base, PROPERTIES, "SeparateStereoPair", &format!("<ChannelMapSet>{}</ChannelMapSet>", escape(pair)))?;
+            }
+            _ => return Err(Error::Unsupported("this speaker is separated in the Sonos app".into())),
+        }
+        if let Some(name) = name.map(str::trim).filter(|n| !n.is_empty()) {
+            // Just separated, it may not take a name yet: it keeps the one of the room it left.
+            if let Err(e) = name_room(&m.base, name, "", "") {
+                host::log("warn", &format!("{name}: {e:?}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// A speaker alone joins `target`: as one of its surrounds or its sub (a home cinema), or as
+    /// the right speaker of a stereo pair with it.
+    fn attach(zone: &Zone, target: &Zone, role: &str) -> Result<()> {
+        if zone.members.len() > 1 {
+            return Err(Error::Invalid(format!("« {} » is not a speaker alone: separate its speakers first", zone.name)));
+        }
+        let channel = match role {
+            "left_rear" => "LR",
+            "right_rear" => "RR",
+            "sub" => "SW",
+            "right" => {
+                if target.members.len() > 1 {
+                    return Err(Error::Invalid(format!("« {} » is not a speaker alone", target.name)));
+                }
+                let map = format!("{}:LF,LF;{}:RF,RF", target.uid, zone.uid);
+                return soap(&target.base, PROPERTIES, "CreateStereoPair", &format!("<ChannelMapSet>{}</ChannelMapSet>", escape(&map))).map(|_| ());
+            }
+            r => return Err(Error::Invalid(format!("`role`: {r}?"))),
+        };
+        if let Some(taken) = target.members.iter().find(|m| m.role == role_of(channel)) {
+            return Err(Error::Invalid(format!("« {} » already has this speaker ({})", target.name, taken.uid)));
+        }
+        let map = match &target.ht_map {
+            Some(m) => format!("{m};{}:{channel}", zone.uid),
+            None => format!("{}:LF,RF;{}:{channel}", target.uid, zone.uid),
+        };
+        soap(&target.base, PROPERTIES, "AddHTSatellite", &format!("<HTSatChanMapSet>{}</HTSatChanMapSet>", escape(&map))).map(|_| ())
     }
 
     fn play_favorite(&self, coordinator: &Zone, title: &str) -> Result<()> {
@@ -572,6 +691,17 @@ impl Sonos {
         }
         soap(base, AV_TRANSPORT, "Play", &format!("{INSTANCE}<Speed>1</Speed>")).map(|_| ())
     }
+}
+
+/// Names the room of the speaker at `base` in the Sonos app, its icon and configuration kept.
+fn name_room(base: &str, name: &str, icon: &str, configuration: &str) -> Result<()> {
+    let args = format!(
+        "<DesiredZoneName>{}</DesiredZoneName><DesiredIcon>{}</DesiredIcon><DesiredConfiguration>{}</DesiredConfiguration>",
+        escape(name),
+        escape(icon),
+        escape(configuration)
+    );
+    soap(base, PROPERTIES, "SetZoneAttributes", &args).map(|_| ())
 }
 
 /// The state of a speaker as `media.player@1` describes it.
@@ -684,9 +814,15 @@ impl Driver for Sonos {
             if let Some(l) = soap(&z.base, RENDERING, "GetLoudness", MASTER).ok().and_then(|a| text(&a, "CurrentLoudness")) {
                 state.insert("loudness".into(), json!(l == "1"));
             }
-            if let Some(m) = self.model(z) {
+            if let Some(m) = self.model(&z.uid, &z.base) {
                 state.insert("model".into(), json!(m));
             }
+            let models: Vec<String> = z.members.iter().map(|m| self.model(&m.uid, &m.base).unwrap_or_else(|| "Sonos".into())).collect();
+            state.insert("members".into(), json!(models));
+            state.insert("member_roles".into(), json!(z.members.iter().map(|m| m.role).collect::<Vec<_>>()));
+            state.insert("member_ids".into(), json!(z.members.iter().map(|m| m.uid.clone()).collect::<Vec<_>>()));
+            state
+                .insert("member_addresses".into(), json!(z.members.iter().map(|m| m.base.trim_start_matches("http://").trim_end_matches(":1400").to_string()).collect::<Vec<_>>()));
             out.push((z.uid.clone(), state));
         }
         match (out.is_empty(), last) {
@@ -737,6 +873,17 @@ impl Driver for Sonos {
                 soap(&zone.base, AV_TRANSPORT, "SetAVTransportURI", &format!("{INSTANCE}<CurrentURI>{uri}</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>")).map(|_| ())
             }
             "leave" => soap(&zone.base, AV_TRANSPORT, "BecomeCoordinatorOfStandaloneGroup", INSTANCE).map(|_| ()),
+            "separate" => {
+                let member = params.get("member").and_then(Value::as_str).ok_or_else(|| Error::Invalid("`member` is required".into()))?;
+                Self::separate(&zone, member, params.get("name").and_then(Value::as_str))
+            }
+            "attach" => {
+                let name = params.get("speaker").and_then(Value::as_str).ok_or_else(|| Error::Invalid("`speaker` is required".into()))?;
+                let role = params.get("role").and_then(Value::as_str).ok_or_else(|| Error::Invalid("`role` is required".into()))?;
+                // By its reference, or its name in the Sonos app.
+                let target = zones.iter().find(|z| (z.uid == name || z.name == name) && z.uid != zone.uid).ok_or_else(|| Error::Invalid(format!("no other speaker « {name} »")))?;
+                Self::attach(&zone, target, role)
+            }
             // Asked of the group: only a track of the queue has a position (not a radio, not the TV).
             "seek" => {
                 let at = params.get("position").and_then(Value::as_i64).ok_or_else(|| Error::Invalid("`position` is required".into()))?;
@@ -827,10 +974,28 @@ impl Driver for Sonos {
         Ok(rooms)
     }
 
+    /// The room takes in the Sonos app the name given in Breezone.
+    fn rename(config: Value, secret: Option<Value>, reference: &str, name: &str) -> Result<()> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(Error::Invalid("empty name".into()));
+        }
+        let sonos = Self::open(config, secret)?;
+        let (zone, ..) = sonos.locate(reference)?;
+        if zone.name == name {
+            return Ok(());
+        }
+        name_room(&zone.base, name, &zone.icon, &zone.configuration)
+    }
+
     fn diagnostic(&self) -> Result<Value> {
         let zones = self.zones()?;
         Ok(json!({
-            "speakers": zones.iter().map(|z| json!({"uid": z.uid, "name": z.name, "address": z.base, "coordinator": z.coordinator, "firmware": z.firmware})).collect::<Vec<_>>(),
+            "speakers": zones.iter().map(|z| json!({
+                "uid": z.uid, "name": z.name, "address": z.base, "coordinator": z.coordinator, "firmware": z.firmware,
+                "members": z.members.iter().map(|m| json!({"uid": m.uid, "address": m.base, "role": m.role})).collect::<Vec<_>>(),
+                "home_cinema": z.ht_map, "stereo_pair": z.pair_map,
+            })).collect::<Vec<_>>(),
             "favorites": self.favorites.borrow().as_ref().map(|(_, l)| l.len()),
         }))
     }

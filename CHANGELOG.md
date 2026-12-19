@@ -8,6 +8,13 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- Sonos speakers are managed room by room, as in the Sonos app (sonos 1.7.0): on the module's page,
+  each room lists the speakers it is made of (the soundbar, its rear speakers and its sub, the two
+  speakers of a stereo pair) with their model and address. « Séparer » makes a rear speaker, the sub
+  or the right speaker of a pair a room of its own, named at once, which shows as a device to put
+  in any room; a speaker alone is « Rattaché » to another room as a rear speaker, its sub or the
+  right of a stereo pair. The name given to a Sonos device in Breezone becomes the name of its
+  Sonos room.
 - The Thread network of new Matter devices is chosen from those heard rather than typed: on the
   Matter module's page, the Thread card shows each network as a box to pick, applied at once, with
   « Rechercher », « Aucun » (the phone's network) and another border router by its address; the
