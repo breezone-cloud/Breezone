@@ -82,7 +82,7 @@ fun SettingsScreen(onAddServer: () -> Unit, onReauth: (String) -> Unit, onLicens
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(stringResource(Res.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        if (!LocalBarPage.current) Text(stringResource(Res.string.settings_title), style = MaterialTheme.typography.headlineMedium)
 
         SectionCard {
             SectionTitle(stringResource(Res.string.settings_servers_title), FzIcons.Server)

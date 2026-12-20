@@ -34,6 +34,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.breezone.app.ui.screens.LocalBarPage
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -285,6 +287,7 @@ fun App() {
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = { if (onRoot) PageBar(nav, destination, items) },
             ) { padding ->
+                CompositionLocalProvider(LocalBarPage provides onRoot) {
                 NavHost(
                     navController = nav,
                     startDestination = start,
@@ -430,6 +433,7 @@ fun App() {
                             },
                         )
                     }
+                }
                 }
             }
         }
