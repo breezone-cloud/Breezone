@@ -129,12 +129,22 @@ class Hub(
      */
     fun playOnPhone(serverId: String, deck: DeviceView, on: Boolean) {
         val was = _phoneDecks.value[serverId]
+        phoneChosen += serverId
         if (on == (was == deck.id)) return
         phonePlayer(serverId)?.command("clear_queue")
         _phoneDecks.update { if (on) it + (serverId to deck.id) else it - serverId }
     }
 
     fun playsOnPhone(serverId: String, deck: DeviceView) = _phoneDecks.value[serverId] == deck.id
+
+    private val phoneChosen = mutableSetOf<String>()
+
+    /** Deck A plays on this phone at first, until this phone is taken off it or put elsewhere. */
+    fun phoneByDefault(serverId: String, deck: DeviceView) {
+        if (serverId in phoneChosen || phonePlayer(serverId) == null) return
+        phoneChosen += serverId
+        _phoneDecks.update { if (serverId in it) it else it + (serverId to deck.id) }
+    }
 
     /** The catalog of traits of each server, with the version of the server it was read from. */
     private val catalogs = mutableMapOf<String, Pair<String?, List<CatalogTrait>>>()

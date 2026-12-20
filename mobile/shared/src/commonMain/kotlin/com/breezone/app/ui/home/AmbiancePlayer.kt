@@ -136,6 +136,7 @@ private enum class Sheet { Rooms, Queue, Sound, Lights, Music }
 fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, contentPadding: PaddingValues) {
     val shown = decks.take(2)
     val phone = remember(ctx.serverId) { ctx.hub.phonePlayer(ctx.serverId) }
+    shown.firstOrNull()?.let { a -> LaunchedEffect(ctx.serverId, a.id) { ctx.hub.phoneByDefault(ctx.serverId, a) } }
     val phoneState by (phone?.state ?: remember { MutableStateFlow(JsonObject(emptyMap())) }).collectAsState()
     val phoneDecks by ctx.hub.phoneDecks.collectAsState()
     val here = phoneDecks[ctx.serverId]

@@ -17,7 +17,7 @@ All notable changes are documented here. The format follows
   shown under its title.
 - « Ce téléphone » in the rooms of a deck: the phone plays the deck itself, while the app runs,
   for itself only: the deck of the server is left as it is and no other screen sees what the phone
-  plays (only the speakers of the network are shared).
+  plays (only the speakers of the network are shared). Deck A plays on the phone at first.
 - Deezer (deezer 1.0.0-beta.1): its charts, a search, and the public playlists, albums and
   favourite tracks of a profile (its link, optional), played on the Sonos speakers where Deezer is
   linked in the Sonos app. Sonos speakers play an album, a playlist or a track of a music service
@@ -40,6 +40,8 @@ All notable changes are documented here. The format follows
 
 - « Prises et télécommandes » is no longer in the menu when only the pads of the ambience table
   would put it there: they are not listed on that page.
+- A deck put in a room after it played on a browser since closed no longer follows that browser
+  once it opens again: the deck could no longer stop the room's speakers (ambiance 1.15.1).
 
 
 ## [0.20.0-beta.2] - 2026-12-20
