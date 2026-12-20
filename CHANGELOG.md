@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The accounts and services, and the modules, show the logo of their brand on its colour when
+  Breezone knows it (Plex, Spotify, Ecovacs, Xiaomi, Philips Hue, Sonos, Shelly, LG, Samsung and
+  others), else their icon as before.
+
 ## [0.20.0-beta.2] - 2026-12-20
 
 ### Added

@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { BrandTile } from "@/components/brand-tile"
 
 /** A field to fill to connect an account. */
 type Field = {
@@ -769,16 +770,16 @@ function AccountTile({ a }: { a: AccountView }) {
         className="cursor-pointer rounded-3xl py-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <CardContent className="flex items-start gap-3 px-4">
-          <span
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-2xl",
+          <BrandTile
+            id={a.kind}
+            className="size-10 rounded-2xl"
+            tone={
               (a.connected || a.service) && enabled
                 ? "bg-primary/15 text-primary"
                 : "bg-muted text-muted-foreground"
-            )}
-          >
-            <kind.icon className="size-5" />
-          </span>
+            }
+            fallback={<kind.icon className="size-5" />}
+          />
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{kind.title}</div>
             <div className="mt-1">
@@ -811,9 +812,12 @@ function AccountTile({ a }: { a: AccountView }) {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <div className="flex items-center gap-3 pr-6">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary">
-                <kind.icon className="size-5" />
-              </span>
+              <BrandTile
+                id={a.kind}
+                className="size-10 rounded-2xl"
+                tone="bg-primary/15 text-primary"
+                fallback={<kind.icon className="size-5" />}
+              />
               <div className="min-w-0 flex-1">
                 <DialogTitle className="flex flex-wrap items-center gap-2">
                   {kind.title} <StateBadge a={a} />

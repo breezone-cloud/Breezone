@@ -3,6 +3,7 @@ import { useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
 import { LibraryPanel } from "@/components/library-panel"
+import { BrandTile } from "@/components/brand-tile"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   AirVent,
@@ -1762,6 +1763,7 @@ function Tile({
 function ModuleHead({
   icon,
   tone,
+  brand,
   name,
   sub,
   actions,
@@ -1769,6 +1771,8 @@ function ModuleHead({
 }: {
   icon: ReactNode
   tone: string
+  /** The module whose brand's logo stands for it, when Breezone knows one. */
+  brand?: string
   name: string
   sub: string
   actions?: ReactNode
@@ -1829,14 +1833,13 @@ function ModuleHead({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-2xl",
-            tone
-          )}
-        >
-          {icon}
-        </span>
+        <BrandTile
+          id={brand}
+          className="size-11 rounded-2xl"
+          logoClassName="size-6"
+          tone={tone}
+          fallback={icon}
+        />
         <div className="min-w-0">
           {title}
           <div className="text-sm text-muted-foreground">{sub}</div>
@@ -2298,6 +2301,7 @@ function SourceDetail({
       <ModuleHead
         icon={<Icon className="size-5" />}
         tone={d?.tone ?? "bg-muted text-muted-foreground"}
+        brand={source.driver}
         name={source.name}
         onRename={(name) => rename.mutate(name)}
         sub={[
@@ -3524,7 +3528,13 @@ export function ModulesTab({
             return item(
               groupId(s.driver),
               group === s.driver,
-              <Icon className="size-4 text-warning" />,
+              <BrandTile
+                id={s.driver}
+                className="-mx-0.5 size-5 rounded-md"
+                logoClassName="size-3.5"
+                tone="text-warning"
+                fallback={<Icon className="size-4" />}
+              />,
               `${GROUPS[s.driver].label} · ${same.length}`,
               worst
             )
@@ -3532,7 +3542,13 @@ export function ModulesTab({
           return item(
             String(s.id),
             selected?.id === s.id,
-            <Icon className="size-4 text-warning" />,
+            <BrandTile
+              id={s.driver}
+              className="-mx-0.5 size-5 rounded-md"
+              logoClassName="size-3.5"
+              tone="text-warning"
+              fallback={<Icon className="size-4" />}
+            />,
             s.name,
             dotOf(s)
           )
@@ -3564,6 +3580,7 @@ export function ModulesTab({
                 <ModuleHead
                   icon={<Icon className="size-5" />}
                   tone={DRIVER[group]?.tone ?? "bg-muted text-muted-foreground"}
+                  brand={group}
                   name={GROUPS[group].label}
                   sub={[
                     `${brand(group)} ${manifestOf(group)?.version ?? ""}`.trim(),
