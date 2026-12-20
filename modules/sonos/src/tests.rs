@@ -132,6 +132,7 @@ fn household() {
             }
             "GetMediaInfo" => ok(envelope("GetMediaInfo", "AVTransport", "<CurrentURI>x-rincon-queue:RINCON_BBB01400#0</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>")),
             "GetVolume" => ok(envelope("GetVolume", "RenderingControl", "<CurrentVolume>12</CurrentVolume>")),
+            "GetTransportSettings" => ok(envelope("GetTransportSettings", "AVTransport", "<PlayMode>SHUFFLE_NOREPEAT</PlayMode><RecQualityMode>NOT_IMPLEMENTED</RecQualityMode>")),
             // The TV cannot be paused (here the Bureau stands for it).
             "Pause" => fault(701),
             _ => ok(envelope(action, "AVTransport", "")),
@@ -373,6 +374,41 @@ fn a_track_has_its_position_and_the_speakers_their_sound() {
     assert!(did("192.168.1.28", "SetTreble").unwrap().contains("<DesiredTreble>-1</DesiredTreble>"));
     assert!(did("192.168.1.28", "SetLoudness").unwrap().contains("<DesiredLoudness>0</DesiredLoudness>"));
     assert!(sonos.act("RINCON_CCC01400", "media.player", "tone", &Map::new()).is_err());
+    // The queue plays in any order, without repeat; what is not given stays.
+    assert_eq!((bureau["shuffle"].clone(), bureau["repeat"].clone()), (json!(true), json!("off")));
+    assert!(state["RINCON_AAA01400"].get("shuffle").is_none(), "a radio has no play mode");
+    sonos.act("RINCON_BBB01400", "media.player", "play_mode", &p(json!({"repeat": "one"}))).unwrap();
+    assert!(did("192.168.1.29", "SetPlayMode").unwrap().contains("<NewPlayMode>SHUFFLE_REPEAT_ONE</NewPlayMode>"));
+    assert!(sonos.act("RINCON_BBB01400", "media.player", "play_mode", &p(json!({"repeat": "twice"}))).is_err());
+    assert!(sonos.act("RINCON_BBB01400", "media.player", "play_mode", &Map::new()).is_err());
+}
+
+#[test]
+fn items_of_music_services_go_through_the_queue() {
+    let (address, didl) = service_item("deezer:album:302127").unwrap();
+    assert_eq!(address, "x-rincon-cpcontainer:1004206cdeezer%3aalbum%3a302127");
+    assert!(didl.contains(r#"<item id="00040000deezer%3aalbum%3a302127""#));
+    assert!(didl.contains("SA_RINCON519_X_#Svc519-0-Token"));
+    assert_eq!(service_item("spotify:track:4uLU6hMCjMI75M1A2tKUQC").unwrap().0, "spotify%3atrack%3a4uLU6hMCjMI75M1A2tKUQC");
+    for wrong in ["deezer:artist:1", "tidal:album:1", "deezer:album:", "deezer:album:1<x>"] {
+        assert!(service_item(wrong).is_none(), "{wrong}");
+    }
+    household();
+    let sonos: Sonos = testing::open(json!({"host": "192.168.1.29"}), None);
+    sonos.act("RINCON_BBB01400", "media.player", "play_service", &p(json!({"uri": "deezer:playlist:908622995"}))).unwrap();
+    assert!(did("192.168.1.29", "RemoveAllTracksFromQueue").is_some());
+    assert!(did("192.168.1.29", "AddURIToQueue").unwrap().contains("x-rincon-cpcontainer:1006206cdeezer%3aplaylist%3a908622995"));
+    assert!(did("192.168.1.29", "Play").is_some());
+    assert!(sonos.act("RINCON_BBB01400", "media.player", "play_service", &p(json!({"uri": "nope"}))).is_err());
+}
+
+#[test]
+fn play_modes_go_both_ways() {
+    for mode in ["NORMAL", "REPEAT_ALL", "REPEAT_ONE", "SHUFFLE_NOREPEAT", "SHUFFLE", "SHUFFLE_REPEAT_ONE"] {
+        let (shuffle, repeat) = play_mode_of(mode);
+        assert_eq!(play_mode(shuffle, repeat), mode);
+    }
+    assert_eq!(play_mode_of("SOMETHING_ELSE"), (false, "off"));
 }
 
 #[test]

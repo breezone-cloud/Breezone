@@ -11,7 +11,10 @@ fn speaker(id: i64, name: &str, volume: i64, playing: bool, group: Option<&str>)
     if playing {
         state["title"] = json!("So What");
         state["artist"] = json!("Miles Davis");
+        state["album"] = json!("Kind of Blue");
         state["source"] = json!("radio");
+        state["shuffle"] = json!(false);
+        state["repeat"] = json!("all");
     }
     json!({"id": id, "kind": "media.player", "type": "speaker", "traits": ["media.player@1"], "name": name, "room_id": null, "available": true, "state": state})
 }
@@ -82,6 +85,7 @@ fn the_table_reads_what_its_speakers_play() {
     let a = &state["deck_a"];
     assert_eq!((a["playing"].clone(), a["title"].clone(), a["zone"].clone()), (json!(true), json!("So What"), json!("Salon + Cuisine")));
     assert_eq!(a["favorites"], json!(["Radio Jazz", "Calme"]), "the favourites of its leader");
+    assert_eq!((a["album"].clone(), a["shuffle"].clone(), a["repeat"].clone()), (json!("Kind of Blue"), json!(false), json!("all")));
     assert_eq!(a["speakers"], json!(["Salon", "Cuisine", "Terrasse"]));
     assert_eq!((state["deck_b"]["playing"].clone(), state["deck_b"].get("zone")), (json!(false), None));
     assert_eq!(a["favorite_arts"], json!(["https://cdn.example/jazz.jpg", ""]));
@@ -169,6 +173,9 @@ fn a_deck_seeks_and_sets_the_sound_of_its_speakers() {
     table.act("deck_a", "audio.deck", "toggle_speaker", &p(json!({"speaker": "Cuisine"}))).unwrap();
     table.act("deck_a", "audio.deck", "seek", &p(json!({"position": 90}))).unwrap();
     assert_eq!(acted().last(), Some(&(10, "seek".into(), json!({"position": 90}))), "asked of its leader");
+    table.act("deck_a", "audio.deck", "play_mode", &p(json!({"repeat": "all", "other": 1}))).unwrap();
+    assert_eq!(acted().last(), Some(&(10, "play_mode".into(), json!({"repeat": "all"}))));
+    assert!(table.act("deck_a", "audio.deck", "play_mode", &p(json!({}))).is_err());
     table.act("deck_a", "audio.deck", "tone", &p(json!({"bass": 3}))).unwrap();
     let tone: Vec<i64> = acted().into_iter().filter(|(_, a, _)| a == "tone").map(|(id, ..)| id).collect();
     assert_eq!(tone, vec![10, 11], "every speaker of the deck");

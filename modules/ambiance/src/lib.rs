@@ -407,9 +407,26 @@ pub fn deck_state(table: &Table, deck: usize, speakers: &[Speaker], lights: &[Li
     let told = |k: &str| leader.and_then(|l| l.state.get(k)).filter(|v| !v.is_null()).cloned();
     s.insert("playing".into(), json!(told("playing").and_then(|v| v.as_bool()).unwrap_or(false)));
     s.insert("volume".into(), json!(d.volume));
-    for k in
-        ["title", "artist", "art", "station", "source", "favorite", "track_position", "track_duration", "bass", "treble", "loudness", "queue", "queue_kinds", "track", "track_url"]
-    {
+    for k in [
+        "title",
+        "artist",
+        "album",
+        "art",
+        "station",
+        "source",
+        "favorite",
+        "track_position",
+        "track_duration",
+        "bass",
+        "treble",
+        "loudness",
+        "queue",
+        "queue_kinds",
+        "track",
+        "track_url",
+        "shuffle",
+        "repeat",
+    ] {
         if let Some(v) = told(k) {
             s.insert(k.into(), v);
         }
@@ -856,6 +873,19 @@ impl Ambiance {
                 let at = params.get("position").and_then(Value::as_i64).ok_or_else(|| Error::Invalid("`position` is required".into()))?;
                 let leader = Ambiance::group(&t, deck, &speakers)?;
                 send(&leader, deck, "seek", json!({"position": at.max(0)}))
+            }
+            "play_mode" => {
+                let mut mode = Map::new();
+                for k in ["shuffle", "repeat"] {
+                    if let Some(v) = params.get(k) {
+                        mode.insert(k.into(), v.clone());
+                    }
+                }
+                if mode.is_empty() {
+                    return Err(Error::Invalid("nothing to set".into()));
+                }
+                let leader = Ambiance::group(&t, deck, &speakers)?;
+                send(&leader, deck, "play_mode", Value::Object(mode))
             }
             // A file Breezone serves (dropped on the deck), and the queue of its leader, edited title
             // by title.

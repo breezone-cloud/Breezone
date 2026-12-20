@@ -112,7 +112,8 @@ impl WebPlayers {
                     s.entry(k).or_insert(v);
                 }
                 s.insert("streams".into(), json!(p.streams));
-                s.insert("model".into(), json!("Navigateur"));
+                // A phone of the app says what it is.
+                s.entry("model").or_insert_with(|| json!("Navigateur"));
                 (id.clone(), s)
             })
             .collect()

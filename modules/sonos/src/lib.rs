@@ -277,6 +277,61 @@ pub struct Playback {
     pub track: Option<i64>,
     /// The address of the track playing, when it is a file served over HTTP (a song Breezone serves).
     pub track_url: Option<String>,
+    /// How the queue plays (`GetTransportSettings`): in any order, and what it repeats.
+    pub shuffle: Option<bool>,
+    pub repeat: Option<&'static str>,
+}
+
+/// What Sonos adds to its queue for an item of a music service linked in its app
+/// (`deezer:album:123`, `spotify:playlist:abc`): the address and its DIDL, as a shared link.
+pub fn service_item(uri: &str) -> Option<(String, String)> {
+    let mut parts = uri.splitn(3, ':');
+    let (service, kind, id) = (parts.next()?, parts.next()?, parts.next()?);
+    let number = match service {
+        "deezer" => 519,
+        "spotify" => 2311,
+        _ => return None,
+    };
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let (prefix, key) = match kind {
+        "album" => ("x-rincon-cpcontainer:1004206c", "00040000"),
+        "playlist" => ("x-rincon-cpcontainer:1006206c", "1006206c"),
+        "track" => ("", "00032020"),
+        _ => return None,
+    };
+    let encoded = format!("{service}%3a{kind}%3a{id}");
+    let address = format!("{prefix}{encoded}");
+    let didl = format!(
+        r#"<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"><item id="{key}{encoded}" parentID="" restricted="true"><dc:title></dc:title><upnp:class>object</upnp:class><res protocolInfo="x-rincon-cpcontainer:*:*:*">{}</res><desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">SA_RINCON{number}_X_#Svc{number}-0-Token</desc></item></DIDL-Lite>"#,
+        escape(&address)
+    );
+    Some((address, didl))
+}
+
+/// A Sonos play mode as shuffle and repeat ("off", "all", "one").
+pub fn play_mode_of(mode: &str) -> (bool, &'static str) {
+    match mode {
+        "REPEAT_ALL" => (false, "all"),
+        "REPEAT_ONE" => (false, "one"),
+        "SHUFFLE_NOREPEAT" => (true, "off"),
+        "SHUFFLE" => (true, "all"),
+        "SHUFFLE_REPEAT_ONE" => (true, "one"),
+        _ => (false, "off"),
+    }
+}
+
+/// The Sonos play mode of shuffle and repeat.
+pub fn play_mode(shuffle: bool, repeat: &str) -> &'static str {
+    match (shuffle, repeat) {
+        (false, "all") => "REPEAT_ALL",
+        (false, "one") => "REPEAT_ONE",
+        (false, _) => "NORMAL",
+        (true, "all") => "SHUFFLE",
+        (true, "one") => "SHUFFLE_REPEAT_ONE",
+        (true, _) => "SHUFFLE_NOREPEAT",
+    }
 }
 
 /// The titles of the queue (`Browse Q:0`, its `Result` unescaped once).
@@ -594,6 +649,10 @@ impl Sonos {
             let args = "<ObjectID>Q:0</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>dc:title</Filter><StartingIndex>0</StartingIndex><RequestedCount>200</RequestedCount><SortCriteria></SortCriteria>";
             p.queue = soap(base, CONTENT, "Browse", args).ok().map(|a| queue_of(&text(&a, "Result").unwrap_or_default()));
             p.track = text(&position, "Track").and_then(|t| t.parse().ok()).filter(|t| *t >= 1);
+            if let Some(mode) = soap(base, AV_TRANSPORT, "GetTransportSettings", INSTANCE).ok().and_then(|a| text(&a, "PlayMode")) {
+                let (shuffle, repeat) = play_mode_of(&mode);
+                (p.shuffle, p.repeat) = (Some(shuffle), Some(repeat));
+            }
         }
         Ok(p)
     }
@@ -763,6 +822,10 @@ pub fn state_of(zone: &Zone, zones: &[Zone], playback: &Playback, volume: Option
     }
     if let Some(u) = &playback.track_url {
         s.insert("track_url".into(), json!(u));
+    }
+    if let (Some(shuffle), Some(repeat)) = (playback.shuffle, playback.repeat) {
+        s.insert("shuffle".into(), json!(shuffle));
+        s.insert("repeat".into(), json!(repeat));
     }
     if let Some(a) = playback.art.as_deref().and_then(|a| whole(a, &zone.base)) {
         s.insert("art".into(), json!(a));
@@ -976,6 +1039,38 @@ impl Driver for Sonos {
                 )
             }
             "clear_queue" => transport("RemoveAllTracksFromQueue", INSTANCE),
+            // An album, a playlist or a track of a service linked in the Sonos app: the queue is it alone.
+            "play_service" => {
+                let uri = params.get("uri").and_then(Value::as_str).unwrap_or_default();
+                let (address, didl) = service_item(uri).ok_or_else(|| Error::Invalid(format!("not an item of a music service: {uri}")))?;
+                transport("RemoveAllTracksFromQueue", INSTANCE)?;
+                let add = format!(
+                    "{INSTANCE}<EnqueuedURI>{}</EnqueuedURI><EnqueuedURIMetaData>{}</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>0</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>",
+                    escape(&address),
+                    escape(&didl)
+                );
+                soap(&coordinator.base, AV_TRANSPORT, "AddURIToQueue", &add).map_err(|e| match e {
+                    Error::Unsupported(_) | Error::Invalid(_) => Error::Invalid("Sonos refuse : liez ce service de musique dans l'appli Sonos".into()),
+                    e => e,
+                })?;
+                Self::play_queue(&coordinator, 1)
+            }
+            // What is not given stays as it is.
+            "play_mode" => {
+                let shuffle = params.get("shuffle").and_then(Value::as_bool);
+                let repeat = match params.get("repeat").and_then(Value::as_str) {
+                    Some(r @ ("off" | "all" | "one")) => Some(r),
+                    Some(_) => return Err(Error::Invalid("`repeat`: off, all or one".into())),
+                    None => None,
+                };
+                if shuffle.is_none() && repeat.is_none() {
+                    return Err(Error::Invalid("nothing to set".into()));
+                }
+                let now = soap(&coordinator.base, AV_TRANSPORT, "GetTransportSettings", INSTANCE)?;
+                let (was_shuffle, was_repeat) = play_mode_of(&text(&now, "PlayMode").unwrap_or_default());
+                let mode = play_mode(shuffle.unwrap_or(was_shuffle), repeat.unwrap_or(was_repeat));
+                transport("SetPlayMode", &format!("{INSTANCE}<NewPlayMode>{mode}</NewPlayMode>"))
+            }
             "tone" => {
                 let mut done = false;
                 for (param, action, arg) in [("bass", "SetBass", "DesiredBass"), ("treble", "SetTreble", "DesiredTreble")] {
