@@ -49,6 +49,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -85,7 +86,6 @@ import com.breezone.app.data.DeviceView
 import com.breezone.app.data.MediaFolder
 import com.breezone.app.data.MediaTrack
 import com.breezone.app.data.TraitIds
-import com.breezone.app.data.referenceText
 import com.breezone.app.resources.*
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.LightScenesRow
@@ -93,6 +93,7 @@ import com.breezone.app.ui.screens.Muted
 import com.breezone.app.ui.theme.Fz
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -105,8 +106,10 @@ import kotlin.random.Random
 
 private fun letter(index: Int) = if (index == 0) "A" else "B"
 
-private fun HomeContext.deckAct(d: DeviceView, action: String, params: JsonObject = JsonObject(emptyMap()), optimistic: JsonObject? = null) =
-    hub.act(serverId, d, "audio.deck", action, params, optimistic)
+/** A command of a deck: to this phone's player when the deck plays here, else to the server. */
+private fun HomeContext.deckAct(d: DeviceView, action: String, params: JsonObject = JsonObject(emptyMap()), optimistic: JsonObject? = null) {
+    if (hub.playsOnPhone(serverId, d)) hub.phonePlayer(serverId)?.command(action, params) else hub.act(serverId, d, "audio.deck", action, params, optimistic)
+}
 
 /** Where a picture the server names is read from this phone. */
 private fun HomeContext.picture(url: String?): String? = url?.takeIf { it.isNotEmpty() }?.let { hub.api(serverId)?.mediaUrl(it) ?: it }
@@ -132,14 +135,18 @@ private enum class Sheet { Rooms, Queue, Sound, Lights, Music }
 @Composable
 fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, contentPadding: PaddingValues) {
     val shown = decks.take(2)
-    // Offered as soon as the page opens: by the time its rooms are shown, the server knows it.
-    LaunchedEffect(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) }
+    val phone = remember(ctx.serverId) { ctx.hub.phonePlayer(ctx.serverId) }
+    val phoneState by (phone?.state ?: remember { MutableStateFlow(JsonObject(emptyMap())) }).collectAsState()
+    val phoneDecks by ctx.hub.phoneDecks.collectAsState()
+    val here = phoneDecks[ctx.serverId]
+    // What a deck plays: on this phone, its own player's state.
+    val stateOf = { d: DeviceView? -> if (d != null && d.id == here) phoneState else d?.st }
     val pager = rememberPagerState { shown.size }
     val scope = rememberCoroutineScope()
     // The colour of each cover, once read.
     val tints = remember { mutableStateMapOf<String, Color>() }
     val current = shown.getOrNull(pager.currentPage)
-    val tint = current?.st?.text("art")?.let { tints[it] }
+    val tint = stateOf(current)?.text("art")?.let { tints[it] }
     val background by animateColorAsState(tint?.let { lerp(it, Color.Black, .45f) } ?: deckColor(pager.currentPage).copy(alpha = .22f).compositeOver(MaterialTheme.colorScheme.background), tween(700))
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background, MaterialTheme.colorScheme.background)))
@@ -148,7 +155,7 @@ fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, c
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1) { i ->
             val d = shown[i]
             val swap = shown.getOrNull(1 - i)?.let { { scope.launch { pager.animateScrollToPage(1 - i) }; Unit } }
-            if (d != null) DeckScreen(d, shown.getOrNull(1 - i), i, ctx, module, swap) { art, color -> tints[art] = color }
+            if (d != null) DeckScreen(d, stateOf(d)!!, d.id == here, shown.getOrNull(1 - i), i, ctx, module, swap) { art, color -> tints[art] = color }
         }
     }
 }
@@ -160,14 +167,14 @@ private fun Color.compositeOver(under: Color): Color {
 
 /** A deck as a player: its cover, where it is, what it plays and where, its transport, its volume and its tools. */
 @Composable
-private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeContext, module: String, onSwap: (() -> Unit)?, onTint: (String, Color) -> Unit) {
-    val s = d.st
+private fun DeckScreen(d: DeviceView, s: JsonObject, local: Boolean, other: DeviceView?, index: Int, ctx: HomeContext, module: String, onSwap: (() -> Unit)?, onTint: (String, Color) -> Unit) {
     val color = deckColor(index)
-    val usable = d.usable
+    val usable = local || d.usable
     val playing = s.flag("playing")
     val zone = s.words("zone_speakers", true)
+    val audible = local || zone.isNotEmpty()
     val duration = s.int("track_duration")
-    val at = position(s.int("track_position"), playing && d.available)
+    val at = position(s.int("track_position"), playing && (local || d.available))
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
@@ -209,8 +216,8 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             }
             Icon(FzIcons.SkipBack, stringResource(Res.string.ambiance_previous), Modifier.size(48.dp).clip(CircleShape).clickable(enabled = usable) { ctx.deckAct(d, "previous") }.padding(10.dp))
             Box(
-                Modifier.size(76.dp).clip(CircleShape).background(color.copy(alpha = if (usable && zone.isNotEmpty()) 1f else .4f))
-                    .clickable(enabled = usable && zone.isNotEmpty()) { ctx.deckAct(d, "set", buildJsonObject { put("playing", !playing) }, buildJsonObject { put("playing", !playing) }) },
+                Modifier.size(76.dp).clip(CircleShape).background(color.copy(alpha = if (usable && audible) 1f else .4f))
+                    .clickable(enabled = usable && audible) { ctx.deckAct(d, "set", buildJsonObject { put("playing", !playing) }, buildJsonObject { put("playing", !playing) }) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (playing) FzIcons.Pause else FzIcons.Play, stringResource(if (playing) Res.string.ambiance_pause else Res.string.ambiance_play), Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onPrimary)
@@ -228,7 +235,7 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             Tool(FzIcons.ListMusic, stringResource(Res.string.ambiance_tool_queue)) { sheet = Sheet.Queue }
             Tool(FzIcons.Speaker, stringResource(Res.string.ambiance_tool_rooms)) { sheet = Sheet.Rooms }
             Tool(FzIcons.Music, stringResource(Res.string.ambiance_tool_music)) { sheet = Sheet.Music }
-            Tool(FzIcons.SlidersHorizontal, stringResource(Res.string.ambiance_tool_sound)) { sheet = Sheet.Sound }
+            if (!local) Tool(FzIcons.SlidersHorizontal, stringResource(Res.string.ambiance_tool_sound)) { sheet = Sheet.Sound }
             if (s.words("lights", true).isNotEmpty()) Tool(FzIcons.Lightbulb, stringResource(Res.string.ambiance_tool_lights)) { sheet = Sheet.Lights }
             if (onSwap != null) DeckSwap(1 - index, onSwap)
         }
@@ -236,14 +243,14 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
     sheet?.let { open ->
         PlayerSheet({ sheet = null }) {
             when (open) {
-                Sheet.Rooms -> RoomsSheet(d, other, index, ctx)
+                Sheet.Rooms -> RoomsSheet(d, local, other, index, ctx)
                 Sheet.Queue -> {
                     SheetTitle(stringResource(Res.string.ambiance_queue_title, letter(index)))
                     QueueList(s.words("queue"), s.int("track"), playing, color, usable) { n -> ctx.deckAct(d, "play_track", buildJsonObject { put("track", n) }) }
                 }
                 Sheet.Sound -> SoundSheet(d, index, ctx)
                 Sheet.Lights -> LightsSheet(d, index, ctx)
-                Sheet.Music -> MusicSheet(d, index, ctx, module) { sheet = null }
+                Sheet.Music -> MusicSheet(d, local, index, ctx, module) { sheet = null }
             }
         }
     }
@@ -364,7 +371,7 @@ private fun SheetTitle(text: String) {
 
 /** The rooms a deck plays in: a switch each; a room the other deck plays in is taken from it. */
 @Composable
-private fun RoomsSheet(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeContext) {
+private fun RoomsSheet(d: DeviceView, local: Boolean, other: DeviceView?, index: Int, ctx: HomeContext) {
     val color = deckColor(index)
     val mine = d.st.words("rooms", true)
     val theirs = other?.st?.words("rooms", true).orEmpty()
@@ -373,9 +380,13 @@ private fun RoomsSheet(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
     if (rooms.isEmpty()) Muted(stringResource(Res.string.ambiance_no_room))
     rooms.forEach { (room, speakers) ->
         val id = room.id.toString()
-        val on = id in mine
+        // While the phone plays the deck, its rooms are not heard: one chosen brings the deck back to them.
+        val on = !local && id in mine
         val taken = !on && id in theirs
-        val toggle = { ctx.deckAct(d, "toggle_room", buildJsonObject { put("room", room.id) }) }
+        val toggle = {
+            if (local) ctx.hub.playOnPhone(ctx.serverId, d, false)
+            if (!local || id !in mine) ctx.hub.act(ctx.serverId, d, "audio.deck", "toggle_room", buildJsonObject { put("room", room.id) })
+        }
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(room.name, fontSize = 17.sp)
@@ -389,21 +400,19 @@ private fun RoomsSheet(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             }
         }
     }
-    PhoneRow(d, color, ctx)
+    PhoneRow(d, local, color, ctx)
 }
 
-/** This phone as a speaker of the deck, at the end of its rooms. */
+/** This phone, at the end of the rooms: the deck plays here, for this phone only. */
 @Composable
-private fun PhoneRow(d: DeviceView, color: Color, ctx: HomeContext) {
-    val speaker = remember(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) } ?: return
-    val name = ctx.server.devices.firstOrNull { it.referenceText() == speaker.id }?.name
-    val on = name != null && name in d.st.words("zone_speakers", true)
+private fun PhoneRow(d: DeviceView, local: Boolean, color: Color, ctx: HomeContext) {
+    if (remember(ctx.serverId) { ctx.hub.phonePlayer(ctx.serverId) } == null) return
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.ambiance_this_phone), fontSize = 17.sp)
             Text(stringResource(Res.string.ambiance_this_phone_hint), fontSize = 13.sp, color = Fz.colors.muted)
         }
-        Switch(on, { ctx.hub.togglePhone(ctx.serverId, d) }, enabled = d.usable, colors = SwitchDefaults.colors(checkedTrackColor = color))
+        Switch(local, { ctx.hub.playOnPhone(ctx.serverId, d, it) }, colors = SwitchDefaults.colors(checkedTrackColor = color))
     }
 }
 
@@ -468,7 +477,7 @@ private data class Place(val path: String, val title: String, val uri: String? =
  * plays at once and closes the sheet.
  */
 @Composable
-private fun MusicSheet(d: DeviceView, index: Int, ctx: HomeContext, module: String, onPlayed: () -> Unit) {
+private fun MusicSheet(d: DeviceView, local: Boolean, index: Int, ctx: HomeContext, module: String, onPlayed: () -> Unit) {
     val color = deckColor(index)
     var root by remember(module) { mutableStateOf<MediaFolder?>(null) }
     LaunchedEffect(module, ctx.serverId) {
@@ -484,10 +493,11 @@ private fun MusicSheet(d: DeviceView, index: Int, ctx: HomeContext, module: Stri
     val sources = buildList {
         if (root?.configured == true) add(ALBUMS to stringResource(Res.string.ambiance_albums))
         catalogs.forEach { add(it.id.toString() to it.name) }
-        add(FAVORITES to stringResource(Res.string.ambiance_favorites))
+        // The favourites are the speakers' own.
+        if (!local) add(FAVORITES to stringResource(Res.string.ambiance_favorites))
     }
     var chosen by remember { mutableStateOf<String?>(null) }
-    val source = chosen?.takeIf { c -> sources.any { it.first == c } } ?: sources.first().first
+    val source = chosen?.takeIf { c -> sources.any { it.first == c } } ?: sources.firstOrNull()?.first
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sources.forEach { (id, label) ->
             val on = id == source
@@ -502,7 +512,7 @@ private fun MusicSheet(d: DeviceView, index: Int, ctx: HomeContext, module: Stri
     when (source) {
         ALBUMS -> root?.let { FolderMusic(it, d, ctx, module, played) }
         FAVORITES -> FavoriteMusic(d, ctx, played)
-        else -> catalogs.firstOrNull { it.id.toString() == source }?.let { c -> key(c.id) { CatalogMusic(c, d, ctx, played) } }
+        else -> catalogs.firstOrNull { it.id.toString() == source }?.let { c -> key(c.id) { CatalogMusic(c, d, local, ctx, played) } }
     }
 }
 
@@ -635,7 +645,7 @@ private fun CatalogItem.song() = MediaTrack(name = title, title = title, url = u
  * service plays only itself (`uri`) is asked of it, on the speaker leading the deck.
  */
 @Composable
-private fun CatalogMusic(catalog: DeviceView, d: DeviceView, ctx: HomeContext, onPlayed: () -> Unit) {
+private fun CatalogMusic(catalog: DeviceView, d: DeviceView, local: Boolean, ctx: HomeContext, onPlayed: () -> Unit) {
     var trail by remember { mutableStateOf(listOf<Place>()) }
     var search by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -679,7 +689,11 @@ private fun CatalogMusic(catalog: DeviceView, d: DeviceView, ctx: HomeContext, o
             }
         }
     }
-    fun playThere(uri: String) = run { ctx.hub.act(ctx.serverId, catalog, "media.catalog", "play", buildJsonObject { put("uri", uri); put("speaker", leader) }) }
+    val speakersOnly = stringResource(Res.string.ambiance_service_speakers_only, catalog.name)
+    fun playThere(uri: String) = run {
+        if (local) throw IllegalStateException(speakersOnly)
+        ctx.hub.act(ctx.serverId, catalog, "media.catalog", "play", buildJsonObject { put("uri", uri); put("speaker", leader) })
+    }
     fun playSongs(songs: List<MediaTrack>) = run {
         if (songs.isEmpty()) throw IllegalStateException(nothing)
         ctx.hub.playSongs(ctx.serverId, d, songs)

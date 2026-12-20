@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class PhoneSpeakerTest {
+class PhonePlayerTest {
     private val a = PhoneSong("/media/a.mp3", "A")
     private val b = PhoneSong("/media/b.mp3", "B")
     private val c = PhoneSong("/media/c.mp3", "C")

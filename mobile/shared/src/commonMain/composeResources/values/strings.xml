@@ -739,10 +739,9 @@
     <string name="ambiance_next">Suivant</string>
     <string name="ambiance_shuffle">Aléatoire</string>
     <string name="ambiance_repeat">Répéter</string>
-    <string name="ambiance_phone_model">Téléphone</string>
     <string name="ambiance_this_phone">Ce téléphone</string>
-    <string name="ambiance_this_phone_hint">Joue la platine ici</string>
-    <string name="ambiance_this_phone_offline">Le serveur ne voit pas encore ce téléphone : réessayez dans un instant</string>
+    <string name="ambiance_service_speakers_only">%1$s ne joue que sur les enceintes</string>
+    <string name="ambiance_this_phone_hint">Joue ici, pour ce téléphone seulement</string>
     <string name="ambiance_play">Lecture</string>
     <string name="ambiance_pause">Pause</string>
     <string name="ambiance_seek">%1$s s → %2$s</string>

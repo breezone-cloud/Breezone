@@ -23,7 +23,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import com.breezone.app.resources.Res
-import com.breezone.app.resources.ambiance_this_phone_offline
 import com.breezone.app.resources.common_failure
 import com.breezone.app.resources.hub_command_refused
 import com.breezone.app.resources.hub_read_only
@@ -66,7 +65,6 @@ fun List<ServerState>.installation(serverId: String, installationId: Long): Inst
 
 private const val SERVERS_KEY = "servers"
 private const val CURRENT_KEY = "current_installation"
-private const val PHONE_SPEAKER_KEY = "phone_speaker_id"
 
 /** The installation the app shows: its pages make the bottom bar. */
 @kotlinx.serialization.Serializable
@@ -112,38 +110,31 @@ class Hub(
 
     fun api(serverId: String): BreezoneApi? = apis[serverId]
 
-    private val phoneSpeakers = mutableMapOf<String, PhoneSpeaker>()
+    private val phonePlayers = mutableMapOf<String, PhonePlayer>()
+    private val _phoneDecks = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** Per server, the deck this phone plays itself, if any. */
+    val phoneDecks: StateFlow<Map<String, Long>> = _phoneDecks.asStateFlow()
+
+    /** What this phone plays for a server (null in the demo). */
+    fun phonePlayer(serverId: String): PhonePlayer? {
+        val api = apis[serverId]?.takeIf { it.base != DEMO_URL } ?: return null
+        phonePlayers[serverId]?.let { if (it.api === api) return it else it.stop() }
+        return PhonePlayer(api, scope).also { phonePlayers[serverId] = it }
+    }
 
     /**
-     * Puts this phone in a deck, or takes it out: offered first if it was not, then given to the
-     * deck as soon as the server shows it (it reads its speakers every second).
+     * Has this phone play a deck itself, or no longer: the deck of the server is left as it is.
+     * What the phone played stops, for it belonged to the deck it played.
      */
-    fun togglePhone(serverId: String, deck: DeviceView) {
-        val speaker = phoneSpeaker(serverId) ?: return
-        scope.launch {
-            repeat(10) {
-                val device = _devices.value[serverId]?.devices?.firstOrNull { it.referenceText() == speaker.id && it.available }
-                if (device != null) {
-                    act(serverId, deck, "audio.deck", "toggle_speaker", buildJsonObject { put("speaker", device.name) })
-                    return@launch
-                }
-                delay(1000)
-                refreshDevices(serverId)
-            }
-            _messages.tryEmit(getString(Res.string.ambiance_this_phone_offline))
-        }
+    fun playOnPhone(serverId: String, deck: DeviceView, on: Boolean) {
+        val was = _phoneDecks.value[serverId]
+        if (on == (was == deck.id)) return
+        phonePlayer(serverId)?.command("clear_queue")
+        _phoneDecks.update { if (on) it + (serverId to deck.id) else it - serverId }
     }
 
-    /** This phone as a speaker of a server, offered from the first call on (null in the demo). */
-    fun phoneSpeaker(serverId: String): PhoneSpeaker? {
-        val api = apis[serverId]?.takeIf { it.base != DEMO_URL } ?: return null
-        phoneSpeakers[serverId]?.let { if (it.api === api) return it else it.stop() }
-        val id = store.get(PHONE_SPEAKER_KEY) ?: ("phone-" + (1..20).map { "abcdefghijklmnopqrstuvwxyz0123456789".random() }.joinToString("")).also { store.set(PHONE_SPEAKER_KEY, it) }
-        return PhoneSpeaker(api, id, scope).also {
-            phoneSpeakers[serverId] = it
-            it.start()
-        }
-    }
+    fun playsOnPhone(serverId: String, deck: DeviceView) = _phoneDecks.value[serverId] == deck.id
 
     /** The catalog of traits of each server, with the version of the server it was read from. */
     private val catalogs = mutableMapOf<String, Pair<String?, List<CatalogTrait>>>()
@@ -489,18 +480,17 @@ class Hub(
     /** Songs on a deck of the table of ambience: the first played at once, the others queued after it. */
     fun playSongs(serverId: String, deck: DeviceView, songs: List<MediaTrack>) {
         val api = apis[serverId] ?: return
+        if (playsOnPhone(serverId, deck)) {
+            val phone = phonePlayer(serverId) ?: return
+            songs.filter { it.url != null }.forEachIndexed { i, s -> phone.command(if (i == 0) "play_url" else "queue_url", songParams(s)) }
+            return
+        }
         val key = "$serverId/${deck.id}"
         _deviceStatus.update { it + (key to CommandStatus.Pending) }
         scope.launch {
             try {
                 songs.filter { it.url != null }.forEachIndexed { i, s ->
-                    val params = buildJsonObject {
-                        put("url", s.url)
-                        put("title", s.title)
-                        s.artist?.let { put("artist", it) }
-                        s.art?.let { put("art", it) }
-                    }
-                    val after = api.act(deck.id, DeviceActionInput("audio.deck", if (i == 0) "play_url" else "queue_url", params))
+                    val after = api.act(deck.id, DeviceActionInput("audio.deck", if (i == 0) "play_url" else "queue_url", songParams(s)))
                     updateDevices(serverId) { d -> d.copy(devices = d.devices.map { if (it.id == after.id) after else it }) }
                 }
                 _deviceStatus.update { it - key }
@@ -514,6 +504,13 @@ class Hub(
                 _deviceStatus.update { it - key }
             }
         }
+    }
+
+    private fun songParams(s: MediaTrack) = buildJsonObject {
+        put("url", s.url)
+        put("title", s.title)
+        s.artist?.let { put("artist", it) }
+        s.art?.let { put("art", it) }
     }
 
     /**

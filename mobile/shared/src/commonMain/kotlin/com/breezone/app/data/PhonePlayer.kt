@@ -1,12 +1,12 @@
 package com.breezone.app.data
 
-import com.breezone.app.resources.Res
-import com.breezone.app.resources.ambiance_phone_model
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -17,8 +17,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
-import org.jetbrains.compose.resources.getString
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -105,58 +103,39 @@ fun nextTrack(size: Int, track: Int?, shuffle: Boolean, repeat: String, random: 
 }
 
 /**
- * This phone as a speaker of a server: offered on its WebSocket, it plays what any screen, scenario
- * or automation tells it and tells back what it plays (`media.player`).
+ * The deck a phone plays itself: on this phone only, so no other screen sees it (only a speaker of
+ * the network is shared). Its [state] has the fields of a deck's, for the player to show it alike.
  */
-class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: CoroutineScope) {
+class PhonePlayer(val api: BreezoneApi, private val scope: CoroutineScope) {
     private var audio: PhoneAudio? = null
     private var queue: List<PhoneSong> = emptyList()
     private var track: Int? = null
     private var playing = false
     private var volume = 100
-    private var muted = false
-    private var bass = 0
-    private var treble = 0
     private var shuffle = false
     private var repeat = "off"
-    private var told = ""
-    private val outgoing = Channel<JsonObject>(Channel.CONFLATED)
-    private var job: Job? = null
+    private var ticker: Job? = null
+    private val _state = MutableStateFlow(JsonObject(emptyMap()))
+    val state: StateFlow<JsonObject> = _state.asStateFlow()
 
-    fun start() {
-        if (job != null) return
-        job = scope.launch(Dispatchers.Main) {
-            launch {
-                while (isActive) {
-                    delay(1000)
-                    tell(force = playing)
-                }
-            }
-            var attempt = 0
-            while (isActive) {
-                val offer = buildJsonObject {
-                    put("type", "player")
-                    put("id", id)
-                    put("name", deviceName())
-                    put("streams", 1)
-                }
-                val _ = runCatching {
-                    api.speaker(offer, outgoing) { m ->
-                        attempt = 0
-                        handle(m)
-                    }
-                }
-                delay(min(30_000L, 1000L shl attempt.coerceAtMost(5)))
-                attempt++
-            }
+    init {
+        tell()
+    }
+
+    /** Runs a command of a deck (`set`, `next`, `seek`, `play_url`, `queue_url`…), on the main thread. */
+    fun command(action: String, params: JsonObject = JsonObject(emptyMap())) {
+        scope.launch(Dispatchers.Main) {
+            run(action, params)
+            tell()
         }
     }
 
     fun stop() {
-        job?.cancel()
-        job = null
+        ticker?.cancel()
+        ticker = null
         audio?.stop()
         playing = false
+        tell()
     }
 
     private fun sound(): PhoneAudio = audio ?: PhoneAudio().also { a ->
@@ -165,28 +144,8 @@ class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: Coro
             playing = false
             tell()
         }
-        a.volume(level())
+        a.volume(volume / 100f)
         audio = a
-    }
-
-    private fun level() = if (muted) 0f else volume / 100f
-
-    private suspend fun handle(m: JsonObject) {
-        when (m.str("type")) {
-            "hello" -> {
-                told = ""
-                tell()
-            }
-            "player_replaced" -> if (m.str("player") == id) {
-                audio?.pause()
-                playing = false
-            }
-            "player_act" -> if (m.str("player") == id) {
-                val action = m.str("action") ?: return
-                command(action, (m["params"] as? JsonObject) ?: JsonObject(emptyMap()))
-                tell()
-            }
-        }
     }
 
     private fun startTrack(n: Int) {
@@ -202,12 +161,11 @@ class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: Coro
         tell()
     }
 
-    private fun command(action: String, params: JsonObject) {
+    private fun run(action: String, params: JsonObject) {
         when (action) {
             "set" -> {
                 params.num("volume")?.let { volume = it.roundToInt().coerceIn(0, 100) }
-                params.bool("muted")?.let { muted = it }
-                audio?.volume(level())
+                audio?.volume(volume / 100f)
                 when (params.bool("playing")) {
                     true -> when {
                         playing || queue.isEmpty() -> {}
@@ -239,11 +197,6 @@ class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: Coro
                 params.num("position")?.let { audio?.seek(it.coerceAtLeast(0.0)) }
                 return
             }
-            "tone" -> {
-                params.num("bass")?.let { bass = it.roundToInt().coerceIn(-10, 10) }
-                params.num("treble")?.let { treble = it.roundToInt().coerceIn(-10, 10) }
-                return
-            }
             "play_mode" -> {
                 params.bool("shuffle")?.let { shuffle = it }
                 params.str("repeat")?.takeIf { it in setOf("off", "all", "one") }?.let { repeat = it }
@@ -260,21 +213,20 @@ class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: Coro
         change.start?.let { startTrack(it) }
     }
 
-    private fun tell(force: Boolean = false) {
-        scope.launch(Dispatchers.Main) {
-            val state = state()
-            val text = state.toString()
-            if (text == told && !force) return@launch
-            told = text
-            outgoing.trySend(buildJsonObject {
-                put("type", "player_state")
-                put("id", id)
-                put("state", state)
-            })
+    /** Tells the state now, then every second while it plays (the position moves). */
+    private fun tell() {
+        _state.value = read()
+        if (playing && ticker?.isActive != true) {
+            ticker = scope.launch(Dispatchers.Main) {
+                while (isActive && playing) {
+                    delay(1000)
+                    _state.value = read()
+                }
+            }
         }
     }
 
-    private suspend fun state(): JsonObject {
+    private fun read(): JsonObject {
         val song = track?.let { queue.getOrNull(it - 1) }
         val a = audio
         val at = a?.position?.takeIf { a.loaded }
@@ -282,32 +234,19 @@ class PhoneSpeaker(val api: BreezoneApi, val id: String, private val scope: Coro
         return buildJsonObject {
             put("playing", playing)
             put("volume", volume)
-            put("muted", muted)
-            put("source", "music")
-            put("model", getString(Res.string.ambiance_phone_model))
             song?.let {
                 put("title", it.title)
                 it.artist?.let { v -> put("artist", v) }
                 it.art?.let { v -> put("art", v) }
-                put("track_url", it.url)
             }
             put("queue", JsonArray(queue.map { JsonPrimitive(it.title) }))
-            put("queue_kinds", JsonArray(queue.map { JsonPrimitive("audio") }))
             track?.let { put("track", it) }
             if (at != null && of != null) {
                 put("track_position", at.toInt())
                 put("track_duration", of.roundToInt())
-                // Dated by the server, so that the position follows between two reports.
-                put("track_position_ms", (at * 1000).roundToInt())
             }
-            put("bass", bass)
-            put("treble", treble)
             put("shuffle", shuffle)
             put("repeat", repeat)
         }
     }
 }
-
-/** The reference of a device, as its driver gives it. */
-internal fun DeviceView.referenceText(): String? = (reference as? JsonPrimitive)?.contentOrNull
-

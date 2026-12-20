@@ -15,8 +15,9 @@ All notable changes are documented here. The format follows
   player has both beside its transport (repeat goes from off to all, then to the track playing),
   shown when the speaker leading the deck can do it. The album of the track is told by the deck and
   shown under its title.
-- « Ce téléphone » in the rooms of a deck: the phone plays the deck itself, like a browser, while
-  the app runs; it is a speaker of Breezone that any screen, scenario or automation can use.
+- « Ce téléphone » in the rooms of a deck: the phone plays the deck itself, while the app runs,
+  for itself only: the deck of the server is left as it is and no other screen sees what the phone
+  plays (only the speakers of the network are shared).
 - Deezer (deezer 1.0.0-beta.1): its charts, a search, and the public playlists, albums and
   favourite tracks of a profile (its link, optional), played on the Sonos speakers where Deezer is
   linked in the Sonos app. Sonos speakers play an album, a playlist or a track of a music service
@@ -32,6 +33,12 @@ All notable changes are documented here. The format follows
   A tablet keeps the table.
 - The pages of the app's bottom bar no longer repeat their name at the top: the bar names them
   (their buttons stay, at the top right).
+
+### Fixed
+
+- « Prises et télécommandes » is no longer in the menu when only the pads of the ambience table
+  would put it there: they are not listed on that page.
+
 
 ## [0.20.0-beta.2] - 2026-12-20
 

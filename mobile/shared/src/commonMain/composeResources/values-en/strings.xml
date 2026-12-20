@@ -724,10 +724,9 @@
     <string name="ambiance_next">Next</string>
     <string name="ambiance_shuffle">Shuffle</string>
     <string name="ambiance_repeat">Repeat</string>
-    <string name="ambiance_phone_model">Phone</string>
     <string name="ambiance_this_phone">This phone</string>
-    <string name="ambiance_this_phone_hint">Plays the deck here</string>
-    <string name="ambiance_this_phone_offline">The server does not see this phone yet: try again in a moment</string>
+    <string name="ambiance_service_speakers_only">%1$s only plays on speakers</string>
+    <string name="ambiance_this_phone_hint">Plays here, for this phone only</string>
     <string name="ambiance_play">Play</string>
     <string name="ambiance_pause">Pause</string>
     <string name="ambiance_seek">%1$s s → %2$s</string>
