@@ -27,6 +27,78 @@ private fun lucide(name: String, vararg paths: String): ImageVector =
         .build()
 
 object FzIcons {
+    val ListMusic: ImageVector by lazy {
+        lucide(
+            "ListMusic",
+            "M16 5H3",
+            "M11 12H3",
+            "M11 19H3",
+            "M21 16V5",
+            "M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        )
+    }
+
+    val SlidersHorizontal: ImageVector by lazy {
+        lucide(
+            "SlidersHorizontal",
+            "M10 5H3",
+            "M12 19H3",
+            "M14 3v4",
+            "M16 17v4",
+            "M21 12h-9",
+            "M21 19h-5",
+            "M21 5h-7",
+            "M8 10v4",
+            "M8 12H3",
+        )
+    }
+
+    val Volume2: ImageVector by lazy {
+        lucide(
+            "Volume2",
+            "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+            "M16 9a5 5 0 0 1 0 6",
+            "M19.364 18.364a9 9 0 0 0 0-12.728",
+        )
+    }
+
+    val SkipBack: ImageVector by lazy {
+        lucide(
+            "SkipBack",
+            "M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z",
+            "M3 20V4",
+        )
+    }
+
+    val SkipForward: ImageVector by lazy {
+        lucide(
+            "SkipForward",
+            "M21 4v16",
+            "M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z",
+        )
+    }
+
+    val Disc3: ImageVector by lazy {
+        lucide(
+            "Disc3",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            "M6 12c0-1.7.7-3.2 1.8-4.2",
+            "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+            "M18 12c0 1.7-.7 3.2-1.8 4.2",
+        )
+    }
+
+    val Radio: ImageVector by lazy {
+        lucide(
+            "Radio",
+            "M16.247 7.761a6 6 0 0 1 0 8.478",
+            "M19.075 4.933a10 10 0 0 1 0 14.134",
+            "M4.925 19.067a10 10 0 0 1 0-14.134",
+            "M7.753 16.239a6 6 0 0 1 0-8.478",
+            "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+        )
+    }
+
     val Lamp: ImageVector by lazy {
         lucide(
             "Lamp",

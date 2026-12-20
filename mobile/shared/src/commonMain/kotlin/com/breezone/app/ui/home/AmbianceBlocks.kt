@@ -94,18 +94,18 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 import androidx.compose.material3.rememberSliderState
 
-private fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.doubleOrNull?.roundToInt()
-private fun JsonObject.flag(key: String) = (this[key] as? JsonPrimitive)?.booleanOrNull == true
-private fun JsonObject.words(key: String, nonEmpty: Boolean) = words(key).filter { !nonEmpty || it.isNotEmpty() }
-private val DeviceView.st get() = state ?: JsonObject(emptyMap())
+internal fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.doubleOrNull?.roundToInt()
+internal fun JsonObject.flag(key: String) = (this[key] as? JsonPrimitive)?.booleanOrNull == true
+internal fun JsonObject.words(key: String, nonEmpty: Boolean) = words(key).filter { !nonEmpty || it.isNotEmpty() }
+internal val DeviceView.st get() = state ?: JsonObject(emptyMap())
 
 @Composable
-private fun deckColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.primary else Fz.colors.warning
+internal fun deckColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.primary else Fz.colors.warning
 
 /** Until a speaker has read the tags of a file, its title is the name of the file. */
-private val AUDIO_EXT = Regex("\\.(mp3|m4a|aac|flac|wav|ogg)$", RegexOption.IGNORE_CASE)
+internal val AUDIO_EXT = Regex("\\.(mp3|m4a|aac|flac|wav|ogg)$", RegexOption.IGNORE_CASE)
 
-private fun clock(seconds: Int): String {
+internal fun clock(seconds: Int): String {
     val s = seconds.coerceAtLeast(0)
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
@@ -413,7 +413,7 @@ private fun DeckPads(d: DeviceView?, ctx: HomeContext) {
 
 /** Where a deck is in its track, moving on between two readings while it plays. */
 @Composable
-private fun position(read: Int?, playing: Boolean): Int? {
+internal fun position(read: Int?, playing: Boolean): Int? {
     var ticks by remember(read) { mutableIntStateOf(0) }
     LaunchedEffect(read, playing) {
         while (playing) {
@@ -518,7 +518,7 @@ private fun Deck(d: DeviceView, pads: DeviceView?, index: Int, ctx: HomeContext,
 
 /** The queue of a deck: a tap plays a track. */
 @Composable
-private fun QueueList(queue: List<String>, track: Int?, playing: Boolean, color: Color, enabled: Boolean, onPlay: (Int) -> Unit) {
+internal fun QueueList(queue: List<String>, track: Int?, playing: Boolean, color: Color, enabled: Boolean, onPlay: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.background.copy(alpha = .6f)).padding(8.dp)) {
         if (queue.isEmpty()) {
             Muted(stringResource(Res.string.ambiance_queue_empty))

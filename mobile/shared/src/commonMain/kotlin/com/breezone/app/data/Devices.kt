@@ -88,11 +88,41 @@ data class MediaFolder(
     val truncated: Boolean = false,
     /** Why the folder set cannot be shown (missing, not readable). */
     val problem: String? = null,
+    /** The signed path of the cover of the album: a picture of the folder (cover.jpg…). */
+    val cover: String? = null,
 )
 
-/** A song of the folder; no [url] while Breezone's address on the local network is unknown. */
+/**
+ * A song of the folder; no [url] while Breezone's address on the local network is unknown. [artist]
+ * and [art] go with a song of a catalogue (or the cover of its folder) to the deck that plays it.
+ */
 @Serializable
-data class MediaTrack(val name: String, val title: String, val url: String? = null)
+data class MediaTrack(val name: String, val title: String, val url: String? = null, val artist: String? = null, val art: String? = null)
+
+/** An item of the music of a service (Plex…, `GET /api/devices/{id}/browse`). */
+@Serializable
+data class CatalogItem(
+    /** "folder", "playlist", "album", "artist" or "track". */
+    val kind: String,
+    val title: String,
+    val subtitle: String? = null,
+    val artist: String? = null,
+    /** Where its content is read. */
+    val path: String? = null,
+    val art: String? = null,
+    /** A file a deck plays itself. */
+    val url: String? = null,
+    /** What only the service plays, on a speaker of its own. */
+    val uri: String? = null,
+    val count: Int? = null,
+    val duration: Int? = null,
+) {
+    val isTrack get() = kind == "track"
+}
+
+/** A page of the music of a service; [more] the path of the next one. */
+@Serializable
+data class CatalogPage(val title: String = "", val items: List<CatalogItem> = emptyList(), val more: String? = null)
 
 /** What a server's modules provide (lights, shutters, ventilation…), read on demand. */
 data class ServerDevices(

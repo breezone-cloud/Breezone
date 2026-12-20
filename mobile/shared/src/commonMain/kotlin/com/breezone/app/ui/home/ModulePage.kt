@@ -127,7 +127,16 @@ fun ModulePageScreen(serverId: String, installationId: Long?, module: String, pa
     // The lights of a page with spots throw their glow on its sides.
     val spots = page?.blocks?.any { it.text("style") == "spots" } == true
     val glowing = if (spots) ctx.devices.filter { it.deviceKind == DeviceKind.Light && it.isHere() } else emptyList()
+    // A page with the decks of a table: one deck at a time, as a player, on a phone.
+    val decks = page?.blocks?.firstOrNull { it.text("block") == "console" }?.let { c ->
+        (c["parts"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.takeIf { p -> p.text("block") == "deck" } }?.map { ctx.moduleDevice(page.module, it.text("reference")) }
+    }?.takeIf { it.any { d -> d != null } }
     Scaffold(topBar = { FzTopBar(page?.label?.text() ?: "") }) { padding ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (decks != null && page != null && maxWidth < 900.dp) {
+            AmbiancePlayer(decks, ctx, page.module, padding)
+            return@BoxWithConstraints
+        }
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().spotsGlow(glowing),
@@ -139,6 +148,7 @@ fun ModulePageScreen(serverId: String, installationId: Long?, module: String, pa
             } else {
                 itemsIndexed(page.blocks, key = { i, _ -> "block-$i" }, contentType = { _, b -> b.text("block") ?: "" }) { _, b -> PageBlock(b, ctx, page.module, focus, onLibrary) }
             }
+        }
         }
     }
 }

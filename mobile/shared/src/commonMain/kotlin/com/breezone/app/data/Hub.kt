@@ -462,6 +462,8 @@ class Hub(
                     val params = buildJsonObject {
                         put("url", s.url)
                         put("title", s.title)
+                        s.artist?.let { put("artist", it) }
+                        s.art?.let { put("art", it) }
                     }
                     val after = api.act(deck.id, DeviceActionInput("audio.deck", if (i == 0) "play_url" else "queue_url", params))
                     updateDevices(serverId) { d -> d.copy(devices = d.devices.map { if (it.id == after.id) after else it }) }

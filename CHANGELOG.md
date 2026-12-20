@@ -12,6 +12,15 @@ All notable changes are documented here. The format follows
   Breezone knows it (Plex, Spotify, Ecovacs, Xiaomi, Philips Hue, Sonos, Shelly, LG, Samsung and
   others), else their icon as before.
 
+### Changed
+
+- On a phone, the ambience page of the app is a player, one deck at a time: two tabs tell what each
+  deck plays (a tap or a swipe goes to the other), a large cover whose colour tints the background,
+  bars of the track to go elsewhere in it, the rooms it plays in (a room of the other deck taken
+  with « Prendre »), its transport and volume, and its playlist, sound and lights; a tap on the
+  cover chooses the music among the albums of the music folder, Spotify, Plex and the favourites.
+  A tablet keeps the table.
+
 ## [0.20.0-beta.2] - 2026-12-20
 
 ### Added

@@ -295,6 +295,13 @@ class BreezoneApi(
     /** The folders and songs of the folder a module offers (none before Breezone 0.14). */
     suspend fun mediaFolder(module: String, path: String): MediaFolder =
         call(HttpMethod.Get, "/api/media/folder?module=${module.encodeURLParameter()}&path=${path.encodeURLParameter()}")
+    /** The music of a service, at [path] (its root when empty), or what [query] finds in it. */
+    suspend fun browse(deviceId: Long, path: String, query: String = ""): CatalogPage =
+        call(HttpMethod.Get, "/api/devices/$deviceId/browse?path=${path.encodeURLParameter()}&q=${query.encodeURLParameter()}")
+
+    /** Where a picture the server names is read: its own signed paths (`/media/…`) on it. */
+    fun mediaUrl(url: String): String = if (url.startsWith("/")) "$base$url" else url
+
     suspend fun act(deviceId: Long, input: DeviceActionInput): DeviceView =
         call(HttpMethod.Post, "/api/devices/$deviceId/actions", FzJson.encodeToString(DeviceActionInput.serializer(), input))
     suspend fun activateScene(sourceId: Long, id: String) =

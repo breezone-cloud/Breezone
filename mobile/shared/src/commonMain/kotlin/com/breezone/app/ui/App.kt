@@ -1,5 +1,10 @@
 package com.breezone.app.ui
 
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import coil3.request.crossfade
+import io.ktor.client.HttpClient
 import com.breezone.app.data.devicesOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,6 +191,11 @@ private data class BarItem(val route: Any, val label: StringResource?, val icon:
 
 @Composable
 fun App() {
+    val http = koinInject<HttpClient>()
+    // The covers of the music, through the app's own client (its engine, its language).
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory(httpClient = { http })) }.crossfade(true).build()
+    }
     val appearance = koinInject<Appearance>()
     val theme by appearance.theme.collectAsState()
     val mode by appearance.mode.collectAsState()
