@@ -33,6 +33,8 @@ All notable changes are documented here. The format follows
   A tablet keeps the table.
 - The pages of the app's bottom bar no longer repeat their name at the top: the bar names them
   (their buttons stay, at the top right).
+- In the app's bottom bar, the pages of the modules (Ambiance) come before the routines, and the
+  schedules are opened from the settings.
 
 ### Fixed
 
