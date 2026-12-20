@@ -96,7 +96,8 @@ private val LocalPlugFilter = compositionLocalOf { PlugFilter.All }
 
 fun isPlug(d: DeviceView) = d.deviceKind == DeviceKind.Switch
 
-fun isButton(d: DeviceView) = d.has(TraitIds.BUTTON)
+// The pads of the ambience table are played from its page.
+fun isButton(d: DeviceView) = d.has(TraitIds.BUTTON) && d.source != "ambiance"
 
 fun isCodeRemote(d: DeviceView) = d.has(TraitIds.REMOTE_CODES)
 
@@ -162,7 +163,7 @@ internal fun PlugRoomCard(ctx: HomeContext, roomId: Long?) {
 @Composable
 internal fun PlugButtonsCard(ctx: HomeContext) {
     if (!shows(PlugFilter.Buttons)) return
-    val list = ctx.server.withTrait(TraitIds.BUTTON).filterNot(::isCodeRemote)
+    val list = ctx.server.withTrait(TraitIds.BUTTON).filter { isButton(it) && !isCodeRemote(it) }
     if (list.isEmpty()) return
     DeviceGroupCard(stringResource(Res.string.plugs_buttons), list.size.toString()) {
         list.forEach { DeviceEntry(it, ctx) }

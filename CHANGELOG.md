@@ -6,6 +6,11 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The pads of the ambience table no longer show among the buttons of « Prises et télécommandes »
+  (web and app): they are played from the ambience page, and the automations still listen to them.
+
 ## [0.20.0-beta.1] - 2026-12-19
 
 ### Added

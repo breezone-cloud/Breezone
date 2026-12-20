@@ -62,7 +62,9 @@ function useShown(kind: Exclude<PlugFilter, "all">) {
 }
 
 export const isPlug = (d: DeviceView) => deviceType(d).id === "switch"
-export const isButton = (d: DeviceView) => d.traits.includes("button@1")
+/** The pads of the ambience table are played from its page, not listed here. */
+export const isButton = (d: DeviceView) =>
+  d.traits.includes("button@1") && d.source !== "ambiance"
 export const isCodeRemote = (d: DeviceView) =>
   d.traits.includes("remote.codes@1")
 export const isVacuum = (d: DeviceView) => d.traits.includes("vacuum@1")
