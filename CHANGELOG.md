@@ -24,10 +24,10 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
-- On a phone, the ambience page of the app is a player, one deck at a time: two tabs tell what each
-  deck plays (a tap or a swipe goes to the other), a large cover whose colour tints the background,
-  bars of the track to go elsewhere in it, the rooms it plays in (a room of the other deck taken
-  with « Prendre »), its transport and volume, and its playlist, sound and lights; a tap on the
+- On a phone, the ambience page of the app is a player, one deck at a time, all on one screen: a
+  swipe or the letter of the other deck among the tools goes to it, a cover whose colour tints the
+  background, bars of the track to go elsewhere in it, its transport and volume, and its rooms (a
+  room of the other deck taken with « Prendre »), playlist, sound and lights; a tap on the
   cover chooses the music among the albums of the music folder, Spotify, Plex and the favourites.
   A tablet keeps the table.
 - The pages of the app's bottom bar no longer repeat their name at the top: the bar names them

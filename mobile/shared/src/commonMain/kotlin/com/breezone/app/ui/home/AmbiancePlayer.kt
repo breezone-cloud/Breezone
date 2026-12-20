@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +71,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -126,8 +126,8 @@ private fun titleOf(s: JsonObject): String =
 private enum class Sheet { Rooms, Queue, Sound, Lights, Music }
 
 /**
- * The ambience page on a phone: one deck at a time, as a player. The two tabs at the top tell what
- * each plays; a tap or a swipe goes to the other. The background takes the colour of the cover.
+ * The ambience page on a phone: one deck at a time, as a player, all of it on one screen. A swipe or
+ * the letter among the tools goes to the other deck. The background takes the colour of the cover.
  */
 @Composable
 fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, contentPadding: PaddingValues) {
@@ -145,29 +145,10 @@ fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, c
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background, MaterialTheme.colorScheme.background)))
             .padding(top = contentPadding.calculateTopPadding()),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = .22f)).padding(4.dp)) {
-            shown.forEachIndexed { i, d ->
-                val on = pager.currentPage == i
-                Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) Color.White.copy(alpha = .12f) else Color.Transparent)
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } }.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        letter(i), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(deckColor(i)).padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                    Text(
-                        d?.let { titleOf(it.st) } ?: "—", fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (on) MaterialTheme.colorScheme.onSurface else Fz.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1) { i ->
             val d = shown[i]
-            if (d != null) DeckScreen(d, shown.getOrNull(1 - i), i, ctx, module) { art, color -> tints[art] = color }
+            val swap = shown.getOrNull(1 - i)?.let { { scope.launch { pager.animateScrollToPage(1 - i) }; Unit } }
+            if (d != null) DeckScreen(d, shown.getOrNull(1 - i), i, ctx, module, swap) { art, color -> tints[art] = color }
         }
     }
 }
@@ -179,7 +160,7 @@ private fun Color.compositeOver(under: Color): Color {
 
 /** A deck as a player: its cover, where it is, what it plays and where, its transport, its volume and its tools. */
 @Composable
-private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeContext, module: String, onTint: (String, Color) -> Unit) {
+private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeContext, module: String, onSwap: (() -> Unit)?, onTint: (String, Color) -> Unit) {
     val s = d.st
     val color = deckColor(index)
     val usable = d.usable
@@ -188,20 +169,15 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
     val duration = s.int("track_duration")
     val at = position(s.int("track_position"), playing && d.available)
     var sheet by remember { mutableStateOf<Sheet?>(null) }
-    val mine = s.words("rooms", true)
-    val played = ctx.speakerRooms().filter { it.first.id.toString() in mine }
-    val phone = remember(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) }?.let { p -> ctx.server.devices.firstOrNull { it.referenceText() == p.id }?.name }
-    val thisPhone = stringResource(Res.string.ambiance_this_phone)
-    val where = played.joinToString(" + ") { it.first.name }.ifEmpty { zone.joinToString(" + ") { if (it == phone) thisPhone else it } }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val side = minOf(maxWidth, 420.dp)
+        // The cover takes the height the rest leaves, square.
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(side).clip(RoundedCornerShape(22.dp))
+                Modifier.widthIn(max = 420.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(22.dp))
                     .background(Brush.radialGradient(listOf(color.copy(alpha = .7f), color.copy(alpha = .12f).compositeOver(Fz.colors.card))))
                     .clickable { sheet = Sheet.Music },
                 contentAlignment = Alignment.Center,
@@ -222,14 +198,6 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             Text(titleOf(s), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             s.text("album")?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, color = Fz.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             s.text("station")?.takeIf { s.text("title") != null && it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, color = Fz.colors.muted, maxLines = 1) }
-        }
-        Row(
-            Modifier.clip(CircleShape).border(1.dp, color, CircleShape).clickable { sheet = Sheet.Rooms }.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(FzIcons.Speaker, null, Modifier.size(15.dp), tint = color)
-            Text(where.ifEmpty { stringResource(Res.string.ambiance_choose_room) }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp))
-            Icon(FzIcons.ChevronDown, null, Modifier.size(14.dp), tint = color)
         }
         val shuffle = s.text("shuffle")?.toBooleanStrictOrNull()
         val repeat = s.text("repeat")
@@ -262,6 +230,7 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             Tool(FzIcons.Music, stringResource(Res.string.ambiance_tool_music)) { sheet = Sheet.Music }
             Tool(FzIcons.SlidersHorizontal, stringResource(Res.string.ambiance_tool_sound)) { sheet = Sheet.Sound }
             if (s.words("lights", true).isNotEmpty()) Tool(FzIcons.Lightbulb, stringResource(Res.string.ambiance_tool_lights)) { sheet = Sheet.Lights }
+            if (onSwap != null) DeckSwap(1 - index, onSwap)
         }
     }
     sheet?.let { open ->
@@ -287,6 +256,18 @@ private fun ModeButton(icon: ImageVector, label: String, on: Boolean, color: Col
         Modifier.size(40.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick).padding(9.dp),
         tint = if (on) color else MaterialTheme.colorScheme.onSurface.copy(alpha = .55f),
     )
+}
+
+/** The way to the other deck: its letter, in its colour. */
+@Composable
+private fun DeckSwap(other: Int, onClick: () -> Unit) {
+    val label = stringResource(Res.string.ambiance_deck, letter(other))
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Text(
+            letter(other), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(deckColor(other)).padding(horizontal = 7.dp, vertical = 2.dp),
+        )
+    }
 }
 
 @Composable

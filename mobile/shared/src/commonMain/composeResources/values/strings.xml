@@ -755,7 +755,6 @@
     <string name="ambiance_tool_sound">Son</string>
     <string name="ambiance_tool_lights">Lumières</string>
     <string name="ambiance_volume">Volume</string>
-    <string name="ambiance_choose_room">Choisir une pièce</string>
     <string name="ambiance_rooms_title">Joue dans</string>
     <string name="ambiance_take">Prendre</string>
     <string name="ambiance_on_other">%1$s · sur %2$s</string>

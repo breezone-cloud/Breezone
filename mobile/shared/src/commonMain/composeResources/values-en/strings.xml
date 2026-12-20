@@ -740,7 +740,6 @@
     <string name="ambiance_tool_sound">Sound</string>
     <string name="ambiance_tool_lights">Lights</string>
     <string name="ambiance_volume">Volume</string>
-    <string name="ambiance_choose_room">Choose a room</string>
     <string name="ambiance_rooms_title">Plays in</string>
     <string name="ambiance_take">Take</string>
     <string name="ambiance_on_other">%1$s · on %2$s</string>

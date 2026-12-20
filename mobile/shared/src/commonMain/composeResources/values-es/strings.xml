@@ -736,7 +736,6 @@
     <string name="ambiance_tool_sound">Sonido</string>
     <string name="ambiance_tool_lights">Luces</string>
     <string name="ambiance_volume">Volumen</string>
-    <string name="ambiance_choose_room">Elegir una estancia</string>
     <string name="ambiance_rooms_title">Suena en</string>
     <string name="ambiance_take">Tomar</string>
     <string name="ambiance_on_other">%1$s · en %2$s</string>
