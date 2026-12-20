@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.4] - 2026-12-20
+
 ### Added
 
 - The accounts and services, and the modules, show the logo of their brand on its colour when
