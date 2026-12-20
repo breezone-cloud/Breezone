@@ -1,5 +1,8 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.resources.schedules_hint
+import com.breezone.app.resources.installation_tab_schedules
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +68,7 @@ import com.breezone.app.resources.settings_whats_new
 
 
 @Composable
-fun SettingsScreen(onAddServer: () -> Unit, onReauth: (String) -> Unit, onLicenses: () -> Unit) {
+fun SettingsScreen(onAddServer: () -> Unit, onReauth: (String) -> Unit, onLicenses: () -> Unit, onSchedules: (() -> Unit)? = null) {
     val hub = koinInject<Hub>()
     val telemetry = koinInject<Telemetry>()
     val servers by hub.servers.collectAsState()
@@ -125,6 +128,17 @@ fun SettingsScreen(onAddServer: () -> Unit, onReauth: (String) -> Unit, onLicens
             }
         }
 
+        onSchedules?.let { open ->
+            SectionCard(Modifier.clickable(onClick = open)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionTitle(stringResource(Res.string.installation_tab_schedules), FzIcons.CalendarClock)
+                        Muted(stringResource(Res.string.schedules_hint))
+                    }
+                    Icon(FzIcons.ChevronRight, null, Modifier.size(20.dp), tint = Fz.colors.muted)
+                }
+            }
+        }
         AppearanceCard(koinInject<Appearance>())
         servers.filter { !it.authRequired && it.user != null && !isDemo(it.account.url) }.forEach { s -> AccountCard(hub, s, showServer = servers.size > 1) }
         servers.filter { !it.authRequired }.forEach { s -> AirzoneAccount(hub, s, showServer = servers.size > 1) }

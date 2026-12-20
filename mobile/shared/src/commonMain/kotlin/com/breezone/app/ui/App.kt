@@ -225,12 +225,15 @@ fun App() {
             val items = current?.let { c ->
                 val inst = servers.installation(c.serverId, c.installationId)
                 val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
-                val pages = AppPage.of(ctx).map { BarItem(it.route(c), it.label, it.icon) }
-                // The pages of the modules go before the settings, the last entry.
+                // The schedules are opened from the settings.
+                val pages = AppPage.of(ctx).filter { it != AppPage.Schedules }
+                // The pages of the modules go before the routines, else before the settings.
+                val at = pages.indexOf(AppPage.Routines).takeIf { it >= 0 } ?: (pages.size - 1)
                 val fromModules = ctx.devices.pages.map { p ->
                     BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
                 }
-                pages.dropLast(1) + fromModules + pages.takeLast(1)
+                val bar = pages.map { BarItem(it.route(c), it.label, it.icon) }
+                bar.take(at) + fromModules + bar.drop(at)
             } ?: listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon))
             val onRoot = items.any { destination?.hasRoute(it.route::class) == true } && !(current != null && destination?.hasRoute<HomeRoute>() == true)
 
@@ -321,7 +324,7 @@ fun App() {
                     }
                     composable<SchedulesRoute> { entry ->
                         val r = entry.toRoute<SchedulesRoute>()
-                        InstallationScreen(r.serverId, r.installationId, section = 2, onBack = null, nav = homeNav(r.serverId))
+                        InstallationScreen(r.serverId, r.installationId, section = 2, onBack = { nav.popBackStack() }, nav = homeNav(r.serverId))
                     }
                     composable<EnergyRoute> { entry ->
                         val id = entry.toRoute<EnergyRoute>().serverId
@@ -395,6 +398,9 @@ fun App() {
                             onAddServer = { nav.navigate(AddServerRoute()) },
                             onReauth = { nav.navigate(AddServerRoute(it)) },
                             onLicenses = { nav.navigate(LicensesRoute) },
+                            onSchedules = current?.takeIf { c -> servers.installation(c.serverId, c.installationId) != null }?.let { c ->
+                                { nav.navigate(SchedulesRoute(c.serverId, c.installationId)) }
+                            },
                         )
                     }
                     composable<LicensesRoute> { LicensesScreen(onBack = { nav.popBackStack() }) }
