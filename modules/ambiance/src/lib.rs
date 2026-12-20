@@ -206,14 +206,30 @@ impl Table {
         self.decks[1 - deck].rooms.retain(|r| *r != room);
         self.decks[1 - deck].zone.retain(|id| !of_room.contains(id));
         self.decks[deck].rooms.push(room);
-        let shared = |id: i64| speakers.iter().any(|x| x.id == id && x.shared());
-        self.decks[deck].zone.retain(|id| !shared(*id));
+        // A speaker of several streams leaves, and one the deck no longer knows (a browser closed
+        // since is one): back, it would lead the deck.
+        self.decks[deck].zone.retain(|id| speakers.iter().any(|x| x.id == *id && !x.shared()));
         for id in of_room {
             if !self.decks[deck].zone.contains(&id) {
                 self.decks[deck].zone.push(id);
             }
         }
         true
+    }
+
+    /// A deck plays on one speaker of several streams alone, or on speakers of one stream: one of
+    /// several streams found among others (gone when they were added, it came back) leaves, for it
+    /// would lead the deck. Tells whether anything changed.
+    pub fn settle(&mut self, speakers: &[Speaker]) -> bool {
+        let shared = |id: &i64| speakers.iter().any(|x| x.id == *id && x.shared());
+        let mut changed = false;
+        for d in &mut self.decks {
+            if d.zone.len() > 1 && d.zone.iter().any(shared) {
+                d.zone.retain(|id| !shared(id));
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// A speaker added to a room since joins the deck that plays there (taken from the other).
@@ -793,6 +809,9 @@ impl Ambiance {
     fn act_deck(deck: usize, action: &str, params: &State) -> Result<()> {
         let mut t = Ambiance::table();
         let speakers = Ambiance::speakers()?;
+        if t.settle(&speakers) {
+            Ambiance::save(&t);
+        }
         match action {
             "set" => {
                 if let Some(v) = params.get("volume").and_then(Value::as_i64) {
@@ -825,7 +844,8 @@ impl Ambiance {
             "toggle_speaker" => {
                 let name = params.get("speaker").and_then(Value::as_str).unwrap_or_default();
                 let s = speakers.iter().find(|s| s.name == name).ok_or_else(|| Error::Invalid(format!("no speaker « {name} »")))?;
-                let added = t.toggle(deck, s.id, |id| speakers.iter().any(|x| x.id == id && x.shared()));
+                // Alone on the deck: a speaker of several streams, and one it no longer knows.
+                let added = t.toggle(deck, s.id, |id| !speakers.iter().any(|x| x.id == id && !x.shared()));
                 if s.shared() && added {
                     // It plays alone on the deck: no room is the deck's any longer.
                     t.decks[deck].rooms.clear();
@@ -1076,7 +1096,7 @@ impl Driver for Ambiance {
         let mut t = Ambiance::table();
         let (speakers, lights) = Ambiance::home()?;
         let now = host::now();
-        if t.follow_rooms(&speakers) {
+        if t.follow_rooms(&speakers) | t.settle(&speakers) {
             Ambiance::save(&t);
             Ambiance::apply_volumes(&t, t.crossfader, &speakers, &mut HashMap::new())?;
         }

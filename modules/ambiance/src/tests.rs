@@ -789,6 +789,29 @@ fn a_deck_plays_in_rooms() {
 }
 
 #[test]
+fn a_browser_back_does_not_take_the_lead_of_a_room() {
+    rooms();
+    let table: Ambiance = testing::open(json!({}), None);
+    // Deck B played on the browser, whose page was closed since: Breezone no longer lists it.
+    Ambiance::save(&Table::from_json(&json!({"decks": [{}, {"zone": [50]}]})));
+    table.act("deck_b", "audio.deck", "toggle_room", &p(json!({"room": 1}))).unwrap();
+    assert_eq!(Ambiance::table().decks[1].zone, vec![10, 11], "the browser gone leaves with the room chosen");
+
+    // Saved before the fix: the browser back, the Salon still plays and is told to stop.
+    Ambiance::save(&Table::from_json(&json!({"decks": [{}, {"zone": [50, 10, 11], "rooms": [1]}]})));
+    let mut devices = vec![
+        in_room(speaker(10, "Barre du salon", 40, true, None), 1),
+        in_room(speaker(11, "Sub du salon", 40, false, None), 1),
+        in_room(speaker(12, "Cuisine", 20, false, None), 2),
+    ];
+    devices.push(browser(json!({"playing": false, "volume": 0}), json!({"playing": false, "volume": 0})));
+    testing::devices(devices);
+    table.act("deck_b", "audio.deck", "set", &p(json!({"playing": false}))).unwrap();
+    assert!(acted().iter().any(|(id, a, p)| *id == 10 && a == "set" && p["playing"] == false), "the Salon paused, not the browser");
+    assert_eq!(Ambiance::table().decks[1].zone, vec![10, 11]);
+}
+
+#[test]
 fn a_speaker_added_to_a_room_joins_its_deck() {
     rooms();
     let table: Ambiance = testing::open(json!({}), None);
