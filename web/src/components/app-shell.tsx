@@ -37,7 +37,6 @@ import { useQuery } from "@tanstack/react-query"
 import type { LiveState } from "@/hooks/use-live"
 import { ANDROID_APP_URL, api, currentUser, hasLiveFigure } from "@/lib/api"
 import { appUrl } from "@/lib/base"
-import { deviceType } from "@/lib/device-icons"
 import { cn } from "@/lib/utils"
 import { useLogout } from "@/lib/use-logout"
 import {
@@ -58,6 +57,7 @@ import {
 import { lang, t } from "@/lib/i18n"
 import { uiIcon } from "@/lib/ui-icons"
 import { givesPage } from "@/lib/device-icons"
+import { onPlugsPage } from "@/lib/plug-kinds"
 import { isThermal } from "@/components/overview/model"
 import { useProfileLanguage } from "@/hooks/use-profile-language"
 import { useProfilePalette } from "@/hooks/use-profile-palette"
@@ -237,14 +237,7 @@ function useModules() {
   return {
     ours: goes({ installation_id: null }),
     gives: (page: string) => givesPage(devices, page),
-    plug: !!devices?.some(
-      (d) =>
-        deviceType(d).id === "switch" ||
-        d.traits.includes("button@1") ||
-        d.traits.includes("remote.codes@1") ||
-        d.traits.includes("vacuum@1") ||
-        d.traits.includes("fan@1")
-    ),
+    plug: !!devices?.some(onPlugsPage),
   }
 }
 

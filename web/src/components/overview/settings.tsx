@@ -70,6 +70,7 @@ import {
   zoneOf,
 } from "./model"
 import { TRAIT } from "@/lib/traits.generated"
+import { isButton, isPlug } from "@/lib/plug-kinds"
 
 type Home = {
   devices: DeviceView[]
@@ -202,8 +203,8 @@ function available(home: Home): BlockType[] {
       return has(TRAIT.light)
     if (b === "shutter_room") return home.devices.some(isCover)
     if (b === "plug_summary" || b === "plug_room")
-      return home.devices.some((d) => deviceType(d).id === "switch")
-    if (b === "plug_buttons") return has("button@1")
+      return home.devices.some(isPlug)
+    if (b === "plug_buttons") return home.devices.some(isButton)
     if (b === "plug_remotes") return has("remote.codes@1")
     if (b === "plug_vacuums") return has("vacuum@1")
     if (b === "plug_fans") return has("fan@1")

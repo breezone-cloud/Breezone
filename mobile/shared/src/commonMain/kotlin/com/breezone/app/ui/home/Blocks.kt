@@ -110,6 +110,7 @@ import com.breezone.app.ui.screens.PlugFansCard
 import com.breezone.app.ui.screens.PlugVacuumsCard
 import com.breezone.app.ui.screens.PlugRoomCard
 import com.breezone.app.ui.screens.PlugSummaryCard
+import com.breezone.app.ui.screens.isButton
 import com.breezone.app.ui.screens.isPlug
 import com.breezone.app.ui.screens.isOn
 import com.breezone.app.ui.screens.ValvesCard
@@ -241,7 +242,7 @@ enum class BlockKind(
         ShutterRoom -> ctx.server.withTrait(TraitIds.COVER_POSITION).isNotEmpty()
         Favorites -> ctx.server.modules.any { it.favorite }
         PlugSummary, PlugRoom -> ctx.server.modules.any { isPlug(it) }
-        PlugButtons -> ctx.server.withTrait(TraitIds.BUTTON).isNotEmpty()
+        PlugButtons -> ctx.server.withTrait(TraitIds.BUTTON).any { isButton(it) }
         PlugRemotes -> ctx.server.withTrait(TraitIds.REMOTE_CODES).isNotEmpty()
         PlugVacuums -> ctx.server.withTrait(TraitIds.VACUUM).isNotEmpty()
         PlugFans -> ctx.server.withTrait(TraitIds.FAN).isNotEmpty()

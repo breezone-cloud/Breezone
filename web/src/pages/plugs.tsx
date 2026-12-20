@@ -18,7 +18,13 @@ import {
 import type { DeviceView } from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { BRAND } from "@/lib/brands"
-import { deviceType } from "@/lib/device-icons"
+import {
+  isButton,
+  isCodeRemote,
+  isFan,
+  isPlug,
+  isVacuum,
+} from "@/lib/plug-kinds"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
 import { fieldText, traitOf } from "@/lib/generic-device"
 import { lang, t, tn } from "@/lib/i18n"
@@ -60,15 +66,6 @@ function useShown(kind: Exclude<PlugFilter, "all">) {
   const f = useContext(FilterContext)
   return f === "all" || f === kind
 }
-
-export const isPlug = (d: DeviceView) => deviceType(d).id === "switch"
-/** The pads of the ambience table are played from its page, not listed here. */
-export const isButton = (d: DeviceView) =>
-  d.traits.includes("button@1") && d.source !== "ambiance"
-export const isCodeRemote = (d: DeviceView) =>
-  d.traits.includes("remote.codes@1")
-export const isVacuum = (d: DeviceView) => d.traits.includes("vacuum@1")
-export const isFan = (d: DeviceView) => d.traits.includes("fan@1")
 
 const stateOf = (d: DeviceView) => (d.state ?? {}) as Record<string, unknown>
 const isOn = (d: DeviceView) => d.available && stateOf(d).on === true
