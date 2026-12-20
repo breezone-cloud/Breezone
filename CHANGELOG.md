@@ -11,6 +11,16 @@ All notable changes are documented here. The format follows
 - The accounts and services, and the modules, show the logo of their brand on its colour when
   Breezone knows it (Plex, Spotify, Ecovacs, Xiaomi, Philips Hue, Sonos, Shelly, LG, Samsung and
   others), else their icon as before.
+- Shuffle and repeat on the decks and on Sonos speakers (sonos 1.9.0, ambiance 1.15.0): the phone
+  player has both beside its transport (repeat goes from off to all, then to the track playing),
+  shown when the speaker leading the deck can do it. The album of the track is told by the deck and
+  shown under its title.
+- « Ce téléphone » in the rooms of a deck: the phone plays the deck itself, like a browser, while
+  the app runs; it is a speaker of Breezone that any screen, scenario or automation can use.
+- Deezer (deezer 1.0.0-beta.1): its charts, a search, and the public playlists, albums and
+  favourite tracks of a profile (its link, optional), played on the Sonos speakers where Deezer is
+  linked in the Sonos app. Sonos speakers play an album, a playlist or a track of a music service
+  linked in their app.
 
 ### Changed
 
@@ -20,6 +30,8 @@ All notable changes are documented here. The format follows
   with « Prendre »), its transport and volume, and its playlist, sound and lights; a tap on the
   cover chooses the music among the albums of the music folder, Spotify, Plex and the favourites.
   A tablet keeps the table.
+- The pages of the app's bottom bar no longer repeat their name at the top: the bar names them
+  (their buttons stay, at the top right).
 
 ## [0.20.0-beta.2] - 2026-12-20
 

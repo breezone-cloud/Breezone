@@ -26,6 +26,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import com.breezone.app.resources.Res
 import com.breezone.app.resources.error_app_too_old
@@ -408,6 +410,32 @@ class BreezoneApi(
                 method = HttpMethod.Post
                 contentType(ContentType.Application.Json)
                 setBody(buildJsonObject { put("refresh_token", refresh) }.toString())
+            }
+        }
+    }
+
+    /**
+     * This phone as a speaker of the server: offered once the socket is open, it receives what to
+     * play (`player_act`) and sends what it plays. Returns when the socket closes.
+     */
+    suspend fun speaker(offer: JsonObject, outgoing: kotlinx.coroutines.channels.ReceiveChannel<JsonObject>, onMessage: suspend (JsonObject) -> Unit) {
+        if (base == DEMO_URL) return
+        val wsUrl = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/ws"
+        val token = token()
+        http.webSocket(wsUrl, request = { header(CLIENT_API_HEADER, CLIENT_API) }) {
+            send(Frame.Text(buildJsonObject { put("type", "auth"); put("token", token); put("lang", phoneLanguage()) }.toString()))
+            val sender = launch { for (message in outgoing) send(Frame.Text(message.toString())) }
+            try {
+                for (frame in incoming) {
+                    if (frame !is Frame.Text) continue
+                    val text = frame.readText()
+                    if (text == "pong") continue
+                    val message = runCatching { FzJson.parseToJsonElement(text).jsonObject }.getOrNull() ?: continue
+                    if (message["type"]?.jsonPrimitive?.contentOrNull == "hello") send(Frame.Text(offer.toString()))
+                    onMessage(message)
+                }
+            } finally {
+                sender.cancel()
             }
         }
     }

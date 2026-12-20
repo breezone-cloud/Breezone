@@ -99,6 +99,46 @@ object FzIcons {
         )
     }
 
+    val Shuffle: ImageVector by lazy {
+        lucide(
+            "Shuffle",
+            "m18 14 4 4-4 4",
+            "m18 2 4 4-4 4",
+            "M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22",
+            "M2 6h1.972a4 4 0 0 1 3.6 2.2",
+            "M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
+        )
+    }
+
+    val Repeat: ImageVector by lazy {
+        lucide(
+            "Repeat",
+            "m17 2 4 4-4 4",
+            "M3 11v-1a4 4 0 0 1 4-4h14",
+            "m7 22-4-4 4-4",
+            "M21 13v1a4 4 0 0 1-4 4H3",
+        )
+    }
+
+    val Repeat1: ImageVector by lazy {
+        lucide(
+            "Repeat1",
+            "m17 2 4 4-4 4",
+            "M3 11v-1a4 4 0 0 1 4-4h14",
+            "m7 22-4-4 4-4",
+            "M21 13v1a4 4 0 0 1-4 4H3",
+            "M11 10h1v4",
+        )
+    }
+
+    val Smartphone: ImageVector by lazy {
+        lucide(
+            "Smartphone",
+            "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z",
+            "M12 18h.01",
+        )
+    }
+
     val Lamp: ImageVector by lazy {
         lucide(
             "Lamp",

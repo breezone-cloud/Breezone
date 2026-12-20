@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import com.breezone.app.resources.Res
+import com.breezone.app.resources.ambiance_this_phone_offline
 import com.breezone.app.resources.common_failure
 import com.breezone.app.resources.hub_command_refused
 import com.breezone.app.resources.hub_read_only
@@ -65,6 +66,7 @@ fun List<ServerState>.installation(serverId: String, installationId: Long): Inst
 
 private const val SERVERS_KEY = "servers"
 private const val CURRENT_KEY = "current_installation"
+private const val PHONE_SPEAKER_KEY = "phone_speaker_id"
 
 /** The installation the app shows: its pages make the bottom bar. */
 @kotlinx.serialization.Serializable
@@ -109,6 +111,39 @@ class Hub(
     }
 
     fun api(serverId: String): BreezoneApi? = apis[serverId]
+
+    private val phoneSpeakers = mutableMapOf<String, PhoneSpeaker>()
+
+    /**
+     * Puts this phone in a deck, or takes it out: offered first if it was not, then given to the
+     * deck as soon as the server shows it (it reads its speakers every second).
+     */
+    fun togglePhone(serverId: String, deck: DeviceView) {
+        val speaker = phoneSpeaker(serverId) ?: return
+        scope.launch {
+            repeat(10) {
+                val device = _devices.value[serverId]?.devices?.firstOrNull { it.referenceText() == speaker.id && it.available }
+                if (device != null) {
+                    act(serverId, deck, "audio.deck", "toggle_speaker", buildJsonObject { put("speaker", device.name) })
+                    return@launch
+                }
+                delay(1000)
+                refreshDevices(serverId)
+            }
+            _messages.tryEmit(getString(Res.string.ambiance_this_phone_offline))
+        }
+    }
+
+    /** This phone as a speaker of a server, offered from the first call on (null in the demo). */
+    fun phoneSpeaker(serverId: String): PhoneSpeaker? {
+        val api = apis[serverId]?.takeIf { it.base != DEMO_URL } ?: return null
+        phoneSpeakers[serverId]?.let { if (it.api === api) return it else it.stop() }
+        val id = store.get(PHONE_SPEAKER_KEY) ?: ("phone-" + (1..20).map { "abcdefghijklmnopqrstuvwxyz0123456789".random() }.joinToString("")).also { store.set(PHONE_SPEAKER_KEY, it) }
+        return PhoneSpeaker(api, id, scope).also {
+            phoneSpeakers[serverId] = it
+            it.start()
+        }
+    }
 
     /** The catalog of traits of each server, with the version of the server it was read from. */
     private val catalogs = mutableMapOf<String, Pair<String?, List<CatalogTrait>>>()

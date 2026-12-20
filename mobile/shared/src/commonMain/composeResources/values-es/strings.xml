@@ -718,6 +718,12 @@
     <string name="ambiance_off">apagada</string>
     <string name="ambiance_previous">Anterior</string>
     <string name="ambiance_next">Siguiente</string>
+    <string name="ambiance_shuffle">Aleatorio</string>
+    <string name="ambiance_repeat">Repetir</string>
+    <string name="ambiance_phone_model">Teléfono</string>
+    <string name="ambiance_this_phone">Este teléfono</string>
+    <string name="ambiance_this_phone_hint">Reproduce el plato aquí</string>
+    <string name="ambiance_this_phone_offline">El servidor aún no ve este teléfono: inténtelo de nuevo en un momento</string>
     <string name="ambiance_play">Reproducir</string>
     <string name="ambiance_pause">Pausa</string>
     <string name="ambiance_seek">%1$s s → %2$s</string>

@@ -85,6 +85,7 @@ import com.breezone.app.data.DeviceView
 import com.breezone.app.data.MediaFolder
 import com.breezone.app.data.MediaTrack
 import com.breezone.app.data.TraitIds
+import com.breezone.app.data.referenceText
 import com.breezone.app.resources.*
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.LightScenesRow
@@ -131,6 +132,8 @@ private enum class Sheet { Rooms, Queue, Sound, Lights, Music }
 @Composable
 fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, contentPadding: PaddingValues) {
     val shown = decks.take(2)
+    // Offered as soon as the page opens: by the time its rooms are shown, the server knows it.
+    LaunchedEffect(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) }
     val pager = rememberPagerState { shown.size }
     val scope = rememberCoroutineScope()
     // The colour of each cover, once read.
@@ -187,7 +190,9 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val mine = s.words("rooms", true)
     val played = ctx.speakerRooms().filter { it.first.id.toString() in mine }
-    val where = played.joinToString(" + ") { it.first.name }.ifEmpty { zone.joinToString(" + ") }
+    val phone = remember(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) }?.let { p -> ctx.server.devices.firstOrNull { it.referenceText() == p.id }?.name }
+    val thisPhone = stringResource(Res.string.ambiance_this_phone)
+    val where = played.joinToString(" + ") { it.first.name }.ifEmpty { zone.joinToString(" + ") { if (it == phone) thisPhone else it } }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,6 +220,7 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             s.text("artist")?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .85f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(titleOf(s), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            s.text("album")?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, color = Fz.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             s.text("station")?.takeIf { s.text("title") != null && it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, color = Fz.colors.muted, maxLines = 1) }
         }
         Row(
@@ -225,7 +231,14 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             Text(where.ifEmpty { stringResource(Res.string.ambiance_choose_room) }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 240.dp))
             Icon(FzIcons.ChevronDown, null, Modifier.size(14.dp), tint = color)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        val shuffle = s.text("shuffle")?.toBooleanStrictOrNull()
+        val repeat = s.text("repeat")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (shuffle != null) 14.dp else 28.dp)) {
+            if (shuffle != null) {
+                ModeButton(FzIcons.Shuffle, stringResource(Res.string.ambiance_shuffle), shuffle, color, usable) {
+                    ctx.deckAct(d, "play_mode", buildJsonObject { put("shuffle", !shuffle) }, buildJsonObject { put("shuffle", !shuffle) })
+                }
+            }
             Icon(FzIcons.SkipBack, stringResource(Res.string.ambiance_previous), Modifier.size(48.dp).clip(CircleShape).clickable(enabled = usable) { ctx.deckAct(d, "previous") }.padding(10.dp))
             Box(
                 Modifier.size(76.dp).clip(CircleShape).background(color.copy(alpha = if (usable && zone.isNotEmpty()) 1f else .4f))
@@ -235,6 +248,12 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
                 Icon(if (playing) FzIcons.Pause else FzIcons.Play, stringResource(if (playing) Res.string.ambiance_pause else Res.string.ambiance_play), Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
             Icon(FzIcons.SkipForward, stringResource(Res.string.ambiance_next), Modifier.size(48.dp).clip(CircleShape).clickable(enabled = usable) { ctx.deckAct(d, "next") }.padding(10.dp))
+            if (repeat != null) {
+                val next = when (repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }
+                ModeButton(if (repeat == "one") FzIcons.Repeat1 else FzIcons.Repeat, stringResource(Res.string.ambiance_repeat), repeat != "off", color, usable) {
+                    ctx.deckAct(d, "play_mode", buildJsonObject { put("repeat", next) }, buildJsonObject { put("repeat", next) })
+                }
+            }
         }
         Volume(s.int("volume") ?: 0, color, usable) { v -> ctx.deckAct(d, "set", buildJsonObject { put("volume", v) }, buildJsonObject { put("volume", v) }) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -259,6 +278,15 @@ private fun DeckScreen(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
             }
         }
     }
+}
+
+@Composable
+private fun ModeButton(icon: ImageVector, label: String, on: Boolean, color: Color, enabled: Boolean, onClick: () -> Unit) {
+    Icon(
+        icon, label,
+        Modifier.size(40.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick).padding(9.dp),
+        tint = if (on) color else MaterialTheme.colorScheme.onSurface.copy(alpha = .55f),
+    )
 }
 
 @Composable
@@ -361,10 +389,7 @@ private fun RoomsSheet(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
     val theirs = other?.st?.words("rooms", true).orEmpty()
     val rooms = ctx.speakerRooms()
     SheetTitle(stringResource(Res.string.ambiance_rooms_title))
-    if (rooms.isEmpty()) {
-        Muted(stringResource(Res.string.ambiance_no_room))
-        return
-    }
+    if (rooms.isEmpty()) Muted(stringResource(Res.string.ambiance_no_room))
     rooms.forEach { (room, speakers) ->
         val id = room.id.toString()
         val on = id in mine
@@ -382,6 +407,22 @@ private fun RoomsSheet(d: DeviceView, other: DeviceView?, index: Int, ctx: HomeC
                 Switch(on, { toggle() }, enabled = d.usable, colors = SwitchDefaults.colors(checkedTrackColor = color))
             }
         }
+    }
+    PhoneRow(d, color, ctx)
+}
+
+/** This phone as a speaker of the deck, at the end of its rooms. */
+@Composable
+private fun PhoneRow(d: DeviceView, color: Color, ctx: HomeContext) {
+    val speaker = remember(ctx.serverId) { ctx.hub.phoneSpeaker(ctx.serverId) } ?: return
+    val name = ctx.server.devices.firstOrNull { it.referenceText() == speaker.id }?.name
+    val on = name != null && name in d.st.words("zone_speakers", true)
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.ambiance_this_phone), fontSize = 17.sp)
+            Text(stringResource(Res.string.ambiance_this_phone_hint), fontSize = 13.sp, color = Fz.colors.muted)
+        }
+        Switch(on, { ctx.hub.togglePhone(ctx.serverId, d) }, enabled = d.usable, colors = SwitchDefaults.colors(checkedTrackColor = color))
     }
 }
 
