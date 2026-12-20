@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-ambiance"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -207,6 +207,13 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-daikin"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-deezer"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
@@ -678,7 +685,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-sonos"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "breezone-module-sdk",
 ]

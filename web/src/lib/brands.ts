@@ -61,6 +61,7 @@ export const BRAND: Record<string, string> = {
   elgato: "Elgato",
   plex: "Plex",
   spotify: "Spotify",
+  deezer: "Deezer",
   hoben: "Hoben",
   openweathermap: "OpenWeather",
   meross: "Meross",

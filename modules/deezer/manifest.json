@@ -1,0 +1,21 @@
+{
+  "id": "deezer",
+  "version": "1.0.0-beta.1",
+  "name": {"en": "Deezer", "es": "Deezer", "fr": "Deezer"},
+  "description": {
+    "en": "The music of Deezer: its charts, a search, and the public playlists, albums and favourite tracks of a profile, played on the Sonos speakers where Deezer is linked",
+    "es": "La música de Deezer: sus listas de éxitos, una búsqueda y las listas, álbumes y canciones favoritas públicas de un perfil, en los altavoces Sonos donde Deezer está vinculado",
+    "fr": "La musique de Deezer : ses classements, une recherche, et les playlists, albums et coups de cœur publics d'un profil, joués sur les enceintes Sonos où Deezer est lié"
+  },
+  "roles": ["driver"],
+  "requires": {"api": "^1.15"},
+  "provides": {"traits": ["media.catalog@1.0"]},
+  "models": ["Deezer"],
+  "permissions": {"network": {"lan": false, "hosts": ["api.deezer.com"]}, "devices": ["speaker"]},
+  "read_every_s": 300,
+  "cloud": true,
+  "optional_calls": ["browse"],
+  "config": [
+    {"name": "user", "type": "string", "optional": true, "label": {"fr": "Profil Deezer (lien ou numéro, facultatif)", "en": "Deezer profile (link or number, optional)", "es": "Perfil de Deezer (enlace o número, opcional)"}}
+  ]
+}
