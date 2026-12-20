@@ -1040,7 +1040,14 @@ export type DriverInfo = {
   label: string
   provides: string[]
   models: string[]
-  config: { name: string; type: string; optional: boolean; label: string }[]
+  config: {
+    name: string
+    type: string
+    optional: boolean
+    label: string
+    /** Where to find what it asks (a token in the maker's app). */
+    help?: string
+  }[]
 }
 
 export type SourceView = {
@@ -1263,6 +1270,8 @@ export type MediaFolder = {
    * module of a speaker makes it an address of the local network. */
   tracks: { name: string; title: string; url: string }[]
   truncated: boolean
+  /** The signed path of the cover of the album, a picture of the folder (cover.jpg…). */
+  cover?: string | null
   /** Why the folder set cannot be shown (missing, not readable). */
   problem?: string | null
 }
@@ -1351,12 +1360,16 @@ export type ModuleManifest = {
   /** The hardware it drives, as its makers name it ("Shelly Pro 3EM"). */
   models?: string[]
   roles: ("driver" | "account" | "service")[]
+  /** The traits (`media.catalog@1.0`) and services it gives. */
+  provides?: { traits?: string[]; services?: string[] }
   /** The fields of its form (a source's, or its account's): passwords kept encrypted. */
   config?: {
     name: string
     type: "string" | "integer" | "number" | "bool" | "password"
     optional?: boolean
     label: TraitLabel
+    /** Where to find what it asks, shown under the form. */
+    help?: TraitLabel
   }[]
   /** How a source is added: its form, then a button to press or a code to type. */
   pairing?: "form" | "button" | "code" | "oauth"
@@ -1914,7 +1927,8 @@ export type AccountView = {
   enabled: boolean
   /** A service that asks no credentials (the weather). */
   service: boolean
-  state: "ok" | "error" | "expired" | "unknown" | "none"
+  /** "pending": waiting for the code of `config.link` to be typed on the service's site. */
+  state: "ok" | "error" | "expired" | "unknown" | "pending" | "none"
   last_error: string | null
   last_ok: number | null
   expires_at: number | null
@@ -1932,6 +1946,10 @@ export type AccountView = {
     gateways?: string[]
     /** Anker SOLIX: the SolarBanks the account reaches. */
     solarbanks?: number
+    /** Linked as a TV is (Plex): the code to type on the service's site, while it waits. */
+    link?: { url: string; code: string } | null
+    /** The name of the account, as the service shows it. */
+    name?: string
     /** Forecast.Solar: the panels. */
     kwp?: number
     declination?: number

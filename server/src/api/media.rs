@@ -352,6 +352,33 @@ fn media_ext(name: &str) -> Option<&'static str> {
     KINDS.iter().find(|(k, _)| *k == ext).map(|(_, mime)| *mime)
 }
 
+/// The media type of a picture of a folder (its cover), from its name.
+fn image_ext(name: &str) -> Option<&'static str> {
+    match name.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "png" => Some("image/png"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
+        _ => None,
+    }
+}
+
+/// The cover of an album among the pictures of its folder: the one named as players name it
+/// (cover, folder, front, album; Windows' large AlbumArt), else the first.
+fn cover_of(pictures: &[String]) -> Option<&String> {
+    let stem = |n: &String| n.rsplit_once('.').map_or(n.as_str(), |(s, _)| s).to_lowercase();
+    let rank = |n: &String| match stem(n).as_str() {
+        "cover" => 0,
+        "folder" => 1,
+        "front" => 2,
+        "album" => 3,
+        s if s.starts_with("albumart") && s.ends_with("large") => 4,
+        s if s.starts_with("albumart") && s.ends_with("small") => 6,
+        _ => 5,
+    };
+    pictures.iter().min_by_key(|n| (rank(n), n.to_lowercase()))
+}
+
 /// The folder a module offers, as the server sees it: none when the module is not installed, its
 /// manifest names no variable of its own or the variable is not set; else the folder, or what is
 /// set when no folder is there.
@@ -427,13 +454,15 @@ pub struct Folder {
     pub tracks: Vec<Track>,
     /// More entries than shown.
     pub truncated: bool,
+    /// Its signed path of the cover of the album, a picture of the folder.
+    pub cover: Option<String>,
     /// Why the folder set cannot be shown (missing, not readable), for the person who set it.
     pub problem: Option<String>,
 }
 
 /// The folders and the songs of a folder the module offers.
 pub async fn folder(State(state): State<AppState>, _user: AuthUser, headers: HeaderMap, Query(q): Query<FolderQuery>) -> ApiResult<Json<Folder>> {
-    let empty = |configured, problem| Json(Folder { configured, path: String::new(), folders: vec![], tracks: vec![], truncated: false, problem });
+    let empty = |configured, problem| Json(Folder { configured, path: String::new(), folders: vec![], tracks: vec![], truncated: false, cover: None, problem });
     let root = match folder_root(&q.module).await {
         None => return Ok(empty(false, None)),
         Some(Err(set)) => return Ok(empty(true, Some(folder_problem(&set, None)))),
@@ -448,7 +477,7 @@ pub async fn folder(State(state): State<AppState>, _user: AuthUser, headers: Hea
         Ok(entries) => entries,
         Err(e) => return Ok(Json(Folder { path, ..empty(true, Some(folder_problem(&here, Some(&e)))).0 })),
     };
-    let (mut folders, mut files, mut truncated) = (vec![], vec![], false);
+    let (mut folders, mut files, mut pictures, mut truncated) = (vec![], vec![], vec![], false);
     while let Ok(Some(e)) = entries.next_entry().await {
         let Some(name) = e.file_name().to_str().filter(|n| shown(n)).map(str::to_string) else { continue };
         if folders.len() + files.len() >= MAX_ENTRIES {
@@ -460,23 +489,22 @@ pub async fn folder(State(state): State<AppState>, _user: AuthUser, headers: Hea
         match tokio::fs::metadata(real).await {
             Ok(m) if m.is_dir() => folders.push(name),
             Ok(m) if m.is_file() && media_ext(&name).is_some() => files.push(name),
+            Ok(m) if m.is_file() && image_ext(&name).is_some() => pictures.push(name),
             _ => {}
         }
     }
     let order = |a: &String, b: &String| a.to_lowercase().cmp(&b.to_lowercase());
     folders.sort_by(order);
     files.sort_by(order);
-    let tracks = files
-        .into_iter()
-        .map(|name| {
-            let file = if path.is_empty() { name.clone() } else { format!("{path}/{name}") };
-            let sig = folder_signature(&state.data_key, &q.module, &file);
-            let encoded: Vec<String> = file.split('/').map(encode).collect();
-            let url = format!("/media/folder/{sig}/{}/{}", q.module, encoded.join("/"));
-            Track { title: title_of(&name), name, url }
-        })
-        .collect();
-    Ok(Json(Folder { configured: true, path, folders, tracks, truncated, problem: None }))
+    let link = |name: &str| {
+        let file = if path.is_empty() { name.to_string() } else { format!("{path}/{name}") };
+        let sig = folder_signature(&state.data_key, &q.module, &file);
+        let encoded: Vec<String> = file.split('/').map(encode).collect();
+        format!("/media/folder/{sig}/{}/{}", q.module, encoded.join("/"))
+    };
+    let cover = cover_of(&pictures).map(|name| link(name));
+    let tracks = files.into_iter().map(|name| Track { title: title_of(&name), url: link(&name), name }).collect();
+    Ok(Json(Folder { configured: true, path, folders, tracks, truncated, cover, problem: None }))
 }
 
 #[derive(Deserialize)]
@@ -567,7 +595,8 @@ pub async fn serve_folder(State(state): State<AppState>, Path((sig, module, path
     if folder_signature(&state.data_key, &module, &path) != sig {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let Some(mime) = media_ext(&path) else { return StatusCode::NOT_FOUND.into_response() };
+    // A song, or the cover of its album.
+    let Some(mime) = media_ext(&path).or_else(|| image_ext(&path)) else { return StatusCode::NOT_FOUND.into_response() };
     let Some(Ok(root)) = folder_root(&module).await else { return StatusCode::NOT_FOUND.into_response() };
     let Some(file) = inside(&root, &parts).await.filter(|p| p.is_file()) else { return StatusCode::NOT_FOUND.into_response() };
     let served = tower_http::services::ServeFile::new_with_mime(file, &mime.parse().expect("a media type")).oneshot(request).await;
@@ -627,6 +656,12 @@ mod tests {
         assert_eq!(title_of("Blue Drag.m4a"), "Blue Drag");
         assert_eq!(media_ext("a.FLAC"), Some("audio/flac"));
         assert_eq!(media_ext("cover.jpg"), None);
+        assert_eq!((image_ext("Cover.JPG"), image_ext("a.mp3")), (Some("image/jpeg"), None));
+        let names = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(cover_of(&names(&["back.jpg", "Folder.jpg", "cover.png"])).map(String::as_str), Some("cover.png"));
+        assert_eq!(cover_of(&names(&["AlbumArtSmall.jpg", "AlbumArt_{1}_Large.jpg"])).map(String::as_str), Some("AlbumArt_{1}_Large.jpg"), "the large picture Windows leaves");
+        assert_eq!(cover_of(&names(&["scan 2.jpg", "scan 1.jpg"])).map(String::as_str), Some("scan 1.jpg"));
+        assert_eq!(cover_of(&[]), None);
         assert_eq!(media_ext("Launch.MP4"), Some("video/mp4"), "a video plays too");
         assert_ne!(folder_signature(&[7; 32], "ambiance", "a.mp3"), folder_signature(&[7; 32], "sonos", "a.mp3"));
         assert_ne!(folder_signature(&[7; 32], "ambiance", "a.mp3"), signature(&[7; 32], "a.mp3"));

@@ -137,3 +137,52 @@ fn a_token_refused_says_so() {
     let plex: Plex = testing::open(json!({}), secret());
     assert!(matches!(plex.describe(), Err(Error::Invalid(m)) if m.contains("token")));
 }
+
+#[test]
+fn the_account_is_linked_with_a_code_typed_at_plex_tv() {
+    testing::reset();
+    testing::account("plex", &json!({}));
+    testing::answer_json("POST", "https://plex.tv/api/v2/pins", &json!({"id": 42, "code": "AB12", "authToken": null}));
+    Account::check().unwrap();
+    let a = host::account("plex").unwrap();
+    assert_eq!((a["pending"].clone(), a["pin_id"].clone()), (json!(true), json!(42)));
+    assert_eq!(a["shown"]["link"], json!({"url": LINK, "code": "AB12"}));
+    let client = a["client_id"].as_str().unwrap().to_string();
+
+    // Not typed yet: still waiting, with the same code.
+    testing::account("plex", &json!({"client_id": client, "pin_id": 42}));
+    testing::answer_json("GET", "https://plex.tv/api/v2/pins/42", &json!({"id": 42, "code": "AB12", "authToken": null}));
+    Account::check().unwrap();
+    assert_eq!(host::account("plex").unwrap()["pending"], json!(true));
+
+    // Typed: the token is kept, the code no longer shown.
+    testing::account("plex", &json!({"client_id": client, "pin_id": 42}));
+    testing::answer_json("GET", "https://plex.tv/api/v2/pins/42", &json!({"id": 42, "authToken": "account-token"}));
+    testing::answer_json("GET", "https://plex.tv/api/v2/user", &json!({"uuid": "u-1", "username": "marie", "title": "Marie"}));
+    Account::check().unwrap();
+    let a = host::account("plex").unwrap();
+    assert_eq!((a["token"].clone(), a.get("pin_id"), a.get("pending")), (json!("account-token"), None, None));
+    assert_eq!((a["shown"]["link"].clone(), a["shown"]["name"].clone()), (Value::Null, json!("Marie")));
+    assert_eq!(a["client_id"], json!(client), "plex.tv knows Breezone by one identifier");
+}
+
+#[test]
+fn a_code_not_typed_in_time_is_asked_again() {
+    testing::reset();
+    testing::account("plex", &json!({"client_id": "breezone-1", "pin_id": 7}));
+    testing::answer("GET", "https://plex.tv/api/v2/pins/7", 404, "{}");
+    testing::answer_json("POST", "https://plex.tv/api/v2/pins", &json!({"id": 8, "code": "CD34"}));
+    Account::check().unwrap();
+    let a = host::account("plex").unwrap();
+    assert_eq!((a["pin_id"].clone(), a["shown"]["link"]["code"].clone(), a["client_id"].clone()), (json!(8), json!("CD34"), json!("breezone-1")));
+}
+
+#[test]
+fn the_source_reads_with_the_linked_account() {
+    home();
+    testing::account("plex", &json!({"token": "account-token", "client_id": "breezone-1"}));
+    let plex: Plex = testing::open(json!({}), None);
+    assert_eq!(plex.describe().unwrap().identity.as_deref(), Some("plex-u-1"));
+    testing::account("plex", &json!({"client_id": "breezone-1", "pin_id": 7}));
+    assert!(Plex::open(json!({}), None).is_err(), "not linked yet");
+}

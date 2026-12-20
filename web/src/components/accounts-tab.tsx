@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -12,6 +12,7 @@ import {
   Gauge,
   House,
   Loader2,
+  Music,
   Plug,
   Puzzle,
   RefreshCw,
@@ -58,6 +59,8 @@ type Field = {
   placeholder?: string
   /** Not needed to connect (a code asked only sometimes). */
   optional?: boolean
+  /** Where to find what it asks. */
+  help?: string
 }
 
 /** What each kind of account is for, and how to get what it asks. */
@@ -541,7 +544,9 @@ function kindOf(a: AccountView, modules: ModuleView[] | undefined): Kind {
     title,
     icon: a.services?.some((x) => x.contract.startsWith("weather."))
       ? CloudSun
-      : Puzzle,
+      : m?.provides?.traits?.some((x) => x.startsWith("media.catalog@"))
+        ? Music
+        : Puzzle,
     description:
       m?.description?.[lang()] ??
       t("Le compte que demande le module {name}.", { name: title }),
@@ -551,6 +556,7 @@ function kindOf(a: AccountView, modules: ModuleView[] | undefined): Kind {
       label: f.label[lang()],
       secret: f.type === "password",
       optional: f.optional,
+      help: f.help?.[lang()],
     })),
     off: t("Désactivé : le module ne s'en sert plus."),
   }
@@ -571,9 +577,11 @@ function StateBadge({ a }: { a: AccountView }) {
         : [t("Actif"), "bg-success"]
       : !a.connected
         ? [t("Non connecté"), "bg-muted-foreground"]
-        : a.state === "error" || a.state === "expired"
-          ? [t("En erreur"), "bg-destructive"]
-          : [t("Connecté"), "bg-success"]
+        : a.state === "pending"
+          ? [t("Code à saisir"), "bg-warning"]
+          : a.state === "error" || a.state === "expired"
+            ? [t("En erreur"), "bg-destructive"]
+            : [t("Connecté"), "bg-success"]
   return (
     <Badge variant="outline" className="gap-1.5">
       <span className={cn("size-2 rounded-full", tone)} />
@@ -585,6 +593,11 @@ function StateBadge({ a }: { a: AccountView }) {
 /** What the account reaches, in a few words. */
 function summary(a: AccountView): string | null {
   const c = a.config
+  if (a.state === "pending" && c.link)
+    return t("Saisissez le code {code} sur {site}", {
+      code: c.link.code,
+      site: c.link.url.replace(/^https?:\/\//, ""),
+    })
   if (a.kind === "airzone") return c.email ?? null
   if (a.kind === "linky")
     return c.prm ? t("Compteur {prm}", { prm: c.prm }) : null
@@ -638,7 +651,69 @@ function summary(a: AccountView): string | null {
       dec: c.declination ?? 30,
       az: c.azimuth ?? 0,
     })
+  if (c.name) return c.name
   return c.client_id ? t("Application {id}", { id: c.client_id }) : null
+}
+
+/**
+ * An account linked as a TV is (Plex): the code to type on the service's site, big, and the
+ * account checked every few seconds until it was typed.
+ */
+function LinkCode({
+  a,
+  link,
+  name,
+}: {
+  a: AccountView
+  link: { url: string; code: string }
+  name: string
+}) {
+  const done = useDone()
+  const qc = useQueryClient()
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      api
+        .testAccount(a.kind)
+        .then((v) => {
+          done(v)
+          if (v.state !== "ok") return
+          toast.success(t("Compte {name} relié", { name }))
+          // Its source comes with it: its devices (a music library) show up.
+          for (const key of ["sources", "devices", "ui-pages"])
+            qc.invalidateQueries({ queryKey: [key] })
+        })
+        .catch(() => {})
+    }, 4000)
+    return () => window.clearInterval(timer)
+    // One check at a time, as long as the code is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.kind, link.code])
+  return (
+    <div className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm">
+      <ol className="grid list-decimal gap-1 pl-5 text-muted-foreground">
+        <li>
+          {t("Connectez-vous à votre compte sur")}{" "}
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+          >
+            {link.url.replace(/^https?:\/\//, "")}{" "}
+            <ExternalLink className="size-3.5" />
+          </a>
+        </li>
+        <li>{t("Saisissez ce code :")}</li>
+      </ol>
+      <div className="text-center font-mono text-3xl font-semibold tracking-[0.3em]">
+        {link.code}
+      </div>
+      <p className="flex items-center gap-2 text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" />
+        {t("Breezone attend la saisie du code…")}
+      </p>
+    </div>
+  )
 }
 
 function useDone() {
@@ -775,7 +850,9 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
   const connect = useMutation({
     mutationFn: () => api.connectAccount(a.kind, values),
     onSuccess: (v) => {
-      toast.success(t("Compte {name} connecté", { name: kind.title }))
+      // Still to link on the service's site: its code is shown instead.
+      if (v.state !== "pending")
+        toast.success(t("Compte {name} connecté", { name: kind.title }))
       setEditing(false)
       setValues({})
       done(v)
@@ -802,10 +879,14 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
   })
   const filled = kind.fields.every((f) => f.optional || values[f.name]?.trim())
   const what = summary(a)
+  const link = a.state === "pending" ? a.config.link : null
   return (
     <div className="grid gap-4">
       {!enabled && <p className="text-sm text-muted-foreground">{kind.off}</p>}
-      {a.connected && enabled && (
+      {link && enabled && !editing && (
+        <LinkCode a={a} link={link} name={kind.title} />
+      )}
+      {a.connected && enabled && !link && (
         <div className="grid gap-1 text-sm">
           {what && <span>{what}</span>}
           <span className="text-muted-foreground">
@@ -887,6 +968,13 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
               </div>
             ))}
           </div>
+          {kind.fields
+            .filter((f) => f.help)
+            .map((f) => (
+              <p key={f.name} className="text-xs text-muted-foreground">
+                {f.help}
+              </p>
+            ))}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!filled || connect.isPending}>
               {connect.isPending && <Loader2 className="animate-spin" />}

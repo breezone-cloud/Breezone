@@ -6,10 +6,30 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.2] - 2026-12-20
+
+### Added
+
+- A song of the local music library plays with the cover of its album when its folder has one
+  (cover, folder, front or album, as a jpg, png or webp; else the first picture of the folder; the
+  album's for the songs of a disc of a box), shown on the deck and sent to the speakers.
+
 ### Changed
 
+- Plex is an account, like Spotify (plex 1.0.0-beta.2): in Settings › Accounts, « Connecter » shows
+  a code to type at plex.tv/link, and the account is linked as soon as it is typed, its music
+  library added with it; no token to look for any more. A Plex added by hand with its token still
+  reads with it. The ambience library offers to link Spotify or Plex while none is.
+- A field of a module's form can say where to find what it asks, shown under the form.
+- The decks of the ambience page no longer show their letter, on the cover of a player or on the
+  record of the table: their colour tells them apart.
 - The pads of the ambience table no longer show among the buttons of « Prises et télécommandes »
   (web and app): they are played from the ambience page, and the automations still listen to them.
+
+### Fixed
+
+- An album, a folder or songs of the library, or a favourite, dropped on a player of the folded
+  ambience page play on its deck again (only the table's decks took them since the page opens folded).
 
 ## [0.20.0-beta.1] - 2026-12-19
 

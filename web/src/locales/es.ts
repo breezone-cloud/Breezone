@@ -2004,6 +2004,15 @@ const es: Record<string, string> = {
   "{name} : {rooms} pièces, {modules} modules":
     "{name}: {rooms} estancias, {modules} módulos",
   "Application {id}": "Aplicación {id}",
+  "Code à saisir": "Código por introducir",
+  "Saisissez le code {code} sur {site}":
+    "Introduzca el código {code} en {site}",
+  "Compte {name} relié": "Cuenta {name} vinculada",
+  "Connectez-vous à votre compte sur": "Inicie sesión en su cuenta en",
+  "Saisissez ce code :": "Introduzca este código:",
+  "Breezone attend la saisie du code…":
+    "Breezone espera a que se introduzca el código…",
+  "Relier Spotify ou Plex": "Vincular Spotify o Plex",
   "Compte {name} connecté": "Cuenta {name} conectada",
   "Le compte répond": "La cuenta responde",
   "Le compte ne répond pas": "La cuenta no responde",

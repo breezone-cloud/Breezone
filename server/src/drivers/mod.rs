@@ -268,6 +268,9 @@ pub struct ConfigField {
     pub kind: &'static str,
     pub optional: bool,
     pub label: crate::i18n::Text,
+    /// Where to find what it asks, shown under the field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help: Option<crate::i18n::Text>,
 }
 
 /// A driver this server has (`GET /api/drivers`), from its module's manifest.
@@ -297,6 +300,7 @@ impl DriverInfo {
                     kind: &f.kind,
                     optional: f.optional,
                     label: crate::i18n::Text { fr: f.label.fr.clone(), en: f.label.en.clone(), es: f.label.es.clone() },
+                    help: f.help.as_ref().map(|h| crate::i18n::Text { fr: h.fr.clone(), en: h.en.clone(), es: h.es.clone() }),
                 })
                 .collect(),
         }

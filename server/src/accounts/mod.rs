@@ -77,7 +77,8 @@ pub struct AccountView {
     pub enabled: bool,
     /// A service that asks no credentials.
     pub service: bool,
-    /// "ok" | "error" | "expired" | "unknown" (and "none" when not set).
+    /// "ok" | "error" | "expired" | "unknown" | "pending" (waiting for the user to link it on the
+    /// service's site, `config.link`) (and "none" when not set).
     pub state: String,
     pub last_error: Option<Text>,
     /// When it last worked.
@@ -269,15 +270,27 @@ fn shown(m: &crate::modules::manifest::Manifest, mut config: Value, mut kept: Va
     (config, kept)
 }
 
+/// What a module's check kept: whether it waits for the user to link the account on the service's
+/// site (`pending`, with `shown.link` to show), the marker taken out.
+fn waiting(mut kept: Value) -> (Value, bool) {
+    let pending = kept.as_object_mut().and_then(|k| k.remove("pending")).and_then(|p| p.as_bool()) == Some(true);
+    (kept, pending)
+}
+
 /// Connects the account of a module: the module checks it, then it is kept (what is not secret
-/// shown in Settings › Accounts, all the fields encrypted).
+/// shown in Settings › Accounts, all the fields encrypted). One linked on the service's site (a
+/// code typed at plex.tv/link) is kept waiting, its source added once linked.
 pub async fn connect_module(state: &AppState, kind: &str, input: &Value) -> ApiResult<()> {
     let m = crate::modules::manifest(kind).ok_or_else(|| ApiError::not_found("unknown account"))?;
     let (config, all) = account_fields(m, input)?;
     let kept: Value = serde_json::from_str(&check_module_account(kind, &all.to_string()).await?).unwrap_or(all);
+    let (kept, pending) = waiting(kept);
     let expires = kept["expires_at"].as_i64();
     let (config, kept) = shown(m, config, kept);
     save(state, kind, &config, &kept, expires).await?;
+    if pending {
+        return db::set_account_pending(&state.db, kind).await.map_err(Into::into);
+    }
     db::set_account_state(&state.db, kind, "ok", None).await?;
     ensure_module_source(state, kind).await
 }
@@ -286,7 +299,8 @@ pub async fn connect_module(state: &AppState, kind: &str, input: &Value) -> ApiR
 /// connected.
 pub async fn ensure_module_source(state: &AppState, kind: &str) -> ApiResult<()> {
     let Some(m) = crate::modules::manifest(kind).filter(|_| comes_with_account(kind)) else { return Ok(()) };
-    if db::account(&state.db, kind).await?.and_then(|a| a.secret).is_none() || db::list_sources(&state.db).await?.iter().any(|s| s.driver == kind) {
+    let linked = db::account(&state.db, kind).await?.is_some_and(|a| a.secret.is_some() && a.state != "pending");
+    if !linked || db::list_sources(&state.db).await?.iter().any(|s| s.driver == kind) {
         return Ok(());
     }
     db::insert_source(&state.db, kind, &m.name.fr, "{}").await?;
@@ -299,10 +313,14 @@ pub async fn test_module(state: &AppState, kind: &str) -> ApiResult<()> {
     let Some((config, fields)) = load::<Value>(state, kind).await? else { return Err(ApiError::bad_request("not connected")) };
     let result = check_module_account(kind, &fields.to_string()).await;
     if let (Ok(kept), Some(m)) = (&result, crate::modules::manifest(kind)) {
-        let kept: Value = serde_json::from_str(kept).unwrap_or(fields);
+        let (kept, pending) = waiting(serde_json::from_str(kept).unwrap_or(fields));
         let expires = kept["expires_at"].as_i64();
         let (config, kept) = shown(m, config, kept);
         save(state, kind, &config, &kept, expires).await?;
+        // Not linked yet on the service's site: still waiting.
+        if pending {
+            return db::set_account_pending(&state.db, kind).await.map_err(Into::into);
+        }
     }
     record(state, kind, result.map(|_| ())).await?;
     ensure_module_source(state, kind).await

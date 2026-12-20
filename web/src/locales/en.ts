@@ -1979,6 +1979,14 @@ const en: Record<string, string> = {
   "{name} : {rooms} pièces, {modules} modules":
     "{name}: {rooms} rooms, {modules} modules",
   "Application {id}": "Application {id}",
+  "Code à saisir": "Code to type",
+  "Saisissez le code {code} sur {site}": "Type the code {code} at {site}",
+  "Compte {name} relié": "{name} account linked",
+  "Connectez-vous à votre compte sur": "Sign in to your account at",
+  "Saisissez ce code :": "Type this code:",
+  "Breezone attend la saisie du code…":
+    "Breezone waits for the code to be typed…",
+  "Relier Spotify ou Plex": "Link Spotify or Plex",
   "Compte {name} connecté": "{name} account connected",
   "Le compte répond": "The account answers",
   "Le compte ne répond pas": "The account does not answer",

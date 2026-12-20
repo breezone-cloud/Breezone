@@ -250,6 +250,9 @@ pub struct ConfigField {
     #[serde(default)]
     pub optional: bool,
     pub label: Label,
+    /// Where to find what it asks (a token in the maker's app), shown under the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub help: Option<Label>,
 }
 
 /// How a source is added (docs/roadmap/modules.md § 4.6).

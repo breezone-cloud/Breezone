@@ -170,16 +170,23 @@ function useMyPlayer(): DeviceView | undefined {
   )
 }
 
-/** The songs of a folder of the library, then those of its folders (in their order). */
-async function folderSongs(module: string, path: string, depth = 0) {
+/** The songs of a folder of the library, then those of its folders (in their order), each with
+ * the cover of its folder (or of the album above it: a disc of a box). */
+async function folderSongs(
+  module: string,
+  path: string,
+  depth = 0,
+  above?: string
+) {
   const songs: Song[] = []
   const folder = await api.mediaFolder(module, path)
-  songs.push(...folder.tracks.map((s) => ({ url: s.url, title: s.title })))
+  const art = folder.cover ?? above
+  songs.push(...folder.tracks.map((s) => ({ url: s.url, title: s.title, art })))
   if (depth < FOLDER_DEPTH)
     for (const f of folder.folders) {
       if (songs.length >= FOLDER_SONGS) break
       const inner = path ? `${path}/${f}` : f
-      songs.push(...(await folderSongs(module, inner, depth + 1)))
+      songs.push(...(await folderSongs(module, inner, depth + 1, art)))
     }
   return songs.slice(0, FOLDER_SONGS)
 }
@@ -1673,7 +1680,6 @@ function TrackCover({
 }
 
 function Jog({
-  letter,
   color,
   playing,
   heard,
@@ -1684,7 +1690,6 @@ function Jog({
   onSongs,
   art,
 }: {
-  letter: string
   color: string
   /** The cover of the track, on the label of the record. */
   art?: string | null
@@ -1869,9 +1874,6 @@ function Jog({
               src={art}
               className="absolute inset-0 size-full object-cover"
             />
-            <span className="relative drop-shadow-[0_1px_2px_#000a]">
-              {letter}
-            </span>
           </i>
           <i className="absolute top-[9%] left-[calc(50%-2px)] h-[13%] w-1 rounded-full bg-foreground" />
         </div>
@@ -2599,8 +2601,10 @@ function DeckPlayer({
   index: 0 | 1
 }) {
   const act = useAct()
+  const qc = useQueryClient()
   const [choosing, setChoosing] = useState(false)
   const [volume, setVolume] = useState<number | null>(null)
+  const [over, setOver] = useState(false)
   const rooms = useSpeakerRooms()
   const me = useMyPlayer()
   const local = useStreamSettled(index)
@@ -2639,9 +2643,43 @@ function DeckPlayer({
   return (
     <section
       data-player={letter}
-      className="@container relative min-w-0 rounded-3xl border bg-card p-4"
-      style={{ borderColor: `color-mix(in oklch, ${color} 45%, transparent)` }}
+      className={cn(
+        "@container relative min-w-0 rounded-3xl border bg-card p-4",
+        over && "ring-2"
+      )}
+      style={{
+        borderColor: `color-mix(in oklch, ${color} 45%, transparent)`,
+        ...(over ? { ["--tw-ring-color" as string]: color } : {}),
+      }}
+      /* An album, a folder or songs of the library, or a favourite: played at once (the folded
+         page shows no playlist to add them to). */
+      onDragOver={(e) => {
+        const types = e.dataTransfer.types
+        if (!usable || (!types.includes(FAVORITE_TYPE) && !bringsSongs(types)))
+          return
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setOver(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        const favorite = e.dataTransfer.getData(FAVORITE_TYPE)
+        if (favorite) return send("play_favorite", { favorite })
+        void songsOf(e)
+          .then((songs) => (songs.length ? playSongs(d, songs) : undefined))
+          .catch((err) => toast.error(errorText(err)))
+          .finally(() => qc.invalidateQueries({ queryKey: ["devices"] }))
+      }}
     >
+      {over && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-3xl bg-background/70 text-sm font-semibold">
+          {t("Déposez pour jouer sur la platine {deck}", { deck: letter })}
+        </div>
+      )}
       <div className="flex min-w-0 gap-4 @max-[26rem]:flex-col">
         <div
           aria-hidden
@@ -2658,15 +2696,6 @@ function DeckPlayer({
             src={text(st.art)}
             className="absolute inset-0 size-full object-cover"
           />
-          <span
-            className="absolute top-2 left-2 rounded px-1.5 text-[10px] font-bold"
-            style={{
-              background: color,
-              color: "var(--color-primary-foreground)",
-            }}
-          >
-            {letter}
-          </span>
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-semibold" title={title}>
@@ -3898,7 +3927,6 @@ function Deck({
   )
   const jog = (
     <Jog
-      letter={letter}
       color={color}
       art={text(s.art)}
       playing={playing && d.available}
@@ -4503,6 +4531,7 @@ function FolderBrowser({
   const songs = (folder.data?.tracks ?? []).map((s) => ({
     url: s.url,
     title: s.title,
+    art: folder.data?.cover ?? undefined,
   }))
   /* « A » / « B » add to the end of the playlist; replacing what plays is asked in the menu of a
    * title (play now, or after the title playing). */
@@ -5110,6 +5139,15 @@ export function MusicLibrary({
           <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
             {t("Favoris")}
           </span>
+        )}
+        {/* No music service yet: where to link one. */}
+        {!catalogs.length && currentUser()?.role === "admin" && (
+          <Link
+            to="/settings?tab=accounts"
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            {t("Relier Spotify ou Plex")}
+          </Link>
         )}
         <input
           value={search}

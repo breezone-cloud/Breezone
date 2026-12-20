@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-plex"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition.workspace = true
 description = "The music of a Plex server: its albums, artists and playlists, played on any speaker of the local network"
 

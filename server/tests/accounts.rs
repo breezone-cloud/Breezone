@@ -243,6 +243,7 @@ async fn accounts_are_linked_used_and_removed() {
             "netatmo",
             "nordpool",
             "octopus",
+            "plex",
             "pvpc",
             "roborock",
             "rte",
@@ -502,4 +503,61 @@ async fn the_delta_dore_account_learns_the_passwords_of_its_gateways() {
     assert_eq!(v["config"]["email"], "guillaume@example.com");
     assert_eq!(v["config"]["gateways"], json!(["001A25123456"]), "the gateways reached are shown: {v}");
     assert!(!v.to_string().contains("gateway-secret") && !v.to_string().contains("\"bon\""), "no password shown: {v}");
+}
+
+/// plex.tv: a code for plex.tv/link, which gives the account's token once `typed`.
+fn plex_tv(typed: Arc<Mutex<bool>>) -> Router {
+    Router::new()
+        .route("/api/v2/pins", post(|| async { (Code::CREATED, Json(json!({"id": 42, "code": "AB12", "authToken": null}))) }))
+        .route(
+            "/api/v2/pins/42",
+            get(move || {
+                let typed = *typed.lock().unwrap();
+                async move { Json(json!({"id": 42, "code": "AB12", "authToken": if typed { json!("plex-token") } else { Value::Null }})) }
+            }),
+        )
+        .route(
+            "/api/v2/user",
+            get(|h: HeaderMap| async move {
+                if h.get("x-plex-token").and_then(|v| v.to_str().ok()) != Some("plex-token") {
+                    return (Code::UNAUTHORIZED, Json(json!({})));
+                }
+                (Code::OK, Json(json!({"uuid": "u-1", "username": "marie", "title": "Marie"})))
+            }),
+        )
+}
+
+#[tokio::test]
+async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
+    let _serial = SERIAL.lock().await;
+    let dir = std::env::temp_dir().join(format!("breezone-plex-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = support::config(&dir);
+    let typed = Arc::new(Mutex::new(false));
+    let port = serve(plex_tv(Arc::clone(&typed))).await;
+    breezone_server::modules::wasm::redirect_for_tests("plex.tv", &format!("127.0.0.1:{port}"));
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let port = serve(breezone_server::app(state)).await;
+    let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
+    let (_, v) = c.call(reqwest::Method::POST, "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+    c.token = Some(v["access_token"].as_str().unwrap().into());
+    let plex_sources = |v: &Value| v.as_array().map_or(0, |l| l.iter().filter(|s| s["driver"] == "plex").count());
+
+    let (s, v) = c.call(reqwest::Method::PUT, "/api/accounts/plex", Some(json!({}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!((v["state"].clone(), v["config"]["link"].clone()), (json!("pending"), json!({"url": "https://plex.tv/link", "code": "AB12"})));
+    assert!(v["last_ok"].is_null(), "it has not worked yet: {v}");
+    let (_, sources) = c.call(reqwest::Method::GET, "/api/sources", None).await;
+    assert_eq!(plex_sources(&sources), 0, "no source before the account is linked");
+
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/plex/test", None).await;
+    assert_eq!((v["state"].clone(), v["config"]["link"]["code"].clone()), (json!("pending"), json!("AB12")), "the code not typed yet: {v}");
+
+    *typed.lock().unwrap() = true;
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/plex/test", None).await;
+    assert_eq!(v["state"], "ok", "{v}");
+    assert_eq!((v["config"]["link"].clone(), v["config"]["name"].clone()), (Value::Null, json!("Marie")));
+    assert!(!v.to_string().contains("plex-token"), "the token is not shown: {v}");
+    let (_, sources) = c.call(reqwest::Method::GET, "/api/sources", None).await;
+    assert_eq!(plex_sources(&sources), 1, "its source comes with it: {sources}");
 }

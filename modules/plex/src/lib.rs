@@ -2,15 +2,20 @@
 //! local network: the albums, artists and playlists of its music libraries, a search, and for each
 //! track the address of its file on the server.
 //!
-//! One source is one Plex account, by its token (`X-Plex-Token`): several accounts are several
-//! sources. The server is the one given, or else the first the account reaches (`plex.tv`), by its
-//! address on the local network. The addresses handed to the speakers and the browsers carry a
+//! The module is an account (Settings › Accounts), linked as a TV is: Breezone asks plex.tv for a
+//! code, the user types it at plex.tv/link, and the check that follows gets the account's token
+//! (`X-Plex-Token`). Its source comes with it. The server is the one given, or else the first the
+//! account reaches (`plex.tv`), by its address on the local network. A source added by hand with
+//! a token (1.0.0-beta.1) still reads with it.
+//!
+//!   POST /api/v2/pins        → {id, code}             a code for plex.tv/link (15 minutes)
+//!   GET  /api/v2/pins/{id}   → {authToken | null}     once typed, the account's token; 404 expired The addresses handed to the speakers and the browsers carry a
 //! transient token of the server (`/security/token`, valid about a day), never the account's.
 
 #[cfg(test)]
 mod tests;
 
-use breezone_module_sdk::{device, host, module, serde_json, Described, Driver, Error, Result, State, Value};
+use breezone_module_sdk::{device, host, module, serde_json, Described, Driver, Error, Result, Service, State, Value};
 use serde_json::json;
 
 const TIMEOUT_MS: u32 = 8000;
@@ -51,7 +56,7 @@ fn get(url: &str, token: &str) -> Result<Value> {
     let a = host::request("GET", url, &headers, None, TIMEOUT_MS)?;
     match a.status {
         200 => a.json(),
-        401 => Err(Error::Invalid("Plex refuses the token: give a token of the account again".into())),
+        401 => Err(Error::Invalid("Plex refuses the token: link the account again (Settings › Accounts › Plex)".into())),
         s => Err(Error::Unreachable(format!("Plex: HTTP {s} for {}", url.split('?').next().unwrap_or(url)))),
     }
 }
@@ -95,15 +100,15 @@ pub fn pick_server(resources: &Value) -> Option<Server> {
 }
 
 impl Plex {
+    /// From the source's own token (added by hand), else from the linked account.
     fn from(config: &Value, secret: Option<&Value>) -> Result<Plex> {
-        let token = secret
-            .and_then(|s| s["token"].as_str())
-            .or_else(|| config["token"].as_str())
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-            .ok_or_else(|| Error::Invalid("the Plex token is required".into()))?;
-        let server = config["server"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(base_of);
-        Ok(Plex { token: token.to_string(), server })
+        let given = |v: &Value, k: &str| v[k].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+        let own = secret.and_then(|s| given(s, "token")).or_else(|| given(config, "token"));
+        let account = if own.is_none() { host::account("plex").ok() } else { None };
+        let token =
+            own.or_else(|| account.as_ref().and_then(|a| given(a, "token"))).ok_or_else(|| Error::Invalid("the Plex account is not linked: Settings › Accounts › Plex".into()))?;
+        let server = given(config, "server").or_else(|| account.as_ref().and_then(|a| given(a, "server"))).map(|s| base_of(&s));
+        Ok(Plex { token, server })
     }
 
     fn account(&self) -> Result<Value> {
@@ -339,4 +344,65 @@ impl Driver for Plex {
     }
 }
 
-module!(Plex);
+/// Where the code is typed.
+pub const LINK: &str = "https://plex.tv/link";
+
+/// A request to plex.tv as the device being linked (no token yet).
+fn pin_request(method: &str, url: &str, client: &str) -> Result<(u16, Value)> {
+    let headers = [("Accept", "application/json"), ("X-Plex-Client-Identifier", client), ("X-Plex-Product", PRODUCT)];
+    let a = host::request(method, url, &headers, None, TIMEOUT_MS)?;
+    Ok((a.status, a.json().unwrap_or(Value::Null)))
+}
+
+/// A new code to type at plex.tv/link: kept with the account, which waits for it.
+fn ask_code(client: &str) -> Result<()> {
+    let (status, pin) = pin_request("POST", &format!("{PLEX_TV}/pins"), client)?;
+    let (Some(id), Some(code)) = (pin["id"].as_i64(), pin["code"].as_str()) else {
+        return Err(Error::Unreachable(format!("plex.tv gives no code (HTTP {status})")));
+    };
+    host::account_update(&json!({
+        "pending": true,
+        "client_id": client,
+        "pin_id": id,
+        "shown": {"link": {"url": LINK, "code": code}},
+    }))
+}
+
+pub struct Account;
+
+impl Service for Account {
+    /// Linking: a code is asked of plex.tv, then each check looks whether it was typed, and keeps
+    /// the token it gives. Linked: the token must still open the account.
+    fn check() -> Result<()> {
+        let a = host::account("plex")?;
+        let client = a["client_id"].as_str().filter(|c| !c.is_empty()).map(str::to_string).unwrap_or_else(|| format!("breezone-{:x}", host::now()));
+        if a["token"].as_str().is_none_or(str::is_empty) {
+            let Some(pin) = a["pin_id"].as_i64() else { return ask_code(&client) };
+            let (status, answer) = pin_request("GET", &format!("{PLEX_TV}/pins/{pin}"), &client)?;
+            if status == 404 {
+                // Not typed in time: a new code.
+                return ask_code(&client);
+            }
+            let Some(token) = answer["authToken"].as_str().filter(|t| !t.is_empty()) else {
+                return host::account_update(&json!({"pending": true}));
+            };
+            host::account_update(&json!({"token": token, "client_id": client, "pin_id": null}))?;
+            return Account::linked(token);
+        }
+        Account::linked(a["token"].as_str().unwrap_or_default())
+    }
+
+    fn query(contract: &str, query: &str, _params: Value) -> Result<Value> {
+        Err(Error::Unsupported(format!("{contract} {query}")))
+    }
+}
+
+impl Account {
+    /// The account answers with its token: its name is shown, the code no longer.
+    fn linked(token: &str) -> Result<()> {
+        let user = get(&format!("{PLEX_TV}/user"), token)?;
+        host::account_update(&json!({"shown": {"link": null, "name": account_name(&user)}}))
+    }
+}
+
+module!(driver: Plex, service: Account);

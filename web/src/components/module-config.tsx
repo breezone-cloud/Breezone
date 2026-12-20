@@ -68,34 +68,46 @@ function Fields({
   keptSecrets?: boolean
   id: string
 }) {
+  const helps = fields.filter((f) => f.help)
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {fields.map((f) => (
-        // Bottom-aligned: a label on two lines does not push its field below its neighbour's.
-        <div key={f.name} className="grid content-end gap-1.5">
-          <Label htmlFor={`${id}-${f.name}`}>{f.label}</Label>
-          <Input
-            id={`${id}-${f.name}`}
-            type={f.type === "password" ? "password" : "text"}
-            inputMode={
-              f.type === "number"
-                ? "decimal"
-                : f.type === "integer"
-                  ? "numeric"
-                  : undefined
-            }
-            autoComplete={f.type === "password" ? "new-password" : "off"}
-            value={values[f.name] ?? ""}
-            placeholder={
-              f.type === "password" && keptSecrets
-                ? t("inchangé")
-                : f.optional
-                  ? t("facultatif")
-                  : undefined
-            }
-            onChange={(e) => onChange(f.name, e.target.value)}
-          />
-        </div>
+    <div className="grid gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {fields.map((f) => (
+          // Bottom-aligned: a label on two lines does not push its field below its neighbour's.
+          <div key={f.name} className="grid content-end gap-1.5">
+            <Label htmlFor={`${id}-${f.name}`}>{f.label}</Label>
+            <Input
+              id={`${id}-${f.name}`}
+              type={f.type === "password" ? "password" : "text"}
+              inputMode={
+                f.type === "number"
+                  ? "decimal"
+                  : f.type === "integer"
+                    ? "numeric"
+                    : undefined
+              }
+              autoComplete={f.type === "password" ? "new-password" : "off"}
+              value={values[f.name] ?? ""}
+              placeholder={
+                f.type === "password" && keptSecrets
+                  ? t("inchangé")
+                  : f.optional
+                    ? t("facultatif")
+                    : undefined
+              }
+              onChange={(e) => onChange(f.name, e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+      {/* Under the fields, not each under its own: the fields of a row stay aligned. */}
+      {helps.map((f) => (
+        <p key={f.name} className="text-xs text-muted-foreground">
+          {helps.length > 1 && (
+            <span className="font-medium text-foreground">{f.label} — </span>
+          )}
+          {f.help}
+        </p>
       ))}
     </div>
   )

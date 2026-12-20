@@ -51,6 +51,13 @@ pub async fn set_account_config(db: &Db, kind: &str, config: &str) -> sqlx::Resu
     Ok(())
 }
 
+/// Waiting for the user to link the account on the service's site: no error, and it has not
+/// worked yet.
+pub async fn set_account_pending(db: &Db, kind: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE accounts SET state = 'pending', last_error = NULL WHERE kind = ?").bind(kind).execute(db).await?;
+    Ok(())
+}
+
 pub async fn set_account_state(db: &Db, kind: &str, state: &str, error: Option<&str>) -> sqlx::Result<()> {
     let now = now();
     sqlx::query("UPDATE accounts SET state = ?, last_error = ?, last_ok = CASE WHEN ? IS NULL THEN ? ELSE last_ok END WHERE kind = ?")
