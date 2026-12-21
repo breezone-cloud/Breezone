@@ -3,6 +3,8 @@
    Built by site/build.sh into site/assets/site.css. */
 @import "tailwindcss";
 @source "../index.html";
+@source "./integrations.html";
+@source "./integrations.mjs";
 
 @theme {
   --color-primary: #3cc6c9;

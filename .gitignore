@@ -39,6 +39,7 @@ scripts/private/
 
 # Showcase site: styles compiled by site/build.sh (and by the Pages workflow)
 /site/assets/site.css
+/site/integrations.html
 
 # Local roadmap and mockups
 docs/roadmap/
