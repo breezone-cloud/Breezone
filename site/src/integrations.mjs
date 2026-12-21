@@ -48,13 +48,9 @@ const NAMES = {
   switchbot: "SwitchBot",
   hoben: "Hoben · Fondis",
 }
-// The colour of brands without a logo yet, behind their initial (approximate: to replace by the
-// colour of the logo when it comes, in web/src/lib/brand-logos.ts).
-const COLORS = {
-  edf: "#FE5815",
-  fronius: "#E2001A",
-  nanoleaf: "#3EAF29",
-  octopus: "#F050F8",
+// The drawing of the integrations without a brand (Lucide, ISC), as in the web interface.
+const ICONS = {
+  generic_camera: '<path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/><path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/><path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/><path d="M2 21v-4"/><path d="M7 9h.01"/>',
 }
 // Airzone is in Breezone itself, not in a module.
 const BUILT_IN = [
@@ -96,18 +92,18 @@ for (const dir of readdirSync(MODULES)) {
 
 const categoryOf = new Map(Object.entries(CATEGORIES).flatMap(([c, ids]) => ids.map((id) => [id, c])))
 const unplaced = [...integrations.keys()].filter((id) => !categoryOf.has(id))
+const unbranded = [...integrations.keys()].filter((id) => !brandOf(id) && !ICONS[id])
+if (unbranded.length) console.warn(`integrations: no logo for ${unbranded.join(", ")} (shown by an initial; add them to web/src/lib/brand-logos.ts)`)
 if (unplaced.length) console.warn(`integrations: no section for ${unplaced.join(", ")} (shown in "home"; add them to CATEGORIES)`)
 
 function logo(id, name) {
   const brand = brandOf(id)
   if (!brand) {
-    const initials = id === "edf" ? "E" : name.replace(/\(.*?\)/g, "").trim()[0].toUpperCase()
-    const color = COLORS[id]
-    if (color) {
-      const ink = pale(color) ? "#141414" : "#ffffff"
-      return `<span class="grid size-12 shrink-0 place-items-center rounded-xl text-lg font-bold ring-1 ring-white/10 ring-inset" style="background:${color};color:${ink}" aria-hidden="true">${escape(initials)}</span>`
-    }
-    return `<span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/5 text-sm font-semibold text-primary ring-1 ring-white/10 ring-inset" aria-hidden="true">${escape(initials)}</span>`
+    const icon = ICONS[id]
+    const inside = icon
+      ? `<svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`
+      : escape(name[0].toUpperCase())
+    return `<span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/5 text-sm font-semibold text-primary ring-1 ring-white/10 ring-inset" aria-hidden="true">${inside}</span>`
   }
   const ink = pale(brand.color) ? "#141414" : "#ffffff"
   return `<span class="grid size-12 shrink-0 place-items-center rounded-xl ring-1 ring-white/10 ring-inset" style="background:${brand.color}" aria-hidden="true"><svg viewBox="0 0 24 24" class="size-6" fill="${ink}"><path d="${brand.path}"/></svg></span>`

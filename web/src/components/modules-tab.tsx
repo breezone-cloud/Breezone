@@ -2620,6 +2620,7 @@ function AirzoneDetail({ children }: { children: ReactNode }) {
     <>
       <ModuleHead
         icon={<AirVent className="size-5" />}
+        brand="airzone"
         tone="bg-heat/15 text-heat"
         name="Airzone"
         sub={[
@@ -3593,7 +3594,13 @@ export function ModulesTab({
         {item(
           "airzone",
           !selected && !group,
-          <AirVent className="size-4 text-heat" />,
+          <BrandTile
+            id="airzone"
+            className="-mx-0.5 size-5 rounded-md"
+            logoClassName="size-3.5"
+            tone="text-heat"
+            fallback={<AirVent className="size-4" />}
+          />,
           "Airzone",
           installations.length
             ? airzoneOnline

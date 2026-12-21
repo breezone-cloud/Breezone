@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intégrations – Breezone</title>
-<meta name="description" content="Les <!-- COUNT --> intégrations de Breezone : climatisation, énergie solaire, recharge, lumières, prises, volets, caméras, musique… en local d'abord, sur votre propre serveur.">
+<meta name="description" content="Les <!-- COUNT --> intégrations de Breezone et des milliers d'appareils Zigbee et Matter : climatisation, énergie solaire, recharge, lumières, prises, volets, caméras, musique… en local d'abord, sur votre propre serveur.">
 <meta name="theme-color" content="#040d26">
 <meta property="og:title" content="Intégrations – Breezone">
 <meta property="og:description" content="Vos appareils, pilotés en local depuis votre propre serveur.">
@@ -51,9 +51,24 @@
 <section class="pt-32 pb-10! lg:pt-40">
   <div class="glow inset-x-0 top-0 h-full w-full opacity-50"></div>
   <div class="container relative z-10 mx-auto max-w-3xl text-center">
-    <p class="mb-4 font-semibold tracking-widest text-primary uppercase"><span><!-- COUNT --></span> <span data-i18n="count">intégrations</span></p>
+    <p class="mb-4 font-semibold tracking-widest text-primary uppercase"><span><!-- COUNT --></span> <span data-i18n="count">intégrations, des milliers d'appareils</span></p>
     <h1 class="mb-6 text-4xl! sm:text-5xl!" data-i18n="title">Vos appareils, sans changer de matériel</h1>
     <p class="text-lg text-lightpurple" data-i18n="lead">En local d'abord : Breezone parle directement à l'appareil sur votre réseau. Le cloud d'un fabricant ne sert qu'à ce que l'appareil ne donne pas autrement. Chaque intégration est un module que vous installez depuis l'interface, et qui se met à jour seul.</p>
+  </div>
+  <!-- One integration, many devices: the open standards. The figures are those of zigbee2mqtt.io/supported-devices (6037 devices, 633 vendors in December 2026). -->
+  <div class="container relative z-10 mt-10 grid gap-4 md:grid-cols-3">
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90" data-i18n="o_zigbee">Zigbee : plus de 6 000 appareils</p>
+      <p class="mt-1 text-sm leading-6 text-white/60" data-i18n="o_zigbee_t">De plus de 600 marques, reconnus par Zigbee2MQTT : ampoules, prises, capteurs, volets, vannes de radiateur… Il suffit d'un coordinateur Zigbee. En alpha.</p>
+    </div>
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90" data-i18n="o_matter">Matter, y compris sur Thread</p>
+      <p class="mt-1 text-sm leading-6 text-white/60" data-i18n="o_matter_t">Un même standard pour toutes les marques : lumières, prises, volets, thermostats, capteurs, serrures. Thread demande un routeur de bordure. En alpha.</p>
+    </div>
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90" data-i18n="o_more">Z-Wave, MQTT, ESPHome, Tasmota</p>
+      <p class="mt-1 text-sm leading-6 text-white/60" data-i18n="o_more_t">Les appareils Z-Wave (en alpha), ceux qui parlent MQTT et ceux que vous fabriquez vous-même.</p>
+    </div>
   </div>
 </section>
 
@@ -69,7 +84,7 @@
 
 <div class="container relative z-10 pt-10">
 <!-- SECTIONS -->
-  <p id="none" class="hidden py-20 text-center text-lightblue" data-i18n="none">Aucune intégration ne correspond.</p>
+  <p id="none" class="hidden py-20 text-center text-lightblue" data-i18n="none">Aucune intégration à ce nom. Si l'appareil est Zigbee, Matter ou Z-Wave, il passe par l'une des passerelles ci-dessus.</p>
 </div>
 
 <section class="pt-0!">
@@ -85,7 +100,7 @@
 
 <footer class="relative">
   <div class="container relative z-10 border-t border-white/10 py-6">
-    <p class="text-xs leading-6 text-white/40" data-i18n="legal">Breezone est un projet indépendant, sans lien avec les fabricants cités ni approuvé par eux. Les marques et logos cités appartiennent à leurs propriétaires et ne sont montrés que pour indiquer la compatibilité. Logos : Simple Icons (CC0).</p>
+    <p class="text-xs leading-6 text-white/40" data-i18n="legal">Breezone est un projet indépendant, sans lien avec les fabricants cités ni approuvé par eux. Les marques et logos cités appartiennent à leurs propriétaires et ne sont montrés que pour indiquer la compatibilité. Logos : Simple Icons (CC0) et sites des marques.</p>
   </div>
 </footer>
 
@@ -94,7 +109,13 @@
 const T = {
   en: {
     nav_features: "Features", nav_integrations: "Integrations", nav_apps: "Apps", nav_start: "Get started", nav_faq: "FAQ",
-    count: "integrations",
+    count: "integrations, thousands of devices",
+    o_zigbee: "Zigbee: more than 6,000 devices",
+    o_zigbee_t: "From more than 600 brands, recognised by Zigbee2MQTT: bulbs, plugs, sensors, shutters, radiator valves… All it takes is a Zigbee coordinator. In alpha.",
+    o_matter: "Matter, over Thread too",
+    o_matter_t: "One standard for every brand: lights, plugs, shutters, thermostats, sensors, locks. Thread needs a border router. In alpha.",
+    o_more: "Z-Wave, MQTT, ESPHome, Tasmota",
+    o_more_t: "Z-Wave devices (in alpha), those that speak MQTT, and those you build yourself.",
     title: "Your devices, without new hardware",
     lead: "Local first: Breezone talks to the device directly on your network. A maker's cloud is used only for what the device gives no other way. Each integration is a module you install from the interface, and that updates itself.",
     search: "Search a brand, a model…",
@@ -109,15 +130,21 @@ const T = {
     c_cameras: "Cameras",
     c_media: "Music and TV",
     c_bridges: "Protocols and bridges",
-    none: "No integration matches.",
+    none: "No integration of that name. If the device is Zigbee, Matter or Z-Wave, it goes through one of the bridges above.",
     missing: "Your device is not there?",
     missing_t: "New integrations come with every version. Tell us which one you use.",
     missing_cta: "Ask for an integration on GitHub",
-    legal: "Breezone is an independent project, not affiliated with or endorsed by the makers named. The brands and logos shown belong to their owners and are shown only to indicate compatibility. Logos: Simple Icons (CC0).",
+    legal: "Breezone is an independent project, not affiliated with or endorsed by the makers named. The brands and logos shown belong to their owners and are shown only to indicate compatibility. Logos: Simple Icons (CC0) and the brands' own.",
   },
   es: {
     nav_features: "Funciones", nav_integrations: "Integraciones", nav_apps: "Aplicaciones", nav_start: "Empezar", nav_faq: "Preguntas",
-    count: "integraciones",
+    count: "integraciones, miles de aparatos",
+    o_zigbee: "Zigbee: más de 6000 aparatos",
+    o_zigbee_t: "De más de 600 marcas, reconocidos por Zigbee2MQTT: bombillas, enchufes, sensores, persianas, válvulas de radiador… Basta con un coordinador Zigbee. En alfa.",
+    o_matter: "Matter, también sobre Thread",
+    o_matter_t: "Un mismo estándar para todas las marcas: luces, enchufes, persianas, termostatos, sensores, cerraduras. Thread necesita un router de borde. En alfa.",
+    o_more: "Z-Wave, MQTT, ESPHome, Tasmota",
+    o_more_t: "Los aparatos Z-Wave (en alfa), los que hablan MQTT y los que fabrica usted mismo.",
     title: "Sus aparatos, sin cambiar de equipo",
     lead: "En local primero: Breezone habla directamente con el aparato en su red. La nube de un fabricante solo sirve para lo que el aparato no da de otra forma. Cada integración es un módulo que se instala desde la interfaz y que se actualiza solo.",
     search: "Buscar una marca, un modelo…",
@@ -132,11 +159,11 @@ const T = {
     c_cameras: "Cámaras",
     c_media: "Música y televisión",
     c_bridges: "Protocolos y pasarelas",
-    none: "Ninguna integración corresponde.",
+    none: "Ninguna integración con ese nombre. Si el aparato es Zigbee, Matter o Z-Wave, pasa por una de las pasarelas de arriba.",
     missing: "¿Su aparato no está?",
     missing_t: "Llegan nuevas integraciones con cada versión. Díganos cuál usa.",
     missing_cta: "Pedir una integración en GitHub",
-    legal: "Breezone es un proyecto independiente, sin vínculo con los fabricantes citados ni aprobado por ellos. Las marcas y logotipos mostrados pertenecen a sus propietarios y solo se muestran para indicar la compatibilidad. Logotipos: Simple Icons (CC0).",
+    legal: "Breezone es un proyecto independiente, sin vínculo con los fabricantes citados ni aprobado por ellos. Las marcas y logotipos mostrados pertenecen a sus propietarios y solo se muestran para indicar la compatibilidad. Logotipos: Simple Icons (CC0) y los de las propias marcas.",
   },
 };
 const LANGS = ["fr", "en", "es"];

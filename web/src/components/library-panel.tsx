@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Download,
   Loader2,
+  Package,
   Plus,
   RefreshCw,
   Search,
@@ -20,6 +21,7 @@ import type {
 import { api } from "@/lib/api"
 import { errorText } from "@/lib/format"
 import { lang, t } from "@/lib/i18n"
+import { BrandTile } from "@/components/brand-tile"
 import { Confirm } from "@/components/confirm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,6 +59,18 @@ async function base64(file: File) {
   for (let i = 0; i < bytes.length; i += 0x8000)
     text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(text)
+}
+
+/** The logo of a module's brand, before its name in a list. */
+function ModuleTile({ id }: { id: string }) {
+  return (
+    <BrandTile
+      id={id}
+      className="size-10 rounded-xl"
+      tone="bg-primary/15 text-primary"
+      fallback={<Package className="size-5" />}
+    />
+  )
 }
 
 /**
@@ -226,6 +240,7 @@ export function LibraryPanel() {
                   key={m.id}
                   className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
                 >
+                  <ModuleTile id={m.id} />
                   <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="flex items-center gap-2 truncate font-medium">
                       {m.manifest.name[lang()]}
@@ -274,6 +289,7 @@ export function LibraryPanel() {
                 key={m.id}
                 className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
               >
+                <ModuleTile id={m.id} />
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <span className="truncate font-medium">
                     {m.manifest.name[lang()]}
@@ -320,6 +336,7 @@ export function LibraryPanel() {
               key={m.id}
               className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
             >
+              <ModuleTile id={m.id} />
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <span className="truncate font-medium">
                   {m.manifest.name[lang()]} · {m.version}

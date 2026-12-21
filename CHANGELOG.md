@@ -8,6 +8,8 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
+- The logos of the brands stand before the modules in the library and in the list of installed
+  modules, and nearly every module has one now (Somfy, Delta Dore, Fronius, EDF, Matter, V2C…).
 - A browser playing music is a speaker of its own screen only: the other screens no longer show it
   nor drive it, nor is it shared with another Breezone server.
 - What a line of a meter measures is one question, « Que mesure cette ligne ? », in plain words:
