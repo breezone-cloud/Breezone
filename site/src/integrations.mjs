@@ -122,7 +122,7 @@ function card(i, category) {
     i.local && `<span class="rounded-full border border-primary/40 px-2 py-0.5 text-xs text-primary" data-i18n="tag_local">local</span>`,
     i.cloud && `<span class="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/50" data-i18n="tag_cloud">cloud</span>`,
   ].filter(Boolean)
-  return `<article class="integration flex gap-4 rounded-2xl bg-darkmode p-5 ring-1 ring-white/5 transition hover:ring-primary/40" data-cat="${category}" data-local="${i.local ? 1 : 0}" data-search="${escape(search)}">
+  return `<article class="integration flex gap-4 rounded-2xl border border-white/5 bg-darkmode p-5 transition-colors hover:border-primary/40" data-cat="${category}" data-search="${escape(search)}">
   ${logo(i.id, fr)}
   <div class="min-w-0 flex-1">
     <h3 class="font-medium text-white/90"${others}>${escape(fr)}</h3>

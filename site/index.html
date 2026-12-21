@@ -25,7 +25,7 @@
     </a>
     <nav class="ml-auto hidden items-center gap-8 text-white/70 lg:flex">
       <a href="#features" class="hover:text-primary" data-i18n="nav_features">Fonctions</a>
-      <a href="#integrations" class="hover:text-primary" data-i18n="nav_integrations">Intégrations</a>
+      <a href="integrations.html" class="hover:text-primary" data-i18n="nav_integrations">Intégrations</a>
       <a href="#apps" class="hover:text-primary" data-i18n="nav_apps">Applications</a>
       <a href="#start" class="hover:text-primary" data-i18n="nav_start">Démarrer</a>
       <a href="#faq" class="hover:text-primary" data-i18n="nav_faq">Questions</a>
@@ -42,7 +42,7 @@
   </div>
   <nav id="menu" class="mx-4 mt-4 hidden sm:mx-6 flex-col gap-1 rounded-2xl bg-darkmode p-4 text-white/80 lg:hidden">
     <a href="#features" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_features">Fonctions</a>
-    <a href="#integrations" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_integrations">Intégrations</a>
+    <a href="integrations.html" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_integrations">Intégrations</a>
     <a href="#apps" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_apps">Applications</a>
     <a href="#start" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_start">Démarrer</a>
     <a href="#faq" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_faq">Questions</a>
@@ -144,37 +144,6 @@
 <div class="reveal flex flex-col gap-3 rounded-2xl bg-darkmode p-7"><div class="w-fit rounded-full bg-linear-to-r from-primary to-secondary p-3.5 text-body-bg"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3 class="text-lg font-medium text-white/90" data-i18n="f_music">Musique et ambiance</h3><p class="text-sm text-white/50" data-i18n="f_music_t">Vos enceintes Sonos dans la même application, et des lumières qui suivent la musique.</p></div>
       <div class="reveal flex flex-col gap-3 rounded-2xl bg-darkmode p-7"><div class="w-fit rounded-full bg-linear-to-r from-primary to-secondary p-3.5 text-body-bg"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div><h3 class="text-lg font-medium text-white/90" data-i18n="f_sites">Plusieurs sites, toute la famille</h3><p class="text-sm text-white/50" data-i18n="f_sites_t">Maison, bureau, résidence secondaire : un serveur par site, reliés sans VPN. Des comptes pour chacun, avec ses droits.</p></div>
     </div>
-  </div>
-</section>
-
-<!-- Integrations -->
-<section id="integrations" class="scroll-mt-20">
-  <div class="glow -right-1/4 top-0 h-full w-full opacity-30"></div>
-  <div class="container relative z-10">
-    <div class="reveal mx-auto mb-14 max-w-2xl text-center">
-      <p class="mb-4 font-semibold tracking-widest text-primary uppercase" data-i18n="nav_integrations">Intégrations</p>
-      <h2 class="mb-6" data-i18n="integrations_title">Vos appareils, sans changer de matériel</h2>
-      <p class="text-lg text-lightpurple" data-i18n="integrations_sub">En local d'abord : Breezone parle directement à l'appareil sur votre réseau. Le cloud d'un fabricant ne sert qu'à ce que l'appareil ne donne pas autrement.</p>
-    </div>
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="reveal rounded-2xl bg-darkmode p-7">
-        <h3 class="mb-4 text-lg font-medium text-white/90" data-i18n="i_climate">Confort thermique</h3>
-        <ul class="space-y-2.5 text-sm text-white/70"><li class="flex items-center justify-between gap-3"><span>Airzone (WebServer)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Airzone Cloud</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li><li class="flex items-center justify-between gap-3"><span>Renson Healthbox</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Hoben · Fondis (MyHoben)</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li></ul>
-      </div>
-      <div class="reveal rounded-2xl bg-darkmode p-7">
-        <h3 class="mb-4 text-lg font-medium text-white/90" data-i18n="i_energy">Énergie</h3>
-        <ul class="space-y-2.5 text-sm text-white/70"><li class="flex items-center justify-between gap-3"><span>Shelly (Plus, Pro, Gen3…)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Hoymiles (DTU Wi-Fi)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Deye</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Anker SOLIX</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>V2C Trydan</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Linky (Conso API)</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li><li class="flex items-center justify-between gap-3"><span>RTE · Tempo</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li><li class="flex items-center justify-between gap-3"><span>Forecast.Solar</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li></ul>
-      </div>
-      <div class="reveal rounded-2xl bg-darkmode p-7">
-        <h3 class="mb-4 text-lg font-medium text-white/90" data-i18n="i_home">Maison</h3>
-        <ul class="space-y-2.5 text-sm text-white/70"><li class="flex items-center justify-between gap-3"><span>Philips Hue</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>HomeKit (Legrand, VELUX…)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Delta Dore Tydom</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Rexel Energeasy Connect</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>TP-Link Kasa · Tapo</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>ESPHome</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Tasmota (Sonoff, Zigbee)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Netatmo · Legrand</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li></ul>
-      </div>
-      <div class="reveal rounded-2xl bg-darkmode p-7">
-        <h3 class="mb-4 text-lg font-medium text-white/90" data-i18n="i_cameras">Caméras, musique et services</h3>
-        <ul class="space-y-2.5 text-sm text-white/70"><li class="flex items-center justify-between gap-3"><span>Sonos</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Reolink</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>Hikvision, Dahua, Axis (RTSP)</span><span class="rounded-full border px-2 py-0.5 text-xs border-primary/40 text-primary" data-i18n="tag_local">local</span></li><li class="flex items-center justify-between gap-3"><span>EZVIZ</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li><li class="flex items-center justify-between gap-3"><span>Open-Meteo, MeteoAlarm</span><span class="rounded-full border px-2 py-0.5 text-xs border-white/15 text-white/50" data-i18n="tag_cloud">cloud</span></li></ul>
-      </div>
-    </div>
-    <div class="reveal mt-10 text-center"><a href="integrations.html" class="btn-gradient inline-block rounded-lg px-6 py-3" data-i18n="integrations_more">Voir toutes les intégrations</a></div>
   </div>
 </section>
 
@@ -289,6 +258,9 @@
 </footer>
 
 <script>
+// The integrations were a section of this page: its old links lead to their own page.
+if (location.hash === "#integrations") location.replace("integrations.html" + location.search);
+
 // Texts of the page; French is in the HTML. The language follows ?lang=, the saved choice or the browser.
 const GRAD = 'class="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent"';
 const T = {
@@ -339,15 +311,6 @@ const T = {
     f_cameras_t: "The last picture of every camera, and the doorbell that can start an automation when someone rings.",
     f_music: "Music and ambience",
     f_music_t: "Your Sonos speakers in the same app, and lights that follow the music.",
-    integrations_title: "Your devices, without new hardware",
-    integrations_sub: "Local first: Breezone talks to the device directly on your network. A maker's cloud is used only for what the device gives no other way.",
-    i_climate: "Heating & cooling",
-    i_energy: "Energy",
-    i_home: "Home",
-    i_cameras: "Cameras, music and services",
-    tag_local: "local",
-    tag_cloud: "cloud",
-    integrations_more: "See all the integrations",
     q7: "My device is not on the list…",
     a7: "New integrations come with every version. Tell us which one you use by <a class=\"text-primary underline\" href=\"https://github.com/breezone-cloud/Breezone/issues\">opening a request on GitHub</a>.",
   },
@@ -398,15 +361,6 @@ const T = {
     f_cameras_t: "La última imagen de cada cámara, y el timbre que puede iniciar una automatización cuando llaman.",
     f_music: "Música y ambiente",
     f_music_t: "Sus altavoces Sonos en la misma aplicación, y luces que siguen la música.",
-    integrations_title: "Sus aparatos, sin cambiar de equipo",
-    integrations_sub: "En local primero: Breezone habla directamente con el aparato en su red. La nube de un fabricante solo sirve para lo que el aparato no da de otra forma.",
-    i_climate: "Climatización",
-    i_energy: "Energía",
-    i_home: "Casa",
-    i_cameras: "Cámaras, música y servicios",
-    tag_local: "local",
-    tag_cloud: "nube",
-    integrations_more: "Ver todas las integraciones",
     q7: "Mi aparato no está en la lista…",
     a7: "Llegan nuevas integraciones con cada versión. Díganos cuál usa <a class=\"text-primary underline\" href=\"https://github.com/breezone-cloud/Breezone/issues\">abriendo una solicitud en GitHub</a>.",
   },

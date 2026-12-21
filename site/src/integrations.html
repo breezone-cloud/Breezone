@@ -57,16 +57,13 @@
   </div>
 </section>
 
-<!-- Filters: a search, the sections, and the local integrations only. -->
+<!-- Filters: a search and the sections. -->
 <div id="filters" class="sticky top-16 z-30 border-y border-white/5 bg-body-bg/90 py-4 backdrop-blur-md">
-  <div class="container flex flex-col gap-3 lg:flex-row lg:items-center">
-    <input id="search" type="search" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-darkmode px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none lg:w-64" placeholder="Rechercher une marque, un modèle…" data-i18n-placeholder="search">
+  <div class="container flex flex-col gap-3">
     <div id="chips" class="flex gap-2 overflow-x-auto text-sm [scrollbar-width:none] lg:flex-wrap">
       <button class="chip shrink-0 rounded-full border border-white/15 px-3 py-1 text-white/70 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-body-bg" data-cat="" aria-pressed="true" data-i18n="all">Toutes</button>
     </div>
-    <label class="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-white/70 lg:ml-auto">
-      <input id="local-only" type="checkbox" class="size-4 accent-primary"><span data-i18n="local_only">En local seulement</span>
-    </label>
+    <input id="search" type="search" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-darkmode px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none sm:max-w-md" placeholder="Rechercher une marque, un modèle…" data-i18n-placeholder="search">
   </div>
 </div>
 
@@ -102,7 +99,6 @@ const T = {
     lead: "Local first: Breezone talks to the device directly on your network. A maker's cloud is used only for what the device gives no other way. Each integration is a module you install from the interface, and that updates itself.",
     search: "Search a brand, a model…",
     all: "All",
-    local_only: "Local only",
     tag_local: "local", tag_cloud: "cloud",
     c_climate: "Heating, cooling and ventilation",
     c_energy: "Solar energy, batteries and charging",
@@ -126,7 +122,6 @@ const T = {
     lead: "En local primero: Breezone habla directamente con el aparato en su red. La nube de un fabricante solo sirve para lo que el aparato no da de otra forma. Cada integración es un módulo que se instala desde la interfaz y que se actualiza solo.",
     search: "Buscar una marca, un modelo…",
     all: "Todas",
-    local_only: "Solo en local",
     tag_local: "local", tag_cloud: "nube",
     c_climate: "Climatización y ventilación",
     c_energy: "Energía solar, baterías y recarga",
@@ -178,8 +173,8 @@ const browser = (navigator.language || "fr").slice(0, 2);
 document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 setLang([asked, saved, browser].find(l => LANGS.includes(l)) || "en");
 
-// Filters: the words searched in the names and models, a section, the local integrations only.
-const search = document.getElementById("search"), localOnly = document.getElementById("local-only");
+// Filters: the words searched in the names and models, and a section.
+const search = document.getElementById("search");
 let category = "";
 function filter() {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -188,7 +183,6 @@ function filter() {
     let inside = 0;
     s.querySelectorAll(".integration").forEach(c => {
       const ok = (!category || c.dataset.cat === category)
-        && (!localOnly.checked || c.dataset.local === "1")
         && words.every(w => c.dataset.search.includes(w));
       c.hidden = !ok;
       if (ok) inside++;
@@ -206,7 +200,6 @@ chips.addEventListener("click", e => {
   filter();
 });
 search.addEventListener("input", filter);
-localOnly.addEventListener("change", filter);
 
 // Header turns solid once the page scrolls.
 const header = document.getElementById("header");
