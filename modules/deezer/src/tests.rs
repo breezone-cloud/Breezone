@@ -81,3 +81,25 @@ fn the_catalogue_reads_and_plays_on_sonos() {
     assert!(deezer.act("library", "media.catalog", "play", &p(json!({"uri": "deezer:album:1", "speaker": "Navigateur · Mac"}))).is_err());
     assert!(deezer.act("library", "media.catalog", "play", &p(json!({"uri": "spotify:album:1", "speaker": "Salon"}))).is_err());
 }
+
+#[test]
+fn the_account_checks_its_profile_and_shows_its_name() {
+    cloud();
+    testing::account("deezer", &json!({"user": "https://www.deezer.com/fr/profile/42"}));
+    Account::check().unwrap();
+    let a = host::account("deezer").unwrap();
+    assert_eq!(a["user"], json!("42"), "kept as its number");
+    assert_eq!(a["shown"]["name"], json!("Camille"));
+
+    let deezer: Deezer = testing::open(json!({}), None);
+    assert_eq!(deezer.user.as_deref(), Some("42"), "the source added with the account reads its profile");
+}
+
+#[test]
+fn an_account_without_a_profile_reads_the_charts() {
+    cloud();
+    testing::account("deezer", &json!({}));
+    Account::check().unwrap();
+    testing::account("deezer", &json!({"user": "camille"}));
+    assert!(Account::check().is_err(), "neither a link nor a number");
+}

@@ -1,5 +1,7 @@
 //! Deezer: its charts, a search, and the public playlists, albums and favourite tracks of a
-//! profile, through the open API (no account needed to read).
+//! profile, through the open API (no account needed to read). The module is an account (Settings ›
+//! Accounts and services) whose only field, optional, is that profile: connecting it adds the
+//! source.
 //!
 //! Deezer streams to nothing but its own players and the speakers where it is linked: a deck asks a
 //! Sonos speaker of the home to play an item (`media.player` `play_service`, `deezer:album:123`), the
@@ -15,7 +17,7 @@
 #[cfg(test)]
 mod tests;
 
-use breezone_module_sdk::{device, host, json, module, Described, Driver, Error, Result, State, Value};
+use breezone_module_sdk::{device, host, json, module, Described, Driver, Error, Result, Service, State, Value};
 
 pub const API: &str = "https://api.deezer.com";
 const PAGE: i64 = 50;
@@ -171,11 +173,7 @@ pub struct Deezer {
 
 impl Driver for Deezer {
     fn open(config: Value, _secret: Option<Value>) -> Result<Self> {
-        let user = match config["user"].as_str().map(str::trim).filter(|u| !u.is_empty()) {
-            Some(u) => Some(user_of(u).ok_or_else(|| Error::Invalid("profil Deezer : son lien (deezer.com/…/profile/123) ou son numéro".into()))?),
-            None => None,
-        };
-        Ok(Self { user })
+        Ok(Self { user: profile(&config)? })
     }
 
     fn describe(&self) -> Result<Described> {
@@ -222,9 +220,41 @@ impl Driver for Deezer {
     }
 
     fn browse(config: Value, _secret: Option<Value>, path: &str, query: &str) -> Result<Value> {
-        let user = config["user"].as_str().and_then(user_of);
-        page(user.as_deref(), path, query)
+        page(profile(&config).ok().flatten().as_deref(), path, query)
     }
 }
 
-module!(Deezer);
+/// The profile to read: the one typed in the account, or in the source (added by hand before the
+/// module was an account).
+pub fn profile(config: &Value) -> Result<Option<String>> {
+    let account = host::account("deezer").unwrap_or(Value::Null);
+    let typed = [&account["user"], &config["user"]].into_iter().filter_map(Value::as_str).map(str::trim).find(|u| !u.is_empty());
+    match typed {
+        Some(u) => Ok(Some(user_of(u).ok_or_else(|| Error::Invalid("profil Deezer : son lien (deezer.com/…/profile/123) ou son numéro".into()))?)),
+        None => Ok(None),
+    }
+}
+
+pub struct Account;
+
+impl Service for Account {
+    /// The profile, when one is typed, must exist; its name is shown with the account.
+    fn check() -> Result<()> {
+        match profile(&Value::Null)? {
+            Some(u) => {
+                let me = call(&format!("/user/{u}"))?;
+                host::account_update(&json!({"user": u, "shown": {"name": me["name"].as_str().unwrap_or(&u)}}))
+            }
+            None => {
+                call("/chart/0")?;
+                Ok(())
+            }
+        }
+    }
+
+    fn query(contract: &str, query: &str, _params: Value) -> Result<Value> {
+        Err(Error::Unsupported(format!("{contract} {query}")))
+    }
+}
+
+module!(driver: Deezer, service: Account);

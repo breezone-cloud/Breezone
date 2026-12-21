@@ -81,6 +81,7 @@ import {
   useStream,
   useStreamPosition,
   useStreamSettled,
+  otherBrowsers,
   webPlayer,
 } from "@/lib/web-player"
 import { cn } from "@/lib/utils"
@@ -812,6 +813,14 @@ function useFillHeight(stage: RefObject<HTMLDivElement | null>) {
 /** The source of the browsers that offer themselves as speakers. */
 const BROWSER = "breezone.player"
 
+/** The browsers that play on other screens: each is heard where it is only, so it is neither shown
+ * nor driven from here. */
+function useOtherBrowsers(): Set<string> {
+  const me = useMyPlayer()
+  const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices }).data
+  return otherBrowsers(devices ?? [], me?.name)
+}
+
 /** What the video shown is (title, deck, where it is), and the button to hide its picture. */
 function VideoChip({
   stream,
@@ -885,11 +894,13 @@ export function SpeakerStage({
   // still shown while a deck plays on it, to see why the deck is silent. Decks name their speakers,
   // and the browsers of one computer share a name: the live one answers for the name.
   const live = new Set(all.filter((d) => d.available).map((d) => d.name))
+  const others = useOtherBrowsers()
   const speakers = all.filter(
     (d) =>
-      d.available ||
-      d.source !== BROWSER ||
-      (deckOf(d.name) !== null && !live.has(d.name))
+      !others.has(d.name) &&
+      (d.available ||
+        d.source !== BROWSER ||
+        (deckOf(d.name) !== null && !live.has(d.name)))
   )
   if (!speakers.length)
     return (
@@ -2607,10 +2618,11 @@ function DeckPlayer({
   const [over, setOver] = useState(false)
   const rooms = useSpeakerRooms()
   const me = useMyPlayer()
+  const others = useOtherBrowsers()
   const local = useStreamSettled(index)
   if (!d) return null
   const st = stateOf(d)
-  const zone = words(st.zone_speakers)
+  const zone = words(st.zone_speakers).filter((n) => !others.has(n))
   const here = !!me && zone.includes(me.name)
   const color = DECK_COLOR[index]
   const letter = index === 0 ? "A" : "B"
@@ -2827,6 +2839,45 @@ function DeckPlayer({
               <X className="size-3.5" />
             </button>
           </div>
+          <button
+            type="button"
+            data-this-device
+            disabled={!usable || !me}
+            title={
+              me ? undefined : t("Cet appareil n'est pas relié à Breezone.")
+            }
+            onClick={() => me && send("toggle_speaker", { speaker: me.name })}
+            role="checkbox"
+            aria-checked={here}
+            className="mb-1.5 flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left disabled:opacity-50"
+            style={
+              here
+                ? {
+                    borderColor: color,
+                    background: `color-mix(in oklch, ${color} 10%, transparent)`,
+                  }
+                : undefined
+            }
+          >
+            <span
+              className="grid size-4.5 shrink-0 place-items-center rounded-[5px] border"
+              style={
+                here
+                  ? {
+                      background: color,
+                      borderColor: "transparent",
+                      color: "var(--color-primary-foreground)",
+                    }
+                  : undefined
+              }
+            >
+              {here && <Check className="size-3" />}
+            </span>
+            <Laptop className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate text-sm font-medium">
+              {t("Cet appareil")}
+            </span>
+          </button>
           <DeckRooms d={d} other={other} index={index} usable={usable} />
         </div>
       )}
@@ -3367,9 +3418,10 @@ function Deck({
   /* This browser as a speaker: the deck plays here when it is among its speakers (on the stream
    * of the deck: A on the first, B on the second). */
   const me = useMyPlayer()
+  const others = useOtherBrowsers()
   const local = useStreamSettled(index)
   const link = usePlayerLink()
-  const zoneNames = words(st.zone_speakers)
+  const zoneNames = words(st.zone_speakers).filter((n) => !others.has(n))
   const here = !!me && zoneNames.includes(me.name)
   const live = useLive(index, here && local.playing)
   useEffect(() => {
@@ -4309,9 +4361,12 @@ export function AmbianceConsole({
   const decks = parts.filter((p) => p.block === "deck")
   const mixer = parts.find((p) => p.block === "mixer")
   const deckDevices = decks.map((p) => of(String(p.reference)))
-  const speakers = words(stateOf(deckDevices[0] ?? deckDevices[1]).speakers)
-  /* This browser offers itself as a speaker as soon as the console shows: any screen may then
-   * make it play. */
+  const others = useOtherBrowsers()
+  const speakers = words(
+    stateOf(deckDevices[0] ?? deckDevices[1]).speakers
+  ).filter((n) => !others.has(n))
+  /* This browser offers itself as a speaker as soon as the console shows: the decks put on it
+   * make it play, from this screen only. */
   useEffect(() => webPlayer.start(), [])
   /* What plays follows here as it changes on other screens, or on this browser told by them. */
   useQuery({
@@ -5146,7 +5201,7 @@ export function MusicLibrary({
             to="/settings?tab=accounts"
             className="text-xs font-medium text-primary hover:underline"
           >
-            {t("Relier Spotify ou Plex")}
+            {t("Relier Spotify, Deezer ou Plex")}
           </Link>
         )}
         <input

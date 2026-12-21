@@ -2013,7 +2013,7 @@ const es: Record<string, string> = {
   "Saisissez ce code :": "Introduzca este código:",
   "Breezone attend la saisie du code…":
     "Breezone espera a que se introduzca el código…",
-  "Relier Spotify ou Plex": "Vincular Spotify o Plex",
+  "Relier Spotify, Deezer ou Plex": "Vincular Spotify, Deezer o Plex",
   "Compte {name} connecté": "Cuenta {name} conectada",
   "Le compte répond": "La cuenta responde",
   "Le compte ne répond pas": "La cuenta no responde",

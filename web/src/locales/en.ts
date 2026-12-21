@@ -1987,7 +1987,7 @@ const en: Record<string, string> = {
   "Saisissez ce code :": "Type this code:",
   "Breezone attend la saisie du code…":
     "Breezone waits for the code to be typed…",
-  "Relier Spotify ou Plex": "Link Spotify or Plex",
+  "Relier Spotify, Deezer ou Plex": "Link Spotify, Deezer or Plex",
   "Compte {name} connecté": "{name} account connected",
   "Le compte répond": "The account answers",
   "Le compte ne répond pas": "The account does not answer",
