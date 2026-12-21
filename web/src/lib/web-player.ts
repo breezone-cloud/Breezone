@@ -1,11 +1,11 @@
 /**
  * This browser as a speaker of Breezone: once the ambience page opened, it offers itself to the
- * server through its own WebSocket and plays what it is told, from anywhere (the table of this page
- * or of another screen, the app, a scenario, an automation). It plays two streams at once, each with
- * its own playlist and volume: deck A on the first, B on the second; they are mixed here, and the
- * spectrum of the mix is shown over the speakers.
+ * server through its own WebSocket and plays what the decks put on it tell it (a scenario too).
+ * It is put on a deck from this screen only: the other screens neither show nor drive it. It
+ * plays two streams at once, each with its own playlist and volume: deck A on the first, B on the
+ * second; they are mixed here, and the spectrum of the mix is shown over the speakers.
  *
- * What it tells back is a `media.player` state: the server and every screen see what it plays.
+ * What it tells back is a `media.player` state: the decks follow what it plays.
  * A title may start at a point of it, at a speed, and on the point of the other stream: a scenario
  * then mixes like a DJ, on the beat.
  *
@@ -1333,3 +1333,18 @@ export function usePlayerLink(): {
 
 /** The source of the browsers that play, on the server. */
 export const PLAYER_SOURCE = "breezone.player"
+
+/**
+ * The names of the browsers playing on other screens, among the devices: a browser is heard where
+ * it is only, so another screen neither shows nor drives it. [mine]: the name of this one.
+ */
+export function otherBrowsers(
+  devices: { source: string; name: string }[],
+  mine: string | undefined
+): Set<string> {
+  return new Set(
+    devices
+      .filter((d) => d.source === PLAYER_SOURCE && d.name !== mine)
+      .map((d) => d.name)
+  )
+}

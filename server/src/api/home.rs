@@ -316,6 +316,10 @@ pub async fn act(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     if !access.can_view_module(&devices::module_device(&view)) {
         return Err(ApiError::not_found("device not found"));
     }
+    // A browser that plays is driven from itself only (and by the decks it is put on).
+    if view.source == crate::web_players::PLAYER_DRIVER {
+        return Err(ApiError::forbidden("un lecteur local ne se pilote que depuis son appareil"));
+    }
     devices::check_action(&view, &input)?;
     // Adding or removing devices of a network is more than driving them.
     if input.trait_name == "network.mesh" && !access.is_admin() {

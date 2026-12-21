@@ -128,14 +128,15 @@ pub struct FedRoom {
 }
 
 /// The devices of the modules a share gives, among every device of this node. The devices this
-/// node itself receives from others are not shared again (no loops).
+/// node itself receives from others are not shared again (no loops), and a browser that plays is
+/// heard where it is only: it stays its own.
 pub fn shared_devices(scope: &Scope, devices: &[DeviceView]) -> Vec<FedDevice> {
     if scope.legacy {
         return vec![];
     }
     devices
         .iter()
-        .filter(|d| d.installation_id.is_none() && d.source != NODE_DRIVER)
+        .filter(|d| d.installation_id.is_none() && d.source != NODE_DRIVER && d.source != crate::web_players::PLAYER_DRIVER)
         .filter_map(|d| {
             let part = part_of(crate::devices::type_of(&d.kind, &d.traits));
             let permission = scope.permission(part)?;
@@ -493,6 +494,36 @@ mod tests {
             parts: None,
             rooms: None,
         }
+    }
+
+    #[test]
+    fn a_browser_that_plays_is_never_shared() {
+        let view = |id: i64, source: &str| DeviceView {
+            id,
+            kind: "media.player".into(),
+            traits: vec!["media.player@1".into()],
+            source: source.into(),
+            source_id: Some(1),
+            installation_id: None,
+            node_id: None,
+            reference: Value::Null,
+            name: format!("d{id}"),
+            room_id: None,
+            role: None,
+            measures: Default::default(),
+            position: 0,
+            available: true,
+            state: Value::Null,
+            can_control: true,
+            usage: None,
+            keep_on: false,
+            auto_off: None,
+            favorite: false,
+            apart: false,
+        };
+        let scope = Scope { parts: vec![SharePart { part: "other".into(), permission: "control".into() }], rooms: None, legacy: false };
+        let shared = shared_devices(&scope, &[view(1, "sonos"), view(2, crate::web_players::PLAYER_DRIVER)]);
+        assert_eq!(shared.iter().map(|d| d.id).collect::<Vec<_>>(), [1], "the speaker of the home, not the browser");
     }
 
     #[test]

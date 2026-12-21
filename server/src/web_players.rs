@@ -1,7 +1,8 @@
 //! The browsers that play music: a page of Breezone offers itself as a speaker (`media.player`),
-//! through its WebSocket, and plays what it is told. Its commands come from anywhere (the ambience
-//! table, the app, an automation, another browser): the server sends them on to the page, which
-//! tells back what it plays. A browser may play several streams at once (`streams`), each with
+//! through its WebSocket, and plays what the decks of the ambience table put on it tell it: the
+//! server sends their commands on to the page, which tells back what it plays. It is a speaker of
+//! its own screen only: another screen does not drive it (the API refuses), and it is never shared
+//! with another Breezone server. A browser may play several streams at once (`streams`), each with
 //! its own music and volume: both decks of the table can then play on it.
 //!
 //! The devices live in one source of their own ([`PLAYER_DRIVER`]), made once and hidden from the

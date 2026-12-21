@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
-import { command, edit, webPlayer } from "@/lib/web-player"
+import { command, edit, otherBrowsers, webPlayer } from "@/lib/web-player"
 
 const song = (title: string) => ({
   url: `/media/folder/sig/ambiance/${title}.mp3`,
@@ -151,5 +151,19 @@ describe("a title sent ahead", () => {
     command("set", { rate: 104, stream: 1 })
     expect(webPlayer.stream(1).rate).toBe(1.04)
     vi.useRealTimers()
+  })
+})
+
+describe("the browsers of other screens", () => {
+  it("are told apart from this one and from the speakers of the home", () => {
+    const devices = [
+      { source: "breezone.player", name: "Navigateur · Mac" },
+      { source: "breezone.player", name: "Google Pixel 9a (Android)" },
+      { source: "sonos", name: "Salon" },
+    ]
+    expect([...otherBrowsers(devices, "Navigateur · Mac")]).toEqual([
+      "Google Pixel 9a (Android)",
+    ])
+    expect(otherBrowsers(devices, undefined).size).toBe(2)
   })
 })

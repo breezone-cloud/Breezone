@@ -594,3 +594,30 @@ async fn the_profile_of_a_song_is_only_of_one_this_server_serves() {
     let (s, _) = env.call("GET", path, Some(&token), None).await;
     assert_eq!(s, StatusCode::NOT_FOUND, "a song of somewhere else");
 }
+
+#[tokio::test]
+async fn a_browser_that_plays_is_driven_from_itself_only() {
+    let env = start().await;
+    let (_, v) = env.call("POST", "/api/setup", None, Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+    let token = v["access_token"].as_str().unwrap().to_string();
+    let ws_url = format!("{}/api/ws", env.base.replace("http://", "ws://"));
+    let (mut ws, _) = tokio_tungstenite::connect_async(ws_url.as_str()).await.unwrap();
+    ws.send(Message::Text(json!({"type":"auth","token":token}).to_string().into())).await.unwrap();
+    assert_eq!(next_json(&mut ws).await["type"], "hello");
+    ws.send(Message::Text(json!({"type":"player","id":"browser-of-the-test","name":"Navigateur · Mac","streams":2}).to_string().into())).await.unwrap();
+
+    let browser = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let (_, devices) = env.call("GET", "/api/devices", Some(&token), None).await;
+            if let Some(d) = devices.as_array().unwrap().iter().find(|d| d["source"] == "breezone.player") {
+                return d.clone();
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the browser offered itself");
+    let (s, v) =
+        env.call("POST", &format!("/api/devices/{}/actions", browser["id"]), Some(&token), Some(json!({"trait":"media.player","action":"set","params":{"playing":true}}))).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "another screen does not drive it: {v}");
+}

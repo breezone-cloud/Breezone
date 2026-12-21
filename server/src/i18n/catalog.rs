@@ -57,6 +57,9 @@ pub(super) fn lookup(source: &str) -> Option<Text> {
             ("ce jeton ne demande pas de partage réciproque", "this token does not ask for a reciprocal share", "este token no pide un uso compartido recíproco")
         }
         "ce partage est en lecture seule" => ("ce partage est en lecture seule", "this share is read-only", "este uso compartido es de solo lectura"),
+        "cet appareil n'est pas un appareil local de cette maison" => {
+            ("cet appareil n'est pas un appareil local de cette maison", "this device is not a local device of this home", "este aparato no es un aparato local de esta casa")
+        }
         "cette installation est partagée en lecture seule par son nœud" => (
             "cette installation est partagée en lecture seule par son nœud",
             "this installation is shared read-only by its node",
@@ -202,6 +205,11 @@ pub(super) fn lookup(source: &str) -> Option<Text> {
             "trop de tentatives échouées, réessayez dans quelques minutes",
             "too many failed attempts, retry in a few minutes",
             "demasiados intentos fallidos, vuelva a intentarlo en unos minutos",
+        ),
+        "un lecteur local ne se pilote que depuis son appareil" => (
+            "un lecteur local ne se pilote que depuis son appareil",
+            "a local player is driven from its own device only",
+            "un reproductor local solo se maneja desde su propio aparato",
         ),
         "unexpected backend" => ("accès inattendu à l'installation", "unexpected backend", "acceso inesperado a la instalación"),
         "user no longer exists" => ("cet utilisateur n'existe plus", "user no longer exists", "este usuario ya no existe"),
