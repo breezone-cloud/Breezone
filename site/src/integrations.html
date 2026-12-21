@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intégrations – Breezone</title>
+<meta name="description" content="Les <!-- COUNT --> intégrations de Breezone : climatisation, énergie solaire, recharge, lumières, prises, volets, caméras, musique… en local d'abord, sur votre propre serveur.">
+<meta name="theme-color" content="#040d26">
+<meta property="og:title" content="Intégrations – Breezone">
+<meta property="og:description" content="Vos appareils, pilotés en local depuis votre propre serveur.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="font-sans">
+
+<!-- Header, as on the home page; its links lead back to it. -->
+<header id="header" class="fixed inset-x-0 top-0 z-40 py-5 transition-all duration-300">
+  <div class="container flex items-center gap-6">
+    <a href="./" class="flex items-center gap-2.5 text-xl font-bold">
+      <img src="assets/logo.svg" alt="" class="size-9"><span>Bree<span class="text-primary">zone</span></span>
+    </a>
+    <nav class="ml-auto hidden items-center gap-8 text-white/70 lg:flex">
+      <a href="./#features" class="hover:text-primary" data-i18n="nav_features">Fonctions</a>
+      <a href="integrations.html" class="text-primary" data-i18n="nav_integrations">Intégrations</a>
+      <a href="./#apps" class="hover:text-primary" data-i18n="nav_apps">Applications</a>
+      <a href="./#start" class="hover:text-primary" data-i18n="nav_start">Démarrer</a>
+      <a href="./#faq" class="hover:text-primary" data-i18n="nav_faq">Questions</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-1 rounded-full border border-white/15 p-1 text-sm lg:ml-0" role="group" aria-label="Langue">
+      <button class="lang-btn rounded-full px-2.5 py-1 text-white/70 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-body-bg" data-lang="fr">FR</button>
+      <button class="lang-btn rounded-full px-2.5 py-1 text-white/70 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-body-bg" data-lang="en">EN</button>
+      <button class="lang-btn rounded-full px-2.5 py-1 text-white/70 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-body-bg" data-lang="es">ES</button>
+    </div>
+    <a href="https://github.com/breezone-cloud/Breezone" class="btn-gradient hidden rounded-lg px-5 py-2.5 lg:block">GitHub</a>
+    <button id="menu-open" class="p-2 lg:hidden" aria-label="Menu" aria-controls="menu" aria-expanded="false">
+      <span class="block h-0.5 w-6 bg-white"></span><span class="mt-1.5 block h-0.5 w-6 bg-white"></span><span class="mt-1.5 block h-0.5 w-6 bg-white"></span>
+    </button>
+  </div>
+  <nav id="menu" class="mx-4 mt-4 hidden sm:mx-6 flex-col gap-1 rounded-2xl bg-darkmode p-4 text-white/80 lg:hidden">
+    <a href="./#features" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_features">Fonctions</a>
+    <a href="integrations.html" class="rounded-lg px-3 py-2 text-primary hover:bg-white/5" data-i18n="nav_integrations">Intégrations</a>
+    <a href="./#apps" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_apps">Applications</a>
+    <a href="./#start" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_start">Démarrer</a>
+    <a href="./#faq" class="rounded-lg px-3 py-2 hover:bg-white/5" data-i18n="nav_faq">Questions</a>
+    <a href="https://github.com/breezone-cloud/Breezone" class="btn-gradient mt-2 rounded-lg px-3 py-2 text-center">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="pt-32 pb-10! lg:pt-40">
+  <div class="glow inset-x-0 top-0 h-full w-full opacity-50"></div>
+  <div class="container relative z-10 mx-auto max-w-3xl text-center">
+    <p class="mb-4 font-semibold tracking-widest text-primary uppercase"><span><!-- COUNT --></span> <span data-i18n="count">intégrations</span></p>
+    <h1 class="mb-6 text-4xl! sm:text-5xl!" data-i18n="title">Vos appareils, sans changer de matériel</h1>
+    <p class="text-lg text-lightpurple" data-i18n="lead">En local d'abord : Breezone parle directement à l'appareil sur votre réseau. Le cloud d'un fabricant ne sert qu'à ce que l'appareil ne donne pas autrement. Chaque intégration est un module que vous installez depuis l'interface, et qui se met à jour seul.</p>
+  </div>
+</section>
+
+<!-- Filters: a search, the sections, and the local integrations only. -->
+<div id="filters" class="sticky top-16 z-30 border-y border-white/5 bg-body-bg/90 py-4 backdrop-blur-md">
+  <div class="container flex flex-col gap-3 lg:flex-row lg:items-center">
+    <input id="search" type="search" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-darkmode px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none lg:w-64" placeholder="Rechercher une marque, un modèle…" data-i18n-placeholder="search">
+    <div id="chips" class="flex gap-2 overflow-x-auto text-sm [scrollbar-width:none] lg:flex-wrap">
+      <button class="chip shrink-0 rounded-full border border-white/15 px-3 py-1 text-white/70 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-body-bg" data-cat="" aria-pressed="true" data-i18n="all">Toutes</button>
+    </div>
+    <label class="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-white/70 lg:ml-auto">
+      <input id="local-only" type="checkbox" class="size-4 accent-primary"><span data-i18n="local_only">En local seulement</span>
+    </label>
+  </div>
+</div>
+
+<div class="container relative z-10 pt-10">
+<!-- SECTIONS -->
+  <p id="none" class="hidden py-20 text-center text-lightblue" data-i18n="none">Aucune intégration ne correspond.</p>
+</div>
+
+<section class="pt-0!">
+  <div class="container relative z-10">
+    <div class="mx-auto max-w-2xl rounded-2xl bg-linear-to-r from-primary/10 to-secondary/10 p-8 text-center">
+      <h2 class="mb-4 text-2xl! sm:text-3xl!" data-i18n="missing">Votre appareil n'y est pas ?</h2>
+      <p class="mb-6 text-lightpurple" data-i18n="missing_t">De nouvelles intégrations arrivent à chaque version. Dites-nous laquelle vous utilisez.</p>
+      <a href="https://github.com/breezone-cloud/Breezone/issues" class="btn-gradient inline-block rounded-lg px-6 py-3" data-i18n="missing_cta">Demander une intégration sur GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="relative">
+  <div class="container relative z-10 border-t border-white/10 py-6">
+    <p class="text-xs leading-6 text-white/40" data-i18n="legal">Breezone est un projet indépendant, sans lien avec les fabricants cités ni approuvé par eux. Les marques et logos cités appartiennent à leurs propriétaires et ne sont montrés que pour indiquer la compatibilité. Logos : Simple Icons (CC0).</p>
+  </div>
+</footer>
+
+<script>
+// Texts of the page; French is in the HTML. The language follows ?lang=, the saved choice or the browser.
+const T = {
+  en: {
+    nav_features: "Features", nav_integrations: "Integrations", nav_apps: "Apps", nav_start: "Get started", nav_faq: "FAQ",
+    count: "integrations",
+    title: "Your devices, without new hardware",
+    lead: "Local first: Breezone talks to the device directly on your network. A maker's cloud is used only for what the device gives no other way. Each integration is a module you install from the interface, and that updates itself.",
+    search: "Search a brand, a model…",
+    all: "All",
+    local_only: "Local only",
+    tag_local: "local", tag_cloud: "cloud",
+    c_climate: "Heating, cooling and ventilation",
+    c_energy: "Solar energy, batteries and charging",
+    c_prices: "Electricity prices and weather",
+    c_lights: "Lighting",
+    c_home: "Plugs, shutters and sensors",
+    c_appliances: "Appliances and robots",
+    c_cameras: "Cameras",
+    c_media: "Music and TV",
+    c_bridges: "Protocols and bridges",
+    none: "No integration matches.",
+    missing: "Your device is not there?",
+    missing_t: "New integrations come with every version. Tell us which one you use.",
+    missing_cta: "Ask for an integration on GitHub",
+    legal: "Breezone is an independent project, not affiliated with or endorsed by the makers named. The brands and logos shown belong to their owners and are shown only to indicate compatibility. Logos: Simple Icons (CC0).",
+  },
+  es: {
+    nav_features: "Funciones", nav_integrations: "Integraciones", nav_apps: "Aplicaciones", nav_start: "Empezar", nav_faq: "Preguntas",
+    count: "integraciones",
+    title: "Sus aparatos, sin cambiar de equipo",
+    lead: "En local primero: Breezone habla directamente con el aparato en su red. La nube de un fabricante solo sirve para lo que el aparato no da de otra forma. Cada integración es un módulo que se instala desde la interfaz y que se actualiza solo.",
+    search: "Buscar una marca, un modelo…",
+    all: "Todas",
+    local_only: "Solo en local",
+    tag_local: "local", tag_cloud: "nube",
+    c_climate: "Climatización y ventilación",
+    c_energy: "Energía solar, baterías y recarga",
+    c_prices: "Precio de la electricidad y tiempo",
+    c_lights: "Iluminación",
+    c_home: "Enchufes, persianas y sensores",
+    c_appliances: "Electrodomésticos y robots",
+    c_cameras: "Cámaras",
+    c_media: "Música y televisión",
+    c_bridges: "Protocolos y pasarelas",
+    none: "Ninguna integración corresponde.",
+    missing: "¿Su aparato no está?",
+    missing_t: "Llegan nuevas integraciones con cada versión. Díganos cuál usa.",
+    missing_cta: "Pedir una integración en GitHub",
+    legal: "Breezone es un proyecto independiente, sin vínculo con los fabricantes citados ni aprobado por ellos. Las marcas y logotipos mostrados pertenecen a sus propietarios y solo se muestran para indicar la compatibilidad. Logotipos: Simple Icons (CC0).",
+  },
+};
+const LANGS = ["fr", "en", "es"];
+const FR = {};
+document.querySelectorAll("[data-i18n]").forEach(el => FR[el.dataset.i18n] = el.textContent);
+document.querySelectorAll("[data-i18n-placeholder]").forEach(el => FR[el.dataset.i18nPlaceholder] = el.placeholder);
+const names = [...document.querySelectorAll(".integration h3")].map(el => [el, el.textContent]);
+
+// One chip per section, named as its title.
+const chips = document.getElementById("chips");
+document.querySelectorAll(".category").forEach(s => {
+  const b = chips.firstElementChild.cloneNode();
+  b.dataset.cat = s.dataset.cat;
+  b.dataset.i18n = `c_${s.dataset.cat}`;
+  b.setAttribute("aria-pressed", "false");
+  b.textContent = FR[b.dataset.i18n];
+  chips.append(b);
+});
+
+function setLang(lang) {
+  const t = lang === "fr" ? FR : { ...FR, ...T[lang] };
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t[el.dataset.i18n]);
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => el.placeholder = t[el.dataset.i18nPlaceholder]);
+  const key = "name" + lang[0].toUpperCase() + lang.slice(1);
+  names.forEach(([el, fr]) => el.textContent = el.dataset[key] || fr);
+  document.querySelectorAll(".lang-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+}
+const asked = new URLSearchParams(location.search).get("lang");
+let saved = null;
+try { saved = localStorage.getItem("lang"); } catch (e) {}
+const browser = (navigator.language || "fr").slice(0, 2);
+document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+setLang([asked, saved, browser].find(l => LANGS.includes(l)) || "en");
+
+// Filters: the words searched in the names and models, a section, the local integrations only.
+const search = document.getElementById("search"), localOnly = document.getElementById("local-only");
+let category = "";
+function filter() {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  document.querySelectorAll(".category").forEach(s => {
+    let inside = 0;
+    s.querySelectorAll(".integration").forEach(c => {
+      const ok = (!category || c.dataset.cat === category)
+        && (!localOnly.checked || c.dataset.local === "1")
+        && words.every(w => c.dataset.search.includes(w));
+      c.hidden = !ok;
+      if (ok) inside++;
+    });
+    s.hidden = inside === 0;
+    shown += inside;
+  });
+  document.getElementById("none").classList.toggle("hidden", shown > 0);
+}
+chips.addEventListener("click", e => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  category = b.dataset.cat;
+  chips.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+  filter();
+});
+search.addEventListener("input", filter);
+localOnly.addEventListener("change", filter);
+
+// Header turns solid once the page scrolls.
+const header = document.getElementById("header");
+const solid = ["bg-body-bg/90", "backdrop-blur-md", "shadow-lg", "shadow-black/30", "py-3"];
+const onScroll = () => {
+  const s = window.scrollY > 10;
+  solid.forEach(c => header.classList.toggle(c, s));
+  header.classList.toggle("py-5", !s);
+};
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// Mobile menu.
+const menu = document.getElementById("menu"), menuButton = document.getElementById("menu-open");
+const toggleMenu = open => {
+  menu.classList.toggle("hidden", !open);
+  menu.classList.toggle("flex", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+};
+menuButton.addEventListener("click", () => toggleMenu(menu.classList.contains("hidden")));
+</script>
+</body>
+</html>

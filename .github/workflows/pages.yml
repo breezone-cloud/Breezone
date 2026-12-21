@@ -5,7 +5,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "modules/*/manifest.json", "web/src/lib/brand-logos.ts", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
