@@ -1,5 +1,5 @@
 // The parts of the energy page, each a block of a dashboard (the energy page, the overview).
-import { useAllRooms } from "@/lib/selected-installation"
+import { ofThisServer, useAllRooms } from "@/lib/selected-installation"
 import { BRAND } from "@/lib/brands"
 import {
   Fragment,
@@ -29,6 +29,7 @@ import {
   ChevronRight,
   Clock,
   Home,
+  Info,
   Euro,
   Leaf,
   PiggyBank,
@@ -45,6 +46,7 @@ import type { DayEnergy, DeviceView, EnergyLive, MeasureRole } from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { kwh, number, percent, time, watts } from "@/lib/format"
 import { inverterCounting, isInverter } from "@/lib/solar"
+import { untracked } from "@/lib/energy-lines"
 import { locale, t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "@/components/sparkline"
@@ -686,6 +688,7 @@ export function FlowCard({
   const { roles } = live
   const box = useRef<HTMLDivElement>(null)
   const paths = useFlowCurves(box)
+  const hidden = useUntrackedLines()
   const flows: Flow[] = []
   const sources: ReactNode[] = []
   if (roles.solar) {
@@ -852,8 +855,44 @@ export function FlowCard({
             ))}
           </div>
         </div>
+        {hidden.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">
+            <Info className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1">
+              {tn(
+                hidden.length,
+                "1 ligne de compteur n'est pas affichée ici ({names})",
+                "{n} lignes de compteur ne sont pas affichées ici ({names})",
+                { names: hidden.map((d) => d.name).join(", ") }
+              )}
+            </span>
+            <Link
+              to={`/settings?tab=modules&module=${hidden[0].source_id}`}
+              className="text-primary hover:underline"
+            >
+              {t("Régler")} ›
+            </Link>
+          </div>
+        )}
       </CardContent>
     </Card>
+  )
+}
+
+/** The lines of this server's meters the energy page leaves out (to an administrator only). */
+function useUntrackedLines() {
+  const admin = currentUser()?.role === "admin"
+  const devices = useQuery({
+    queryKey: ["devices"],
+    queryFn: api.devices,
+    enabled: admin,
+  })
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status })
+  if (!admin || !status.data) return []
+  return untracked(
+    (devices.data ?? []).filter(
+      (d) => d.source_id !== null && ofThisServer(d, status.data)
+    )
   )
 }
 

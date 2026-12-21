@@ -119,10 +119,17 @@ pub async fn set_energy_label(db: &Db, id: i64, label: Option<&str>) -> sqlx::Re
 
 /// Records a device of a source if it is new (its id then stays the same for good), with the name
 /// its source gives it.
+///
+/// A new line of a meter, once the home has its grid measure, is a consumption from the start: it
+/// shows on the energy page at once, under its own name (the meter of the grid is chosen by hand).
+/// A device of another server never is: it belongs to another home.
 pub async fn ensure_source_device(db: &Db, source_id: i64, driver: &str, reference: &str, kind: &str, name: &str) -> sqlx::Result<()> {
+    let node = crate::node_devices::NODE_DRIVER;
+    let sub_meter = kind == "energy.power" && driver != node;
     // The kind may get finer with a new version (a shutter, not just a cover): it follows.
     sqlx::query(
-        "INSERT INTO devices (source, source_ref, source_id, kind, source_name, created_at) VALUES (?, ?, ?, ?, ?, ?) \
+        "INSERT INTO devices (source, source_ref, source_id, kind, source_name, created_at, role) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN ?7 AND EXISTS (SELECT 1 FROM devices WHERE role = 'grid' AND source <> ?8) THEN 'consumption' END) \
          ON CONFLICT (source, source_ref) DO UPDATE SET kind = excluded.kind, source_name = excluded.source_name \
          WHERE devices.kind <> excluded.kind OR devices.source_name IS NOT excluded.source_name",
     )
@@ -132,6 +139,8 @@ pub async fn ensure_source_device(db: &Db, source_id: i64, driver: &str, referen
     .bind(kind)
     .bind(name)
     .bind(now())
+    .bind(sub_meter)
+    .bind(node)
     .execute(db)
     .await?;
     Ok(())

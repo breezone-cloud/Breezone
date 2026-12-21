@@ -913,7 +913,6 @@ const es: Record<string, string> = {
   "Réseau (général)": "Red (general)",
   "Production solaire": "Producción solar",
   Batterie: "Batería",
-  "Consommation de…": "Consumo de…",
   Désactivé: "Desactivado",
   allumé: "encendido",
   éteint: "apagado",
@@ -923,8 +922,6 @@ const es: Record<string, string> = {
   Mesure: "Mide",
   "Autres usages": "Otros usos",
   "Libellé dans Énergie": "Nombre en la página Energía",
-  "Un appareil non référencé": "Un aparato no registrado",
-  "Pièce : {name}": "Habitación: {name}",
   "« {name} » retiré": "«{name}» retirado",
   "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié.":
     "Sus aparatos desaparecen de Breezone, con sus ajustes. El equipo no se modifica.",
@@ -1155,8 +1152,6 @@ const es: Record<string, string> = {
   Serveur: "Servidor",
   "comptée par « {name} »": "contada por «{name}»",
   "comptée d'office": "contada por defecto",
-  "Production de": "Producción de",
-  "Une autre production": "Otra producción",
   "Production de {name}": "Producción de {name}",
   "Production solaire, comptée par « {name} »":
     "Producción solar, contada por «{name}»",
@@ -1408,7 +1403,6 @@ const es: Record<string, string> = {
   "Sans la clé API Renson, la Healthbox ne donne que les débits : l'humidité, le CO₂ et la température de chaque pièce viennent avec la clé.":
     "Sin la clave API de Renson, el Healthbox solo da los caudales: la humedad, el CO₂ y la temperatura de cada estancia llegan con la clave.",
   "Ajouter la clé": "Añadir la clave",
-  "Simple mesure, non comptée": "Medida simple, no contada",
   "Consommation, comptée d'office": "Consumo, contado por defecto",
   "5 ans": "5 años",
   "Courbe sur {period}": "Curva en {period}",
@@ -3953,6 +3947,36 @@ const es: Record<string, string> = {
   "Rien ici.": "No hay nada aquí.",
   "Afficher plus": "Mostrar más",
   "Chercher dans {name}…": "Buscar en {name}…",
+  "1 ligne de compteur n'est pas affichée ici ({names})":
+    "1 línea de contador no se muestra aquí ({names})",
+  "{n} lignes de compteur ne sont pas affichées ici ({names})":
+    "{n} líneas de contador no se muestran aquí ({names})",
+  "Dans Énergie, par la ligne « {name} »": "En Energía, por la línea «{name}»",
+  "Dans Énergie, case « {name} »": "En Energía, como «{name}»",
+  "Que mesure cette ligne ?": "¿Qué mide esta línea?",
+  "Suggestion : même nom": "Sugerencia: mismo nombre",
+  "Un appareil : {name}": "Un aparato: {name}",
+  "Ce que la maison consomme": "Lo que consume la casa",
+  "Autre chose (sous son nom)": "Otra cosa (con su nombre)",
+  "Une pièce : {name}": "Una habitación: {name}",
+  "D'où vient l'électricité": "De dónde viene la electricidad",
+  "L'arrivée du réseau": "La acometida de la red",
+  "L'arrivée du réseau, en relève": "La acometida de la red, como respaldo",
+  "La production solaire": "La producción solar",
+  "La production de {name}": "La producción de {name}",
+  "Une batterie": "Una batería",
+  "Ne pas l'afficher dans Énergie": "No mostrarla en Energía",
+  "Dans Énergie : l'électricité du réseau":
+    "En Energía: la electricidad de la red",
+  "Dans Énergie : comble les jours où le réseau manque":
+    "En Energía: completa los días en que falta la red",
+  "Dans Énergie : la production de {name}":
+    "En Energía: la producción de {name}",
+  "Dans Énergie : la production solaire": "En Energía: la producción solar",
+  "Dans Énergie : la batterie": "En Energía: la batería",
+  "« {name} » est compté une seule fois, par cette ligne.":
+    "«{name}» se cuenta una sola vez, por esta línea.",
+  "Pas affichée dans Énergie": "No se muestra en Energía",
 }
 
 export default es

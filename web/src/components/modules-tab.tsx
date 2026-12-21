@@ -50,7 +50,6 @@ import { toast } from "sonner"
 import type {
   DeviceView,
   FoundProduct,
-  MeasureRole,
   ModuleManifest,
   Room,
   SourceView,
@@ -59,6 +58,15 @@ import type {
 import { api } from "@/lib/api"
 import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
 import { inverterCounting, isInverter } from "@/lib/solar"
+import {
+  choiceOf,
+  inputOf,
+  isCharger,
+  lineStatus,
+  measurable,
+  suggestion,
+  type LineChoice,
+} from "@/lib/energy-lines"
 import { cameraEvent, forecastText, sensorText } from "@/lib/sensors"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -111,21 +119,14 @@ import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TRAIT } from "@/lib/traits.generated"
-
-const ROLE_LABEL: Record<MeasureRole | "none", string> = {
-  none: t("Simple mesure, non comptée"),
-  grid: t("Réseau (général)"),
-  grid_backup: t("Réseau, en relève (comble les jours manquants)"),
-  solar: t("Production solaire"),
-  battery: t("Batterie"),
-  consumption: t("Consommation de…"),
-}
 
 const STATE_LABEL: Record<SourceView["status"]["state"], string> = {
   online: t("Connecté"),
@@ -318,12 +319,23 @@ function DeviceRow({
     x.startsWith("energy.power@")
   )
   const counting = isInverter(device) ? inverterCounting(device, devices) : null
-  const inverters = devices.filter((d) => d.id !== device.id && isInverter(d))
-  const target = measuresDevice
-    ? `d:${measuresDevice}`
-    : measuresRoom
-      ? `r:${measuresRoom}`
-      : "none"
+  const status =
+    measuresEnergy && !isInverter(device)
+      ? (chargerStatusLine(device, devices) ??
+        lineStatus(
+          {
+            ...device,
+            role,
+            measures: {
+              ...device.measures,
+              device_id: measuresDevice,
+              room_id: measuresRoom,
+            },
+          },
+          devices,
+          rooms
+        ))
+      : null
   const s = device.state ?? {}
   const values = [
     d_light(s),
@@ -431,6 +443,27 @@ function DeviceRow({
             .filter(Boolean)
             .join(" · ")}
         </div>
+        {status && (
+          <div
+            className={cn(
+              "flex items-center gap-1.5 text-xs",
+              status.shown ? "text-success" : "text-muted-foreground"
+            )}
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                status.shown ? "bg-success" : "bg-muted-foreground"
+              )}
+            />
+            {status.text}
+          </div>
+        )}
+        {status?.note && (
+          <div className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs">
+            {status.note}
+          </div>
+        )}
         {/* A kind without a page of its own (a Zigbee bridge, a speaker): its controls are here. */}
         {device.available &&
           ["other", "speaker"].includes(deviceType(device).id) && (
@@ -483,113 +516,44 @@ function DeviceRow({
         </div>
       )}
       {measuresEnergy && !isInverter(device) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={role ?? "none"}
-            onValueChange={(v) => {
-              // One grid for the whole home: the one that was fills its gaps from now on.
-              const was = devices.find(
-                (d) => d.id !== device.id && d.role === "grid"
-              )
-              save.mutate(
-                { role: v === "none" ? null : (v as MeasureRole) },
-                {
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {/* A charger counts by itself: only a line of a meter that measures it changes that. */}
+          {!(isCharger(device) && role === null) && (
+            <LineChoiceSelect
+              line={device}
+              devices={devices}
+              rooms={rooms}
+              value={choiceOf({
+                ...device,
+                role,
+                measures: {
+                  ...device.measures,
+                  device_id: measuresDevice,
+                  room_id: measuresRoom,
+                },
+              })}
+              busy={busy("role") || busy("measures_device_id")}
+              onChange={(choice) => {
+                // One grid for the whole home: the one that was fills its gaps from now on.
+                const was = devices.find(
+                  (d) => d.id !== device.id && d.role === "grid"
+                )
+                save.mutate(inputOf(choice), {
                   onSuccess: () => {
-                    if (v === "grid" && was)
+                    if (choice === "grid" && was)
                       toast.info(
                         t("« {name} » passe en relève du réseau", {
                           name: was.name,
                         })
                       )
                   },
-                }
-              )
-            }}
-          >
-            <SelectTrigger className="w-48" aria-label={t("Rôle")}>
-              {spinner("role")}
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(ROLE_LABEL) as (MeasureRole | "none")[]).map(
-                (r) => (
-                  <SelectItem key={r} value={r}>
-                    {ROLE_LABEL[r]}
-                  </SelectItem>
-                )
-              )}
-            </SelectContent>
-          </Select>
-          {role === "solar" && inverters.length > 0 && (
-            <Select
-              value={measuresDevice ? `d:${measuresDevice}` : "none"}
-              onValueChange={(v) =>
-                save.mutate({
-                  measures_device_id: v.startsWith("d:")
-                    ? Number(v.slice(2))
-                    : null,
                 })
-              }
-            >
-              <SelectTrigger className="w-56" aria-label={t("Production de")}>
-                {spinner("measures_device_id")}
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">
-                  {t("Une autre production")}
-                </SelectItem>
-                {inverters.map((d) => (
-                  <SelectItem key={d.id} value={`d:${d.id}`}>
-                    {t("Production de {name}", { name: d.name })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {role === "consumption" && (
-            <Select
-              value={target}
-              onValueChange={(v) =>
-                save.mutate({
-                  measures_device_id: v.startsWith("d:")
-                    ? Number(v.slice(2))
-                    : null,
-                  measures_room_id: v.startsWith("r:")
-                    ? Number(v.slice(2))
-                    : null,
-                })
-              }
-            >
-              <SelectTrigger className="w-56" aria-label={t("Mesure")}>
-                {spinner("measures_device_id")}
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">
-                  {t("Un appareil non référencé")}
-                </SelectItem>
-                {devices
-                  .filter(
-                    (d) =>
-                      d.id !== device.id && d.role === null && !isInverter(d)
-                  )
-                  .map((d) => (
-                    <SelectItem key={d.id} value={`d:${d.id}`}>
-                      {d.name}
-                    </SelectItem>
-                  ))}
-                {rooms.map((r) => (
-                  <SelectItem key={`r${r.id}`} value={`r:${r.id}`}>
-                    {t("Pièce : {name}", { name: r.name })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              }}
+            />
           )}
           {(role === "consumption" ||
             // A charger counts as a consumption without being told.
-            (role === null && device.traits.includes(TRAIT.evCharger))) && (
+            (role === null && isCharger(device))) && (
             <Input
               value={labelDraft ?? device.measures.label ?? ""}
               aria-label={t("Libellé dans Énergie")}
@@ -625,6 +589,111 @@ function DeviceRow({
         />
       )}
     </div>
+  )
+}
+
+/** Where a charger shows on the energy page: by itself, or through the line of a meter. */
+function chargerStatusLine(
+  device: DeviceView,
+  devices: DeviceView[]
+): { shown: boolean; text: string; note?: string } | null {
+  if (!isCharger(device) || device.role !== null) return null
+  const by = devices.find(
+    (d) =>
+      d.id !== device.id &&
+      d.role === "consumption" &&
+      d.measures.device_id === device.id
+  )
+  return {
+    shown: true,
+    text: by
+      ? t("Dans Énergie, par la ligne « {name} »", { name: by.name })
+      : t("Dans Énergie, case « {name} »", {
+          name: device.measures.label ?? device.name,
+        }),
+  }
+}
+
+/** « Que mesure cette ligne ? »: one answer, grouped by what it means for the home. */
+function LineChoiceSelect({
+  line,
+  devices,
+  rooms,
+  value,
+  busy,
+  onChange,
+}: {
+  line: DeviceView
+  devices: DeviceView[]
+  rooms: Room[]
+  value: LineChoice
+  busy: boolean
+  onChange: (choice: LineChoice) => void
+}) {
+  const suggested = suggestion(line, devices)
+  const targets = measurable(line, devices).filter(
+    (d) => d.id !== suggested?.id
+  )
+  const inverters = devices.filter((d) => d.id !== line.id && isInverter(d))
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        className="w-72"
+        aria-label={t("Que mesure cette ligne ?")}
+      >
+        {busy && <Loader2 className="animate-spin text-muted-foreground" />}
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {suggested && (
+          <SelectGroup>
+            <SelectLabel>{t("Suggestion : même nom")}</SelectLabel>
+            <SelectItem value={`d:${suggested.id}`}>
+              {t("Un appareil : {name}", { name: suggested.name })}
+            </SelectItem>
+          </SelectGroup>
+        )}
+        <SelectGroup>
+          <SelectLabel>{t("Ce que la maison consomme")}</SelectLabel>
+          <SelectItem value="other">
+            {t("Autre chose (sous son nom)")}
+          </SelectItem>
+          {targets.map((d) => (
+            <SelectItem key={d.id} value={`d:${d.id}`}>
+              {t("Un appareil : {name}", { name: d.name })}
+            </SelectItem>
+          ))}
+          {rooms.map((r) => (
+            <SelectItem key={`r${r.id}`} value={`r:${r.id}`}>
+              {t("Une pièce : {name}", { name: r.name })}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+        <SelectGroup>
+          <SelectLabel>{t("D'où vient l'électricité")}</SelectLabel>
+          <SelectItem value="grid">{t("L'arrivée du réseau")}</SelectItem>
+          {/* Set by Breezone once Linky is linked; shown only while it is so. */}
+          {value === "grid_backup" && (
+            <SelectItem value="grid_backup">
+              {t("L'arrivée du réseau, en relève")}
+            </SelectItem>
+          )}
+          <SelectItem value="solar">{t("La production solaire")}</SelectItem>
+          {inverters.map((d) => (
+            <SelectItem key={d.id} value={`solar:${d.id}`}>
+              {t("La production de {name}", { name: d.name })}
+            </SelectItem>
+          ))}
+          <SelectItem value="battery">{t("Une batterie")}</SelectItem>
+        </SelectGroup>
+        <SelectGroup>
+          <SelectLabel>{t("Sinon")}</SelectLabel>
+          <SelectItem value="none">
+            {t("Ne pas l'afficher dans Énergie")}
+          </SelectItem>
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   )
 }
 

@@ -228,6 +228,7 @@ async fn accounts_are_linked_used_and_removed() {
         [
             "airzone",
             "anker_cloud",
+            "deezer",
             "deltadore",
             "ecovacs",
             "entsoe",

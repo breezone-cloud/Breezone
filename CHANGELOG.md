@@ -6,6 +6,32 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A browser playing music is a speaker of its own screen only: the other screens no longer show it
+  nor drive it, nor is it shared with another Breezone server.
+- What a line of a meter measures is one question, « Que mesure cette ligne ? », in plain words:
+  what the home uses (an appliance, a room, something else), where the electricity comes from (the
+  grid, the solar production, a battery), or « Ne pas l'afficher dans Énergie ». The appliance that
+  bears the name of the line is suggested first, and a sentence under each line tells where it
+  shows on the energy page.
+- A new line of a meter shows on the energy page at once, under its own name, once the home has its
+  grid measure.
+
+### Added
+
+- « En ce moment » tells an administrator which lines of a meter it leaves out, with a link to set
+  them.
+- « Cet appareil » in « Joue dans » of the plain player: this computer plays the deck.
+
+### Fixed
+
+- The web UI loads much faster: its files are sent compressed (the main script 0.64 MB instead of
+  2.8 MB), compressed once when built, and kept by the browser until a new version; the answers of
+  the API are compressed too.
+- The overview no longer asks twice for the energy of the day nor for the Linky readings (once
+  without the installation chosen, once with it): every block shows the same answer.
+
 ## [0.20.0-beta.5] - 2026-12-21
 
 ### Changed

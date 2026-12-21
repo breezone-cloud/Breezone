@@ -903,7 +903,6 @@ const en: Record<string, string> = {
   "Réseau (général)": "Grid (whole home)",
   "Production solaire": "Solar production",
   Batterie: "Battery",
-  "Consommation de…": "Consumption of…",
   Désactivé: "Disabled",
   allumé: "on",
   éteint: "off",
@@ -913,8 +912,6 @@ const en: Record<string, string> = {
   Mesure: "Measures",
   "Autres usages": "Other uses",
   "Libellé dans Énergie": "Name on the Energy page",
-  "Un appareil non référencé": "An unlisted appliance",
-  "Pièce : {name}": "Room: {name}",
   "« {name} » retiré": "“{name}” removed",
   "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié.":
     "Its devices leave Breezone, with their settings. The hardware is not changed.",
@@ -1143,8 +1140,6 @@ const en: Record<string, string> = {
   Serveur: "Server",
   "comptée par « {name} »": "counted by “{name}”",
   "comptée d'office": "counted by default",
-  "Production de": "Production of",
-  "Une autre production": "Another production",
   "Production de {name}": "Production of {name}",
   "Production solaire, comptée par « {name} »":
     "Solar production, counted by “{name}”",
@@ -1394,7 +1389,6 @@ const en: Record<string, string> = {
   "Sans la clé API Renson, la Healthbox ne donne que les débits : l'humidité, le CO₂ et la température de chaque pièce viennent avec la clé.":
     "Without the Renson API key, the Healthbox only gives the air flows: the humidity, CO₂ and temperature of each room come with the key.",
   "Ajouter la clé": "Add the key",
-  "Simple mesure, non comptée": "Plain measure, not counted",
   "Consommation, comptée d'office": "Consumption, counted by default",
   "5 ans": "5 years",
   "Courbe sur {period}": "Curve over {period}",
@@ -3912,6 +3906,37 @@ const en: Record<string, string> = {
   "Rien ici.": "Nothing here.",
   "Afficher plus": "Show more",
   "Chercher dans {name}…": "Search {name}…",
+  "1 ligne de compteur n'est pas affichée ici ({names})":
+    "1 meter line is not shown here ({names})",
+  "{n} lignes de compteur ne sont pas affichées ici ({names})":
+    "{n} meter lines are not shown here ({names})",
+  "Dans Énergie, par la ligne « {name} »":
+    "In Energy, through the line “{name}”",
+  "Dans Énergie, case « {name} »": "In Energy, as “{name}”",
+  "Que mesure cette ligne ?": "What does this line measure?",
+  "Suggestion : même nom": "Suggested: same name",
+  "Un appareil : {name}": "An appliance: {name}",
+  "Ce que la maison consomme": "What the home uses",
+  "Autre chose (sous son nom)": "Something else (under its own name)",
+  "Une pièce : {name}": "A room: {name}",
+  "D'où vient l'électricité": "Where the electricity comes from",
+  "L'arrivée du réseau": "The grid supply",
+  "L'arrivée du réseau, en relève": "The grid supply, as a backup",
+  "La production solaire": "The solar production",
+  "La production de {name}": "The production of {name}",
+  "Une batterie": "A battery",
+  "Ne pas l'afficher dans Énergie": "Don't show it in Energy",
+  "Dans Énergie : l'électricité du réseau":
+    "In Energy: the electricity from the grid",
+  "Dans Énergie : comble les jours où le réseau manque":
+    "In Energy: fills the days the grid is missing",
+  "Dans Énergie : la production de {name}":
+    "In Energy: the production of {name}",
+  "Dans Énergie : la production solaire": "In Energy: the solar production",
+  "Dans Énergie : la batterie": "In Energy: the battery",
+  "« {name} » est compté une seule fois, par cette ligne.":
+    "“{name}” is counted once, through this line.",
+  "Pas affichée dans Énergie": "Not shown in Energy",
 }
 
 export default en
