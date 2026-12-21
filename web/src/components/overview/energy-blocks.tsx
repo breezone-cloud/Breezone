@@ -29,6 +29,7 @@ import {
   type Period,
 } from "@/components/energy/sections"
 import { TRAIT } from "@/lib/traits.generated"
+import { useEnergyDay } from "@/components/energy/energy-day"
 
 /** The period and the day the energy page shows: its blocks follow them unless set otherwise. */
 export const EnergyPeriodContext = createContext<{
@@ -70,9 +71,7 @@ export function useEnergy(period: Period, date: string) {
     queryFn: () => api.energyDays(count, installation),
     refetchInterval: 60_000,
   })
-  const day = useQuery({
-    queryKey: ["energy-day", date, installation],
-    queryFn: () => api.energyDay(date, installation),
+  const day = useEnergyDay(date, {
     enabled: period === "day",
     refetchInterval: date === today ? 60_000 : false,
   })

@@ -49,7 +49,6 @@ import { locale, t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "@/components/sparkline"
 import { useTariff } from "@/components/electricity/hooks"
-import { useChosenInstallation } from "@/lib/selected-installation"
 import { money } from "@/components/electricity/model"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -69,6 +68,7 @@ import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { TRAIT } from "@/lib/traits.generated"
+import { useEnergyDay } from "./energy-day"
 
 export type Period = "day" | "week" | "month" | "year" | "years"
 
@@ -879,10 +879,7 @@ export function DayCurve({
   onDate: (d: string) => void
   live: EnergyLive
 }) {
-  const installation = useChosenInstallation()?.id
-  const day = useQuery({
-    queryKey: ["energy-day", date, installation],
-    queryFn: () => api.energyDay(date, installation),
+  const day = useEnergyDay(date, {
     refetchInterval: date === today ? 60_000 : false,
   })
   const { hidden, toggle } = useHidden()

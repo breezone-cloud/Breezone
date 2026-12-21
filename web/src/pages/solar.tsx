@@ -41,6 +41,7 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TRAIT } from "@/lib/traits.generated"
+import { useEnergyDay } from "@/components/energy/energy-day"
 
 const SUN = "var(--warning)"
 
@@ -88,11 +89,7 @@ const curveConfig = {
 
 /** Today's production, every 15 minutes, beside what the home used and what was forecast. */
 export function TodayCurve() {
-  const day = useQuery({
-    queryKey: ["energy-day", "today"],
-    queryFn: () => api.energyDay(),
-    refetchInterval: 60_000,
-  })
+  const day = useEnergyDay(undefined, { refetchInterval: 60_000 })
   const forecast = useSolarForecast()
   const forecasts = forecast.power.length > 0
   const points = (day.data?.points ?? []).map((p) => ({
@@ -495,11 +492,7 @@ export function SolarKpisBlock() {
     queryFn: api.energyLive,
     refetchInterval: 5_000,
   })
-  const today = useQuery({
-    queryKey: ["energy-day", "today"],
-    queryFn: () => api.energyDay(),
-    refetchInterval: 60_000,
-  })
+  const today = useEnergyDay(undefined, { refetchInterval: 60_000 })
   const forecast = useSolarForecast()
   const inverters = devices.filter((d) =>
     d.traits.includes(TRAIT.solarInverter)

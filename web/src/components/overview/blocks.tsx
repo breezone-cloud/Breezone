@@ -1096,9 +1096,15 @@ function LinkyBlock({ own }: { own?: number }) {
   // today, so the day shows its last week.
   const page = useContext(EnergyPeriodContext)?.period
   const days = own ?? (page ? (page === "day" ? 7 : PERIOD_DAYS[page]) : 30)
+  // Once the installation chosen is known: not asked a first time without it.
+  const known = useQuery({
+    queryKey: ["status"],
+    queryFn: api.status,
+  }).isSuccess
   const data = useQuery({
     queryKey: ["linky", days, installation],
     queryFn: () => api.linky(days, installation),
+    enabled: known,
     staleTime: 30 * 60_000,
   })
   const list = data.data?.days ?? []

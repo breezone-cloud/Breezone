@@ -10,6 +10,7 @@ import {
   useChosenInstallation,
 } from "@/lib/selected-installation"
 import type { OverviewData } from "./context"
+import { useEnergyDay } from "@/components/energy/energy-day"
 
 const NO_ROLES = {}
 
@@ -36,11 +37,7 @@ export function useHomeData() {
     queryFn: api.energyLive,
     refetchInterval: 10_000,
   })
-  const today = useQuery({
-    queryKey: ["energy-day", "today"],
-    queryFn: () => api.energyDay(),
-    refetchInterval: 5 * 60_000,
-  })
+  const today = useEnergyDay(undefined, { refetchInterval: 5 * 60_000 })
   const surplus = useQuery({
     queryKey: ["surplus"],
     queryFn: api.surplus,
@@ -64,6 +61,8 @@ export function useHomeData() {
   const linky = useQuery({
     queryKey: ["linky", 30, installation?.id ?? null],
     queryFn: () => api.linky(30, installation?.id),
+    // Once the installation chosen is known: not asked a first time without it.
+    enabled: installations !== undefined,
     staleTime: 30 * 60_000,
     retry: false,
   })

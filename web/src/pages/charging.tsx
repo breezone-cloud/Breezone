@@ -68,6 +68,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { TRAIT } from "@/lib/traits.generated"
+import { useEnergyDay } from "@/components/energy/energy-day"
 
 /** The state of a charger, as `ev.charger@1` and `energy.power@1` describe it. */
 type ChargerState = {
@@ -151,9 +152,7 @@ export function PowerCurve({ device }: { device: DeviceView }) {
   // The surplus of today: over the last 24 hours only.
   const withSurplus =
     period === "24h" && !!live.data?.roles.grid && !!live.data?.roles.solar
-  const day = useQuery({
-    queryKey: ["energy-day", "today"],
-    queryFn: () => api.energyDay(),
+  const day = useEnergyDay(undefined, {
     enabled: withSurplus,
     refetchInterval: 60_000,
   })

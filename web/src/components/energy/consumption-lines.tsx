@@ -13,7 +13,6 @@ import { api, type EnergyLines } from "@/lib/api"
 import { time, watts } from "@/lib/format"
 import { locale, t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { useChosenInstallation } from "@/lib/selected-installation"
 import {
   COLOR,
   CONSUMER_COLORS,
@@ -38,6 +37,7 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useEnergyDay } from "./energy-day"
 
 const DAY = 86_400
 
@@ -95,14 +95,11 @@ export function ConsumptionLines({
   today: string
   onDate?: (d: string) => void
 }) {
-  const installation = useChosenInstallation()?.id
   const { hidden, toggle } = useHidden([])
   const days = Math.min(PERIOD_DAYS[period], 366)
   const daily = period === "month" ? DAY : undefined
-  const day = useQuery({
-    // The same as the curve of the day: one request for both.
-    queryKey: ["energy-day", date, installation],
-    queryFn: () => api.energyDay(date, installation),
+  // The same as the curve of the day: one request for both.
+  const day = useEnergyDay(date, {
     enabled: period === "day",
     refetchInterval: date === today ? 60_000 : false,
   })
