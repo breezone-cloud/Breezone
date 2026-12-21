@@ -45,7 +45,7 @@ rsa = "0.10"
 rcgen = "0.14"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-tower-http = { version = "0.7", features = ["fs", "cors", "trace", "set-header"] }
+tower-http = { version = "0.7", features = ["fs", "cors", "trace", "set-header", "compression-br", "compression-gzip"] }
 anyhow = "1"
 thiserror = "2"
 sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "derive"] }

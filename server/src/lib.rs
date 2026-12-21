@@ -69,6 +69,8 @@ use axum::http::{header, HeaderValue, StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Response};
 use axum::Router;
 use std::sync::Arc;
+use tower_http::compression::predicate::{Predicate, SizeAbove};
+use tower_http::compression::CompressionLayer;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -229,7 +231,10 @@ pub fn app(state: AppState) -> Router {
         // Single page app: unknown paths are routed client-side.
         let base = base_path.clone();
         let page = axum::routing::get(move |uri: Uri| spa_index(index.clone(), base.clone(), uri));
-        router.fallback_service(ServeDir::new(&web_dir).append_index_html_on_directories(false).fallback(page))
+        // The files of the build come with their brotli and gzip copies (`npm run build`): sent as
+        // they are, nothing compressed again on each visit.
+        let files = ServeDir::new(&web_dir).append_index_html_on_directories(false).precompressed_br().precompressed_gzip().fallback(page);
+        router.fallback_service(tower::ServiceBuilder::new().layer(axum::middleware::from_fn(cache_built_files)).service(files))
     } else {
         router.fallback(|| async { Html("<h1>Breezone</h1><p>The server is running, but the web UI is not installed (BREEZONE_WEB_DIR).</p>") })
     };
@@ -238,6 +243,7 @@ pub fn app(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(Arc::clone(&state.idempotency), idempotency::middleware))
         .layer(axum::middleware::from_fn(i18n::middleware))
         .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any))
+        .layer(CompressionLayer::new().compress_when(SizeAbove::new(1024).and(compressible)))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
     if base_path.is_empty() {
@@ -253,6 +259,25 @@ pub fn app(state: AppState) -> Router {
         })
         .service(router);
     Router::new().fallback_service(stripped)
+}
+
+/// The answers worth compressing: text (JSON, scripts, styles, pages, SVG). Never the sounds, the
+/// pictures, the videos, the archives nor a stream of events, already compact or sent as they come.
+fn compressible(_: StatusCode, _: axum::http::Version, headers: &axum::http::HeaderMap, _: &axum::http::Extensions) -> bool {
+    let kind = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or_default();
+    let kind = kind.split(';').next().unwrap_or_default().trim();
+    kind != "text/event-stream" && (kind.starts_with("text/") || matches!(kind, "application/json" | "application/javascript" | "image/svg+xml" | "application/manifest+json"))
+}
+
+/// The files whose name holds a hash of their content (`assets/index-DKK7jPdg.js`) never change:
+/// kept by the browser for a year, fetched again only when a new version names others.
+async fn cache_built_files(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let hashed = request.uri().path().starts_with("/assets/");
+    let mut res = next.run(request).await;
+    if hashed && res.status() == StatusCode::OK && !res.headers().contains_key(header::CACHE_CONTROL) {
+        res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=31536000, immutable"));
+    }
+    res
 }
 
 fn strip_base_path(uri: &Uri, base_path: &str) -> Option<Uri> {
