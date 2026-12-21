@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { DeviceView, Installation } from "@/lib/api"
-import { goesWith } from "@/lib/selected-installation"
+import { goesWith, ofThisServer } from "@/lib/selected-installation"
 import { serverSettingsApply, settingsTabs } from "@/lib/settings-tabs"
 
 function installation(id: number, node?: number): Installation {
@@ -98,5 +98,12 @@ describe("a device", () => {
   it("of an installation goes with it only", () => {
     expect(goesWith(d({ installation_id: 2 }), office, all)).toBe(true)
     expect(goesWith(d({ installation_id: 2 }), home, all)).toBe(false)
+  })
+
+  it("of another server is never offered as what a module's device measures", () => {
+    expect(ofThisServer(d({}), all)).toBe(true)
+    expect(ofThisServer(d({ installation_id: 1 }), all)).toBe(true)
+    expect(ofThisServer(d({ node_id: 7 }), all)).toBe(false)
+    expect(ofThisServer(d({ installation_id: 2 }), all)).toBe(false)
   })
 })

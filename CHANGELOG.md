@@ -6,6 +6,18 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A device ignored stays in the list of its module, greyed, with its « Rétablir » button, instead of
+  going to a card of its own.
+- A line measuring a device Breezone does not know says « Un appareil non référencé » instead of
+  « Autres usages », which it never was: it is shown as a line of its own, under its label.
+
+### Fixed
+
+- What a device of a module measures, and the local device a cloud device is linked to, are chosen
+  among the devices of this home only, no longer among those another Breezone server shares.
+
 ## [0.20.0-beta.4] - 2026-12-20
 
 ### Added

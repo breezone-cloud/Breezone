@@ -913,6 +913,7 @@ const en: Record<string, string> = {
   Mesure: "Measures",
   "Autres usages": "Other uses",
   "Libellé dans Énergie": "Name on the Energy page",
+  "Un appareil non référencé": "An unlisted appliance",
   "Pièce : {name}": "Room: {name}",
   "« {name} » retiré": "“{name}” removed",
   "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié.":
@@ -2135,8 +2136,10 @@ const en: Record<string, string> = {
   "Même que « {name} »": "Same as “{name}”",
   Ignorer: "Ignore",
   "Ignorer « {name} » ?": "Ignore “{name}”?",
-  "Il disparaît de Breezone avec son historique et ses réglages. Vous pourrez le rétablir depuis « Appareils ignorés ».":
-    "It leaves Breezone with its history and settings. You can bring it back from “Ignored devices”.",
+  "Il perd son historique et ses réglages et reste grisé dans cette liste : vous pourrez le rétablir.":
+    "It loses its history and settings and stays greyed out in this list: you can bring it back.",
+  "Rétabli, il revient sans son ancien historique.":
+    "Brought back, it returns without its former history.",
   "Ignorer cet appareil": "Ignore this device",
   "Appareils ignorés": "Ignored devices",
   "Le module les voit toujours, Breezone les laisse de côté. Rétablis, ils reviennent sans leur ancien historique.":

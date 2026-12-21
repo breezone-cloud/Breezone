@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { useChosenRooms } from "@/lib/selected-installation"
+import { ofThisServer, useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
 import { LibraryPanel } from "@/components/library-panel"
@@ -405,7 +405,7 @@ function DeviceRow({
               <Confirm
                 title={t("Ignorer « {name} » ?", { name: device.name })}
                 description={t(
-                  "Il disparaît de Breezone avec son historique et ses réglages. Vous pourrez le rétablir depuis « Appareils ignorés »."
+                  "Il perd son historique et ses réglages et reste grisé dans cette liste : vous pourrez le rétablir."
                 )}
                 onConfirm={() => ignore.mutate()}
               >
@@ -566,7 +566,9 @@ function DeviceRow({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">{t("Autres usages")}</SelectItem>
+                <SelectItem value="none">
+                  {t("Un appareil non référencé")}
+                </SelectItem>
                 {devices
                   .filter(
                     (d) =>
@@ -2427,7 +2429,7 @@ function SourceDetail({
       <RealtimeCard devices={devices} />
       {charger && <CurrentOwner charger={charger} />}
       {manifest?.cloud && <TwinsCard sourceId={source.id} />}
-      {!manifest?.cloud && <IgnoredCard sourceId={source.id} />}
+      {!manifest?.cloud && radioAdapter && <IgnoredCard sourceId={source.id} />}
       {!cloud && <ModuleSettingsCard key={source.id} source={source} />}
       {has(manifest, "schedules") && (
         <HardwareSchedulesCard sourceId={source.id} devices={devices} />
@@ -2508,6 +2510,7 @@ function SourceDetail({
                   />
                 ))
               )}
+              {!manifest?.cloud && <IgnoredRows sourceId={source.id} />}
             </CardContent>
           </Card>
         </WithNetwork>
@@ -3127,8 +3130,8 @@ function reading(s: Record<string, unknown> | null | undefined) {
   )
 }
 
-/** The devices of a local module left out by hand, to bring back. */
-function IgnoredCard({ sourceId }: { sourceId: number }) {
+/** The devices of a local module left out by hand, and the way to bring one back. */
+function useIgnored(sourceId: number) {
   const qc = useQueryClient()
   const view = useQuery({
     queryKey: ["twins", sourceId],
@@ -3149,6 +3152,47 @@ function IgnoredCard({ sourceId }: { sourceId: number }) {
   const ignored = (view.data?.devices ?? []).filter(
     (d) => d.status === "ignored"
   )
+  return { ignored, restore }
+}
+
+/** The devices left out, greyed at the end of the module's list, each to bring back. */
+function IgnoredRows({ sourceId }: { sourceId: number }) {
+  const { ignored, restore } = useIgnored(sourceId)
+  return ignored.map((d) => (
+    <div
+      key={d.reference}
+      className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed p-3"
+    >
+      <div className="min-w-0 flex-1 opacity-60">
+        <div className="flex items-center gap-2">
+          <EyeOff className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate font-medium">{d.name}</span>
+        </div>
+        <div className="tabular text-xs text-muted-foreground">
+          {[t("Ignoré"), reading(d.state)].filter(Boolean).join(" · ")}
+        </div>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        title={t("Rétabli, il revient sans son ancien historique.")}
+        disabled={restore.isPending}
+        onClick={() => restore.mutate(d.reference)}
+      >
+        {restore.isPending && restore.variables === d.reference ? (
+          <Loader2 className="animate-spin" />
+        ) : (
+          <Undo2 />
+        )}
+        {t("Rétablir")}
+      </Button>
+    </div>
+  ))
+}
+
+/** The devices left out of a module whose devices are listed by network, in a card of their own. */
+function IgnoredCard({ sourceId }: { sourceId: number }) {
+  const { ignored } = useIgnored(sourceId)
   if (ignored.length === 0) return null
   return (
     <Card className="rounded-3xl">
@@ -3161,34 +3205,7 @@ function IgnoredCard({ sourceId }: { sourceId: number }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-2">
-        {ignored.map((d) => (
-          <div
-            key={d.reference}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
-          >
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-medium">{d.name}</div>
-              {reading(d.state) && (
-                <div className="tabular text-xs text-muted-foreground">
-                  {reading(d.state)}
-                </div>
-              )}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={restore.isPending}
-              onClick={() => restore.mutate(d.reference)}
-            >
-              {restore.isPending && restore.variables === d.reference ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Undo2 />
-              )}
-              {t("Rétablir")}
-            </Button>
-          </div>
-        ))}
+        <IgnoredRows sourceId={sourceId} />
       </CardContent>
     </Card>
   )
@@ -3599,7 +3616,7 @@ export function ModulesTab({
             key={selected.id}
             source={selected}
             devices={all.filter((d) => d.source_id === selected.id)}
-            all={all}
+            all={all.filter((d) => ofThisServer(d, status.data ?? []))}
             rooms={rooms ?? []}
             onSearch={() => setAdding(true)}
           />

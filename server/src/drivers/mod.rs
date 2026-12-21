@@ -618,6 +618,20 @@ pub struct SourceDevice {
     pub online: bool,
 }
 
+fn is_cloud(r: &Running) -> bool {
+    r.driver.as_ref().is_some_and(|d| d.cloud())
+}
+
+/// The devices of this home a device of the cloud source `id` may be: neither those of a cloud
+/// nor those another node shares (they belong to another home).
+fn twin_candidates(sources: &HashMap<i64, Running>, id: i64) -> Vec<(i64, DeviceInfo)> {
+    sources
+        .values()
+        .filter(|o| o.source.id != id && !is_cloud(o) && o.source.driver != crate::node_devices::NODE_DRIVER)
+        .flat_map(|o| o.devices.iter().map(|d| (o.source.id, d.clone())))
+        .collect()
+}
+
 /// A device of a running source, with its last reading (and its energy goal, when it has one).
 fn source_device(r: &Running, info: &DeviceInfo, goals: &HashMap<LocalKey, Goal>) -> SourceDevice {
     let mut state = r.states.get(&info.reference).cloned();
@@ -909,14 +923,7 @@ impl Runtime {
         // one the cloud can also drive.
         let (locals, in_cloud): (Vec<(i64, DeviceInfo)>, HashSet<String>) = {
             let sources = self.sources.read().await;
-            let is_cloud = |o: &Running| o.driver.as_ref().is_some_and(|d| d.cloud());
-            // The devices another node shares are its own: never a cloud's twins.
-            let is_node = |o: &Running| o.source.driver == crate::node_devices::NODE_DRIVER;
-            let locals = if driver.cloud() {
-                sources.values().filter(|o| o.source.id != id && !is_cloud(o) && !is_node(o)).flat_map(|o| o.devices.iter().map(|d| (o.source.id, d.clone()))).collect()
-            } else {
-                vec![]
-            };
+            let locals = if driver.cloud() { twin_candidates(&sources, id) } else { vec![] };
             (locals, sources.values().filter(|o| is_cloud(o)).flat_map(|o| o.twins.keys().filter(|(sid, _)| *sid == id).map(|(_, r)| r.clone())).collect())
         };
         // The devices of a cloud source no longer its own (twins, ignored): their rows go.
@@ -1330,6 +1337,11 @@ impl Runtime {
         }
     }
 
+    /// The local devices a device of the cloud source `id` may be linked to, by source.
+    pub async fn twin_choices(&self, id: i64) -> Vec<(i64, DeviceInfo)> {
+        twin_candidates(&*self.sources.read().await, id)
+    }
+
     /// What became of the devices of a source (its own, twins of local ones, ignored), with their
     /// last reading.
     pub async fn cloud_view(&self, id: i64) -> Vec<CloudDevice> {
@@ -1630,6 +1642,8 @@ mod tests {
         let rt = Arc::new(Runtime::new(db.clone(), [0; 32]));
         let local_id = db::insert_source(&db, "homekit", "Passerelle", "{}").await.unwrap();
         let cloud_id = db::insert_source(&db, "netatmo", "Netatmo", "{}").await.unwrap();
+        // Another home seen through federation: its devices are its own.
+        let node_id = db::insert_source(&db, crate::node_devices::NODE_DRIVER, "Bureau", "{}").await.unwrap();
         let sources = db::list_sources(&db).await.unwrap();
         let done = Arc::new(std::sync::Mutex::new(vec![]));
         let device =
@@ -1637,6 +1651,7 @@ mod tests {
         for (id, cloud, devices) in [
             (local_id, false, vec![device("2.8", "Volet salon", "shutter")]),
             (cloud_id, true, vec![device("h/v1", "Volet Salon", "shutter"), device("h/e1", "Chauffage", "energy.power")]),
+            (node_id, false, vec![device("16", "Volet salon bureau", "shutter"), device("17", "Chauffage", "energy.power")]),
         ] {
             let driver: Arc<dyn Driver> = Arc::new(Fake { cloud, devices, done: Arc::clone(&done) });
             let source = sources.iter().find(|s| s.id == id).unwrap().clone();
@@ -1661,10 +1676,14 @@ mod tests {
         // The cloud waits for the local module to be read: nothing of it is repeated.
         rt.poll(cloud_id).await;
         assert!(rt.sources.read().await[&cloud_id].devices.is_empty());
+        rt.poll(node_id).await;
         rt.poll(local_id).await;
         rt.poll(cloud_id).await;
         let names: Vec<String> = rt.sources.read().await[&cloud_id].devices.iter().map(|d| d.name.clone()).collect();
         assert_eq!(names, ["Chauffage"], "the shutter is the local one's twin, the Ecometer's line its own");
+        // Only the devices of this home are offered, never those of the other one.
+        let offered: Vec<(i64, String)> = rt.twin_choices(cloud_id).await.into_iter().map(|(sid, d)| (sid, d.reference)).collect();
+        assert_eq!(offered, [(local_id, "2.8".to_string())]);
 
         // The local shutter can now be stopped: through the cloud.
         rt.poll(local_id).await;

@@ -506,18 +506,18 @@ pub(super) async fn twins(State(state): State<AppState>, _admin: AdminUser, Path
     }
     let names: std::collections::HashMap<String, String> = db::list_devices(&state.db).await?.into_iter().filter_map(|d| Some((d.source_ref, d.name?))).collect();
     let sources: std::collections::HashMap<i64, String> = db::list_sources(&state.db).await?.into_iter().map(|s| (s.id, s.name)).collect();
+    // The devices another node shares belong to another home: never offered.
     let locals = state
         .drivers
-        .devices()
+        .twin_choices(id)
         .await
         .into_iter()
-        .filter(|d| d.source_id != id && !crate::accounts::is_cloud(&d.driver))
-        .map(|d| LocalChoice {
-            name: names.get(&format!("{}/{}", d.source_id, d.info.reference)).cloned().unwrap_or_else(|| d.info.name.clone()),
-            source: sources.get(&d.source_id).cloned().unwrap_or_default(),
-            source_id: d.source_id,
-            reference: d.info.reference,
-            kind: d.info.kind,
+        .map(|(source_id, d)| LocalChoice {
+            name: names.get(&format!("{source_id}/{}", d.reference)).cloned().unwrap_or_else(|| d.name.clone()),
+            source: sources.get(&source_id).cloned().unwrap_or_default(),
+            source_id,
+            reference: d.reference,
+            kind: d.kind,
         })
         .collect();
     Ok(Json(TwinsView { devices: state.drivers.cloud_view(id).await, locals }))
@@ -560,6 +560,9 @@ pub(super) async fn set_twin(State(state): State<AppState>, _admin: AdminUser, P
             let (Some(source_id), Some(local)) = (input.source_id, input.local.clone()) else {
                 return Err(ApiError::bad_request("l'appareil local à relier est requis"));
             };
+            if !state.drivers.twin_choices(id).await.iter().any(|(sid, d)| *sid == source_id && d.reference == local) {
+                return Err(ApiError::bad_request("cet appareil n'est pas un appareil local de cette maison"));
+            }
             links.insert(r.into(), serde_json::json!({ "source_id": source_id, "reference": local }));
         }
         "auto" | "own" | "ignore" => {}

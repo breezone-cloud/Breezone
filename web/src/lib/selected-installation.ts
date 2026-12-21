@@ -71,6 +71,19 @@ export function goesWith(
 }
 
 /**
+ * Whether a device is this server's own: neither shared by another Breezone server nor a zone of
+ * an installation reached through one. What a module's device measures is chosen among these.
+ */
+export function ofThisServer(
+  d: Pick<DeviceView, "installation_id" | "node_id">,
+  all: Installation[]
+): boolean {
+  if (d.node_id != null) return false
+  if (d.installation_id == null) return true
+  return all.find((i) => i.id === d.installation_id)?.access !== "node"
+}
+
+/**
  * The rooms of an installation: those holding its devices ([mine]), and with this server's own
  * installations ([ours]) the rooms still empty. The rooms another server's devices were put in
  * (« Node · Room ») go with that server's installation only.
