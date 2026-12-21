@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.5] - 2026-12-21
+
 ### Changed
 
 - A device ignored stays in the list of its module, greyed, with its « Rétablir » button, instead of
