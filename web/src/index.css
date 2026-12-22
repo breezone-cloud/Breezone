@@ -162,6 +162,12 @@
   }
   html {
     @apply font-sans;
+    /* The place of the scrollbar is always kept: going from a short page to a long one moves nothing. */
+    scrollbar-gutter: stable;
+  }
+  /* Also under an open dialog, which would add a margin for the scrollbar it hides. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
   }
 }
 /* Ambient glow behind the app, tinted by the dominant mode. */

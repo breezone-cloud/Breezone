@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Web: the page no longer shifts sideways when going from a short page or tab to a long one.
+
 ## [0.20.0-beta.9] - 2026-12-22
 
 ### Changed
