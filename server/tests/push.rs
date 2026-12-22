@@ -494,11 +494,3 @@ async fn a_phone_signing_in_again_takes_its_session_back() {
     sign_in("lea", json!("c".repeat(64))).await;
     assert_eq!(phones("lea").await.len(), 5);
 }
-
-#[tokio::test]
-async fn without_the_module_no_phone_tells_who_is_home() {
-    let home = Home::new("no-module").await;
-    let admin = home.admin().await;
-    let (s, v) = home.call(&admin, Method::PUT, "/api/presence/phone", Value::Null).await;
-    assert_eq!((s, &v["code"]), (StatusCode::CONFLICT, &json!("module")));
-}

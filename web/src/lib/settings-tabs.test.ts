@@ -35,8 +35,7 @@ const ADMINISTRATION = [
   "users",
   "modules",
   "accounts",
-  "rooms",
-  "electricity",
+  "home",
 ]
 
 describe("the settings of this server", () => {

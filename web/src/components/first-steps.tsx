@@ -16,6 +16,12 @@ const TEXTS: Record<
   FirstStepId,
   { title: string; detail: string; action: string; to?: string }
 > = {
+  place: {
+    title: t("Dire où est la maison"),
+    detail: t("Pour la météo, le soleil et la présence"),
+    action: t("Placer"),
+    to: "/settings?tab=home",
+  },
   device: {
     title: t("Ajouter un premier appareil"),
     detail: t("Breezone cherche ce qui est branché sur votre réseau"),
@@ -28,7 +34,7 @@ const TEXTS: Record<
       "Chaque appareil dans sa pièce, pour les retrouver d'un coup d'œil"
     ),
     action: t("Ranger"),
-    to: "/settings?tab=rooms",
+    to: "/settings?tab=home&part=rooms",
   },
   routine: {
     title: t("Créer une routine"),
@@ -84,6 +90,14 @@ export function FirstStepsCard() {
     queryFn: api.users,
     enabled: admin,
   })
+  const id = installation?.id
+  // Refused when the place of this installation is not theirs to choose: no such step then.
+  const position = useQuery({
+    queryKey: ["position", id],
+    queryFn: () => api.position(id!),
+    enabled: admin && id !== undefined,
+    retry: false,
+  })
   const [phone, setPhone] = useState(false)
   const hide = useMutation({
     mutationFn: () => api.setFirstStepsHidden(true),
@@ -98,6 +112,7 @@ export function FirstStepsCard() {
     routines.isSuccess &&
     automations.isSuccess &&
     sessions.isSuccess &&
+    !position.isLoading &&
     (!admin || users.isSuccess)
   if (!ready || me.data.first_steps_hidden) return null
   const steps = firstSteps({
@@ -108,6 +123,9 @@ export function FirstStepsCard() {
     automations: automations.data,
     sessions: sessions.data,
     users: admin ? (users.data ?? []) : null,
+    placed: position.data
+      ? position.data.pin !== null || !!installation?.location
+      : null,
   }).filter((s) => admin || (s.id !== "device" && s.id !== "rooms"))
   const done = steps.filter((s) => s.done).length
   if (done === steps.length) return null

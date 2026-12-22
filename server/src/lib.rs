@@ -335,11 +335,11 @@ fn with_base_href(html: &str, href: &str) -> String {
 }
 
 /// Browser protections for the web UI: only its own scripts, never shown inside another site's
-/// frame (clickjacking), no MIME sniffing, no referrer sent. HSTS is left to the HTTPS proxy: on a
+/// frame (clickjacking), nothing asked elsewhere than of the map of the home, no MIME sniffing, no referrer sent. HSTS is left to the HTTPS proxy: on a
 /// local address with a self-signed certificate it would make the warning impossible to bypass.
 fn with_security_headers(router: Router<AppState>) -> Router<AppState> {
     const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
-font-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+font-src 'self' data:; connect-src 'self' ws: wss: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     router
         .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP)))
         .layer(SetResponseHeaderLayer::if_not_present(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY")))

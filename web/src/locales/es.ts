@@ -1728,6 +1728,30 @@ const es: Record<string, string> = {
   "bouton {n}": "botón {n}",
   "Quelqu'un à la maison, ou personne": "Alguien en casa, o nadie",
   Avancé: "Avanzado",
+  "Carte de la maison": "Mapa de la casa",
+  Zoomer: "Acercar",
+  Dézoomer: "Alejar",
+  "Ctrl + molette pour zoomer": "Ctrl + rueda para hacer zoom",
+  "⌘ + molette pour zoomer": "⌘ + rueda para hacer zoom",
+  "Deux doigts pour déplacer la carte": "Dos dedos para mover el mapa",
+  "La carte ne peut pas s'afficher : OpenFreeMap ne répond pas, ou ce navigateur ne sait pas la dessiner.":
+    "El mapa no se puede mostrar: OpenFreeMap no responde o este navegador no sabe dibujarlo.",
+  "Choisissez une installation : chacune a sa position.":
+    "Elija una instalación: cada una tiene su posición.",
+  "Position de la maison enregistrée": "Posición de la casa guardada",
+  "Le navigateur n'a pas donné votre position.":
+    "El navegador no dio su posición.",
+  "Où est la maison": "Dónde está la casa",
+  "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone.":
+    "Sirve para el tiempo, la salida y la puesta del sol, la producción solar y la presencia de los iPhone.",
+  "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison.":
+    "Toque el mapa o mueva el marcador. El círculo es la zona en la que un iPhone está en casa.",
+  "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
+    "Toque el mapa donde está la casa. Sin marcador, Breezone usa el centro de la ciudad.",
+  "La carte vient d'OpenFreeMap, qui voit la zone affichée. La position choisie reste sur votre serveur.":
+    "El mapa viene de OpenFreeMap, que ve la zona mostrada. La posición elegida se queda en su servidor.",
+  "Utiliser ma position": "Usar mi posición",
+  "Revenir à la ville": "Volver a la ciudad",
   "N'importe qui": "Cualquiera",
   "Arrive à la maison": "Llega a casa",
   "Part de la maison": "Se va de casa",
@@ -1986,8 +2010,8 @@ const es: Record<string, string> = {
   "La production, la consommation, le réseau et le coût le long de la période.":
     "La producción, el consumo, la red y el coste a lo largo del periodo.",
   "Montants en euros": "Importes en euros",
-  "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Électricité).":
-    "El coste, las ganancias solares y lo que vale cada energía, con una tarifa (Ajustes › Electricidad).",
+  "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Maison › Électricité).":
+    "El coste, las ganancias solares y lo que vale cada energía, con una tarifa (Ajustes › Casa › Electricidad).",
   "Choisissez une installation : chacune a son contrat d'électricité.":
     "Elija una instalación: cada una tiene su contrato de electricidad.",
   "Contrat de {name}": "Contrato de {name}",
@@ -3268,6 +3292,12 @@ const es: Record<string, string> = {
   "C'est noté": "Entendido",
   "Et {n} autre nouveauté": "Y {n} novedad más",
   "Et {n} autres nouveautés": "Y {n} novedades más",
+  "Votre maison": "Su casa",
+  "Où est la maison ?": "¿Dónde está la casa?",
+  "Dire où est la maison": "Indicar dónde está la casa",
+  "Pour la météo, le soleil et la présence":
+    "Para el tiempo, el sol y la presencia",
+  Placer: "Ubicar",
   "Votre compte": "Su cuenta",
   "Vos appareils": "Sus aparatos",
   "Vos pièces": "Sus estancias",

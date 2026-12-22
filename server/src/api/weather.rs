@@ -96,6 +96,9 @@ async fn managed(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<db::In
 }
 
 pub(super) async fn position(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<PositionView>> {
+    managed(&state, &user, id).await?;
+    // Also without any weather: the map starts from the city.
+    state.weather.locate().await;
     let i = managed(&state, &user, id).await?;
     Ok(Json(PositionView { pin: i.pin().map(Point::from), city: i.latitude.zip(i.longitude).map(Point::from) }))
 }

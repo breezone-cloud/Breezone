@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -15,6 +15,7 @@ import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Brand } from "@/components/brand"
+import { HomeTab, type SavePlace } from "@/components/home-tab"
 import { AddModuleDialog } from "@/components/modules-tab"
 import { RoomsTab } from "@/components/rooms-tab"
 import { ConnectPhoneDialog } from "@/components/connect-phone"
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button"
 
 const STEPS = [
   t("Votre compte"),
+  t("Votre maison"),
   t("Vos appareils"),
   t("Vos pièces"),
   t("Votre téléphone"),
@@ -209,6 +211,12 @@ function Phone() {
 const HEADS = [
   null,
   {
+    title: t("Où est la maison ?"),
+    text: t(
+      "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone."
+    ),
+  },
+  {
     title: t("Trouvons vos appareils"),
     text: t(
       "Breezone a cherché sur votre réseau local. Ajoutez ce que vous voulez piloter, le reste pourra venir plus tard."
@@ -233,8 +241,8 @@ const HEADS = [
 ]
 
 /**
- * Taking Breezone in hand, right after the administrator account is made: devices, rooms, the
- * app. Every step can be skipped; « Premiers pas » on the overview carries what is left.
+ * Taking Breezone in hand, right after the administrator account is made: where the home
+ * is, devices, rooms, the app. Every step can be skipped; « Premiers pas » on the overview carries what is left.
  */
 export function WelcomePage() {
   const navigate = useNavigate()
@@ -242,6 +250,12 @@ export function WelcomePage() {
   const [step, setStep] = useState(1)
   const head = HEADS[step]!
   const last = step === STEPS.length - 1
+  const savePlace = useRef<SavePlace | null>(null)
+  const next = useMutation({
+    mutationFn: async () => savePlace.current?.(),
+    // A place that could not be saved says so itself, and stays on screen.
+    onSuccess: () => setStep((s) => s + 1),
+  })
   const finish = useMutation({
     mutationFn: async () => {
       await qc.invalidateQueries()
@@ -273,9 +287,10 @@ export function WelcomePage() {
             <p className="mt-1 text-sm text-muted-foreground">{head.text}</p>
           </div>
           <div className="min-h-48">
-            {step === 1 && <Devices />}
-            {step === 2 && <RoomsTab />}
-            {step === 3 && <Phone />}
+            {step === 1 && <HomeTab saveRef={savePlace} />}
+            {step === 2 && <Devices />}
+            {step === 3 && <RoomsTab />}
+            {step === 4 && <Phone />}
             {last && (
               <div className="flex items-center gap-3 rounded-2xl bg-primary/10 p-4 text-sm">
                 <Sparkles className="size-5 flex-none text-primary" />
@@ -309,7 +324,7 @@ export function WelcomePage() {
                   {t("Découvrir ma maison")}
                 </Button>
               ) : (
-                <Button onClick={() => setStep((s) => s + 1)}>
+                <Button disabled={next.isPending} onClick={() => next.mutate()}>
                   {t("Continuer")}
                 </Button>
               )}

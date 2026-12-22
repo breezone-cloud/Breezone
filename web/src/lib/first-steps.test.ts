@@ -60,6 +60,7 @@ describe("the first steps", () => {
       ...office,
       sessions: [],
       users: null,
+      placed: null,
     })
     expect(done(steps)).toEqual([])
   })
@@ -83,8 +84,10 @@ describe("the first steps", () => {
         { device_name: "Pixel 8" },
       ],
       users: [{}, {}],
+      placed: true,
     })
     expect(done(steps)).toEqual([
+      "place",
       "device",
       "rooms",
       "routine",
@@ -103,8 +106,25 @@ describe("the first steps", () => {
       automations: [],
       sessions: [{ device_name: "Firefox · Linux (web)" }],
       users: null,
+      placed: null,
     })
     expect(steps.map((s) => s.id)).not.toContain("invite")
     expect(done(steps)).toEqual(["device"])
+  })
+
+  it("ask where the home is, only when it is theirs to say", () => {
+    const ids = (placed: boolean | null) =>
+      firstSteps({
+        installation: maison,
+        installations,
+        devices: [],
+        routines: [],
+        automations: [],
+        sessions: [],
+        users: null,
+        placed,
+      })
+    expect(ids(false)[0]).toEqual({ id: "place", done: false })
+    expect(ids(null).map((s) => s.id)).not.toContain("place")
   })
 })

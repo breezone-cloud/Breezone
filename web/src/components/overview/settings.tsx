@@ -816,7 +816,7 @@ function Settings({
                   {t("Montants en euros")}
                   <span className="block text-muted-foreground">
                     {t(
-                      "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Électricité)."
+                      "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Maison › Électricité)."
                     )}
                   </span>
                 </span>

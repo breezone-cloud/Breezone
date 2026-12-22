@@ -4,7 +4,8 @@ import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import type { InstallationConfig } from "@/lib/api"
 import { api } from "@/lib/api"
-import { locale, t } from "@/lib/i18n"
+import { COUNTRIES, countryName } from "@/lib/countries"
+import { t } from "@/lib/i18n"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,36 +36,6 @@ type InstallationForm = {
   record_demand: boolean
   location: string
   country: string
-}
-
-/** Countries offered for the weather (the others can be added on request). */
-const COUNTRIES = [
-  "FR",
-  "BE",
-  "CH",
-  "LU",
-  "MC",
-  "ES",
-  "AD",
-  "PT",
-  "IT",
-  "DE",
-  "AT",
-  "NL",
-  "GB",
-  "IE",
-  "MA",
-  "CA",
-]
-
-const countryName = (code: string) => {
-  try {
-    return (
-      new Intl.DisplayNames([locale()], { type: "region" }).of(code) ?? code
-    )
-  } catch {
-    return code
-  }
 }
 
 /** Adds or edits an installation reached directly by this server (or renames a shared one). */

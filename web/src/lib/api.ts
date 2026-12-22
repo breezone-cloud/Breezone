@@ -128,6 +128,11 @@ export type InstallationInput = {
   country?: string
 }
 
+export type Point = { latitude: number; longitude: number }
+
+/** Where an installation is: the point chosen on the map, and the centre of its city. */
+export type PositionView = { pin: Point | null; city: Point | null }
+
 export type InstallationConfig = {
   id: number
   name: string
@@ -2739,6 +2744,11 @@ export const api = {
     request<InstallationConfig[]>("GET", "/api/installations"),
   createInstallation: (data: InstallationInput) =>
     request<Installation>("POST", "/api/installations", data),
+  position: (id: number) =>
+    request<PositionView>("GET", `/api/installations/${id}/position`),
+  /** Null: the centre of the city again. */
+  setPosition: (id: number, at: Point | null) =>
+    request<PositionView>("PUT", `/api/installations/${id}/position`, at),
   updateInstallation: (id: number, data: InstallationInput) =>
     request<Installation>("PUT", `/api/installations/${id}`, data),
   trends: (id: number, hours = 24) =>

@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.8] - 2026-12-22
+
 ### Added
 
 - Presence: the phone says by itself whether it is home, with nothing to type. The app checks that it
@@ -14,6 +16,11 @@ All notable changes are documented here. The format follows
 - Automations: « Quelqu'un arrive ou part » can follow one person, as a trigger and as a condition.
 - Presence on iPhone, as an option: iOS tells the app when you arrive or leave, even closed. The
   position stays on the phone. It needs the home to be placed on the map.
+- « Réglages › Maison » gathers what describes the home: where it is, its rooms and its electricity. The
+  home can be placed exactly on a map (OpenFreeMap, with the data of OpenStreetMap, loaded with that
+  page only). The weather services still only get the neighbourhood.
+- The first launch asks where the home is, right after the account is made. « Premiers pas » reminds of
+  it when it was skipped.
 
 ### Changed
 

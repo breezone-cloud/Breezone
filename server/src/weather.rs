@@ -209,8 +209,11 @@ impl Weather {
     }
 
     /// Looks up the cities set since the last time (once each): their coordinates, area and country
-    /// are kept on the installation.
+    /// are kept on the installation. Nothing when this server may not go on the internet.
     pub async fn locate(&self) {
+        if !self.online {
+            return;
+        }
         let installations = match db::list_installations(&self.db).await {
             Ok(list) => list,
             Err(e) => return tracing::warn!("cannot read the installations: {e}"),

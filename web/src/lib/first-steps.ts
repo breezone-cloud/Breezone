@@ -10,7 +10,7 @@ import { ruleDevices } from "@/lib/automation-devices"
 import { goesWith } from "@/lib/selected-installation"
 
 export type FirstStepId =
-  "device" | "rooms" | "routine" | "automation" | "app" | "invite"
+  "place" | "device" | "rooms" | "routine" | "automation" | "app" | "invite"
 
 export type FirstStep = { id: FirstStepId; done: boolean }
 
@@ -20,7 +20,7 @@ type Device = Pick<DeviceView, "id" | "installation_id" | "node_id" | "room_id">
  * The « Premiers pas » of the installation chosen, each ticked once done: what is counted is what
  * goes with it (its devices, the routines and automations that touch them), never another
  * installation's. [users]: every user of the server, for administrators only (null otherwise: no
- * one to invite).
+ * one to invite). [placed]: whether one said where the installation is (null: not theirs to say).
  */
 export function firstSteps(input: {
   installation: Installation | null
@@ -30,6 +30,7 @@ export function firstSteps(input: {
   automations: Automation[]
   sessions: Pick<Session, "device_name">[]
   users: unknown[] | null
+  placed: boolean | null
 }): FirstStep[] {
   const { installation, installations } = input
   const mine = input.devices.filter((d) =>
@@ -68,6 +69,7 @@ export function firstSteps(input: {
       done: input.sessions.some((s) => !s.device_name.endsWith("(web)")),
     },
   ]
+  if (input.placed !== null) steps.unshift({ id: "place", done: input.placed })
   if (input.users) steps.push({ id: "invite", done: input.users.length > 1 })
   return steps
 }

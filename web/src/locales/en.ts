@@ -1708,6 +1708,30 @@ const en: Record<string, string> = {
   "bouton {n}": "button {n}",
   "Quelqu'un à la maison, ou personne": "Someone home, or nobody",
   Avancé: "Advanced",
+  "Carte de la maison": "Map of the home",
+  Zoomer: "Zoom in",
+  Dézoomer: "Zoom out",
+  "Ctrl + molette pour zoomer": "Ctrl + scroll to zoom",
+  "⌘ + molette pour zoomer": "⌘ + scroll to zoom",
+  "Deux doigts pour déplacer la carte": "Two fingers to move the map",
+  "La carte ne peut pas s'afficher : OpenFreeMap ne répond pas, ou ce navigateur ne sait pas la dessiner.":
+    "The map cannot be shown: OpenFreeMap does not answer, or this browser cannot draw it.",
+  "Choisissez une installation : chacune a sa position.":
+    "Choose an installation: each has its own position.",
+  "Position de la maison enregistrée": "Position of the home saved",
+  "Le navigateur n'a pas donné votre position.":
+    "The browser did not give your position.",
+  "Où est la maison": "Where the home is",
+  "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone.":
+    "Used for the weather, sunrise and sunset, the solar production and the presence of the iPhones.",
+  "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison.":
+    "Click the map or move the pin. The circle is the zone where an iPhone is home.",
+  "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
+    "Click the map where the home is. Without a pin, Breezone uses the centre of the city.",
+  "La carte vient d'OpenFreeMap, qui voit la zone affichée. La position choisie reste sur votre serveur.":
+    "The map comes from OpenFreeMap, which sees the area shown. The position chosen stays on your server.",
+  "Utiliser ma position": "Use my position",
+  "Revenir à la ville": "Back to the city",
   "N'importe qui": "Anyone",
   "Arrive à la maison": "Gets home",
   "Part de la maison": "Leaves home",
@@ -1961,8 +1985,8 @@ const en: Record<string, string> = {
   "La production, la consommation, le réseau et le coût le long de la période.":
     "Production, consumption, grid and cost along the period.",
   "Montants en euros": "Amounts in euros",
-  "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Électricité).":
-    "The cost, the solar gains and what each energy is worth, with a tariff (Settings › Electricity).",
+  "Le coût, les gains du solaire et ce que vaut chaque énergie, avec un tarif (Réglages › Maison › Électricité).":
+    "The cost, the solar gains and what each energy is worth, with a tariff (Settings › Home › Electricity).",
   "Choisissez une installation : chacune a son contrat d'électricité.":
     "Choose an installation: each has its own electricity contract.",
   "Contrat de {name}": "Contract of {name}",
@@ -3231,6 +3255,12 @@ const en: Record<string, string> = {
   "C'est noté": "Got it",
   "Et {n} autre nouveauté": "And {n} more",
   "Et {n} autres nouveautés": "And {n} more",
+  "Votre maison": "Your home",
+  "Où est la maison ?": "Where is the home?",
+  "Dire où est la maison": "Say where the home is",
+  "Pour la météo, le soleil et la présence":
+    "For the weather, the sun and presence",
+  Placer: "Place it",
   "Votre compte": "Your account",
   "Vos appareils": "Your devices",
   "Vos pièces": "Your rooms",

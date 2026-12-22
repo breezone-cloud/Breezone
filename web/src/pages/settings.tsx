@@ -43,7 +43,12 @@ import {
 } from "@/components/device-access-editor"
 import { ElectricityTab } from "@/components/electricity/electricity-tab"
 import { ModulesTab } from "@/components/modules-tab"
-import { serverSettingsApply, settingsTabs } from "@/lib/settings-tabs"
+import {
+  HOME_PARTS,
+  serverSettingsApply,
+  settingsTabs,
+} from "@/lib/settings-tabs"
+import { HomeTab } from "@/components/home-tab"
 import { useChosenInstallation } from "@/lib/selected-installation"
 import { ConnectionBadge, ConnectionDot } from "@/components/connection-badge"
 import { Confirm } from "@/components/confirm"
@@ -1151,6 +1156,38 @@ function AirzoneConfig({
   )
 }
 
+type HomePart = (typeof HOME_PARTS)[number]
+
+const homePart = (id: string | null) => HOME_PARTS.find((p) => p === id)
+
+/** What describes the home: where it is, its rooms and its electricity. */
+function HomeSettings({
+  part,
+  onChange,
+}: {
+  part: HomePart
+  onChange: (part: string) => void
+}) {
+  return (
+    <Tabs value={part} onValueChange={onChange}>
+      <TabsList className="mb-4">
+        <TabsTrigger value="general">{t("Général")}</TabsTrigger>
+        <TabsTrigger value="rooms">{t("Pièces")}</TabsTrigger>
+        <TabsTrigger value="electricity">{t("Électricité")}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="general">
+        <HomeTab />
+      </TabsContent>
+      <TabsContent value="rooms">
+        <RoomsTab />
+      </TabsContent>
+      <TabsContent value="electricity">
+        <ElectricityTab />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
 export function SettingsPage() {
   const [params, setParams] = useSearchParams()
   const admin = currentUser()?.role === "admin"
@@ -1180,7 +1217,9 @@ export function SettingsPage() {
   const asked =
     params.get("tab") === "nodes" || params.get("tab") === "shares"
       ? "servers"
-      : params.get("tab")
+      : homePart(params.get("tab"))
+        ? "home"
+        : params.get("tab")
   const tab =
     airzone && manage
       ? "modules"
@@ -1228,13 +1267,15 @@ export function SettingsPage() {
           </TabsContent>
         )}
         {manage && (
-          <TabsContent value="rooms">
-            <RoomsTab />
-          </TabsContent>
-        )}
-        {manage && (
-          <TabsContent value="electricity">
-            <ElectricityTab />
+          <TabsContent value="home">
+            <HomeSettings
+              part={
+                homePart(params.get("tab")) ??
+                homePart(params.get("part")) ??
+                "general"
+              }
+              onChange={(part) => setParams({ tab: "home", part })}
+            />
           </TabsContent>
         )}
         {manage && (

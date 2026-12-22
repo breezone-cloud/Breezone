@@ -16,6 +16,9 @@ export function serverSettingsApply(
   return goesWith({ installation_id: null }, chosen, all)
 }
 
+/** The parts of the tab of the home; the old links to their own tabs lead there. */
+export const HOME_PARTS = ["general", "rooms", "electricity"] as const
+
 /**
  * The tabs of the settings: those of this server only when they apply to the installation chosen
  * ([serverSettingsApply]), its administration to its administrators only; the user's account
@@ -34,8 +37,7 @@ export function settingsTabs(
           { id: "users", label: t("Utilisateurs") },
           { id: "modules", label: t("Modules") },
           { id: "accounts", label: t("Comptes et services") },
-          { id: "rooms", label: t("Pièces") },
-          { id: "electricity", label: t("Électricité") },
+          { id: "home", label: t("Maison") },
         ]
       : []),
     ...(serverApplies
