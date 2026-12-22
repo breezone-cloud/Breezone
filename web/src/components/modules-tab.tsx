@@ -99,6 +99,7 @@ import { SettingsBlock } from "@/components/module-blocks"
 import { SpeakerMembers } from "@/components/speaker-members"
 import { GROUPS, GroupDetail, groupId } from "@/components/module-group"
 import { RealtimeCard } from "@/components/realtime-areas"
+import { SideMenu, SideMenuItem } from "@/components/side-menu"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -3604,20 +3605,14 @@ export function ModulesTab({
     name: string,
     dot: string | null
   ) => (
-    <button
+    <SideMenuItem
       key={id}
-      type="button"
+      active={active}
+      icon={icon}
+      name={name}
+      dot={dot}
       onClick={() => choose(id)}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground md:w-full",
-        active && "bg-muted text-foreground"
-      )}
-    >
-      {icon}
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      {dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} />}
-    </button>
+    />
   )
   const dotOf = (s: SourceView) =>
     zigbeeStarting(s)
@@ -3629,82 +3624,83 @@ export function ModulesTab({
           : "bg-muted-foreground"
 
   return (
-    <div className="grid items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
-      <nav
-        aria-label={t("Modules")}
-        className="flex gap-1 overflow-x-auto rounded-3xl border bg-card p-2 md:flex-col md:overflow-visible"
-      >
-        {item(
-          "library",
-          browsing,
-          <Library className="size-4 text-primary" />,
-          t("Bibliothèque"),
-          null
-        )}
-        {item(
-          "airzone",
-          !selected && !group,
-          <BrandTile
-            id="airzone"
-            className="-mx-0.5 size-5 rounded-md"
-            logoClassName="size-3.5"
-            tone="text-heat"
-            fallback={<AirVent className="size-4" />}
-          />,
-          "Airzone",
-          installations.length
-            ? airzoneOnline
-              ? "bg-success"
-              : "bg-warning"
-            : null
-        )}
-        {list.map((s) => {
-          const Icon = DRIVER[s.driver]?.icon ?? Zap
-          if (grouped(s)) {
-            const same = list.filter((x) => x.driver === s.driver)
-            // Once, where the first of them is.
-            if (same[0].id !== s.id) return null
-            const worst =
-              same.map(dotOf).find((d) => d === "bg-destructive") ??
-              same.map(dotOf).find((d) => d !== "bg-success") ??
-              "bg-success"
-            return item(
-              groupId(s.driver),
-              group === s.driver,
+    <>
+      <SideMenu
+        label={t("Modules")}
+        menu={
+          <>
+            {item(
+              "library",
+              browsing,
+              <Library className="size-4 text-primary" />,
+              t("Bibliothèque"),
+              null
+            )}
+            {item(
+              "airzone",
+              !selected && !group,
               <BrandTile
-                id={s.driver}
+                id="airzone"
                 className="-mx-0.5 size-5 rounded-md"
                 logoClassName="size-3.5"
-                tone="text-warning"
-                fallback={<Icon className="size-4" />}
+                tone="text-heat"
+                fallback={<AirVent className="size-4" />}
               />,
-              `${GROUPS[s.driver].label} · ${same.length}`,
-              worst
-            )
-          }
-          return item(
-            String(s.id),
-            selected?.id === s.id,
-            <BrandTile
-              id={s.driver}
-              className="-mx-0.5 size-5 rounded-md"
-              logoClassName="size-3.5"
-              tone="text-warning"
-              fallback={<Icon className="size-4" />}
-            />,
-            s.name,
-            dotOf(s)
-          )
-        })}
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 md:w-full"
-        >
-          <Plus className="size-4" /> {t("Ajouter un module")}
-        </button>
-      </nav>
-      <div className="grid min-w-0 gap-5">
+              "Airzone",
+              installations.length
+                ? airzoneOnline
+                  ? "bg-success"
+                  : "bg-warning"
+                : null
+            )}
+            {list.map((s) => {
+              const Icon = DRIVER[s.driver]?.icon ?? Zap
+              if (grouped(s)) {
+                const same = list.filter((x) => x.driver === s.driver)
+                // Once, where the first of them is.
+                if (same[0].id !== s.id) return null
+                const worst =
+                  same.map(dotOf).find((d) => d === "bg-destructive") ??
+                  same.map(dotOf).find((d) => d !== "bg-success") ??
+                  "bg-success"
+                return item(
+                  groupId(s.driver),
+                  group === s.driver,
+                  <BrandTile
+                    id={s.driver}
+                    className="-mx-0.5 size-5 rounded-md"
+                    logoClassName="size-3.5"
+                    tone="text-warning"
+                    fallback={<Icon className="size-4" />}
+                  />,
+                  `${GROUPS[s.driver].label} · ${same.length}`,
+                  worst
+                )
+              }
+              return item(
+                String(s.id),
+                selected?.id === s.id,
+                <BrandTile
+                  id={s.driver}
+                  className="-mx-0.5 size-5 rounded-md"
+                  logoClassName="size-3.5"
+                  tone="text-warning"
+                  fallback={<Icon className="size-4" />}
+                />,
+                s.name,
+                dotOf(s)
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 md:w-full"
+            >
+              <Plus className="size-4" /> {t("Ajouter un module")}
+            </button>
+          </>
+        }
+      >
         {browsing ? (
           <LibraryPanel />
         ) : group && members.length > 0 ? (
@@ -3749,8 +3745,8 @@ export function ModulesTab({
         ) : (
           <AirzoneDetail>{airzone}</AirzoneDetail>
         )}
-      </div>
+      </SideMenu>
       <AddModuleDialog open={adding} onClose={() => setAdding(false)} />
-    </div>
+    </>
   )
 }

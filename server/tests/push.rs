@@ -425,6 +425,9 @@ async fn the_place_of_the_home_is_told_to_those_who_see_it() {
     let at = json!({"latitude": 45.89912, "longitude": 6.12881});
     assert_eq!(home.call(&guest, Method::PUT, &path, at.clone()).await.0, StatusCode::NOT_FOUND);
     assert_eq!(home.call(&admin, Method::PUT, &path, json!({"latitude": 95.0, "longitude": 6.0})).await.0, StatusCode::BAD_REQUEST);
+    let (search, asked) = (format!("{path}/search"), json!({"query": "1 rue de la Paix, Annecy", "country": "FR"}));
+    assert_eq!(home.call(&guest, Method::POST, &search, asked.clone()).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(home.call(&admin, Method::POST, &search, asked).await.0, StatusCode::CONFLICT, "this server asks nothing of the internet");
     let (s, v) = home.call(&admin, Method::PUT, &path, at.clone()).await;
     assert_eq!((s, &v["pin"]), (StatusCode::OK, &at));
     assert_eq!(home.call(&admin, Method::GET, "/api/presence/phone", Value::Null).await.1["place"], at);

@@ -44,6 +44,7 @@ pub mod modules;
 pub mod news;
 pub mod node_devices;
 pub mod offers;
+pub mod places;
 pub mod presence;
 pub mod price;
 pub mod pulse;

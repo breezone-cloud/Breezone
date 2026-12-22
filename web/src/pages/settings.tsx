@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  DoorOpen,
+  House,
   Loader2,
   LogOut,
   Network,
@@ -19,6 +21,8 @@ import {
   Trash2,
   UserPlus,
   Languages,
+  type LucideIcon,
+  Zap,
 } from "lucide-react"
 import { toast } from "sonner"
 import type {
@@ -49,6 +53,7 @@ import {
   settingsTabs,
 } from "@/lib/settings-tabs"
 import { HomeTab } from "@/components/home-tab"
+import { SideMenu, SideMenuItem } from "@/components/side-menu"
 import { useChosenInstallation } from "@/lib/selected-installation"
 import { ConnectionBadge, ConnectionDot } from "@/components/connection-badge"
 import { Confirm } from "@/components/confirm"
@@ -1160,6 +1165,12 @@ type HomePart = (typeof HOME_PARTS)[number]
 
 const homePart = (id: string | null) => HOME_PARTS.find((p) => p === id)
 
+const HOME_MENU: { id: HomePart; icon: LucideIcon; name: string }[] = [
+  { id: "general", icon: House, name: t("Général") },
+  { id: "rooms", icon: DoorOpen, name: t("Pièces") },
+  { id: "electricity", icon: Zap, name: t("Électricité") },
+]
+
 /** What describes the home: where it is, its rooms and its electricity. */
 function HomeSettings({
   part,
@@ -1169,22 +1180,22 @@ function HomeSettings({
   onChange: (part: string) => void
 }) {
   return (
-    <Tabs value={part} onValueChange={onChange}>
-      <TabsList className="mb-4">
-        <TabsTrigger value="general">{t("Général")}</TabsTrigger>
-        <TabsTrigger value="rooms">{t("Pièces")}</TabsTrigger>
-        <TabsTrigger value="electricity">{t("Électricité")}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="general">
-        <HomeTab />
-      </TabsContent>
-      <TabsContent value="rooms">
-        <RoomsTab />
-      </TabsContent>
-      <TabsContent value="electricity">
-        <ElectricityTab />
-      </TabsContent>
-    </Tabs>
+    <SideMenu
+      label={t("Maison")}
+      menu={HOME_MENU.map(({ id, icon: Icon, name }) => (
+        <SideMenuItem
+          key={id}
+          active={part === id}
+          icon={<Icon className="size-4" />}
+          name={name}
+          onClick={() => onChange(id)}
+        />
+      ))}
+    >
+      {part === "general" && <HomeTab />}
+      {part === "rooms" && <RoomsTab />}
+      {part === "electricity" && <ElectricityTab />}
+    </SideMenu>
   )
 }
 

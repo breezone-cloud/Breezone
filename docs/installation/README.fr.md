@@ -148,7 +148,7 @@ chacune.
 | `BREEZONE_ACCESS_TOKEN_TTL_SECS` / `BREEZONE_REFRESH_TOKEN_TTL_DAYS` | `900` / `60` | Durée des jetons (les sessions des appareils glissent) |
 | `BREEZONE_JWT_SECRET` | généré dans `jwt.secret` du dossier de données | Secret de signature |
 | `BREEZONE_SELF_UPDATE` | `true` | Mises à jour installées depuis l'interface |
-| `BREEZONE_WEATHER` | `true` | Météo et villes consultées sur Internet (Open-Meteo, MeteoAlarm, Met.no, OpenWeather) |
+| `BREEZONE_WEATHER` | `true` | Météo, villes et adresses consultées sur Internet (Open-Meteo, MeteoAlarm, Met.no, OpenWeather, Géoplateforme, Photon) |
 | `BREEZONE_PUSH_RELAY` | `https://breezone-push.breezone.workers.dev` | Relais des notifications vers les téléphones, qui ne voit que des messages chiffrés ; `off` pour ne rien envoyer |
 | `BREEZONE_MODULES_DEV` | — | **Builds de développement seulement** (`cargo run`, `scripts/dev.sh` ; ignoré par les versions publiées) : un dossier de modules en cours d'écriture, installés à chaque démarrage sans signature. Voir [Écrire un module](../../modules/README.md) |
 | `BREEZONE_MQTT_PORT` | `1883` | Port du broker MQTT de Breezone, une fois allumé (*Réglages › Modules*, MQTT) |

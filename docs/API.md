@@ -208,6 +208,7 @@ nouveau `snapshot` sur le WebSocket de l'utilisateur ; les clients relisent alor
 | GET 🔒 | `/api/status` | État complet : `[Installation]` |
 | GET 🔒 | `/api/installations/{id}` | Une `Installation` |
 | GET, PUT | `/api/installations/{id}/position` | `{pin, city}`, chacun `{latitude, longitude}` ou null : le point choisi sur la carte et le centre de la ville. PUT : `{latitude, longitude}`, ou null pour revenir à la ville. À qui gère l'installation (404 sinon). Les services météo ne reçoivent ce point qu'au kilomètre près |
+| POST | `/api/installations/{id}/position/search` | `{query, country}` (adresse ou ville, code ISO à deux lettres) → `[{label, city, latitude, longitude, exact}]`, le plus probable d'abord (`exact` : une rue ou un bâtiment, sinon une ville entière). Géoplateforme en France, Photon (OpenStreetMap) ailleurs ; rien n'est gardé. 409 si `BREEZONE_WEATHER` est coupé, 502 si le service ne répond pas. À qui gère l'installation (404 sinon) |
 | POST 🔒 | `/api/installations/{id}/refresh` | Interroge immédiatement le WebServer |
 | GET 🔒 | `/api/installations` | Configuration (`host`, `port`, `mac`, `location`, `country`, `location_set`, `enabled`, `cloud_id`, `node_id`, `remote_id`, `record_demand`) |
 | POST 👑 | `/api/installations` | `{name, host, port?=3000, enabled?=true, record_demand?=false, location?, country?}` : `location` la ville (« Annecy, Haute-Savoie »), `country` son code ISO à deux lettres ; une ville saisie n'est plus remplacée par celle du compte Airzone (vide : retour à celle du compte). La météo de la maison s'en sert |

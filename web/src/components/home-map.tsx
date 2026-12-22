@@ -18,6 +18,8 @@ setWorkerUrl(workerUrl)
 // In both themes: the dark style shows neither the streets nor the buildings one looks for.
 const STYLE = "https://tiles.openfreemap.org/styles/bright"
 const COLOR = "#0e8f99"
+/** A pin with a house in it, its tip on the home. */
+const PIN = `<svg width="40" height="50" viewBox="0 0 40 50" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 49 9 34a18 18 0 1 1 22 0Z" fill="${COLOR}" stroke="#fff" stroke-width="2"/><g transform="translate(9 8) scale(.92)" stroke="#fff" stroke-width="2"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></svg>`
 /** Before any city is known: France and its neighbours. */
 const FAR: Point = { latitude: 46.6, longitude: 2.5 }
 
@@ -28,10 +30,13 @@ const FAR: Point = { latitude: 46.6, longitude: 2.5 }
 export default function HomeMap({
   city,
   pin,
+  look,
   onChange,
 }: {
   city: Point | null
   pin: Point | null
+  /** Where to go, each time it changes: what was just searched. */
+  look?: { at: Point; near: boolean }
   onChange: (at: Point) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -79,7 +84,10 @@ export default function HomeMap({
       return
     }
     map.addControl(new NavigationControl({ showCompass: false }), "top-right")
-    const marker = new Marker({ color: COLOR, draggable: true })
+    const element = document.createElement("div")
+    element.innerHTML = PIN
+    element.style.cursor = "grab"
+    const marker = new Marker({ element, anchor: "bottom", draggable: true })
     const chosen = (p: { lat: number; lng: number }) =>
       change.current({ latitude: p.lat, longitude: p.lng })
     marker.on("dragend", () => chosen(marker.getLngLat()))
@@ -131,6 +139,15 @@ export default function HomeMap({
     if (pinned || latitude === undefined || longitude === undefined) return
     view.current?.map.jumpTo({ center: [longitude, latitude], zoom: 12 })
   }, [pinned, latitude, longitude])
+
+  // After the others: what was searched wins.
+  useEffect(() => {
+    if (look)
+      view.current?.map.jumpTo({
+        center: lngLat(look.at),
+        zoom: look.near ? 16.5 : 12,
+      })
+  }, [look])
 
   return (
     <div className="relative h-80 overflow-hidden rounded-2xl border">

@@ -1748,8 +1748,8 @@ const es: Record<string, string> = {
     "Toque el mapa o mueva el marcador. El círculo es la zona en la que un iPhone está en casa.",
   "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
     "Toque el mapa donde está la casa. Sin marcador, Breezone usa el centro de la ciudad.",
-  "La carte vient d'OpenFreeMap, qui voit la zone affichée. La position choisie reste sur votre serveur.":
-    "El mapa viene de OpenFreeMap, que ve la zona mostrada. La posición elegida se queda en su servidor.",
+  "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur.":
+    "El mapa viene de OpenFreeMap, que ve la zona mostrada. La dirección la busca un servicio público y luego se olvida: solo quedan la ciudad y la posición, en su servidor.",
   "Utiliser ma position": "Usar mi posición",
   "Revenir à la ville": "Volver a la ciudad",
   "N'importe qui": "Cualquiera",
@@ -3298,6 +3298,11 @@ const es: Record<string, string> = {
   "Pour la météo, le soleil et la présence":
     "Para el tiempo, el sol y la presencia",
   Placer: "Ubicar",
+  "Adresse ou ville": "Dirección o ciudad",
+  "12 rue de la Gare, 74000 Annecy": "12 rue de la Gare, 74000 Annecy",
+  "Adresse introuvable : placez la maison sur la carte.":
+    "Dirección no encontrada: coloque la casa en el mapa.",
+  Chercher: "Buscar",
   "Votre compte": "Su cuenta",
   "Vos appareils": "Sus aparatos",
   "Vos pièces": "Sus estancias",

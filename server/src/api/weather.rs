@@ -4,6 +4,7 @@ use crate::access::Access;
 use crate::auth::{AdminUser, AuthUser};
 use crate::db;
 use crate::error::{ApiError, ApiResult};
+use crate::places::Found;
 use crate::weather::View;
 use crate::AppState;
 use axum::extract::{Path, Query, State};
@@ -113,4 +114,41 @@ pub(super) async fn set_position(State(state): State<AppState>, user: AuthUser, 
     let weather = std::sync::Arc::clone(&state.weather);
     tokio::spawn(async move { weather.refresh().await });
     position(State(state), user, Path(id)).await
+}
+
+#[derive(Deserialize)]
+pub(super) struct SearchInput {
+    /// An address or a city.
+    pub query: String,
+    /// ISO 3166-1 alpha-2.
+    pub country: String,
+}
+
+/// Looks an address up, to place the home there. Nothing is kept: the point chosen then goes to
+/// [`set_position`].
+pub(super) async fn search_place(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(asked): Json<SearchInput>) -> ApiResult<Json<Vec<Found>>> {
+    managed(&state, &user, id).await?;
+    let (query, country) = (asked.query.trim(), asked.country.trim().to_ascii_uppercase());
+    if query.chars().count() < 2 || query.chars().count() > 200 {
+        return Err(ApiError::bad_request("query must be 2-200 characters"));
+    }
+    if country.len() != 2 || !country.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(ApiError::bad_request("country: a two-letter ISO code expected"));
+    }
+    if !state.cfg.weather {
+        return Err(ApiError::conflict(crate::text!(
+            "la recherche d'adresses est coupée sur ce serveur (BREEZONE_WEATHER) : placez la maison sur la carte",
+            "the search of addresses is off on this server (BREEZONE_WEATHER): place the home on the map",
+            "la búsqueda de direcciones está desactivada en este servidor (BREEZONE_WEATHER): coloque la casa en el mapa"
+        )));
+    }
+    // Without the address: an error is logged with its URL.
+    crate::places::search(query, &country).await.map(Json).map_err(|e| {
+        tracing::warn!("address search: {}", e.without_url());
+        ApiError::bad_gateway(crate::text!(
+            "le service d'adresses ne répond pas : placez la maison sur la carte",
+            "the address service does not answer: place the home on the map",
+            "el servicio de direcciones no responde: coloque la casa en el mapa"
+        ))
+    })
 }

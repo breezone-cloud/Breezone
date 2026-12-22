@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- « Réglages › Maison » finds an address: the map goes there and the home is placed on it. The address
+  is looked up only when asked (Géoplateforme in France, Photon elsewhere) and is not kept, only the
+  point and the city are.
+- « Réglages › Maison » has its menu on the side, as « Modules ».
+
 ## [0.20.0-beta.8] - 2026-12-22
 
 ### Added

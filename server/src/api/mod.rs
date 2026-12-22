@@ -106,6 +106,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/installations/test", post(hvac::test_installation))
         .route("/api/installations/{id}", get(hvac::get_installation).put(hvac::update_installation).delete(hvac::delete_installation))
         .route("/api/installations/{id}/position", get(weather::position).put(weather::set_position))
+        .route("/api/installations/{id}/position/search", post(weather::search_place))
         .route("/api/installations/{id}/refresh", post(hvac::refresh_installation))
         .route("/api/installations/{id}/dashboard", get(dashboard::get).put(dashboard::save_mine).delete(dashboard::delete_mine))
         .route("/api/installations/{id}/dashboard/default", put(dashboard::save_default).delete(dashboard::delete_default))

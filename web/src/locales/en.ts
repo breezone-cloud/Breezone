@@ -1728,8 +1728,8 @@ const en: Record<string, string> = {
     "Click the map or move the pin. The circle is the zone where an iPhone is home.",
   "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
     "Click the map where the home is. Without a pin, Breezone uses the centre of the city.",
-  "La carte vient d'OpenFreeMap, qui voit la zone affichée. La position choisie reste sur votre serveur.":
-    "The map comes from OpenFreeMap, which sees the area shown. The position chosen stays on your server.",
+  "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur.":
+    "The map comes from OpenFreeMap, which sees the area shown. The address is looked up by a public service, then forgotten: only the city and the position stay, on your server.",
   "Utiliser ma position": "Use my position",
   "Revenir à la ville": "Back to the city",
   "N'importe qui": "Anyone",
@@ -3261,6 +3261,11 @@ const en: Record<string, string> = {
   "Pour la météo, le soleil et la présence":
     "For the weather, the sun and presence",
   Placer: "Place it",
+  "Adresse ou ville": "Address or city",
+  "12 rue de la Gare, 74000 Annecy": "12 rue de la Gare, 74000 Annecy",
+  "Adresse introuvable : placez la maison sur la carte.":
+    "Address not found: place the home on the map.",
+  Chercher: "Search",
   "Votre compte": "Your account",
   "Vos appareils": "Your devices",
   "Vos pièces": "Your rooms",
