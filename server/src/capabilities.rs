@@ -168,6 +168,8 @@ impl Capabilities {
             host: Host::local(),
             caps_rev: String::new(),
         };
+        // Whatever order they were installed in: the fingerprint only tells what there is.
+        caps.modules.sort_by(|a, b| a.id.cmp(&b.id));
         caps.caps_rev = caps.compute_rev();
         caps
     }

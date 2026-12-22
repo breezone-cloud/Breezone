@@ -329,6 +329,11 @@ async fn pairing_and_signed_requests_are_enforced() {
     let theirs: Value = r.json().await.unwrap();
     assert_eq!(theirs["breezone"], env!("CARGO_PKG_VERSION"));
     assert_eq!(theirs["traits"]["climate.zone"], json!([1]));
+    // Modules installed again (here, or by another test of this process) change nothing of it, those
+    // of the same name (Meross and its cloud) either.
+    for module in breezone_server::modules::manifests().rev() {
+        breezone_server::modules::register(module.clone(), breezone_server::modules::installed_dir(&module.id).unwrap());
+    }
     let snap: Value = neighbour.request(&http, &office.base, Method::GET, list, b"").send().await.unwrap().json().await.unwrap();
     assert_eq!(snap["caps_rev"], theirs["caps_rev"]);
     let (_, shares) = office.call(Method::GET, "/api/shares", None).await;
