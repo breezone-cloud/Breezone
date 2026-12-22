@@ -144,7 +144,7 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 | `BREEZONE_JWT_SECRET` | generated in `jwt.secret` of the data folder | Signing secret |
 | `BREEZONE_SELF_UPDATE` | `true` | Updates installed from the web UI |
 | `BREEZONE_WEATHER` | `true` | Weather and cities looked up on the internet (Open-Meteo, MeteoAlarm, Met.no, OpenWeather) |
-| `BREEZONE_PUSH_RELAY` | `https://push.breezone.cloud` | Relay of the notifications to the phones, which only sees encrypted messages; `off` to send nothing |
+| `BREEZONE_PUSH_RELAY` | `https://breezone-push.breezone.workers.dev` | Relay of the notifications to the phones, which only sees encrypted messages; `off` to send nothing |
 | `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/dev.sh`; ignored by the releases): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
 | `BREEZONE_MQTT_PORT` | `1883` | Port of Breezone's own MQTT broker, once turned on (*Settings › Modules*, MQTT) |
 | `BREEZONE_MQTT_HOST_PORT` | `1883` | Published port of the broker (repository's compose file) |

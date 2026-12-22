@@ -21,7 +21,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 /// The relay of the official apps.
-pub const RELAY: &str = "https://push.breezone.cloud";
+pub const RELAY: &str = "https://breezone-push.breezone.workers.dev";
 
 /// Longer texts are cut: a notification holds 4 KB in all, encrypted and in base64.
 const TITLE_MAX: usize = 100;

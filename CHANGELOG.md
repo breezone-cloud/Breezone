@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.7] - 2026-12-22
+
 ### Changed
 
 - The app installed again, or signed in again, takes the place of the same phone in the list
@@ -16,6 +18,8 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- The notifications of the apps leave: the relay that passes them on to Google and Apple is in service,
+  and the servers know its address.
 - Meross and Xiaomi were marked as incompatible after each restart, and like Tydom could be missing
   after a first installation, when they were read before the module of their account.
 

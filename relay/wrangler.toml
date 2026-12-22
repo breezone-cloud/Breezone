@@ -1,7 +1,8 @@
 name = "breezone-push"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-# Until the DNS of breezone.cloud is at Cloudflare; then `workers_dev = false` and this route:
+# The address the servers have: https://breezone-push.breezone.workers.dev. To add one of our own,
+# once the DNS of breezone.cloud is at Cloudflare:
 # routes = [{ pattern = "push.breezone.cloud", custom_domain = true }]
 workers_dev = true
 

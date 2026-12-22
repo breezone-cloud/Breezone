@@ -32,9 +32,12 @@ Then delete both files or keep them in a password manager.
 `.github/workflows/relay.yml` deploys the relay with them at each change of this folder on `main` or
 `beta`. To change the key of Firebase, set its secret again and run the workflow again.
 
-The servers look for it at `https://push.breezone.cloud`, which needs the DNS of `breezone.cloud` at
-Cloudflare (see `wrangler.toml`). Until then it answers at its `workers.dev` address, given to a
-server with `BREEZONE_PUSH_RELAY`. `curl -i -X POST <address>/v1/send -d '{}'` answers 400 when it runs.
+The servers look for it at `https://breezone-push.breezone.workers.dev` (`RELAY` in
+`server/src/push.rs`): this address must keep answering for as long as a version that uses it runs
+somewhere. `curl -i -X POST <address>/v1/send -d '{}'` answers 400 when it runs.
+
+An address of our own, `push.breezone.cloud`, needs the DNS of `breezone.cloud` at Cloudflare (see
+`wrangler.toml`): a CNAME or a redirect elsewhere does not do, for want of a certificate.
 
 ## Another relay
 
