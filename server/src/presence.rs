@@ -124,6 +124,13 @@ type Person = (String, Vec<(Option<bool>, Option<bool>)>);
 
 /// Brings what the phones say to their owners, and removes the sources of those signed out.
 pub async fn follow(state: &AppState) -> sqlx::Result<()> {
+    let devices = state.drivers.devices().await;
+    // A source in error says nothing.
+    follow_with(state, |source_id| devices.iter().filter(|d| d.source_id == source_id && d.online).find_map(|d| d.state.as_ref()?.get("presence")?.as_bool())).await
+}
+
+/// `says`: whether the phone a source looks for is there; what it last said holds when it is `None`.
+pub async fn follow_with(state: &AppState, says: impl Fn(i64) -> Option<bool>) -> sqlx::Result<()> {
     let (phones, gone): (Vec<_>, Vec<_>) = db::presence_phones(&state.db).await?.into_iter().partition(|p| p.user_id.is_some());
     for p in &gone {
         db::delete_source(&state.db, p.source_id).await?;
@@ -131,15 +138,9 @@ pub async fn follow(state: &AppState) -> sqlx::Result<()> {
     if !gone.is_empty() {
         state.drivers.reload().await?;
     }
-    if phones.is_empty() {
-        return Ok(());
-    }
-    let devices = state.drivers.devices().await;
     let mut people: BTreeMap<i64, Person> = BTreeMap::new();
     for p in phones {
-        // A source in error says nothing: what the phone last said holds.
-        let says = devices.iter().filter(|d| d.source_id == p.source_id && d.online).find_map(|d| d.state.as_ref()?.get("presence")?.as_bool());
-        let there = says.or(p.there);
+        let there = says(p.source_id).or(p.there);
         if there != p.there {
             db::note_presence_phone(&state.db, p.session_id, there).await?;
         }

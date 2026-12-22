@@ -343,14 +343,17 @@ async fn a_phone_tells_whether_its_owner_is_home() {
     assert_eq!(home.call(&away, Method::GET, "/api/presence/phone", Value::Null).await.1["phone"], Value::Null, "each phone for itself");
     assert_eq!(sources().await, 1);
 
+    // Told here rather than by the network: the machine of the tests may not be allowed to ping.
     // It was there and no longer answers: its owner left. Told by hand since, it holds.
     let session = db::presence_phones(&home.state.db).await.unwrap()[0].session_id;
     db::note_presence_phone(&home.state.db, session, Some(true)).await.unwrap();
     db::set_presence(&home.state.db, id, true).await.unwrap();
-    breezone_server::presence::follow(&home.state).await.unwrap();
+    breezone_server::presence::follow_with(&home.state, |_| None).await.unwrap();
+    assert_eq!(account().await["home"], true, "a server that cannot look for it says nothing");
+    breezone_server::presence::follow_with(&home.state, |_| Some(false)).await.unwrap();
     assert_eq!(account().await["home"], false);
     home.call(&phone, Method::PUT, "/api/presence", json!({"home": true})).await;
-    breezone_server::presence::follow(&home.state).await.unwrap();
+    breezone_server::presence::follow_with(&home.state, |_| Some(false)).await.unwrap();
     assert_eq!(account().await["home"], true);
 
     // An administrator changes where it is looked for; the notifications are left alone.
