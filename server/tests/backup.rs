@@ -113,6 +113,11 @@ async fn configuration_moves_without_secrets_and_restores_in_place() {
     a.sql("INSERT INTO devices (id, source, source_ref, kind, created_at, source_id) VALUES (12, 'hue', '5:heater:1', 'climate.heater', 1, 5)").await;
     a.sql("INSERT INTO comfort_off (device_id, at) VALUES (12, 1)").await;
     a.sql("INSERT INTO heater_modes (device_id, since, until, mode) VALUES (12, 1, 2, 'eco')").await;
+    a.sql("INSERT INTO device_hourly (device_id, field, ts, value) VALUES (11, 'power', 3600, 5.0), (12, 'power', 3600, 5.0)").await;
+    // An automation made since, that ran.
+    a.sql("INSERT INTO automations (id, name, trigger_def, actions, created_at, updated_at) VALUES (9, 'Neuve', '[]', '[]', 1, 1)").await;
+    a.sql("INSERT INTO automation_runs (automation_id, started_at, branch, reason) VALUES (9, 1, 'then', 'essai')").await;
+    a.sql("INSERT INTO device_daily (device_id, field, ts, value) VALUES (11, 'power', 0, 5.0), (12, 'power', 0, 5.0)").await;
     let (s, done) = a.call("POST", "/api/system/config", Some(file)).await;
     assert_eq!(s, 200, "{done}");
     assert_eq!(done["to_pair"], json!([]));
@@ -123,6 +128,9 @@ async fn configuration_moves_without_secrets_and_restores_in_place() {
     assert_eq!(a.one("SELECT secret FROM accounts WHERE kind = 'rte'").await.as_deref(), Some("RTE-SECRET"));
     assert_eq!(a.count("SELECT COUNT(*) FROM readings WHERE installation_id = 7").await, 1);
     assert_eq!(a.count("SELECT COUNT(*) FROM device_samples WHERE device_id = 11").await, 1);
+    assert_eq!(a.count("SELECT COUNT(*) FROM device_hourly h JOIN device_daily d USING (device_id) WHERE device_id = 11").await, 1);
+    assert_eq!(a.count("SELECT (SELECT COUNT(*) FROM device_hourly) + (SELECT COUNT(*) FROM device_daily)").await, 2);
+    assert_eq!(a.count("SELECT COUNT(*) FROM automation_runs").await, 0);
     assert_eq!(a.count("SELECT (SELECT COUNT(*) FROM comfort_off) + (SELECT COUNT(*) FROM heater_modes)").await, 0);
     assert_eq!(a.one("SELECT value FROM settings WHERE key = 'node.signing_key'").await, signing_key);
     let (s, _) = a.call("POST", "/api/auth/login", Some(json!({"username": "alice", "password": "motdepasse2", "device_name": "test"}))).await;

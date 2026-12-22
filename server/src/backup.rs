@@ -283,6 +283,29 @@ fn legacy_grants(file: &Value) -> Result<(Vec<Value>, Vec<Value>), ImportError> 
     Ok((grants, homes))
 }
 
+/// What was about rows that are gone (history, runs, links of this server) follows them, as the
+/// schema says it does when a row is deleted: the foreign keys are off while rows are replaced.
+/// The rows of the file are left alone: one that refers to nothing makes the file invalid.
+async fn drop_orphans(conn: &mut SqliteConnection) -> sqlx::Result<()> {
+    let links: Vec<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT m.name, f.\"table\", f.\"from\", COALESCE(f.\"to\", 'id'), f.on_delete \
+         FROM sqlite_master m, pragma_foreign_key_list(m.name) f WHERE m.type = 'table'",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    for (table, parent, column, key, action) in links {
+        let kept = TABLES.iter().find(|t| t.name == table).map_or(String::new(), |t| format!(" AND NOT ({})", t.filter));
+        let orphan = format!("\"{column}\" IS NOT NULL AND \"{column}\" NOT IN (SELECT \"{key}\" FROM \"{parent}\"){kept}");
+        let sql = match action.as_str() {
+            "CASCADE" => format!("DELETE FROM \"{table}\" WHERE {orphan}"),
+            "SET NULL" => format!("UPDATE \"{table}\" SET \"{column}\" = NULL WHERE {orphan}"),
+            _ => continue,
+        };
+        sqlx::query(AssertSqlSafe(sql)).execute(&mut *conn).await?;
+    }
+    Ok(())
+}
+
 async fn replace_in(conn: &mut SqliteConnection, file: &Value, importer: i64, installations: &[Value], devices: &[Value], sources: &[Value]) -> Result<Imported, ImportError> {
     // Secrets kept for the same module (same driver and hardware).
     let secrets: Vec<(i64, String, String, String)> =
@@ -406,17 +429,7 @@ async fn replace_in(conn: &mut SqliteConnection, file: &Value, importer: i64, in
     let to_connect: Vec<String> =
         sqlx::query_scalar("SELECT kind FROM accounts WHERE secret IS NULL AND kind NOT IN ('airzone', 'weather') ORDER BY id").fetch_all(&mut *conn).await?;
 
-    // What was about rows that are gone: history and links of this server.
-    for q in [
-        "DELETE FROM readings WHERE installation_id NOT IN (SELECT id FROM installations)",
-        "DELETE FROM device_samples WHERE device_id NOT IN (SELECT id FROM devices)",
-        "DELETE FROM heater_modes WHERE device_id NOT IN (SELECT id FROM devices)",
-        "DELETE FROM comfort_off WHERE device_id NOT IN (SELECT id FROM devices)",
-        "DELETE FROM share_installations WHERE installation_id NOT IN (SELECT id FROM installations)",
-        "UPDATE cloud_installations SET installation_id = NULL WHERE installation_id NOT IN (SELECT id FROM installations)",
-    ] {
-        sqlx::query(q).execute(&mut *conn).await?;
-    }
+    drop_orphans(conn).await?;
     let broken: Vec<(String, String)> = sqlx::query_as("SELECT \"table\", parent FROM pragma_foreign_key_check").fetch_all(&mut *conn).await?;
     if let Some((table, parent)) = broken.first() {
         return Err(ImportError::Invalid(format!("{table} refers to a missing row of {parent}")));

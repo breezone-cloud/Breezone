@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.10] - 2026-12-22
+
 ### Added
 
 - Hikvision cameras and recorders on the local network, without an account: picture, live video, and
@@ -49,6 +51,8 @@ All notable changes are documented here. The format follows
   UniFi Protect…) no longer stops answering at the next restart, and is followed when its address
   changes.
 - The history of a device is no longer readable by an account the device was not given to.
+- Restoring a configuration is no longer refused when an automation or a device added since has a
+  history: its history goes with it.
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
 
 ## [0.20.0-beta.9] - 2026-12-22
