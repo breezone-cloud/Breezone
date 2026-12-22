@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.9] - 2026-12-22
+
 ### Changed
 
 - « Réglages › Maison » finds an address: the map goes there and the home is placed on it. The address
