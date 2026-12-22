@@ -82,7 +82,7 @@ impl Driver for WallConnector {
         Ok(Described {
             model: "Tesla Wall Connector".into(),
             firmware: v["firmware_version"].as_str().map(str::to_string),
-            identity: v["serial_number"].as_str().map(|s| format!("twc-{}", s.to_lowercase())),
+            identity: v["serial_number"].as_str().map(|s| s.to_lowercase()),
             devices: vec![
                 device("charger", "energy.power", &["energy.power@1", "energy.meter@1"], "Wall Connector"),
                 device("status", "sensor", &["generic.sensor@1"], "Wall Connector état"),

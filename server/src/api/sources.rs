@@ -341,7 +341,9 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
                 "airzone" => installations.iter().any(|i| i.host == p.host || (p.mac.is_some() && mac(&i.mac) == mac(&p.mac))),
                 driver => sources.iter().any(|s| {
                     let config: Value = serde_json::from_str(&s.config).unwrap_or(Value::Null);
-                    s.driver == driver && (config["host"] == p.host.as_str() || (p.device_id.is_some() && config["device_id"].as_str() == p.device_id.as_deref()))
+                    s.driver == driver
+                        && (config["host"] == p.host.as_str()
+                            || p.device_id.as_deref().zip(config["device_id"].as_str()).is_some_and(|(a, b)| crate::drivers::same_hardware(driver, a, b)))
                 }),
             };
             FoundProduct { product: p, added }

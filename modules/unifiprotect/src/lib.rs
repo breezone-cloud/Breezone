@@ -177,7 +177,7 @@ impl Driver for Protect {
             .map(str::trim)
             .filter(|k| !k.is_empty())
             .ok_or_else(|| Error::Invalid("la clé d'API de la console UniFi est requise (UniFi OS › Paramètres › Control Plane › Intégrations)".into()))?;
-        let device_id = config["device_id"].as_str().map(str::trim).filter(|d| !d.is_empty()).map(str::to_string);
+        let device_id = config["device_id"].as_str().map(|d| d.trim().trim_start_matches("unifi-protect-")).filter(|d| !d.is_empty()).map(str::to_string);
         Ok(Protect {
             host: host.trim_start_matches("https://").trim_end_matches('/').to_string(),
             key: key.to_string(),
@@ -232,7 +232,7 @@ impl Driver for Protect {
         Ok(Described {
             model: format!("UniFi Protect{}", nvr.as_ref().and_then(|n| n["name"].as_str()).map(|n| format!(" · {n}")).unwrap_or_default()),
             firmware: info["applicationVersion"].as_str().map(str::to_string),
-            identity: identity.map(|i| format!("unifi-protect-{i}")),
+            identity,
             devices,
         })
     }

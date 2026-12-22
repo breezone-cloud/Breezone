@@ -376,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-govee"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-nanoleaf"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -813,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-tesla_wall_connector"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -870,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-unifiprotect"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]

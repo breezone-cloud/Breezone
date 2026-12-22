@@ -1025,6 +1025,52 @@ async fn the_shelly_module_hears_its_websocket() {
     assert!(off, "the change told by the Shelly shows within 4 s");
 }
 
+/// A light added by its address learns who it is, and is still known at the next start: also with
+/// the identity earlier versions kept, the name of its module before it.
+#[tokio::test]
+async fn a_light_added_by_its_address_is_known_after_a_restart() {
+    use axum::{routing::get, Json, Router};
+    use breezone_server::modules::package;
+    let _serial = SERIAL.lock().await;
+    let fake = Router::new()
+        .route("/elgato/accessory-info", get(|| async { Json(json!({"productName": "Elgato Key Light", "serialNumber": "BW1"})) }))
+        .route("/elgato/lights", get(|| async { Json(json!({"numberOfLights": 1, "lights": [{"on": 1, "brightness": 40, "temperature": 200}]})) }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let light = listener.local_addr().unwrap().to_string();
+    tokio::spawn(async move { axum::serve(listener, fake).await.unwrap() });
+
+    let dir = tempfile_dir("elgato");
+    std::fs::create_dir_all(dir.join("app/modules")).unwrap();
+    let manifest = include_str!("../../modules/elgato/manifest.json");
+    std::fs::write(dir.join("app/modules/elgato-1.0.0.bzm"), package::build(manifest, Some(&wasm("elgato")), &[]).unwrap()).unwrap();
+    let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
+    cfg.web_dir = dir.join("app/web");
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, breezone_server::app(state)).await.unwrap() });
+    let http = reqwest::Client::new();
+    let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
+    let token = v["access_token"].as_str().unwrap().to_string();
+    for (config, name) in
+        [(json!({"host": light}), "neuve"), (json!({"host": light, "device_id": "elgato-BW1"}), "ancienne"), (json!({"host": light, "device_id": "BW2"}), "une autre")]
+    {
+        let source: Value = http
+            .post(format!("{base}/api/sources"))
+            .bearer_auth(&token)
+            .json(&json!({"driver": "elgato", "name": name, "config": config}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(source["status"]["state"] == "online", name != "une autre", "{name}: {source}");
+    }
+    let sources: Value = http.get(format!("{base}/api/sources")).bearer_auth(&token).send().await.unwrap().json().await.unwrap();
+    assert_eq!(sources.as_array().unwrap().iter().find(|s| s["name"] == "neuve").unwrap()["config"]["device_id"], "BW1", "{sources}");
+}
+
 /// Every module shipped with Breezone (lot L8) compiles against the host, fits its manifest, and
 /// opens a source from a configuration like the one its driver compiled in takes.
 #[tokio::test]

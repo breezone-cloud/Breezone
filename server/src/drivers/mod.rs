@@ -597,10 +597,23 @@ fn dated_times(end: i64, over: i64, written: Option<i64>, interval: i64) -> Vec<
     times
 }
 
+/// Who a piece of hardware is, without the name of its module some put before (`elgato-BW1`): the
+/// search and the modules themselves know it bare.
+fn bare_identity<'a>(driver: &str, identity: &'a str) -> &'a str {
+    let identity = identity.trim();
+    identity.strip_prefix(driver).and_then(|i| i.strip_prefix('-')).filter(|i| !i.is_empty()).unwrap_or(identity)
+}
+
+/// Whether two identities are of one piece of hardware, however its MAC address is written.
+pub(crate) fn same_hardware(driver: &str, a: &str, b: &str) -> bool {
+    let plain = |i| bare_identity(driver, i).chars().filter(|c| !matches!(c, ':' | '-')).flat_map(char::to_lowercase).collect::<String>();
+    plain(a) == plain(b)
+}
+
 /// The identity of the hardware a source was configured with (`device_id`).
 fn config_identity(source: &db::Source) -> Option<String> {
     let config: Value = serde_json::from_str(&source.config).ok()?;
-    config["device_id"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
+    config["device_id"].as_str().map(|i| bare_identity(&source.driver, i)).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 /// A number of the state worth a history (a switch counts as 0 or 1: its mean is the time on).
@@ -830,7 +843,10 @@ impl Runtime {
                     r
                 }
                 None => {
-                    let config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
+                    let mut config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
+                    if let Some(identity) = config_identity(&source) {
+                        config["device_id"] = Value::from(identity);
+                    }
                     let secret = source.secret.as_deref().and_then(|s| crate::crypto::decrypt(&self.key, s));
                     // A module is loaded only for a source that runs.
                     let created = if !source.enabled {
@@ -1020,7 +1036,7 @@ impl Runtime {
         if let Some((source, identity)) = identity {
             let mut config: Value = serde_json::from_str(&source.config).unwrap_or_else(|_| Value::Object(Map::new()));
             if let Some(o) = config.as_object_mut() {
-                o.insert("device_id".into(), Value::from(identity));
+                o.insert("device_id".into(), Value::from(bare_identity(&source.driver, &identity)));
             }
             let text = config.to_string();
             match db::update_source(&self.db, id, &source.name, &text, source.enabled).await {
@@ -1209,7 +1225,7 @@ impl Runtime {
         self.searched.write().await.insert(id, Instant::now());
         let identity = self.sources.read().await.get(&id).and_then(|r| Some((config_identity(&r.source)?, r.source.driver.clone())));
         let seen = identity.as_ref().and_then(|(identity, driver)| {
-            let p = products.iter().find(|p| p.driver == driver.as_str() && p.device_id.as_deref() == Some(identity.as_str()))?;
+            let p = products.iter().find(|p| p.driver == driver.as_str() && p.device_id.as_deref().is_some_and(|d| same_hardware(driver, d, identity)))?;
             // Hardware paired with a code (HomeKit) that can be added again is no longer paired with anyone.
             let by_code = crate::modules::manifest(p.driver).is_some_and(|m| m.pairing == crate::modules::manifest::Pairing::Code);
             Some(Seen { host: p.host.clone(), paired: by_code.then_some(!p.supported) })
@@ -1227,7 +1243,9 @@ impl Runtime {
             let Some(identity) = config_identity(&source) else { continue };
             let mut config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
             let old = config["host"].as_str().unwrap_or_default().to_string();
-            let Some(found) = products.iter().find(|p| p.driver == source.driver && p.device_id.as_deref() == Some(identity.as_str()) && p.host != old) else {
+            let Some(found) =
+                products.iter().find(|p| p.driver == source.driver && p.device_id.as_deref().is_some_and(|d| same_hardware(&source.driver, d, &identity)) && p.host != old)
+            else {
                 continue;
             };
             config["host"] = Value::from(found.host.clone());
@@ -1549,6 +1567,15 @@ impl Runtime {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hardware_is_known_with_or_without_the_name_of_its_module() {
+        assert_eq!((bare_identity("elgato", "elgato-BW1"), bare_identity("elgato", " BW1 "), bare_identity("elgato", "elgato-")), ("BW1", "BW1", "elgato-"));
+        // Part of the identity itself.
+        assert_eq!(bare_identity("shelly", "shellypro3em-a1b2"), "shellypro3em-a1b2");
+        assert!(same_hardware("lifx", "lifx-d073d5000001", "D0:73:D5:00:00:01"));
+        assert!(!same_hardware("lifx", "lifx-d073d5000001", "D0:73:D5:00:00:02"));
+    }
 
     #[test]
     fn a_device_of_the_cloud_and_one_of_a_local_module_are_the_same_by_name_and_family() {

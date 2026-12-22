@@ -87,7 +87,7 @@ impl Nanoleaf {
         }
         let v = a.json()?;
         if let (Some(want), Some(got)) = (&self.serial, v["serialNo"].as_str()) {
-            if want != got {
+            if !want.eq_ignore_ascii_case(got) {
                 return Err(Error::Unreachable(format!("another Nanoleaf answers at {} ({got})", self.host)));
             }
         }

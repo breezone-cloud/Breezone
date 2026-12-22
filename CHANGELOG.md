@@ -31,6 +31,9 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- A device added by its address (Elgato, Bond, HomeWizard, MusicCast, Daikin, HEOS, Gree, Govee,
+  UniFi Protect…) no longer stops answering at the next restart, and is followed when its address
+  changes.
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
 
 ## [0.20.0-beta.9] - 2026-12-22

@@ -29,7 +29,7 @@ fn a_car_charging_on_three_phases() {
     at("10.0.0.60", "PGT21100000A");
     let w = source("10.0.0.60");
     let d = w.describe().unwrap();
-    assert_eq!((d.identity.as_deref(), d.firmware.as_deref()), (Some("twc-pgt21100000a"), Some("24.36.3+gd8bf3fb5e04a19")));
+    assert_eq!((d.identity.as_deref(), d.firmware.as_deref()), (Some("pgt21100000a"), Some("24.36.3+gd8bf3fb5e04a19")));
     let states = testing::check(&w, MANIFEST);
     assert_eq!(states["charger"]["power"], json!(11040.2));
     assert_eq!(states["charger"]["power_b"], json!(3719.1));

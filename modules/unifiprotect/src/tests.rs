@@ -80,7 +80,7 @@ fn cameras_lights_and_sensors() {
     console("10.0.0.1", "key-a", "nvr-a");
     let p = open("10.0.0.1", "key-a");
     let d = p.describe().unwrap();
-    assert_eq!((d.model.as_str(), d.firmware.as_deref(), d.identity.as_deref()), ("UniFi Protect · UDM Pro", Some("6.0.53"), Some("unifi-protect-nvr-a")));
+    assert_eq!((d.model.as_str(), d.firmware.as_deref(), d.identity.as_deref()), ("UniFi Protect · UDM Pro", Some("6.0.53"), Some("nvr-a")));
     let devices: Vec<(String, String, Vec<String>)> = d.devices.iter().map(|d| (d.reference.clone(), d.name.clone(), d.traits.clone())).collect();
     assert_eq!(
         devices,
