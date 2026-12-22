@@ -20,6 +20,16 @@ All notable changes are documented here. The format follows
   and the doorbell of an Opener as a button.
 - Rain Bird irrigation controllers (LNK WiFi module): each zone, the rain sensor and the rain delay.
 - Synology NAS: processor, memory, network, volumes, temperatures and state of the disks.
+- Comfort profiles (Comfort, Eco, Away…): what the zones, the air conditioners and the pilot-wire
+  heaters hold, with exceptions by room. The automations and the scenes follow them, one tap applies
+  them to the whole home, on the web and in the app.
+- Zones and heaters show what the automations plan for them over the next days, and the profiles page
+  what they plan over the week.
+- Automations: a trigger when a device stops answering (one device or any), a condition on whether a
+  device answers, and the name of the device in the message.
+- Automation recipes: comfort in the morning and the evening, empty home, silent devices.
+- The Airzone module copies the schedules of the Airzone app into automations and switches them off
+  in Airzone, and can put them back.
 
 ### Changed
 
@@ -27,6 +37,8 @@ All notable changes are documented here. The format follows
   a broadcast.
 - Matter: a Thread network changed on the border router is given to the Matter server within five
   minutes.
+- The schedules of the Airzone app are no longer shown nor edited among the automations, on the web and
+  in the app: copy them into automations from the Airzone module.
 - A Zigbee network that does not answer says that its coordinator is probably out of reach.
 
 ### Fixed

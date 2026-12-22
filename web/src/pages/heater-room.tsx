@@ -18,6 +18,7 @@ import {
   HoldFlag,
   useHeaterModes,
 } from "@/components/heaters"
+import { ComfortPlanCard } from "@/components/comfort-plan"
 import { RoomWindowCard } from "@/components/shedding"
 import { roomHold, useHolds, useShedding } from "@/lib/shedding"
 import {
@@ -312,6 +313,9 @@ function RoomDetail({
   const mode: HeaterMode | null = sharedMode(room.heaters)
   const tone = mode && mode !== "off" ? HEATER_MODE_TONE[mode] : null
   const { temp, humidity, power } = roomReadings(room, devices)
+  // One on its own schedule is left to it: another tells what is planned.
+  const planned =
+    room.heaters.find((d) => heaterMode(d) !== "schedule") ?? room.heaters[0]
   const hold = roomHold(room.heaters, useHolds())
   const rule = useShedding().data?.windows.find(
     (w) => w.room_id === room.room?.id
@@ -384,6 +388,7 @@ function RoomDetail({
       </Card>
       <div className="flex flex-col gap-6">
         <RoomModes room={room} />
+        <ComfortPlanCard device={planned} />
         <RoomWindowCard roomId={room.room?.id ?? null} devices={devices} />
         <RoomHeaters room={room} />
         <RoomHistory room={room} devices={devices} />

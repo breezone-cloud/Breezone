@@ -732,7 +732,9 @@ peut durer un moment : `for_ms` (50 … 3 600 000 ms), puis `then: "restore"` (p
 lumière revient comme elle était juste avant) ou `"off"` (elle s'éteint). Une lumière tient au
 plus court `flash_min_ms` de son état (1 s quand elle ne le dit pas) : une durée plus courte dure
 ce minimum. Relancée pendant son moment, la durée repart et la lumière revient toujours à son état
-d'avant le premier. Avec `delay_minutes`, le moment commence à la fin du délai. Droits : une zone demande le pilotage de son installation (et
+d'avant le premier. Avec `delay_minutes`, le moment commence à la fin du délai. Ou suivre un profil
+de confort : `{comfort: {profile_id, room_id}}`, comme l'étape `comfort` d'un automatisme, sans
+délai. Droits : une zone demande le pilotage de son installation (et
 le droit « routines » pour modifier la scène) ; un appareil de module, un administrateur. Les
 scènes qui pilotent des appareils de modules sont visibles de tous, comme `/api/devices`.
 
@@ -865,6 +867,43 @@ Régulation :
   plus suffire, elle charge à son maximum depuis le réseau, juste à temps (marge de 15 min) ;
 - chaque démarrage et chaque arrêt est dans le journal (`kind: "automation"`).
 
+## Profils de confort
+
+Un **profil de confort** dit ce que tiennent les zones, les climatiseurs et les radiateurs à fil
+pilote de la maison de ce serveur : une température de chauffage et une de climatisation (ou
+éteindre), un mode de radiateur, et des exceptions par pièce. **Quand** le suivre, ce sont les
+automatismes (étape `comfort`) et les scènes qui le disent.
+
+Une zone prend la température de son mode en cours, sauf si le profil a un `mode` : il le change
+alors aussi (pour tout le système dans une installation Airzone). Un profil n'allume pas ce qui est
+éteint, sauf si un profil l'avait éteint ; il laisse un radiateur en mode Programme à son planning.
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET 🔒 | `/api/comfort/profiles` | `[Profile]` |
+| POST 👑 | `/api/comfort/profiles` | `ProfileInput` (20 profils au plus ; 400 s'il ne règle rien) → 201, le profil |
+| PUT / DELETE 👑 | `/api/comfort/profiles/{id}` | Même corps → le profil ; supprimer → 204, ce qu'il avait réglé reste |
+| GET 🔒 | `/api/comfort/plan` | La semaine de toute la maison (ci-dessous) |
+| POST 🔒 | `/api/comfort/apply` | `{profile_id, room_id}` : l'applique maintenant à ce que l'utilisateur peut piloter → `{results: [{device_id, ok, error}]}` ; `profile_id: null` : celui prévu à cette heure ; `room_id: null` : toute la maison |
+| GET 🔒 | `/api/devices/{id}/comfort` | Ce que les automatismes prévoient pour une zone, un climatiseur ou un radiateur |
+
+`ProfileInput` : `{name, color?, mode?: "heat"|"cool", heat?, cool?, heater?, rooms?: [{room_id,
+leave?, heat?, cool?, heater?}]}` ; `heat` et `cool` : une température ou `"off"` ; `heater` : un mode
+de `climate.heater` ; absent ou `null` : laissé tel quel (dans une pièce : comme le profil) ; `leave` :
+rien ne change dans cette pièce. `Profile` ajoute `{id, automations, scenes}` (`[{id, name}]` : ce qui
+l'applique, parmi ce que l'utilisateur voit).
+
+`/api/comfort/plan` : `{week: [{days: [1 … 7], segments: [{start, end, effect}]}], automations: [{id,
+name, enabled, summary, placed}]}` ; `start`/`end` en minutes depuis minuit, les jours pareils réunis ;
+`placed: false` : aucun déclencheur à une heure, donc hors des frises.
+
+`/api/devices/{id}/comfort` : `{profiles: [{id, name, color}], own_schedule, days: [{day, color,
+segments: [{start, end, effect, automation_id}]}], next: {at, effect, automation} | null, automations:
+[{id, name}]}` ; `own_schedule` : un radiateur en mode Programme, que les profils laissent.
+
+`effect` : `{mode: "comfort", profile_id}` ou `{mode: "set", on, setpoint, to}` (un réglage donné sans
+profil ; `to` : le mode), `null` : rien de dit.
+
 ## Automatismes « quand… si… alors… sinon… » (exécutés par Breezone)
 
 Fonction `automations@1`. Une règle : 1 à 3 déclencheurs (un seul suffit), jusqu'à 8 conditions
@@ -920,7 +959,11 @@ l'historique le dit. Refusé (`400`) sans déclencheur qui dure ; rien pour
   prend cette valeur (et la garde `for_minutes`) ;
 - `{kind:"tariff", profile?, slot?}` : le tarif de la maison passe dans un type de jour (`profile`,
   l'id d'un profil du tarif : « Jour bleu ») et/ou une plage (`slot`, son nom : « HC ») ; l'un des
-  deux au moins.
+  deux au moins ;
+- `{kind:"unreachable", device_id?, for_minutes}` : un appareil ne répond plus depuis `for_minutes`
+  (10 par défaut) ; sans `device_id`, n'importe lequel, sauf les enceintes et les téléviseurs, qu'on
+  éteint. Plusieurs appareils perdus ensemble ne lancent la règle qu'une fois ; « ensuite » (`over`)
+  part quand l'appareil répond de nouveau.
 
 `Measure` : `{kind:"energy", flow:"export"|"import"|"solar"|"home"}` (W ; `export` = puissance
 injectée au réseau) | `{kind:"device", device_id, field}` | `{kind:"outdoor"}` |
@@ -944,6 +987,7 @@ facing}` | `{kind:"presence", home, user?}` (quelqu'un est à la maison, ou pers
 `{kind:"tariff", day?: "today"|"tomorrow", profile?, slot?}` (le tarif est dans ce type de jour
 et/ou cette plage ; demain : un type de jour seulement, connu une fois sa couleur annoncée pour un
 calendrier qui suit les couleurs) |
+`{kind:"reachable", device_id, reachable}` (l'appareil répond, ou non) |
 `{kind:"group", match, conditions}` (2 conditions ou plus, un seul niveau). `match` dit
 comment les conditions sont réunies : `all` (et, par défaut) ou `any` (ou) ; une condition qu'on ne
 peut pas lire (appareil injoignable) ne décide que si les autres ne le font pas.
@@ -964,7 +1008,10 @@ l'historique le dit) | `{kind:"notify", message}` (1 à 200 caractères : écrit
 le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aux
 téléphones enregistrés (`/api/push`) des comptes qui reçoivent les notifications, pour un
 utilisateur seulement s'il voit tous les appareils de l'automatisme ; et au
-sujet ntfy réglé, avec le titre « Breezone · nom de la règle ») |
+sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
+`{dispositivo}` y est remplacé par le nom de l'appareil qui a déclenché la règle) |
+`{kind:"comfort", profile_id?, room_id?}` (suit un profil de confort, voir « Profils de confort » ;
+sans `profile_id`, celui prévu à cette heure ; sans `room_id`, toute la maison) |
 `{kind:"surplus", device_id, enabled, power?, min_on_minutes?, tolerance?, mode?, setpoint?}` (une
 prise pilotée ou une zone suit le surplus solaire, dans l'ordre de la priorité de cet automatisme,
 jusqu'à ce qu'un automatisme lui dise autre chose : `power` en W, 1 … 20 000, requis pour la
@@ -996,7 +1043,7 @@ qu'un automatisme de plus haute priorité tient (une exécution en cours de lui 
 l'a mis sur le surplus ; une borne : il lui a dit de charger sur le surplus) n'est pas faite : le
 passage le dit (« … laissé à « Nom », de priorité plus haute »).
 
-`branch` d'un passage : `then`, `else`, `skipped` (déclenchée, conditions fausses, pas de « sinon » :
+`branch` d'un passage : `then`, `else`, `over` (« ensuite »), `skipped` (déclenchée, conditions fausses, pas de « sinon » :
 `reason` dit lesquelles et ce qu'elles valaient) ou `busy` (elle tournait déjà). `ended` : `done`,
 `stopped` (une attente a expiré avec `on_timeout: stop`), `cancelled` (recommencée, modifiée ou
 désactivée), `interrupted` (arrêt du serveur) ; `null` tant qu'elle tourne.
@@ -1238,7 +1285,9 @@ programmation Airzone) ; de quoi n'afficher que l'installation choisie. Seul ce 
 
 Airzone reste maître de ses programmations et les exécute ; Breezone les affiche et les modifie
 sur Airzone Cloud (l'API locale du WebServer n'en a pas). Nécessite le compte Airzone mémorisé.
-Synchronisation toutes les heures, à la demande et après la liaison d'une installation.
+Synchronisation toutes les heures, à la demande et après la liaison d'une installation. Le web et
+l'application ne les affichent plus dans les programmations : le module Airzone les recopie en
+automatismes.
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -1249,6 +1298,9 @@ Synchronisation toutes les heures, à la demande et après la liaison d'une inst
 | PUT 🔒 | `/api/airzone/schedules/{cloud_id}/{id}/enabled` | `{enabled}` |
 | PUT 🔒 | `/api/airzone/schedules/enabled` | `{enabled}` (administrateur) : `false` désactive chez Airzone toutes celles qui sont actives et retient lesquelles, pour que les automatismes et programmations de Breezone ne leur fassent pas concurrence ; `true` réactive celles-là seulement |
 | DELETE 🔒 | `/api/airzone/schedules/{cloud_id}/{id}` | Supprime chez Airzone |
+| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent |
+| POST 👑 | `/api/airzone/schedules/copy` | `{keys}` : les recopie en automatismes et les désactive chez Airzone → idem avec `failed:[{name, error}]` ; ce qu'Airzone refuse de désactiver n'est pas recopié |
+| POST 👑 | `/api/airzone/schedules/restore` | `{keys}` : l'inverse : désactive les copies (gardées) et réactive chez Airzone → idem |
 
 `AirzoneSchedule` : `{cloud_id, installation, installation_id, id, name, enabled, kind, days (ISO,
 1 = lundi), time, zones, action: ZoneCommand ({on:false} | {on:true, setpoint?} | {mode, setpoint?}),

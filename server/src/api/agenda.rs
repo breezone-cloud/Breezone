@@ -78,11 +78,12 @@ impl Touches {
         }
     }
 
-    fn scene(&mut self, actions: &[RoutineAction]) {
+    fn scene(&mut self, ctx: &Context, actions: &[RoutineAction]) {
         for a in actions {
             match a {
                 RoutineAction::Zone(z) => self.installation(z.installation_id),
                 RoutineAction::Device(d) => self.device(d.command.device_id),
+                RoutineAction::Comfort(c) => ctx.comfort_members(c.comfort.room_id).into_iter().for_each(|d| self.device(d.id)),
             }
         }
     }
@@ -109,7 +110,7 @@ fn push(types: &mut Vec<&'static str>, t: Option<&'static str>) {
 fn scene_types(ctx: &Context, actions: &[RoutineAction], types: &mut Vec<&'static str>) {
     for a in actions {
         match a {
-            RoutineAction::Zone(_) => push(types, Some("climate")),
+            RoutineAction::Zone(_) | RoutineAction::Comfort(_) => push(types, Some("climate")),
             RoutineAction::Device(d) => push(types, device_type(ctx, d.command.device_id)),
         }
     }
@@ -157,7 +158,7 @@ pub(super) async fn day(State(state): State<AppState>, user: AuthUser, Query(q):
         for id in rule.scenes() {
             if let Some((_, actions)) = scenes.get(&id) {
                 scene_types(&ctx, actions, &mut types);
-                touches.scene(actions);
+                touches.scene(&ctx, actions);
             }
         }
         rules.insert(row.id, (row, rule, types, scene, touches));
@@ -222,7 +223,7 @@ pub(super) async fn day(State(state): State<AppState>, user: AuthUser, Query(q):
             Target::Scene { routine_id } => {
                 if let Some((name, actions)) = scenes.get(routine_id) {
                     scene_types(&ctx, actions, &mut types);
-                    touches.scene(actions);
+                    touches.scene(&ctx, actions);
                     scene = Some(name.clone());
                 }
             }

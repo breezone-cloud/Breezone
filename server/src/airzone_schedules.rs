@@ -511,6 +511,81 @@ pub async fn run_sync(state: AppState) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Copied into automations
+// ---------------------------------------------------------------------------------------
+
+/// The automations each schedule was copied into: `{"cloud_id/id": [automation ids]}` (JSON).
+pub const KEY_COPIED: &str = "airzone_schedules_copied";
+
+/// How a schedule is named in the settings and by the clients that copy it.
+pub fn key(s: &ScheduleView) -> String {
+    format!("{}/{}", s.cloud_id, s.id)
+}
+
+pub async fn copied(state: &AppState) -> ApiResult<HashMap<String, Vec<i64>>> {
+    Ok(db::get_setting(&state.db, KEY_COPIED).await?.and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default())
+}
+
+pub async fn set_copied(state: &AppState, copied: &HashMap<String, Vec<i64>>) -> ApiResult<()> {
+    Ok(db::set_setting(&state.db, KEY_COPIED, &serde_json::to_string(copied).unwrap_or_default()).await?)
+}
+
+/// Why a schedule cannot be copied into automations (`None`: it can). `device`: the device of a
+/// zone of its installation.
+pub fn not_copyable(s: &ScheduleView, elsewhere: bool, device: &impl Fn(&ZoneRef) -> Option<i64>) -> Option<Text> {
+    if elsewhere {
+        return Some(crate::text!("logement d'un autre Breezone : recopiez-la là-bas", "home of another Breezone: copy it there", "vivienda de otro Breezone: cópiela allí"));
+    }
+    if s.note.is_some() {
+        return s.note.clone();
+    }
+    if s.time.is_none() || s.days.is_empty() || s.action.is_empty() {
+        return Some(crate::text!("ni heure ni action lisibles", "no readable time or action", "sin hora ni acción legibles"));
+    }
+    if s.zones.is_empty() || s.zones.iter().any(|z| device(z).is_none()) {
+        return Some(crate::text!("une de ses zones est inconnue de Breezone", "Breezone does not know one of its zones", "Breezone no conoce una de sus zonas"));
+    }
+    None
+}
+
+/// The automations that do what a schedule does: one for its start, one for its end when it has
+/// one, cut when it has more zones than a rule has actions.
+pub fn to_automations(s: &ScheduleView, enabled: bool, device: &impl Fn(&ZoneRef) -> Option<i64>) -> Vec<Value> {
+    let Some(time) = s.time.as_deref() else { return vec![] };
+    let mut out = vec![];
+    let mut rule = |name: String, time: &str, days: &[u8], action: &ZoneCommand| {
+        let mut systems: Vec<i64> = vec![];
+        let mut steps: Vec<Value> = vec![];
+        for z in &s.zones {
+            let mut command = action.clone();
+            // The mode is that of the system: once for its zones.
+            if systems.contains(&z.system_id) {
+                command.mode = None;
+            } else {
+                systems.push(z.system_id);
+            }
+            if let (Some(id), false) = (device(z), command.is_empty()) {
+                steps.push(json!({"kind": "device", "device_id": id, "trait": "climate.zone", "action": "set", "params": command}));
+            }
+        }
+        let parts = steps.chunks(crate::automations::MAX_ACTIONS).count();
+        let days: &[u8] = if days.len() == 7 { &[] } else { days };
+        for (i, actions) in steps.chunks(crate::automations::MAX_ACTIONS).enumerate() {
+            let name = if parts > 1 { format!("{name} ({}/{parts})", i + 1) } else { name.clone() };
+            out.push(json!({"name": name, "enabled": enabled, "triggers": [{"kind": "time", "time": time, "days": days}], "actions": actions}));
+        }
+    };
+    let name = if s.name.trim().is_empty() { "Airzone" } else { s.name.trim() };
+    rule(name.to_string(), time, &s.days, &s.action);
+    if let Some(end) = s.end.as_ref().filter(|e| !e.action.is_empty()) {
+        // An end before the start is that of the next day.
+        let days: Vec<u8> = if end.time.as_str() > time { s.days.clone() } else { s.days.iter().map(|d| d % 7 + 1).collect() };
+        rule(crate::tr!("{0} (fin)", "{0} (end)", "{0} (fin)", name), &end.time, &days, &end.action);
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------------------
 // Writes (Airzone Cloud)
 // ---------------------------------------------------------------------------------------
 
@@ -636,6 +711,31 @@ mod tests {
         assert_eq!(v.action, ZoneCommand { mode: Some(OperationMode::Heating), setpoint: Some(21.0), ..Default::default() });
         let cal = json!({ "_id": "c1", "name": "Vacances", "type": "calendar", "start_conf": { "start_month": 6 } });
         assert!(!view("c", "Maison", None, &cal, vec![]).editable);
+    }
+
+    #[test]
+    fn a_schedule_becomes_automations() {
+        let raw = json!({ "_id": "s1", "name": "Nuit", "type": "week", "prog_enabled": true,
+            "start_conf": { "days": [4, 6], "hour": 22, "minutes": 0, "mode": 3, "setpoint": 18 },
+            "end_conf": { "hour": 6, "minutes": 30, "power": true, "setpoint": 21 } });
+        let zones = vec![ZoneRef { system_id: 1, zone_id: 1 }, ZoneRef { system_id: 1, zone_id: 2 }];
+        let s = view("c", "Maison", Some(1), &raw, zones.clone());
+        let device = |z: &ZoneRef| Some(10 + z.zone_id);
+        assert_eq!(not_copyable(&s, false, &device), None);
+        assert!(not_copyable(&s, true, &device).is_some(), "the home of another Breezone");
+        assert!(not_copyable(&s, false, &|_: &ZoneRef| None).is_some(), "an unknown zone");
+        let rules = to_automations(&s, true, &device);
+        assert_eq!(rules.len(), 2);
+        assert_eq!(rules[0]["triggers"], json!([{"kind": "time", "time": "22:00", "days": [5, 7]}]));
+        assert_eq!(rules[0]["actions"][0]["params"], json!({"mode": "heating", "setpoint": 18.0}));
+        assert_eq!(rules[0]["actions"][1]["params"], json!({"setpoint": 18.0}), "the mode of the system once");
+        assert_eq!(rules[1]["triggers"], json!([{"kind": "time", "time": "06:30", "days": [6, 1]}]), "the day after");
+        let cal = view("c", "Maison", Some(1), &json!({ "_id": "c1", "type": "calendar", "start_conf": {} }), zones);
+        assert!(not_copyable(&cal, false, &device).is_some());
+        // More zones than a rule has actions.
+        let many = ScheduleView { zones: (1..=15).map(|zone_id| ZoneRef { system_id: 1, zone_id }).collect(), end: None, ..s };
+        let rules = to_automations(&many, false, &device);
+        assert_eq!((rules.len(), rules[1]["name"].as_str().unwrap(), &rules[1]["enabled"]), (2, "Nuit (2/2)", &json!(false)));
     }
 
     #[test]

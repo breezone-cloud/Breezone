@@ -12,7 +12,8 @@ import type {
   TimerTarget,
   ZoneCommand,
 } from "@/lib/api"
-import { api, isDeviceAction } from "@/lib/api"
+import { api, isComfortAction, isDeviceAction } from "@/lib/api"
+import { comfortDevices } from "@/lib/comfort"
 import {
   useChosenInstallations,
   useChosenRooms,
@@ -113,6 +114,7 @@ export function startableScenes(
   devices: DeviceView[],
   installations: Installation[]
 ) {
+  const climate = comfortDevices(devices, installations)
   const controllable = new Set(
     installations.filter((i) => i.controllable).map((i) => i.id)
   )
@@ -123,7 +125,14 @@ export function startableScenes(
       r.actions.every((a) =>
         isDeviceAction(a)
           ? devices.find((d) => d.id === a.device_id)?.can_control
-          : controllable.has(a.installation_id)
+          : isComfortAction(a)
+            ? climate.every(
+                (d) =>
+                  (a.comfort.room_id !== null &&
+                    d.room_id !== a.comfort.room_id) ||
+                  d.can_control
+              )
+            : controllable.has(a.installation_id)
       )
   )
 }

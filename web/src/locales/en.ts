@@ -258,8 +258,6 @@ const en: Record<string, string> = {
   " depuis {address}": " from {address}",
   "« {name} » : {failed} action(s) en échec":
     "“{name}”: {failed} action(s) failed",
-  "« {name} » activée chez Airzone": "“{name}” enabled on Airzone",
-  "« {name} » désactivée chez Airzone": "“{name}” disabled on Airzone",
   "« {name} » est pilotée par ce serveur ({local})":
     "“{name}” is driven by this server ({local})",
   "« {name} » est reliée": "“{name}” is linked",
@@ -464,7 +462,6 @@ const en: Record<string, string> = {
   Connexion: "Connection",
   "Connexion…": "Connecting…",
   Consigne: "Setpoint",
-  "Consigne (°)": "Setpoint (°)",
   "Consigne °": "Setpoint °",
   Copier: "Copy",
   "aucun téléphone": "no phone",
@@ -558,12 +555,9 @@ const en: Record<string, string> = {
     "In return for the invitation of “{name}”.",
   "En semaine": "Weekdays",
   "Enregistré dans les réglages.": "Saved in the settings.",
-  "Enregistrée dans votre compte Airzone, qui l'exécute — comme si vous l'aviez créée dans l'application Airzone.":
-    "Saved in your Airzone account, which runs it — as if you had created it in the Airzone app.",
   Enregistrer: "Save",
   "Enregistrer et tester": "Save and test",
   "Enregistrer l'adresse": "Save the address",
-  "Envoi à Airzone…": "Sending to Airzone…",
   "Envoi en cours": "Sending",
   Erreur: "Error",
   "et {n} autre": "and {n} other",
@@ -641,8 +635,6 @@ const en: Record<string, string> = {
     "The other server may also share its installations with you: they will show under “Which servers share with this one” once the request is accepted.",
   "L'installation est sur un autre site, pilotée par le serveur Breezone installé là-bas. Sur ce serveur : Réglages › Serveurs › Nouveau partage, puis ajoutez son jeton ici. Les installations partagées sont reconnues automatiquement (même WebServer).":
     "The installation is on another site, driven by the Breezone server installed there. On that server: Settings › Servers › New share, then add its token here. Shared installations are recognised automatically (same WebServer).",
-  "La programmation est supprimée de votre compte Airzone.":
-    "The schedule is deleted from your Airzone account.",
   "La synchronisation s'arrête. Vos installations et groupes restent dans Breezone.":
     "Synchronisation stops. Your installations and groups stay in Breezone.",
   "Lancée à la demande et exécutée par le serveur Breezone. Chaque action peut attendre (« après 2 h »). Pour une heure fixe, créez une programmation.":
@@ -747,10 +739,7 @@ const en: Record<string, string> = {
     "Several actions started at once; each one can wait (e.g. switch the living room off right away, upstairs after 2 h).",
   Port: "Port",
   "Pour qui": "For whom",
-  "Programmation enregistrée chez Airzone": "Schedule saved on Airzone",
-  "Programmation supprimée chez Airzone": "Schedule deleted on Airzone",
   Programmations: "Schedules",
-  "Programmations Airzone": "Airzone schedules",
   Programmer: "Schedule",
   "Proposer à l'autre serveur de partager aussi ses installations avec celui-ci. Il choisira lesquelles en ajoutant le jeton ; elles apparaîtront ici quand vous accepterez sa demande.":
     "Offer the other server to share its installations with this one too. It will choose which ones when adding the token; they will show here when you accept its request.",
@@ -2023,9 +2012,6 @@ const en: Record<string, string> = {
   "Coût réseau / gain solaire": "Grid cost / solar gain",
   "achetés au réseau / économisés ou revendus":
     "bought from the grid / saved or sold",
-  "Programmations Airzone actives": "Airzone schedules on",
-  "Désactivées par Breezone, sur toutes les installations : seuls les automatismes et les programmations de Breezone pilotent la climatisation. Réactivez-les pour qu'Airzone les exécute à nouveau, comme elles étaient.":
-    "Switched off by Breezone, on every installation: only Breezone's automations and schedules drive the climate. Switch them on for Airzone to run them again, as they were.",
   "Avec son port HomeKit : l'adresse IP, deux-points, puis le port (souvent dans l'application du fabricant, ou trouvé par la recherche).":
     "With its HomeKit port: the IP address, a colon, then the port (often in the maker's app, or found by the search).",
   "Autoconsommation / autonomie": "Self-consumption / autonomy",
@@ -3129,10 +3115,6 @@ const en: Record<string, string> = {
   "déclenché (événement)": "triggered (event)",
   minuterie: "timer",
   "programmation Airzone": "Airzone schedule",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures · dernière {when}.":
-    "Climate only. Saved in your Airzone account and run by Airzone, even when Breezone is stopped: so they cannot start a scene (create an automation, or use “At a set time” on the scene's card). Synced every hour · last {when}.",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures.":
-    "Climate only. Saved in your Airzone account and run by Airzone, even when Breezone is stopped: so they cannot start a scene (create an automation, or use “At a set time” on the scene's card). Synced every hour.",
   "Quand quelque chose se produit, Breezone agit tout seul : heure, soleil, surplus solaire, température… Une action peut lancer une scène.":
     "When something happens, Breezone acts on its own: time, sun, solar surplus, temperature… An action can start a scene.",
   "{days} au lever du soleil": "{days} at sunrise",
@@ -3152,8 +3134,6 @@ const en: Record<string, string> = {
     "A scene or an action, once, later: on any device, not only the climate.",
   Programmées: "Planned",
   "Lancer plus tard": "Start later",
-  "Ce qui se déclenche tout seul : à une heure, au soleil ou quand quelque chose se produit (automatismes de Breezone, pour tous les appareils et les scènes), et le planning de la climatisation enregistré chez Airzone.":
-    "What runs on its own: at a time, with the sun or when something happens (Breezone's automations, for every device and the scenes), and the climate schedule saved at Airzone.",
   "Une scène regroupe plusieurs actions. Lancez-la tout de suite, plus tard une seule fois (minuterie) ou à heure fixe (programmation).":
     "A scene groups several actions. Start it now, later just once (timer) or at a set time (schedule).",
   Poêles: "Stoves",
@@ -4123,6 +4103,131 @@ const en: Record<string, string> = {
   "« {name} » est compté une seule fois, par cette ligne.":
     "“{name}” is counted once, through this line.",
   "Pas affichée dans Énergie": "Not shown in Energy",
+  "{n} programmation(s) recopiée(s) et désactivée(s) chez Airzone":
+    "{n} schedule(s) copied and switched off in Airzone",
+  "Rendue à Airzone": "Given back to Airzone",
+  "Programmations de l'application Airzone": "Schedules of the Airzone app",
+  "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois.":
+    "Copy them into automations to set everything in Breezone. Each schedule copied is switched off in Airzone, so that it does not run twice.",
+  "Connectez votre compte Airzone (onglet « Compte Airzone ») pour lire ses programmations.":
+    "Connect your Airzone account (“Airzone account” tab) to read its schedules.",
+  désactivée: "off",
+  "À recopier à la main : {why}": "To copy by hand: {why}",
+  "Lues chez Airzone {when}": "Read from Airzone {when}",
+  "Recopier et désactiver chez Airzone ?": "Copy, and switch off in Airzone?",
+  "Breezone crée les automatismes, puis désactive ces programmations dans votre compte Airzone. Elles n'y sont pas supprimées : vous pourrez les rendre à Airzone d'ici.":
+    "Breezone creates the automations, then switches these schedules off in your Airzone account. They are not deleted there: you can give them back to Airzone from here.",
+  "Recopier en automatismes ({n})": "Copy into automations ({n})",
+  "Déjà recopiées": "Already copied",
+  "encore active chez Airzone": "still on in Airzone",
+  "Rendre « {name} » à Airzone ?": "Give “{name}” back to Airzone?",
+  "Ses automatismes sont désactivés, et la programmation est réactivée dans votre compte Airzone.":
+    "Its automations are switched off, and the schedule is switched on again in your Airzone account.",
+  "Rendre à Airzone": "Give back to Airzone",
+  "Confort matin et soir": "Comfort morning and evening",
+  "Éco nuit et journée": "Eco night and day",
+  "{label} : début": "{label}: start",
+  "{label} : fin": "{label}: end",
+  "Pendant ces heures": "During these hours",
+  "Le reste du temps": "The rest of the time",
+  "Matin, en semaine": "Morning, on weekdays",
+  "Soir, en semaine": "Evening, on weekdays",
+  "Samedi et dimanche": "Saturday and Sunday",
+  "Seulement si quelqu'un est à la maison": "Only if someone is home",
+  "Personne n'a encore dit s'il est à la maison : avec cette condition, rien ne se déclencherait.":
+    "Nobody has said yet whether they are home: with this condition, nothing would start.",
+  "Crée deux automatismes ordinaires, que vous pourrez modifier ensuite.":
+    "Creates two ordinary automations, which you can change afterwards.",
+  "Créer les automatismes": "Create the automations",
+  "Un appareil répond, ou non": "A device answers, or not",
+  répond: "answers",
+  "Dans un message de « Prévenir », {word} est remplacé par le nom de l'appareil. Plusieurs appareils perdus ensemble sont réunis en un seul message.":
+    "In a “Notify” message, {word} is replaced by the name of the device. Several devices lost together are told in a single message.",
+  appareil: "device",
+  "Un profil de confort au réveil et en soirée, un autre le reste du temps, avec d'autres heures le week-end. Crée deux automatismes, à ajuster.":
+    "One comfort profile when you wake up and in the evening, another the rest of the time, with other hours at the weekend. Creates two automations, to adjust.",
+  "Maison vide : profil Absent": "Empty home: Away profile",
+  "Quand le dernier quitte la maison, suivre le profil d'absence ; quand quelqu'un rentre, celui prévu à cette heure.":
+    "When the last one leaves, follow the away profile; when someone comes back, the one planned at that hour.",
+  "Être prévenu quand un appareil ne répond plus":
+    "Be told when a device stops answering",
+  "Une notification quand un appareil de la maison reste muet 30 min, et une autre à son retour.":
+    "A notification when a device of the home stays silent for 30 min, and another when it is back.",
+  "Appareils muets": "Silent devices",
+  "{word} ne répond plus": "{word} no longer answers",
+  "{word} répond de nouveau": "{word} answers again",
+  "Celui prévu à cette heure": "The one planned at this hour",
+  "Toute la maison": "The whole home",
+  "Ce profil change aussi le mode : dans une installation Airzone, il vaut pour tout le système, donc pour les autres pièces aussi.":
+    "This profile also changes the mode: in an Airzone installation it applies to the whole system, so to the other rooms too.",
+  "Suivre un profil de confort": "Follow a comfort profile",
+  "Un appareil ne répond plus": "A device no longer answers",
+  "N'importe quel appareil": "Any device",
+  "pendant {d}": "for {d}",
+  "Les enceintes et les téléviseurs, qu'on éteint, ne comptent que choisis par leur nom.":
+    "Speakers and TVs, which one switches off, only count when chosen by name.",
+  "Prévu maintenant : « {what} », par {rule}":
+    "Planned now: “{what}”, by {rule}",
+  "Prévu maintenant : « {what} »": "Planned now: “{what}”",
+  "Rien de prévu à cette heure.": "Nothing planned at this hour.",
+  "Aucun automatisme ne pilote ce radiateur.":
+    "No automation drives this heater.",
+  "Aucun automatisme ne pilote cette zone.": "No automation drives this zone.",
+  "Le planning du radiateur décide des heures de chauffe":
+    "The heater's own schedule decides when it heats",
+  "Il est réglé dans l'application du fabricant. Les profils de confort laissent ce radiateur tranquille tant qu'il est en mode Programme.":
+    "It is set in the maker's app. The comfort profiles leave this heater alone while it is in Schedule mode.",
+  "Un réglage fait à la main tient jusqu'au prochain automatisme. Ce qui est éteint le reste.":
+    "A setting made by hand holds until the next automation. What is off stays off.",
+  "{n} appareil(s) en échec": "{n} device(s) failed",
+  "Rien à régler : ce qui est éteint le reste.":
+    "Nothing to set: what is off stays off.",
+  "Profil appliqué": "Profile applied",
+  "Profils de confort": "Comfort profiles",
+  "Gérer les profils": "Manage the profiles",
+  Absent: "Away",
+  "Ne rien changer": "Change nothing",
+  "Comme le profil": "As the profile",
+  "{name} : exceptions par pièce": "{name}: exceptions by room",
+  "Les autres pièces suivent le profil.": "The other rooms follow the profile.",
+  "Pièce supprimée": "Deleted room",
+  "Dans cette pièce": "In this room",
+  "Un autre réglage": "Another setting",
+  Climatisation: "Cooling",
+  "Radiateurs à fil pilote": "Pilot-wire heaters",
+  "Ajouter une pièce…": "Add a room…",
+  "Ne pas changer": "Do not change",
+  "« {name} » ne règle rien : choisissez au moins un réglage.":
+    "“{name}” sets nothing: choose at least one setting.",
+  "Trois profils pour commencer : ajustez-les, puis enregistrez.":
+    "Three profiles to start with: adjust them, then save.",
+  "Aucun profil pour l'instant.": "No profile yet.",
+  "Mode des zones et clims": "Mode of the zones and air conditioners",
+  "Utilisé par {names}": "Used by {names}",
+  "+ Exception par pièce": "+ Exception by room",
+  "Mode « Ne pas changer » : chaque zone prend la température du mode en cours, chaud ou froid. Avec « Chaud » ou « Froid », le profil change aussi le mode ; dans une installation Airzone, il vaut pour tout le système.":
+    "“Do not change” mode: each zone takes the temperature of its current mode, heat or cool. With “Heat” or “Cool”, the profile also changes the mode; in an Airzone installation it applies to the whole system.",
+  "Un profil n'allume pas ce qui est éteint, sauf si un profil l'avait éteint.":
+    "A profile does not switch on what is off, unless a profile had switched it off.",
+  "Pour toute la maison. Ils se règlent dans Automatismes.":
+    "For the whole home. They are set in Automations.",
+  "Aucun automatisme ne suit encore un profil : partez d'une recette ci-dessus.":
+    "No automation follows a profile yet: start from a recipe above.",
+  "Sans heure fixe, donc hors des barres.":
+    "At no fixed time, so not on the bars.",
+  "Les conditions qui ne se savent qu'au moment venu (présence, mesure, appareil) sont supposées vraies.":
+    "The conditions only known when the time comes (presence, measure, device) are taken as true.",
+  "Ce que chaque appareil doit tenir. Quand les suivre, ce sont les automatismes qui le disent.":
+    "What each device has to hold. When to follow them is up to the automations.",
+  "Matin et soir": "Morning and evening",
+  "Ni chauffage ni climatisation dans cette maison.":
+    "No heating nor air conditioning in this home.",
+  "le profil de confort prévu à cette heure":
+    "the comfort profile planned at this hour",
+  "profil « {name} »": "profile “{name}”",
+  "Profil de confort": "Comfort profile",
+  "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit.":
+    "What starts by itself, for every device and scene: at a time, with the sun or when something happens.",
 }
 
 export default en

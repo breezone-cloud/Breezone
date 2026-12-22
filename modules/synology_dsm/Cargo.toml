@@ -1,5 +1,5 @@
 [package]
-name = "breezone-module-synology-dsm"
+name = "breezone-module-synology_dsm"
 version = "1.0.0-beta.1"
 edition.workspace = true
 description = "Synology NAS (DSM), on the local network"

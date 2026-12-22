@@ -163,8 +163,12 @@ data class Action(
     /** A light set for a moment, then put back or off: kept as it is here, like the device. */
     val forMs: Long? = null,
     val then: String? = null,
+    /** Follow a comfort profile. */
+    val comfort: ComfortCommand? = null,
 ) {
     val isDevice get() = deviceId != null
+    /** Acts on what this server drives itself, not on a zone of an installation. */
+    val isServers get() = isDevice || comfort != null
 }
 
 @Serializable
@@ -323,55 +327,6 @@ data class ServerAccount(
     val certificate: String? = null,
 )
 
-/** Zone targeted by an Airzone schedule (the installation is the schedule's). */
-@Serializable
-data class ScheduleZone(val systemId: Long, val zoneId: Long)
-
-/** Second step of some Airzone schedules ("on at 7:00, off at 9:00"): shown, edited in the Airzone app. */
-@Serializable
-data class ScheduleEnd(val time: String, val action: ZoneCommand = ZoneCommand())
-
-@Serializable
-data class AirzoneSchedule(
-    val cloudId: String,
-    val installation: String = "",
-    val installationId: Long? = null,
-    val id: String,
-    val name: String,
-    val enabled: Boolean = true,
-    val kind: String = "",
-    val days: List<Int> = emptyList(),
-    val time: String? = null,
-    val zones: List<ScheduleZone> = emptyList(),
-    val action: ZoneCommand = ZoneCommand(),
-    val end: ScheduleEnd? = null,
-    /** False for the kinds Breezone cannot rewrite faithfully: edit them in the Airzone app. */
-    val editable: Boolean = true,
-    val note: String? = null,
-)
-
-@Serializable
-data class SchedulesState(
-    val lastSync: Long? = null,
-    val lastError: String? = null,
-    /** True when the server remembers an Airzone account (needed to read and edit schedules). */
-    val account: Boolean = false,
-    /** Breezone switched them all off, so that its own automations do not compete with them. */
-    val paused: Boolean = false,
-    val schedules: List<AirzoneSchedule> = emptyList(),
-)
-
-@Serializable
-data class AirzoneScheduleInput(
-    val cloudId: String? = null,
-    val name: String,
-    val enabled: Boolean,
-    val days: List<Int>,
-    val time: String,
-    val zones: List<ScheduleZone>,
-    val action: ZoneCommand,
-)
-
 fun Installation.zone(systemId: Long, zoneId: Long): Zone? = zones.firstOrNull { it.systemId == systemId && it.zoneId == zoneId }
 
 /** An automation as the server tells it: its sentence and what it sees now (edited on the web). */
@@ -423,7 +378,7 @@ data class AutomationRunStep(val what: String, val ok: Boolean, val error: Strin
 @Serializable
 data class AutomationRun(
     val startedAt: Long,
-    /** "then" | "else" | "skipped" | "busy" */
+    /** "then" | "else" | "over" | "skipped" | "busy" */
     val branch: String,
     val reason: String,
     /** "done" | "stopped" | "cancelled" | "interrupted"; null while it runs. */

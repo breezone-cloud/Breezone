@@ -58,6 +58,7 @@ import com.breezone.app.data.Mode
 import com.breezone.app.data.Reading
 import com.breezone.app.data.Zone
 import com.breezone.app.data.ZoneCommand
+import com.breezone.app.data.zoneRef
 import com.breezone.app.resources.*
 import com.breezone.app.ui.color
 import com.breezone.app.ui.airQualityColor
@@ -86,10 +87,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
-fun ZoneScreen(serverId: String, installationId: Long, systemId: Long, zoneId: Long, onBack: () -> Unit) {
+fun ZoneScreen(serverId: String, installationId: Long, systemId: Long, zoneId: Long, onBack: () -> Unit, onProfiles: () -> Unit) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
-    val zone = servers.installation(serverId, installationId)?.zone(systemId, zoneId)
+    val inst = servers.installation(serverId, installationId)
+    val zone = inst?.zone(systemId, zoneId)
+    val devices by hub.devices.collectAsState()
+    // The profiles are this server's: they do not set the zones of another one.
+    val deviceId = devices[serverId]?.devices?.takeIf { inst?.access != "node" }
+        ?.firstOrNull { it.installationId == installationId && it.zoneRef() == systemId to zoneId }?.id
+    LaunchedEffect(serverId) { if (hub.devices.value[serverId]?.loaded != true) hub.refreshDevices(serverId) }
 
     Scaffold(topBar = { FzTopBar(zone?.name ?: stringResource(Res.string.zone_title), zone?.group, onBack) }) { padding ->
         if (zone == null) {
@@ -128,6 +135,7 @@ fun ZoneScreen(serverId: String, installationId: Long, systemId: Long, zoneId: L
                         }
                     }
                 }
+                deviceId?.let { ComfortPlanCard(hub, serverId, it, heater = false, onProfiles.takeIf { hub.server(serverId)?.user?.isAdmin == true }) }
                 if (zone.errors.isNotEmpty()) {
                     SectionCard {
                         SectionTitle(stringResource(Res.string.zone_alerts_title), FzIcons.TriangleAlert)

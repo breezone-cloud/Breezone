@@ -58,6 +58,7 @@ import {
   climateGroupName,
 } from "@/components/climate-device-card"
 import { brand } from "@/lib/brands"
+import { ComfortMenu } from "@/components/comfort-plan"
 import { WeatherCard } from "@/components/weather-card"
 import { ConnectionDot } from "@/components/connection-badge"
 import { ZoneCard } from "@/components/zone-card"
@@ -745,10 +746,16 @@ export function DashboardPage({
             )}
           </div>
         </div>
-        {selected.controllable &&
-          selected.zones.every((z) => z.controllable) && (
-            <SystemModes masters={modes.header} labelled={modes.systems > 1} />
-          )}
+        <div className="flex flex-wrap items-center gap-3">
+          <ComfortMenu />
+          {selected.controllable &&
+            selected.zones.every((z) => z.controllable) && (
+              <SystemModes
+                masters={modes.header}
+                labelled={modes.systems > 1}
+              />
+            )}
+        </div>
       </div>
     )
     const heated = here.some(isHeater)

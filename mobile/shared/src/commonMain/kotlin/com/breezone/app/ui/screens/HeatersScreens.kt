@@ -301,7 +301,7 @@ internal fun HeatersBlock(ctx: HomeContext) {
 
 /** The screen of a room heated by electric heaters, as the screen of a zone. */
 @Composable
-fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
+fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit, onProfiles: () -> Unit) {
     val hub = koinInject<Hub>()
     val all by hub.devices.collectAsState()
     LaunchedEffect(serverId) { hub.followDevices(serverId, everyMs = 15_000) }
@@ -386,6 +386,9 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                         room.heaters.any { it.usable },
                     ) { refresh++ }
                 }
+            }
+            item(key = "plan", contentType = "plan") {
+                ComfortPlanCard(hub, serverId, room.heaters.first().id, heater = true, onProfiles.takeIf { hub.server(serverId)?.user?.isAdmin == true })
             }
             item(key = "heaters", contentType = "heaters") {
                 SectionCard {

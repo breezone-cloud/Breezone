@@ -40,6 +40,11 @@ const EnergyPage = lazy(() =>
 const ChargingPage = lazy(() =>
   import("@/pages/charging").then((m) => ({ default: m.ChargingPage }))
 )
+const ComfortProfilesPage = lazy(() =>
+  import("@/pages/comfort-profiles").then((m) => ({
+    default: m.ComfortProfilesPage,
+  }))
+)
 const ChargeProfilesPage = lazy(() =>
   import("@/pages/charge-profiles").then((m) => ({
     default: m.ChargeProfilesPage,
@@ -95,6 +100,10 @@ function Protected() {
           <Route
             path="/climatisation"
             element={<DashboardPage view="climate" />}
+          />
+          <Route
+            path="/climatisation/profils"
+            element={<ComfortProfilesPage />}
           />
           <Route path="/zones/:inst/:sys/:zone" element={<ZonePage />} />
           <Route

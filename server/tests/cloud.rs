@@ -275,4 +275,33 @@ async fn airzone_schedules_are_mirrored_and_edited_on_airzone_cloud() {
     assert_eq!(s, StatusCode::OK, "{r}");
     assert_eq!(r["paused"], false);
     assert_eq!(was_on(&r), was_on(&before), "as they were");
+
+    // Copied into automations and switched off in Airzone: an administrator's choice too.
+    let path = "/api/airzone/schedules/copy";
+    let (s, _) = user.call(reqwest::Method::GET, path, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (_, all) = c.call(reqwest::Method::GET, path, None).await;
+    let named = |r: &Value, name: &str| r["schedules"].as_array().unwrap().iter().find(|s| s["name"] == name).cloned().unwrap_or_else(|| panic!("{name}: {r}"));
+    assert_eq!(all["schedules"].as_array().unwrap().len(), 3, "not those of the other site: {all}");
+    assert!(named(&all, "Vacances")["blocked"].is_string(), "by dates");
+    let late = named(&all, "Réveil tard");
+    assert_eq!((&late["blocked"], &late["was_on"], &late["copies"]), (&Value::Null, &json!(true), &json!([])));
+    let keys = json!({"keys": [late["key"], named(&all, "Vacances")["key"], "inst-home/none"]});
+    let (s, r) = c.call(reqwest::Method::POST, path, Some(keys.clone())).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["failed"].as_array().unwrap().len(), 2, "by dates, unknown: {r}");
+    let late = named(&r, "Réveil tard");
+    assert_eq!((&late["enabled"], &late["copies"][0]["enabled"]), (&json!(false), &json!(true)), "{late}");
+    let (_, rules) = c.call(reqwest::Method::GET, "/api/automations", None).await;
+    let rule = rules.as_array().unwrap().iter().find(|a| a["name"] == "Réveil tard").unwrap();
+    assert_eq!(rule["triggers"], json!([{"kind": "time", "time": "08:45", "days": [6, 7]}]));
+    assert_eq!(rule["actions"][0]["params"], json!({"mode": "heating", "setpoint": 21.0}));
+    // Once only.
+    let (_, r) = c.call(reqwest::Method::POST, path, Some(json!({"keys": [late["key"]]}))).await;
+    assert_eq!(r["failed"].as_array().unwrap().len(), 1, "{r}");
+    // Given back to Airzone: its copies are switched off, not deleted.
+    let (_, r) = c.call(reqwest::Method::POST, "/api/airzone/schedules/restore", Some(json!({"keys": [late["key"]]}))).await;
+    assert_eq!((&r["failed"], &named(&r, "Réveil tard")["enabled"]), (&json!([]), &json!(true)), "{r}");
+    let (_, rules) = c.call(reqwest::Method::GET, "/api/automations", None).await;
+    assert!(rules.as_array().unwrap().iter().filter(|a| a["name"].as_str().unwrap().starts_with("Réveil tard")).all(|a| a["enabled"] == false), "{rules}");
 }

@@ -4,6 +4,7 @@ use super::{
     db, devices, json, ActionInput, ApiError, ApiResult, AppState, AtomicU64, Automation, AutomationRow, Branch, Context, Due, Duration, Engine, HashMap, Look, Map, Mutex,
     OnTimeout, Ordering, RunMode, Serialize, Step, Text, Trigger, Value, ACTOR, CATCH_UP, CHECKED, NTFY, PAUSED, POLL,
 };
+use crate::comfort::Decision;
 use std::sync::Arc;
 
 pub(super) fn text_json(t: &Text) -> Value {
@@ -108,10 +109,11 @@ impl Runs {
 /// Starts the actions of a branch in the background. `None` when the rule already runs and is set
 /// to ignore a new start (the history tells it).
 pub async fn start(state: &AppState, row: &AutomationRow, rule: &Automation, due: Due, ctx: Context, actor: &str) -> Option<tokio::task::JoinHandle<Vec<StepDone>>> {
-    let Due { branch, reason, lasting, .. } = due;
+    let Due { branch, reason, lasting, about, .. } = due;
     let runs = Arc::clone(&state.automations);
     if runs.is_running(row.id) {
-        match rule.mode {
+        // What to do once it is over does not wait for the rest: it ends it.
+        match if branch == Branch::Over { RunMode::Restart } else { rule.mode } {
             RunMode::Single => {
                 let busy = crate::text!("{0} — déjà en cours", "{0} — already running", "{0} — ya en curso", reason.arg());
                 if let Err(e) = db::insert_automation_run(&state.db, row.id, "busy", &busy.store(), true).await {
@@ -151,7 +153,11 @@ pub async fn start(state: &AppState, row: &AutomationRow, rule: &Automation, due
     let started = crate::text!("Automatisme « {0} » démarré : {1}", "Automation “{0}” started: {1}", "Automatismo «{0}» iniciado: {1}", row.name, why(branch, &reason).arg());
     state.hub.log("automation", "info", None, Some(actor), started, Some(json!({ "automation_id": row.id, "run_id": run_id }))).await;
     let place = rule.place(&ctx);
-    let steps = if branch == Branch::Else { rule.otherwise.clone() } else { rule.actions.clone() };
+    let steps = match branch {
+        Branch::Else => rule.otherwise.clone(),
+        Branch::Over => rule.over.clone(),
+        _ => rule.actions.clone(),
+    };
     // Only a lasting trigger that started the "then" steps tells when it is over.
     let until = lasting.filter(|_| branch == Branch::Then && !rule.over.is_empty()).and_then(|i| rule.triggers.get(i).cloned());
     let over = rule.over.clone();
@@ -160,7 +166,7 @@ pub async fn start(state: &AppState, row: &AutomationRow, rule: &Automation, due
     // Registered before it starts, so that a run that ends at once removes itself.
     let mut running = runs.running.lock().unwrap_or_else(|e| e.into_inner());
     let task = tokio::spawn(async move {
-        let mut p = Progress { run_id, place, out: vec![], touched: vec![], ending: false };
+        let mut p = Progress { run_id, place, out: vec![], touched: vec![], ending: false, about };
         let here = ctx.at(place);
         let ended = match until {
             None => execute(&state2, &row2, &steps, here, &actor2, &mut p).await,
@@ -424,6 +430,8 @@ pub(super) struct Progress {
     touched: Vec<Touched>,
     /// The steps of when it is no longer true: what someone else changed since the run is left.
     ending: bool,
+    /// The devices it is about (see `Due::about`).
+    about: Option<String>,
 }
 
 impl Progress {
@@ -524,6 +532,50 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
                 }
                 p.out.push(done(what, r));
             }
+            Step::Comfort(c) => {
+                let mut r = Ok(());
+                let mut notes = vec![];
+                match crate::comfort::resolve(state, &ctx, *c).await {
+                    Err(e) => r = Err(e),
+                    // Every device is driven, even after one fails; the first failure is told.
+                    Ok(list) => {
+                        for (id, profile) in list {
+                            let (Some(d), Some(profile)) = (ctx.device(id), profile) else { continue };
+                            let (trait_name, params, off) = match crate::comfort::decide(&ctx.comfort, &profile, d) {
+                                Decision::Send { trait_name, params, off } => (trait_name, params, off),
+                                Decision::Schedule => {
+                                    let name = ctx.device_name(id);
+                                    let what = crate::text!("{0} laissé à son propre planning", "{0} left to its own schedule", "{0} se deja a su propio programa", name.arg());
+                                    notes.push(StepDone { what, ok: true, error: None });
+                                    continue;
+                                }
+                                Decision::Asleep | Decision::Nothing => continue,
+                            };
+                            if p.ending && p.lost(state, &ctx, id) {
+                                notes.push(left_as_it_is(&ctx, id));
+                                continue;
+                            }
+                            if let Some(to) = yields_to(state, row, id).await {
+                                notes.push(yielded(&ctx, id, &to));
+                                continue;
+                            }
+                            state.automations.hold(row, id);
+                            let one =
+                                if crate::comfort::hold(state, id, trait_name, &params).await { Ok(()) } else { drive(state, &ctx, p, id, trait_name, "set", &params, &who).await };
+                            if one.is_ok() {
+                                if let Err(e) = crate::comfort::remember(&state.db, id, off, ctx.comfort.off.contains(&id)).await {
+                                    tracing::error!("comfort: {e}");
+                                }
+                            }
+                            if r.is_ok() {
+                                r = one;
+                            }
+                        }
+                    }
+                }
+                p.out.push(done(what, r));
+                p.out.append(&mut notes);
+            }
             Step::Scene { routine_id } => {
                 let r = async {
                     let row = db::routine_by_id(&state.db, *routine_id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
@@ -573,8 +625,9 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
                 }
             }
             Step::Notify { message } => {
+                let message = with_devices(message.trim(), p.about.as_deref());
                 let sent = match Automation::of(row) {
-                    Some(rule) => notify(state, &row.name, message.trim(), actor, Some((&rule, &ctx))).await,
+                    Some(rule) => notify(state, &row.name, &message, actor, Some((&rule, &ctx))).await,
                     None => Err(ApiError::not_found("automation not found")),
                 };
                 p.out.push(done(what, sent));
@@ -693,6 +746,14 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
     "done"
 }
 
+/// The words of a message replaced by the devices it is about.
+pub const DEVICE_WORDS: [&str; 3] = ["{appareil}", "{device}", "{dispositivo}"];
+
+fn with_devices(message: &str, about: Option<&str>) -> String {
+    let names = about.map_or_else(|| crate::tr!("un appareil", "a device", "un dispositivo"), str::to_string);
+    DEVICE_WORDS.iter().fold(message.to_string(), |m, w| m.replace(w, &names))
+}
+
 /// Tells a message: in the activity feed (the open apps show it at once), on the phones that asked
 /// for the notifications, and, when set, to an ntfy topic. Each is tried whatever the others do.
 /// `about`: the rule that tells it, for an account to be told only of what it sees.
@@ -788,6 +849,9 @@ pub async fn run_loop(state: AppState) {
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         ticker.tick().await;
+        if let Err(e) = crate::comfort::forget_switched_on(&state).await {
+            tracing::error!("comfort: {}", e.message.en);
+        }
         tick(&state, &mut engine).await;
         if engine.checked - saved >= 60 {
             saved = engine.checked;

@@ -12,7 +12,7 @@ import type {
   Routine,
   TraitInfo,
 } from "@/lib/api"
-import { api, isDeviceAction } from "@/lib/api"
+import { api, isComfortAction, isDeviceAction } from "@/lib/api"
 import { primaryText } from "@/lib/generic-device"
 import { GenericControls } from "@/components/generic-controls"
 import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
@@ -966,7 +966,10 @@ function ScenesBlock({ ids }: { ids?: number[] }) {
     ids && ids.length > 0
       ? ids.includes(r.id)
       : r.actions.some(
-          (a) => isDeviceAction(a) || a.installation_id === installation?.id
+          (a) =>
+            isDeviceAction(a) ||
+            isComfortAction(a) ||
+            a.installation_id === installation?.id
         )
   )
   return (

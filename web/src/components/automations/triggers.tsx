@@ -11,9 +11,12 @@ import {
   PRESSES,
   Pick,
   SUN_EVENTS,
+  SILENT_MINUTES,
   SUN_OFFSETS,
   StatePick,
+  deviceOptions,
   firstValue,
+  minutes,
   moduleStateOptions,
   ModuleStatePick,
   measureOptions,
@@ -45,6 +48,9 @@ export function TriggerEditor({
   const kinds: Option[] = [
     ["measure", t("Une mesure passe un seuil")],
     ["state", t("Un appareil change d'état")],
+    ...(home.devices.length
+      ? [["unreachable", t("Un appareil ne répond plus")] as Option]
+      : []),
     ["time", t("À heure fixe")],
     ["sun", t("Le soleil (lever, coucher…)")],
     ["facade", t("Le soleil arrive sur une façade")],
@@ -208,6 +214,9 @@ export function TriggerEditor({
           />
         </>
       )}
+      {when.kind === "unreachable" && (
+        <SilentPick home={home} trigger={when} onChange={onChange} />
+      )}
       {when.kind === "button" && (
         <ButtonPick
           home={home}
@@ -225,6 +234,59 @@ export function TriggerEditor({
             {when.days.length ? "" : t("Aucun jour choisi : tous les jours.")}
           </span>
         </div>
+      )}
+    </>
+  )
+}
+
+type SilentTrigger = Extract<AutomationTrigger, { kind: "unreachable" }>
+
+/** Which device no longer answers (or any of them), and for how long. */
+function SilentPick({
+  home,
+  trigger,
+  onChange,
+}: {
+  home: Home
+  trigger: SilentTrigger
+  onChange: (w: SilentTrigger) => void
+}) {
+  const chosen = trigger.device_id ?? null
+  const gone = chosen !== null && !home.devices.some((d) => d.id === chosen)
+  const times = [
+    ...new Set([...SILENT_MINUTES, Math.max(1, trigger.for_minutes)]),
+  ].sort((a, b) => a - b)
+  return (
+    <>
+      <Pick
+        value={String(chosen ?? "any")}
+        onChange={(v) =>
+          onChange({ ...trigger, device_id: v === "any" ? null : Number(v) })
+        }
+        options={[
+          ["any", t("N'importe quel appareil")],
+          ...(gone
+            ? [[String(chosen), t("Appareil indisponible")] as Option]
+            : []),
+          ...deviceOptions(home.devices),
+        ]}
+        className="w-full lg:w-72"
+      />
+      <Pick
+        value={String(trigger.for_minutes)}
+        onChange={(v) => onChange({ ...trigger, for_minutes: Number(v) })}
+        options={times.map((m) => [
+          String(m),
+          t("pendant {d}", { d: minutes(m) }),
+        ])}
+        className="w-full lg:w-44"
+      />
+      {chosen === null && (
+        <p className="basis-full text-xs text-muted-foreground">
+          {t(
+            "Les enceintes et les téléviseurs, qu'on éteint, ne comptent que choisis par leur nom."
+          )}
+        </p>
       )}
     </>
   )
@@ -316,6 +378,8 @@ export function newTrigger(kind: string, home: Home): AutomationTrigger | null {
       return { kind: "presence", home: false }
     case "daylight":
       return { kind: "daylight", day: true }
+    case "unreachable":
+      return { kind: "unreachable", device_id: null, for_minutes: 10 }
     case "tariff":
       return home.tariff ? { kind: "tariff", ...firstStretch(home) } : null
     case "module": {

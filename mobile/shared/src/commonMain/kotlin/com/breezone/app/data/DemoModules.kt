@@ -35,6 +35,8 @@ import com.breezone.app.resources.demo_scene_relax
 import com.breezone.app.resources.demo_ventilation
 import com.breezone.app.resources.demo_water_heater
 import com.breezone.app.resources.demo_zone_bedroom1
+import com.breezone.app.resources.demo_zone_bedroom2
+import com.breezone.app.resources.demo_zone_dressing
 import com.breezone.app.resources.demo_zone_living
 import com.breezone.app.resources.demo_zone_office
 import com.breezone.app.resources.tempo_blue
@@ -160,9 +162,19 @@ internal object DemoModules {
                 id = id, kind = kind, traits = traits, source = source, sourceId = sourceId, reference = JsonPrimitive("demo-$id"),
                 name = name, roomId = room, role = role, position = id, state = s, canControl = true,
             )
+        // The zones of the installation, as the server lists them with the devices.
+        fun zone(id: Long, zoneId: Long, name: String, room: Long?) = DeviceView(
+            id = id, installationId = 1, kind = "climate", traits = listOf(TraitIds.CLIMATE_ZONE), source = "airzone",
+            reference = buildJsonObject { put("system_id", 1); put("zone_id", zoneId) }, name = name, roomId = room, position = id, canControl = true,
+        )
         val light = listOf(TraitIds.LIGHT)
         val cover = listOf(TraitIds.COVER_POSITION)
         devices = mutableListOf(
+            zone(141, 1, getString(Res.string.demo_zone_living), LIVING),
+            zone(142, 2, getString(Res.string.demo_zone_office), OFFICE),
+            zone(143, 3, getString(Res.string.demo_zone_bedroom1), BEDROOM),
+            zone(144, 4, getString(Res.string.demo_zone_bedroom2), null),
+            zone(145, 5, getString(Res.string.demo_zone_dressing), null),
             dev(101, "light", light, "hue", HUE, getString(Res.string.demo_light_living), LIVING,
                 s = state("on" to true, "brightness" to 70, "mode" to "color", "color" to "#ffb35c", "color_temp" to 2700, "color_temp_min" to 2000, "color_temp_max" to 6500, "reachable" to true)),
             dev(102, "light", light, "hue", HUE, getString(Res.string.demo_light_kitchen), KITCHEN,

@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breezone.app.data.ChargeBar
 import com.breezone.app.data.ChargeProfileRef
 import com.breezone.app.data.ChargeProfileView
 import com.breezone.app.data.ChargeProfileWrite
@@ -68,56 +65,6 @@ private data class Draft(val id: Long?, val key: String, val write: ChargeProfil
 
 private fun draftsOf(list: List<ChargeProfileView>) = list.map { Draft(it.id, "p${it.id}", ChargeProfileWrite(it.name, it.kw, it.color)) }
 
-/** An automation in one sentence, from its summary. */
-@Composable
-private fun sentence(r: ChargeRulePlan): String {
-    val s = r.summary.copy(`when` = r.summary.`when`.replace(Regex("^(quand|when|cuando)\\s+", RegexOption.IGNORE_CASE), ""))
-    val then = s.actions.joinToString(", ")
-    val head = if (s.conditions.isEmpty()) stringResource(Res.string.charge_rule_when, s.`when`, then)
-    else stringResource(Res.string.charge_rule_when_if, s.`when`, s.conditions.joinToString(" ${s.joined} "), then)
-    val parts = listOfNotNull(
-        head,
-        s.otherwise.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.charge_rule_else, it.joinToString(", ")) },
-        s.over.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.charge_rule_over, it.joinToString(", ")) },
-    )
-    return parts.joinToString(" ; ") + "."
-}
-
-/** A frieze of an automation: a day of 24 hours, read only. */
-@Composable
-private fun RuleBar(bar: ChargeBar, profiles: List<ChargeProfileRef>) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
-        ) {
-            bar.segments.forEach { s ->
-                Box(
-                    Modifier.weight((s.end - s.start).coerceAtLeast(1).toFloat()).fillMaxHeight().background(effectColor(s.effect, profiles)).padding(horizontal = 6.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (s.end - s.start >= 180) {
-                        Text(
-                            effectText(s.effect, profiles),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            color = if (dim(s.effect)) Fz.colors.muted else MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
-            }
-        }
-        Row {
-            listOf("0 h", "6 h", "12 h", "18 h", "24 h").forEachIndexed { i, h ->
-                if (i > 0) Spacer(Modifier.weight(1f))
-                Text(h, fontSize = 10.sp, color = Fz.colors.muted)
-            }
-        }
-    }
-}
-
 @Composable
 private fun RuleCard(r: ChargeRulePlan, profiles: List<ChargeProfileRef>) {
     SectionCard(Modifier.alpha(if (!r.enabled || r.paused) 0.6f else 1f)) {
@@ -133,7 +80,7 @@ private fun RuleCard(r: ChargeRulePlan, profiles: List<ChargeProfileRef>) {
                 ),
             )
         }
-        Caption(sentence(r))
+        Caption(ruleSentence(r.summary))
         val several = r.devices.size > 1
         r.bars.forEach { b ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +95,8 @@ private fun RuleCard(r: ChargeRulePlan, profiles: List<ChargeProfileRef>) {
                 }
                 Text(if (several) "$label · ${r.devices.firstOrNull { it.id == b.deviceId }?.name.orEmpty()}" else label, fontSize = 13.sp)
             }
-            RuleBar(b, profiles)
+            UsualDayBar(b.segments.map { chargePart(it.start.toLong(), it.end.toLong(), it.effect, profiles) })
+            HourAxis()
         }
         if (r.assumed) Caption(stringResource(Res.string.charge_profiles_assumed))
     }
@@ -251,7 +199,7 @@ fun ChargeProfilesScreen(serverId: String, onBack: () -> Unit) {
                         loose.forEach { r ->
                             Column(Modifier.alpha(if (!r.enabled || r.paused) 0.6f else 1f)) {
                                 Text(r.name, fontWeight = FontWeight.Medium)
-                                Caption(sentence(r))
+                                Caption(ruleSentence(r.summary))
                             }
                         }
                     }

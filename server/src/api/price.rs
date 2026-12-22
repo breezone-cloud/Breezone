@@ -138,6 +138,11 @@ pub async fn delete_tariff(State(state): State<AppState>, user: AuthUser, Path((
     Ok(Json(view(&state, &access, id).await?))
 }
 
+/// Those of the home (the first installation of this server).
+pub(crate) async fn tariffs_of_home(state: &AppState) -> ApiResult<Tariffs> {
+    tariffs(state, None).await
+}
+
 /// The tariffs of an installation as the computations use them (`None`: the home, the first
 /// installation of this server; no installation, no tariff).
 pub async fn tariffs(state: &AppState, installation_id: Option<i64>) -> ApiResult<Tariffs> {

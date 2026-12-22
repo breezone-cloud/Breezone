@@ -197,7 +197,7 @@ async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
         &state,
         &row,
         &waits,
-        automations::Due { id: waiting_id, branch: automations::Branch::Then, reason: breezone_server::i18n::Text::plain("test"), lasting: None },
+        automations::Due { id: waiting_id, branch: automations::Branch::Then, reason: breezone_server::i18n::Text::plain("test"), lasting: None, about: None },
         ctx,
         "test",
     )

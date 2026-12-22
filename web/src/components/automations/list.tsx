@@ -63,6 +63,7 @@ export function Line({
 export const BRANCH: Record<AutomationRun["branch"], string> = {
   then: t("Exécuté"),
   else: t("Sinon"),
+  over: t("Ensuite"),
   skipped: t("Pas déclenché"),
   busy: t("Déjà en cours"),
 }
@@ -95,7 +96,9 @@ export function RunsPanel({ id }: { id: number }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant={
-                r.branch === "then" || r.branch === "else"
+                r.branch === "then" ||
+                r.branch === "else" ||
+                r.branch === "over"
                   ? "secondary"
                   : "outline"
               }

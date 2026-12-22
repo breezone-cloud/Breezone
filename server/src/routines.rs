@@ -6,6 +6,7 @@
 //! Fixed-time schedules are not routines: they are the schedules of the Airzone app, run by
 //! Airzone and edited from Breezone (see `airzone_schedules`).
 
+use crate::comfort::ComfortCommand;
 use crate::commands::DeviceCommand;
 use crate::db::{self, RoutineRow};
 use crate::error::{ApiError, ApiResult};
@@ -38,6 +39,12 @@ pub struct DeviceAction {
     pub delay_minutes: Option<i64>,
 }
 
+/// Follow a comfort profile, when the routine starts.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ComfortAction {
+    pub comfort: ComfortCommand,
+}
+
 /// One action of a routine. The zones keep the shape they were stored with: a routine written by
 /// an older version reads the same.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -45,13 +52,14 @@ pub struct DeviceAction {
 pub enum RoutineAction {
     Device(DeviceAction),
     Zone(Action),
+    Comfort(ComfortAction),
 }
 
 impl RoutineAction {
     fn installation_id(&self) -> Option<i64> {
         match self {
             Self::Zone(z) => Some(z.installation_id),
-            Self::Device(_) => None,
+            Self::Device(_) | Self::Comfort(_) => None,
         }
     }
 
@@ -59,6 +67,7 @@ impl RoutineAction {
         match self {
             Self::Device(d) => d.delay_minutes,
             Self::Zone(z) => z.delay_minutes,
+            Self::Comfort(_) => None,
         }
     }
 }
@@ -94,6 +103,7 @@ impl DeviceScopes {
             .map(|a| match a {
                 RoutineAction::Zone(z) => Scope::Zone(z.installation_id, z.system_id, z.zone_id),
                 RoutineAction::Device(d) => self.device(d.command.device_id),
+                RoutineAction::Comfort(c) => Scope::Module(crate::access::ModuleDevice { id: 0, room_id: c.comfort.room_id, kind: "climate" }),
             })
             .collect()
     }
@@ -159,9 +169,20 @@ pub async fn check_devices(state: &AppState, actions: &[RoutineAction]) -> ApiRe
         .iter()
         .filter_map(|a| match a {
             RoutineAction::Device(d) => Some(&d.command),
-            RoutineAction::Zone(_) => None,
+            _ => None,
         })
         .collect();
+    let comfort: Vec<ComfortCommand> = actions
+        .iter()
+        .filter_map(|a| match a {
+            RoutineAction::Comfort(c) => Some(c.comfort),
+            _ => None,
+        })
+        .collect();
+    if !comfort.is_empty() {
+        let ctx = crate::automations::Context::load(state).await?;
+        comfort.iter().try_for_each(|c| c.check(&ctx))?;
+    }
     if commands.is_empty() {
         return Ok(());
     }
@@ -214,6 +235,13 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
         let r = match a {
             RoutineAction::Zone(z) => hub.control(z.installation_id, z.system_id, z.zone_id, &z.command, &who).await.map(|_| ()),
             RoutineAction::Device(d) => d.command.run_unless_kept(state, &who).await,
+            RoutineAction::Comfort(c) => {
+                match crate::comfort::run(state, c.comfort, &who, |_| true).await {
+                    Ok(done) => results.extend(done.into_iter().map(|(_, r)| ActionResult::of(r))),
+                    Err(e) => results.push(ActionResult::of(Err(e))),
+                }
+                continue;
+            }
         };
         results.push(ActionResult::of(r));
     }
@@ -226,6 +254,8 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
     for a in delayed {
         let delay = a.delay_minutes().unwrap_or(0);
         let (target, command, what) = match a {
+            // Never delayed.
+            RoutineAction::Comfort(_) => continue,
             RoutineAction::Zone(z) => {
                 let target = crate::timers::Target::Zone { installation_id: z.installation_id, system_id: z.system_id, zone_id: z.zone_id };
                 let (place, command) = (target.describe(&installations), z.command.describe());

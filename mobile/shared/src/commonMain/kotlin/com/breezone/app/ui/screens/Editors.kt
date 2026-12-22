@@ -57,14 +57,14 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 
 /**
- * List of a section of an installation (routines, schedules): a hint on top, the items, and the
+ * List of a section of an installation (routines, automations): a hint on top, the items, and the
  * "+" button when [onAdd] is given, with room under the last item for the button.
  */
 @Composable
 fun SectionList(
     hint: String?,
-    addLabel: String,
-    onAdd: (() -> Unit)?,
+    addLabel: String = "",
+    onAdd: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {

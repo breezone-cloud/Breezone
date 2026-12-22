@@ -26,7 +26,8 @@ import type {
   Timer,
   TraitInfo,
 } from "@/lib/api"
-import { api, currentUser, isDeviceAction } from "@/lib/api"
+import { api, currentUser, isComfortAction, isDeviceAction } from "@/lib/api"
+import { comfortDevices } from "@/lib/comfort"
 import { MODE_LABEL, relativeTime } from "@/lib/format"
 import { TYPES } from "@/lib/device-icons"
 import { cn } from "@/lib/utils"
@@ -36,11 +37,12 @@ import {
   isLightSet,
   LightSetting,
 } from "@/components/light-action"
+import { useComfortProfiles } from "@/components/comfort-plan"
 import {
+  useChosenRooms,
   useChosenInstallations,
   useGoesWithChosen,
 } from "@/lib/selected-installation"
-import { AirzoneSchedulesSection } from "@/components/airzone-schedules"
 import { AgendaTimeline } from "@/components/agenda-timeline"
 import {
   AirzoneRoutinesSection,
@@ -55,6 +57,7 @@ import {
 } from "@/components/scene-later"
 import {
   AutomationsSection,
+  ComfortPick,
   describeDeviceAction,
   deviceStep,
   deviceTargets,
@@ -64,6 +67,7 @@ import {
   homeOf,
   Pick,
   StepActionEditor,
+  type ComfortHome,
   type Option,
 } from "@/components/automations"
 import { Button } from "@/components/ui/button"
@@ -148,7 +152,7 @@ function routineTargets(
   ]
 }
 
-const targetKey = (a: RoutineAction) =>
+const targetKey = (a: Action | DeviceAction) =>
   isDeviceAction(a)
     ? `device:${a.device_id}`
     : `zone:${a.installation_id}-${a.system_id}-${a.zone_id}`
@@ -158,7 +162,7 @@ const targetKey = (a: RoutineAction) =>
  * give one action each. */
 function actionsFor(
   key: string,
-  before: RoutineAction | undefined,
+  before: Action | DeviceAction | undefined,
   zones: ZoneOption[],
   devices: DeviceView[],
   traits: TraitInfo[]
@@ -213,7 +217,7 @@ function TargetPick({
   targets,
   onPick,
 }: {
-  action: RoutineAction
+  action: Action | DeviceAction
   targets: Option[]
   onPick: (key: string) => void
 }) {
@@ -245,6 +249,7 @@ type Home = {
   traits: TraitInfo[]
   /** The device goes with the installation chosen. */
   goes: (d: DeviceView) => boolean
+  comfort: ComfortHome
 }
 
 /** The devices a scene may drive: the zones, and the devices of the modules of this server (those
@@ -257,10 +262,39 @@ function useHome(): Home {
     queryFn: api.traits,
     staleTime: Infinity,
   })
-  return { devices: devices.data ?? [], traits: traits.data ?? [], goes }
+  const all = useQuery({ queryKey: ["status"], queryFn: api.status }).data ?? []
+  const comfort: ComfortHome = {
+    comfortProfiles: useComfortProfiles().data ?? [],
+    comfortDevices: comfortDevices(devices.data ?? [], all).filter(goes),
+    rooms: useChosenRooms() ?? [],
+  }
+  return {
+    devices: devices.data ?? [],
+    traits: traits.data ?? [],
+    goes,
+    comfort,
+  }
 }
 
 function describeAction(a: RoutineAction, options: ZoneOption[], home: Home) {
+  if (isComfortAction(a)) {
+    const { profile_id, room_id } = a.comfort
+    return t("{zone} : {actions}", {
+      zone:
+        room_id === null
+          ? t("Toute la maison")
+          : (home.comfort.rooms?.find((r) => r.id === room_id)?.name ??
+            t("Pièce supprimée")),
+      actions:
+        profile_id === null
+          ? t("le profil de confort prévu à cette heure")
+          : t("profil « {name} »", {
+              name:
+                home.comfort.comfortProfiles?.find((p) => p.id === profile_id)
+                  ?.name ?? t("profil supprimé"),
+            }),
+    })
+  }
   const delay = a.delay_minutes
     ? ` (${DELAYS.find(([m]) => m === a.delay_minutes)?.[1].toLowerCase() ?? t("après {n} min", { n: a.delay_minutes })})`
     : ""
@@ -285,6 +319,12 @@ function editableBy(
 ) {
   const admin = currentUser()?.role === "admin"
   return r.actions.every((a) => {
+    if (isComfortAction(a))
+      return (home.comfort.comfortDevices ?? []).every(
+        (d) =>
+          (a.comfort.room_id !== null && d.room_id !== a.comfort.room_id) ||
+          d.can_control
+      )
     if (!isDeviceAction(a)) return editable.has(a.installation_id)
     const inst = home.devices.find((d) => d.id === a.device_id)?.installation_id
     return inst == null ? admin : editable.has(inst)
@@ -582,6 +622,19 @@ function RoutineEditor({
     set({ actions: [...draft.actions, ...list] })
   }
 
+  const addComfort = () =>
+    set({
+      actions: [
+        ...draft.actions,
+        {
+          comfort: {
+            profile_id: home.comfort.comfortProfiles?.[0]?.id ?? null,
+            room_id: null,
+          },
+        },
+      ],
+    })
+
   const save = useMutation({
     mutationFn: () => {
       const input: RoutineInput = {
@@ -596,6 +649,7 @@ function RoutineEditor({
     onSuccess: () => {
       toast.success(routine ? t("Scène modifiée") : t("Scène créée"))
       qc.invalidateQueries({ queryKey: ["routines"] })
+      qc.invalidateQueries({ queryKey: ["comfort-profiles"] })
       onOpenChange(false)
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
@@ -627,11 +681,19 @@ function RoutineEditor({
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <Label>{t("Actions")}</Label>
-              {targets.length > 0 && (
-                <Button size="sm" variant="outline" onClick={add}>
-                  <Plus /> {t("Appareil")}
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {!!home.comfort.comfortProfiles?.length &&
+                  !!home.comfort.comfortDevices?.length && (
+                    <Button size="sm" variant="outline" onClick={addComfort}>
+                      <Plus /> {t("Profil de confort")}
+                    </Button>
+                  )}
+                {targets.length > 0 && (
+                  <Button size="sm" variant="outline" onClick={add}>
+                    <Plus /> {t("Appareil")}
+                  </Button>
+                )}
+              </div>
             </div>
             {draft.actions.length === 0 && (
               <p className="text-sm text-muted-foreground">
@@ -643,6 +705,31 @@ function RoutineEditor({
                 set({
                   actions: draft.actions.map((x, j) => (j === i ? next : x)),
                 })
+              const remove = () => {
+                setOpened((o) =>
+                  o === i ? null : o !== null && o > i ? o - 1 : o
+                )
+                set({ actions: draft.actions.filter((_, j) => j !== i) })
+              }
+              if (isComfortAction(a))
+                return (
+                  <div
+                    key={i}
+                    className="flex flex-col gap-2 rounded-2xl border bg-muted/30 p-3 lg:flex-row lg:flex-wrap lg:items-center"
+                  >
+                    <span className="text-sm">
+                      {t("Suivre un profil de confort")}
+                    </span>
+                    <ComfortPick
+                      home={home.comfort}
+                      value={a.comfort}
+                      onChange={(comfort) => change({ comfort })}
+                    />
+                    <div className="lg:ml-auto">
+                      <RemoveAction onClick={remove} />
+                    </div>
+                  </div>
+                )
               const picker = (
                 <TargetPick
                   action={a}
@@ -661,12 +748,6 @@ function RoutineEditor({
                   }}
                 />
               )
-              const remove = () => {
-                setOpened((o) =>
-                  o === i ? null : o !== null && o > i ? o - 1 : o
-                )
-                set({ actions: draft.actions.filter((_, j) => j !== i) })
-              }
               return isDeviceAction(a) ? (
                 <DeviceActionRow
                   key={i}
@@ -911,9 +992,11 @@ function BreezoneRoutines({
     (r) =>
       r.actions.length === 0 ||
       r.actions.some((a) =>
-        isDeviceAction(a)
-          ? home.devices.some((d) => d.id === a.device_id && home.goes(d))
-          : ids.has(a.installation_id)
+        isComfortAction(a)
+          ? !!home.comfort.comfortDevices?.length
+          : isDeviceAction(a)
+            ? home.devices.some((d) => d.id === a.device_id && home.goes(d))
+            : ids.has(a.installation_id)
       )
   )
   const canCreate = options.length > 0 || moduleDevices(home).length > 0
@@ -981,20 +1064,19 @@ function BreezoneRoutines({
   )
 }
 
-/** What runs by itself: the fixed-time schedules of the Airzone app, and Breezone's automations. */
+/** What runs by itself: Breezone's automations. */
 export function SchedulesPage() {
   return (
     <>
       <PageHeader
         title={t("Programmations")}
         description={t(
-          "Ce qui se déclenche tout seul : à une heure, au soleil ou quand quelque chose se produit (automatismes de Breezone, pour tous les appareils et les scènes), et le planning de la climatisation enregistré chez Airzone."
+          "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit."
         )}
       />
       <div className="grid gap-10">
         <AgendaTimeline />
         <AutomationsSection />
-        <AirzoneSchedulesSection />
       </div>
     </>
   )

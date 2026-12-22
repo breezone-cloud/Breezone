@@ -138,6 +138,8 @@ class HomeNav(
     val openZone: (Zone) -> Unit,
     /** The charging profiles (the charger of the charging page manages them). */
     val openChargeProfiles: (() -> Unit)? = null,
+    /** The comfort profiles (Confort thermique manages them). */
+    val openComfortProfiles: (() -> Unit)? = null,
 )
 
 /** What the cards of an installation read: read once for the whole home, shared by its cards. */
@@ -927,7 +929,7 @@ fun fieldValue(field: String, v: Double): String = when (field) {
 private fun ScenesBlock(ids: List<Long>, ctx: HomeContext) {
     val scope = rememberCoroutineScope()
     val list = ctx.routines.orEmpty().filter { r ->
-        if (ids.isNotEmpty()) r.id in ids else r.actions.any { it.deviceId != null || it.installationId == ctx.installation?.id }
+        if (ids.isNotEmpty()) r.id in ids else r.actions.any { it.isServers || it.installationId == ctx.installation?.id }
     }
     SectionCard {
         Text(stringResource(Res.string.block_scenes), style = MaterialTheme.typography.titleMedium)

@@ -12,7 +12,7 @@ const ofMeasure = (m: AutomationMeasure): number[] =>
 export const conditionDevices = (c: AutomationCondition): number[] =>
   c.kind === "group"
     ? c.conditions.flatMap(conditionDevices)
-    : c.kind === "state"
+    : c.kind === "state" || c.kind === "reachable"
       ? [c.device_id]
       : c.kind === "measure"
         ? ofMeasure(c.measure)
@@ -23,7 +23,9 @@ const triggerDevices = (w: AutomationTrigger): number[] =>
     ? [w.device_id]
     : w.kind === "measure"
       ? ofMeasure(w.measure)
-      : []
+      : w.kind === "unreachable" && w.device_id != null
+        ? [w.device_id]
+        : []
 
 const stepDevices = (s: AutomationStep): number[] =>
   s.kind === "wait_until"

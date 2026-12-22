@@ -17,10 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -39,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.breezone.app.data.CommandStatus
 import com.breezone.app.data.Hub
 import com.breezone.app.data.installation
 import com.breezone.app.data.Installation
@@ -70,6 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 private const val TYPE_MODES = "modes"
+private const val TYPE_PROFILES = "profiles"
 private const val TYPE_MESSAGE = "message"
 private const val TYPE_GROUP = "group"
 private const val TYPE_ZONE = "zone"
@@ -121,7 +117,9 @@ fun InstallationScreen(
         FzPullRefresh({ hub.reload(serverId) }, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             when (section) {
                 1 -> InstallationRoutines(serverId, inst, canEdit = inst.controllable && inst.rights.routines, content)
-                else -> InstallationSchedules(serverId, inst, canEdit = inst.controllable && inst.rights.schedules, content)
+                else -> SectionList(hint = null, modifier = content) {
+                    item(key = "automations", contentType = "automations") { AutomationsSection(serverId, inst) }
+                }
             }
         }
     }
@@ -175,6 +173,13 @@ private fun ClimatePage(serverId: String, installationId: Long, inst: Installati
             if (inst == null) {
                 item(key = TYPE_MESSAGE, contentType = TYPE_MESSAGE) { Muted(stringResource(Res.string.installation_not_found)) }
             } else {
+                // The profiles are this server's: they do not set the zones of another one.
+                if (inst.access != "node") {
+                    item(key = TYPE_PROFILES, contentType = TYPE_PROFILES) {
+                        val hub = koinInject<Hub>()
+                        ComfortChips(hub, serverId, inst.controllable, nav.openComfortProfiles.takeIf { hub.server(serverId)?.user?.isAdmin == true })
+                    }
+                }
                 item(key = TYPE_MODES, contentType = TYPE_MODES) { ClimateModes(serverId, inst, header = true, group = null) }
                 if (inst.airzone && inst.zones.isEmpty()) {
                     item(key = TYPE_MESSAGE, contentType = TYPE_MESSAGE) {

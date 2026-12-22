@@ -298,6 +298,14 @@ impl Context {
                 check_lasting(*for_minutes)?;
                 self.check_module_state(module, field, value)
             }
+            Trigger::Unreachable { device_id, for_minutes } => {
+                check_lasting(*for_minutes)?;
+                // A device that misses one reading is not gone.
+                if *for_minutes < 1 {
+                    return Err(ApiError::bad_request(crate::text!("durée d'au moins une minute", "at least one minute", "al menos un minuto")));
+                }
+                device_id.map_or(Ok(()), |id| self.known(id).map(|_| ()))
+            }
             Trigger::Button { device_id, button, press } => {
                 let device = self.known(*device_id)?;
                 if !device.traits.iter().any(|t| t.starts_with("button@")) {
@@ -338,6 +346,7 @@ impl Context {
             Condition::Tariff { day, profile, slot } => self.check_tariff(*day, profile.as_deref(), slot.as_deref()),
             Condition::Module { module, field, value } => self.check_module_state(module, field, value),
             Condition::Facade { facing } => check_facing(*facing),
+            Condition::Reachable { device_id, .. } => self.known(*device_id).map(|_| ()),
             Condition::Group { conditions, .. } => {
                 if conditions.len() < 2 {
                     return Err(ApiError::bad_request(crate::text!(
@@ -376,6 +385,7 @@ impl Context {
                 crate::commands::check_action(device, &ActionInput { trait_name: trait_name.clone(), action: action.clone(), params: params.clone() })
             }
             Step::Group(g) => g.check(self),
+            Step::Comfort(c) => c.check(self),
             Step::Wait { seconds } => Self::check_wait(*seconds, 1),
             Step::WaitUntil { condition, for_seconds, timeout_seconds, .. } => {
                 Self::check_wait(*timeout_seconds, 1)?;
@@ -477,7 +487,7 @@ impl Context {
         }
         for (i, s) in steps.iter().enumerate() {
             self.check_step(s)?;
-            if *s == Step::Restore && !before.iter().chain(&steps[..i]).any(|p| matches!(p, Step::Device { .. } | Step::Group(_))) {
+            if *s == Step::Restore && !before.iter().chain(&steps[..i]).any(|p| matches!(p, Step::Device { .. } | Step::Group(_) | Step::Comfort(_))) {
                 return Err(ApiError::bad_request(crate::text!(
                     "« remettre comme avant » vient après une action sur un appareil",
                     "“put back as before” comes after an action on a device",

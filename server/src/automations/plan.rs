@@ -1,19 +1,27 @@
-//! What the automations plan for a charger, as friezes (roadmap E39).
+//! What the automations plan for a charger, or for the heating and the air conditioning (the whole
+//! home, a device), as friezes.
 //!
 //! The rules are played over a stretch of time: their triggers at a time (a time of day, the sun,
 //! a stretch of the tariff that starts or ends), their conditions that can be told ahead (hours,
 //! the tariff, day or night; and, on real days, the days of the week and the months), and what
 //! their steps tell the charger ("profile", "no charge", "the surplus", "its own app", "charge
-//! now"). A condition that cannot be told ahead (a measure, a device, presence…) is taken as true,
+//! now") or the climate (a comfort profile, a setpoint, a mode). A condition that cannot be told ahead (a measure, a device, presence…) is taken as true,
 //! and said so. The last rule started wins.
 
 use super::{on_day, time_of, Automation, Condition, Match, Step, SunEvent, TempoDay, Trigger};
 use crate::charging::Mode;
+use crate::comfort::ComfortCommand;
+use crate::routines::RoutineAction;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 use serde::Serialize;
+use serde_json::{Map, Value};
+use std::collections::HashMap;
 
-/// What a rule tells a charger.
+/// How far back what a charger was told still holds (seconds).
+pub const DAY: i64 = 24 * 3600;
+
+/// What a rule tells a charger, or the climate (`Comfort`, `Set`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(tag = "mode", rename_all = "lowercase")]
 pub enum Effect {
@@ -27,6 +35,78 @@ pub enum Effect {
     Now {
         kw: Option<f64>,
     },
+    Comfort {
+        profile_id: i64,
+    },
+    /// A zone or a heater set without a profile.
+    Set {
+        on: Option<bool>,
+        setpoint: Option<f64>,
+        /// The mode of the zone or of the heater.
+        to: Option<&'static str>,
+    },
+}
+
+/// What a plan is about.
+pub enum Subject<'a> {
+    Charger(i64),
+    Climate(Climate<'a>),
+}
+
+/// A zone, an air conditioner or a heater; without a device: the whole home.
+pub struct Climate<'a> {
+    pub device_id: i64,
+    pub room_id: Option<i64>,
+    /// An Airzone zone (installation, system, zone): the scenes name it so.
+    pub zone: Option<(i64, i64, i64)>,
+    /// The climate traits it has.
+    pub traits: Vec<&'static str>,
+    pub scenes: &'a HashMap<i64, Vec<RoutineAction>>,
+}
+
+/// The modes of a zone and of a heater.
+const MODES: [&str; 13] = ["stop", "cooling", "heating", "fan", "dry", "aux_heating", "auto", "schedule", "comfort", "comfort_1", "comfort_2", "eco", "frost"];
+
+/// What an action sets, for a zone or a heater.
+fn set_of(params: &Map<String, Value>) -> Option<Effect> {
+    let mode = params.get("mode").and_then(Value::as_str);
+    let number = |k: &str| params.get(k).and_then(Value::as_f64);
+    let (on, to) = if mode == Some("off") { (Some(false), None) } else { (params.get("on").and_then(Value::as_bool), mode.and_then(|m| MODES.into_iter().find(|x| *x == m))) };
+    let setpoint = number("setpoint").or_else(|| number("heat_setpoint")).or_else(|| number("cool_setpoint")).filter(|_| on != Some(false));
+    (on.is_some() || setpoint.is_some() || to.is_some()).then_some(Effect::Set { on, setpoint, to })
+}
+
+impl Climate<'_> {
+    fn comfort(&self, c: &ComfortCommand) -> Option<Effect> {
+        // "The one planned at this hour" is what the other rules say.
+        c.profile_id.filter(|_| c.room_id.is_none() || c.room_id == self.room_id).map(|profile_id| Effect::Comfort { profile_id })
+    }
+
+    /// What a step tells it, with its delay.
+    fn told(&self, s: &Step, out: &mut Vec<(i64, Effect)>) {
+        let known = |t: &str| self.traits.contains(&t);
+        match s {
+            Step::Comfort(c) => out.extend(self.comfort(c).map(|e| (0, e))),
+            Step::Device { device_id, trait_name, params, .. } if *device_id == self.device_id && known(trait_name) => out.extend(set_of(params).map(|e| (0, e))),
+            Step::Group(g) if self.zone.is_none() && g.device_type == "climate" && known(&g.trait_name) && (g.room_id.is_none() || g.room_id == self.room_id) => {
+                out.extend(set_of(&g.params).map(|e| (0, e)));
+            }
+            Step::Scene { routine_id } => {
+                for a in self.scenes.get(routine_id).into_iter().flatten() {
+                    let effect = match a {
+                        RoutineAction::Comfort(c) => self.comfort(&c.comfort),
+                        RoutineAction::Zone(z) if self.zone == Some((z.installation_id, z.system_id, z.zone_id)) => {
+                            serde_json::to_value(&z.command).ok().and_then(|v| set_of(v.as_object()?))
+                        }
+                        RoutineAction::Device(d) if d.command.device_id == self.device_id && known(&d.command.trait_name) => set_of(&d.command.params),
+                        _ => None,
+                    };
+                    out.extend(effect.map(|e| (a.delay_minutes().unwrap_or(0) * 60, e)));
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// A stretch with one thing told (`effect` `None`: nothing told yet).
@@ -56,6 +136,8 @@ pub struct World<'a> {
     pub tariff: &'a dyn TariffAt,
     /// Real days: the days of the week and the months count. Else a day of a kind, any day.
     pub real: bool,
+    /// How far back a rule may have told what still holds (seconds).
+    pub back: i64,
 }
 
 impl World<'_> {
@@ -78,21 +160,28 @@ pub fn placed(t: &Trigger) -> bool {
     matches!(t, Trigger::Time { .. } | Trigger::Sun { .. } | Trigger::Tariff { .. })
 }
 
-/// The rule tells this charger something.
-pub fn drives(rule: &Automation, device_id: i64) -> bool {
-    rule.steps().any(|s| matches!(s, Step::ChargerProfile { device_id: d, .. } | Step::ChargerNow { device_id: d, .. } if *d == device_id))
+/// The rule tells it something.
+pub fn drives(rule: &Automation, subject: &Subject<'_>) -> bool {
+    rule.steps().any(|s| match subject {
+        Subject::Charger(id) => matches!(s, Step::ChargerProfile { device_id: d, .. } | Step::ChargerNow { device_id: d, .. } if d == id),
+        Subject::Climate(c) => {
+            let mut told = vec![];
+            c.told(s, &mut told);
+            !told.is_empty()
+        }
+    })
 }
 
-/// What the steps tell the charger, each with its delay (the waits before it).
-fn effects(steps: &[Step], device_id: i64) -> Vec<(i64, Effect)> {
+/// What the steps tell it, each with its delay (the waits before it).
+fn effects(steps: &[Step], subject: &Subject<'_>) -> Vec<(i64, Effect)> {
     let mut delay = 0;
     let mut out = vec![];
     for s in steps {
-        match s {
-            Step::Wait { seconds } => delay += seconds,
+        match (s, subject) {
+            (Step::Wait { seconds }, _) => delay += seconds,
             // How long it waits is not known ahead.
-            Step::WaitUntil { .. } => break,
-            Step::ChargerProfile { device_id: d, profile_id, mode, .. } if *d == device_id => out.push((
+            (Step::WaitUntil { .. }, _) => break,
+            (Step::ChargerProfile { device_id: d, profile_id, mode, .. }, Subject::Charger(id)) if d == id => out.push((
                 delay,
                 match Mode::of_step(*mode, *profile_id) {
                     Mode::Profile => Effect::Profile { profile_id: *profile_id },
@@ -101,7 +190,12 @@ fn effects(steps: &[Step], device_id: i64) -> Vec<(i64, Effect)> {
                     Mode::Free => Effect::Free,
                 },
             )),
-            Step::ChargerNow { device_id: d, kw, .. } if *d == device_id => out.push((delay, Effect::Now { kw: *kw })),
+            (Step::ChargerNow { device_id: d, kw, .. }, Subject::Charger(id)) if d == id => out.push((delay, Effect::Now { kw: *kw })),
+            (s, Subject::Climate(c)) => {
+                let mut told = vec![];
+                c.told(s, &mut told);
+                out.extend(told.into_iter().map(|(later, e)| (delay + later, e)));
+            }
             _ => {}
         }
     }
@@ -180,12 +274,12 @@ fn occurrence(world: &World<'_>, t: &Trigger, day: NaiveDate) -> Option<i64> {
     (!world.real || on_day(days, world.local(ts))).then_some(ts)
 }
 
-/// One rule played: what it tells the charger and when (sorted), and whether a condition was
+/// One rule played: what it tells and when (sorted), and whether a condition was
 /// taken as true.
-pub fn events(world: &World<'_>, rule: &Automation, device_id: i64, from: i64, until: i64) -> (Vec<(i64, Effect)>, bool) {
+pub fn events(world: &World<'_>, rule: &Automation, subject: &Subject<'_>, from: i64, until: i64) -> (Vec<(i64, Effect)>, bool) {
     let mut assumed = false;
     let mut out: Vec<(i64, Effect)> = vec![];
-    let fire = |ts: i64, steps: &[Step], out: &mut Vec<(i64, Effect)>| out.extend(effects(steps, device_id).into_iter().map(|(d, e)| (ts + d, e)));
+    let fire = |ts: i64, steps: &[Step], out: &mut Vec<(i64, Effect)>| out.extend(effects(steps, subject).into_iter().map(|(d, e)| (ts + d, e)));
     let first = world.local(from).date_naive() - Duration::days(1);
     let last = world.local(until).date_naive();
     for t in &rule.triggers {
@@ -222,13 +316,13 @@ pub fn events(world: &World<'_>, rule: &Automation, device_id: i64, from: i64, u
 }
 
 /// The rules played together over `from..until`, the last started winning; what they told before
-/// `from` (a day before) holds at `from`.
-pub fn segments(world: &World<'_>, rules: &[(i64, &Automation)], device_id: i64, from: i64, until: i64) -> (Vec<Segment>, bool) {
-    let warm = from - 24 * 3600;
+/// `from` (up to `World::back` before) holds at `from`.
+pub fn segments(world: &World<'_>, rules: &[(i64, &Automation)], subject: &Subject<'_>, from: i64, until: i64) -> (Vec<Segment>, bool) {
+    let warm = from - world.back;
     let mut all: Vec<(i64, Effect, i64)> = vec![];
     let mut assumed = false;
     for (id, rule) in rules {
-        let (list, guessed) = events(world, rule, device_id, warm, until);
+        let (list, guessed) = events(world, rule, subject, warm, until);
         assumed |= guessed;
         all.extend(list.into_iter().map(|(ts, e)| (ts, e, *id)));
     }
@@ -366,7 +460,7 @@ pub struct Bar {
 /// said by `assumed`.
 pub fn bars(
     rule: &Automation,
-    device_id: i64,
+    subject: &Subject<'_>,
     tariff: Option<&crate::price::Tariff>,
     today_kind: Option<&str>,
     coords: Option<(f64, f64)>,
@@ -388,8 +482,8 @@ pub fn bars(
     let mut out = vec![];
     for (kind, others) in wanted {
         let tariff = KindTariff { kind, tz };
-        let world = World { tz, coords, tariff: &tariff, real: false };
-        let (segs, guessed) = segments(&world, &[(0, rule)], device_id, from, until);
+        let world = World { tz, coords, tariff: &tariff, real: false, back: DAY };
+        let (segs, guessed) = segments(&world, &[(0, rule)], subject, from, until);
         assumed |= guessed;
         let minutes = |ts: i64| (((ts - from).max(0) / 60) as u32).min(24 * 60);
         let label = match (kind, others) {
@@ -463,7 +557,7 @@ mod tests {
     #[test]
     fn the_blue_night_as_friezes_of_a_blue_day_and_the_others() {
         let t = tempo();
-        let (bars, assumed) = bars(&blue_night(), 9, Some(&t), Some("blue"), None, Paris, day("2026-11-16"));
+        let (bars, assumed) = bars(&blue_night(), &Subject::Charger(9), Some(&t), Some("blue"), None, Paris, day("2026-11-16"));
         assert!(!assumed);
         assert_eq!(bars.len(), 2);
         assert_eq!(bars[0].label, "Jour bleu");
@@ -482,12 +576,12 @@ mod tests {
             vec![charger(Mode::Off, None)],
             vec![],
         );
-        let (bars, assumed) = bars(&solar, 9, None, None, None, Paris, day("2026-11-16"));
+        let (bars, assumed) = bars(&solar, &Subject::Charger(9), None, None, None, Paris, day("2026-11-16"));
         assert!(!assumed);
         assert_eq!(bars.len(), 1);
         assert_eq!(shape(&bars[0]), vec![(0, 8, Some(Effect::Off)), (8, 17, Some(Effect::Solar)), (17, 24, Some(Effect::Off))], "17:00 is out of the hours: else");
         // Another charger: nothing told.
-        let (bars, _) = super::bars(&solar, 3, None, None, None, Paris, day("2026-11-16"));
+        let (bars, _) = super::bars(&solar, &Subject::Charger(3), None, None, None, Paris, day("2026-11-16"));
         assert_eq!(shape(&bars[0]), vec![(0, 24, None)]);
     }
 
@@ -500,7 +594,7 @@ mod tests {
             vec![],
             vec![],
         );
-        let (bars, assumed) = bars(&plugged, 9, None, None, None, Paris, day("2026-11-21"));
+        let (bars, assumed) = bars(&plugged, &Subject::Charger(9), None, None, None, Paris, day("2026-11-21"));
         assert!(assumed);
         // A Saturday, but a frieze is a day of a kind: the days of the week do not count.
         assert_eq!(shape(&bars[0]), vec![(0, 4, Some(Effect::Off)), (4, 7, Some(Effect::Profile { profile_id: Some(2) })), (7, 24, Some(Effect::Off))]);
@@ -516,12 +610,12 @@ mod tests {
             _ => None,
         };
         let real = RealTariff { tariffs: &t, colors: &colors, tz: Paris };
-        let world = World { tz: Paris, coords: None, tariff: &real, real: true };
+        let world = World { tz: Paris, coords: None, tariff: &real, real: true, back: DAY };
         let at = |d: &str, h: u32| Paris.from_local_datetime(&day(d).and_hms_opt(h, 0, 0).unwrap()).earliest().unwrap().timestamp();
         let solar = rule(vec![Trigger::Time { time: "10:00".into(), days: vec![] }], vec![], vec![charger(Mode::Solar, None)], vec![], vec![]);
         let night = blue_night();
         let rules = [(1, &night), (2, &solar)];
-        let (segs, _) = segments(&world, &rules, 9, at("2026-11-16", 0), at("2026-11-18", 0));
+        let (segs, _) = segments(&world, &rules, &Subject::Charger(9), at("2026-11-16", 0), at("2026-11-18", 0));
         let got: Vec<(i64, Option<Effect>, Option<i64>)> = segs.iter().map(|s| ((s.start - at("2026-11-16", 0)) / 3600, s.effect, s.automation_id)).collect();
         let seven = Some(Effect::Profile { profile_id: Some(1) });
         assert_eq!(
@@ -538,5 +632,49 @@ mod tests {
                 (46, Some(Effect::Off), Some(1)),
             ]
         );
+    }
+
+    #[test]
+    fn a_week_of_comfort_follows_the_rules_and_the_scenes_they_start() {
+        let comfort = |id: Option<i64>, room_id: Option<i64>| Step::Comfort(ComfortCommand { profile_id: id, room_id });
+        let time = |t: &str, days: Vec<u32>| Trigger::Time { time: t.into(), days };
+        let home = Condition::Presence { home: true, user: None };
+        let morning = rule(vec![time("06:30", vec![1, 2, 3, 4, 5]), time("08:00", vec![6, 7])], vec![home.clone()], vec![comfort(Some(1), None)], vec![], vec![]);
+        let night = rule(vec![time("22:30", vec![])], vec![home], vec![Step::Scene { routine_id: 5 }], vec![], vec![]);
+        let bath = rule(vec![time("19:00", vec![])], vec![], vec![comfort(Some(3), Some(7))], vec![], vec![]);
+        let back = rule(vec![time("12:00", vec![])], vec![], vec![comfort(None, None)], vec![], vec![]);
+        let scenes = HashMap::from([(5, serde_json::from_value(serde_json::json!([{"comfort": {"profile_id": 2}}])).unwrap())]);
+        let none = KindTariff { kind: None, tz: Paris };
+        let world = World { tz: Paris, coords: None, tariff: &none, real: true, back: 7 * DAY };
+        let rules = [(1, &morning), (2, &night), (3, &bath), (4, &back)];
+        let from = Paris.from_local_datetime(&day("2026-12-19").and_hms_opt(0, 0, 0).unwrap()).earliest().unwrap().timestamp();
+        let shape = |room_id| {
+            let subject = Subject::Climate(Climate { device_id: 0, room_id, zone: None, traits: vec![], scenes: &scenes });
+            let (segs, assumed) = segments(&world, &rules, &subject, from, from + DAY);
+            assert!(assumed);
+            segs.iter().map(|s| ((s.start - from) / 60, s.effect)).collect::<Vec<_>>()
+        };
+        let p = |profile_id| Some(Effect::Comfort { profile_id });
+        // A Saturday; "the one planned at this hour" tells nothing by itself.
+        assert_eq!(shape(None), vec![(0, p(2)), (480, p(1)), (1350, p(2))]);
+        assert_eq!(shape(Some(7)), vec![(0, p(2)), (480, p(1)), (1140, p(3)), (1350, p(2))]);
+    }
+
+    #[test]
+    fn a_zone_set_without_a_profile_shows_its_setpoint() {
+        let set = |params: serde_json::Value| Step::Device { device_id: 4, trait_name: "climate.zone".into(), action: "set".into(), params: params.as_object().unwrap().clone() };
+        let r = rule(
+            vec![Trigger::Time { time: "07:00".into(), days: vec![] }],
+            vec![],
+            vec![set(serde_json::json!({"on": true, "setpoint": 21, "mode": "heating"})), Step::Wait { seconds: 3600 }, set(serde_json::json!({"on": false}))],
+            vec![],
+            vec![],
+        );
+        let scenes = HashMap::new();
+        let zone = |device_id| Subject::Climate(Climate { device_id, room_id: None, zone: Some((1, 1, 4)), traits: vec!["climate.zone"], scenes: &scenes });
+        let (list, _) = bars(&r, &zone(4), None, None, None, Paris, day("2026-12-21"));
+        let off = Some(Effect::Set { on: Some(false), setpoint: None, to: None });
+        assert_eq!(shape(&list[0]), vec![(0, 7, off), (7, 8, Some(Effect::Set { on: Some(true), setpoint: Some(21.0), to: Some("heating") })), (8, 24, off)]);
+        assert!(!drives(&r, &zone(5)), "another zone");
     }
 }

@@ -260,8 +260,6 @@ const es: Record<string, string> = {
   " depuis {address}": " desde {address}",
   "« {name} » : {failed} action(s) en échec":
     "«{name}»: {failed} acción(es) fallida(s)",
-  "« {name} » activée chez Airzone": "«{name}» activada en Airzone",
-  "« {name} » désactivée chez Airzone": "«{name}» desactivada en Airzone",
   "« {name} » est pilotée par ce serveur ({local})":
     "«{name}» la controla este servidor ({local})",
   "« {name} » est reliée": "«{name}» está vinculada",
@@ -472,7 +470,6 @@ const es: Record<string, string> = {
   Connexion: "Conexión",
   "Connexion…": "Conectando…",
   Consigne: "Consigna",
-  "Consigne (°)": "Consigna (°)",
   "Consigne °": "Consigna °",
   Copier: "Copiar",
   "aucun téléphone": "ningún teléfono",
@@ -565,12 +562,9 @@ const es: Record<string, string> = {
     "A cambio de la invitación de «{name}».",
   "En semaine": "Entre semana",
   "Enregistré dans les réglages.": "Guardada en los ajustes.",
-  "Enregistrée dans votre compte Airzone, qui l'exécute — comme si vous l'aviez créée dans l'application Airzone.":
-    "Guardada en su cuenta de Airzone, que la ejecuta — como si la hubiera creado en la aplicación Airzone.",
   Enregistrer: "Guardar",
   "Enregistrer et tester": "Guardar y probar",
   "Enregistrer l'adresse": "Guardar la dirección",
-  "Envoi à Airzone…": "Enviando a Airzone…",
   "Envoi en cours": "Enviando",
   Erreur: "Error",
   "et {n} autre": "y {n} más",
@@ -649,8 +643,6 @@ const es: Record<string, string> = {
     "El otro servidor también podrá compartir sus instalaciones con usted: aparecerán en «Qué servidores comparten con este» una vez aceptada la solicitud.",
   "L'installation est sur un autre site, pilotée par le serveur Breezone installé là-bas. Sur ce serveur : Réglages › Serveurs › Nouveau partage, puis ajoutez son jeton ici. Les installations partagées sont reconnues automatiquement (même WebServer).":
     "La instalación está en otro sitio, controlada por el servidor Breezone instalado allí. En ese servidor: Ajustes › Servidores › Nuevo uso compartido, y añada aquí su token. Las instalaciones compartidas se reconocen automáticamente (mismo WebServer).",
-  "La programmation est supprimée de votre compte Airzone.":
-    "La programación se elimina de su cuenta de Airzone.",
   "La synchronisation s'arrête. Vos installations et groupes restent dans Breezone.":
     "La sincronización se detiene. Sus instalaciones y grupos permanecen en Breezone.",
   "Lancée à la demande et exécutée par le serveur Breezone. Chaque action peut attendre (« après 2 h »). Pour une heure fixe, créez une programmation.":
@@ -756,10 +748,7 @@ const es: Record<string, string> = {
     "Varias acciones lanzadas de una vez; cada una puede esperar (p. ej. apagar el salón enseguida y la planta después de 2 h).",
   Port: "Puerto",
   "Pour qui": "Para quién",
-  "Programmation enregistrée chez Airzone": "Programación guardada en Airzone",
-  "Programmation supprimée chez Airzone": "Programación eliminada en Airzone",
   Programmations: "Programaciones",
-  "Programmations Airzone": "Programaciones de Airzone",
   Programmer: "Programar",
   "Proposer à l'autre serveur de partager aussi ses installations avec celui-ci. Il choisira lesquelles en ajoutant le jeton ; elles apparaîtront ici quand vous accepterez sa demande.":
     "Proponer al otro servidor que también comparta sus instalaciones con este. Elegirá cuáles al añadir el token; aparecerán aquí cuando acepte su solicitud.",
@@ -2048,9 +2037,6 @@ const es: Record<string, string> = {
   "Coût réseau / gain solaire": "Coste de la red / ganancia solar",
   "achetés au réseau / économisés ou revendus":
     "comprados a la red / ahorrados o vendidos",
-  "Programmations Airzone actives": "Programaciones Airzone activas",
-  "Désactivées par Breezone, sur toutes les installations : seuls les automatismes et les programmations de Breezone pilotent la climatisation. Réactivez-les pour qu'Airzone les exécute à nouveau, comme elles étaient.":
-    "Desactivadas por Breezone, en todas las instalaciones: solo las automatizaciones y programaciones de Breezone manejan la climatización. Actívelas para que Airzone las ejecute de nuevo, tal como estaban.",
   "Avec son port HomeKit : l'adresse IP, deux-points, puis le port (souvent dans l'application du fabricant, ou trouvé par la recherche).":
     "Con su puerto HomeKit: la dirección IP, dos puntos y el puerto (a menudo en la aplicación del fabricante, o encontrado por la búsqueda).",
   "Autoconsommation / autonomie": "Autoconsumo / autonomía",
@@ -3164,10 +3150,6 @@ const es: Record<string, string> = {
   "déclenché (événement)": "activado (evento)",
   minuterie: "temporizador",
   "programmation Airzone": "programación Airzone",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures · dernière {when}.":
-    "Solo climatización. Guardadas en su cuenta Airzone y ejecutadas por Airzone, incluso con Breezone parado: por eso no pueden lanzar una escena (cree una automatización, o use «A hora fija» en la tarjeta de la escena). Sincronizadas cada hora · última {when}.",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures.":
-    "Solo climatización. Guardadas en su cuenta Airzone y ejecutadas por Airzone, incluso con Breezone parado: por eso no pueden lanzar una escena (cree una automatización, o use «A hora fija» en la tarjeta de la escena). Sincronizadas cada hora.",
   "Quand quelque chose se produit, Breezone agit tout seul : heure, soleil, surplus solaire, température… Une action peut lancer une scène.":
     "Cuando algo ocurre, Breezone actúa solo: hora, sol, excedente solar, temperatura… Una acción puede lanzar una escena.",
   "{days} au lever du soleil": "{days} al amanecer",
@@ -3187,8 +3169,6 @@ const es: Record<string, string> = {
     "Una escena o una acción, una sola vez, más tarde: en cualquier aparato, no solo la climatización.",
   Programmées: "Programados",
   "Lancer plus tard": "Lanzar más tarde",
-  "Ce qui se déclenche tout seul : à une heure, au soleil ou quand quelque chose se produit (automatismes de Breezone, pour tous les appareils et les scènes), et le planning de la climatisation enregistré chez Airzone.":
-    "Lo que se activa solo: a una hora, con el sol o cuando algo ocurre (automatizaciones de Breezone, para todos los aparatos y las escenas), y la programación de la climatización guardada en Airzone.",
   "Une scène regroupe plusieurs actions. Lancez-la tout de suite, plus tard une seule fois (minuterie) ou à heure fixe (programmation).":
     "Una escena agrupa varias acciones. Lánzela ya, más tarde una sola vez (temporizador) o a hora fija (programación).",
   Poêles: "Estufas",
@@ -4163,6 +4143,134 @@ const es: Record<string, string> = {
   "« {name} » est compté une seule fois, par cette ligne.":
     "«{name}» se cuenta una sola vez, por esta línea.",
   "Pas affichée dans Énergie": "No se muestra en Energía",
+  "{n} programmation(s) recopiée(s) et désactivée(s) chez Airzone":
+    "{n} programación(es) copiada(s) y desactivada(s) en Airzone",
+  "Rendue à Airzone": "Devuelta a Airzone",
+  "Programmations de l'application Airzone":
+    "Programaciones de la aplicación Airzone",
+  "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois.":
+    "Cópielas en automatismos para ajustarlo todo en Breezone. Cada programación copiada se desactiva en Airzone, para que no se ejecute dos veces.",
+  "Connectez votre compte Airzone (onglet « Compte Airzone ») pour lire ses programmations.":
+    "Conecte su cuenta Airzone (pestaña «Cuenta Airzone») para leer sus programaciones.",
+  désactivée: "desactivada",
+  "À recopier à la main : {why}": "Para copiar a mano: {why}",
+  "Lues chez Airzone {when}": "Leídas de Airzone {when}",
+  "Recopier et désactiver chez Airzone ?": "¿Copiar y desactivar en Airzone?",
+  "Breezone crée les automatismes, puis désactive ces programmations dans votre compte Airzone. Elles n'y sont pas supprimées : vous pourrez les rendre à Airzone d'ici.":
+    "Breezone crea los automatismos y luego desactiva estas programaciones en su cuenta Airzone. No se eliminan allí: podrá devolverlas a Airzone desde aquí.",
+  "Recopier en automatismes ({n})": "Copiar en automatismos ({n})",
+  "Déjà recopiées": "Ya copiadas",
+  "encore active chez Airzone": "todavía activa en Airzone",
+  "Rendre « {name} » à Airzone ?": "¿Devolver «{name}» a Airzone?",
+  "Ses automatismes sont désactivés, et la programmation est réactivée dans votre compte Airzone.":
+    "Sus automatismos se desactivan y la programación se reactiva en su cuenta Airzone.",
+  "Rendre à Airzone": "Devolver a Airzone",
+  "Confort matin et soir": "Confort mañana y noche",
+  "Éco nuit et journée": "Eco noche y día",
+  "{label} : début": "{label}: inicio",
+  "{label} : fin": "{label}: fin",
+  "Pendant ces heures": "Durante estas horas",
+  "Le reste du temps": "El resto del tiempo",
+  "Matin, en semaine": "Mañana, entre semana",
+  "Soir, en semaine": "Tarde, entre semana",
+  "Samedi et dimanche": "Sábado y domingo",
+  "Seulement si quelqu'un est à la maison": "Solo si hay alguien en casa",
+  "Personne n'a encore dit s'il est à la maison : avec cette condition, rien ne se déclencherait.":
+    "Nadie ha dicho todavía si está en casa: con esta condición, no se activaría nada.",
+  "Crée deux automatismes ordinaires, que vous pourrez modifier ensuite.":
+    "Crea dos automatismos normales, que podrá modificar después.",
+  "Créer les automatismes": "Crear los automatismos",
+  "Un appareil répond, ou non": "Un dispositivo responde, o no",
+  répond: "responde",
+  "Dans un message de « Prévenir », {word} est remplacé par le nom de l'appareil. Plusieurs appareils perdus ensemble sont réunis en un seul message.":
+    "En un mensaje de «Avisar», {word} se sustituye por el nombre del dispositivo. Varios dispositivos perdidos a la vez se reúnen en un solo mensaje.",
+  appareil: "dispositivo",
+  "Un profil de confort au réveil et en soirée, un autre le reste du temps, avec d'autres heures le week-end. Crée deux automatismes, à ajuster.":
+    "Un perfil de confort al despertar y por la noche, otro el resto del tiempo, con otras horas el fin de semana. Crea dos automatismos, para ajustar.",
+  "Maison vide : profil Absent": "Casa vacía: perfil Ausente",
+  "Quand le dernier quitte la maison, suivre le profil d'absence ; quand quelqu'un rentre, celui prévu à cette heure.":
+    "Cuando se va el último, seguir el perfil de ausencia; cuando alguien vuelve, el previsto a esa hora.",
+  "Être prévenu quand un appareil ne répond plus":
+    "Recibir un aviso cuando un dispositivo deja de responder",
+  "Une notification quand un appareil de la maison reste muet 30 min, et une autre à son retour.":
+    "Una notificación cuando un dispositivo de la casa permanece mudo 30 min, y otra cuando vuelve.",
+  "Appareils muets": "Dispositivos mudos",
+  "{word} ne répond plus": "{word} ya no responde",
+  "{word} répond de nouveau": "{word} responde de nuevo",
+  "Celui prévu à cette heure": "El previsto a esta hora",
+  "Toute la maison": "Toda la casa",
+  "Ce profil change aussi le mode : dans une installation Airzone, il vaut pour tout le système, donc pour les autres pièces aussi.":
+    "Este perfil también cambia el modo: en una instalación Airzone vale para todo el sistema, y por tanto también para las demás estancias.",
+  "Suivre un profil de confort": "Seguir un perfil de confort",
+  "Un appareil ne répond plus": "Un dispositivo ya no responde",
+  "N'importe quel appareil": "Cualquier dispositivo",
+  "pendant {d}": "durante {d}",
+  "Les enceintes et les téléviseurs, qu'on éteint, ne comptent que choisis par leur nom.":
+    "Los altavoces y televisores, que se apagan, solo cuentan si se eligen por su nombre.",
+  "Prévu maintenant : « {what} », par {rule}":
+    "Previsto ahora: «{what}», por {rule}",
+  "Prévu maintenant : « {what} »": "Previsto ahora: «{what}»",
+  "Rien de prévu à cette heure.": "Nada previsto a esta hora.",
+  "Aucun automatisme ne pilote ce radiateur.":
+    "Ningún automatismo controla este radiador.",
+  "Aucun automatisme ne pilote cette zone.":
+    "Ningún automatismo controla esta zona.",
+  "Le planning du radiateur décide des heures de chauffe":
+    "La programación del radiador decide cuándo calienta",
+  "Il est réglé dans l'application du fabricant. Les profils de confort laissent ce radiateur tranquille tant qu'il est en mode Programme.":
+    "Se ajusta en la aplicación del fabricante. Los perfiles de confort dejan este radiador en paz mientras esté en modo Programa.",
+  "Un réglage fait à la main tient jusqu'au prochain automatisme. Ce qui est éteint le reste.":
+    "Un ajuste hecho a mano se mantiene hasta el próximo automatismo. Lo que está apagado sigue apagado.",
+  "{n} appareil(s) en échec": "{n} dispositivo(s) con error",
+  "Rien à régler : ce qui est éteint le reste.":
+    "Nada que ajustar: lo que está apagado sigue apagado.",
+  "Profil appliqué": "Perfil aplicado",
+  "Profils de confort": "Perfiles de confort",
+  "Gérer les profils": "Gestionar los perfiles",
+  Absent: "Ausente",
+  "Ne rien changer": "No cambiar nada",
+  "Comme le profil": "Como el perfil",
+  "{name} : exceptions par pièce": "{name}: excepciones por estancia",
+  "Les autres pièces suivent le profil.":
+    "Las demás estancias siguen el perfil.",
+  "Pièce supprimée": "Estancia eliminada",
+  "Dans cette pièce": "En esta estancia",
+  "Un autre réglage": "Otro ajuste",
+  Climatisation: "Refrigeración",
+  "Radiateurs à fil pilote": "Radiadores de hilo piloto",
+  "Ajouter une pièce…": "Añadir una estancia…",
+  "Ne pas changer": "No cambiar",
+  "« {name} » ne règle rien : choisissez au moins un réglage.":
+    "«{name}» no ajusta nada: elija al menos un ajuste.",
+  "Trois profils pour commencer : ajustez-les, puis enregistrez.":
+    "Tres perfiles para empezar: ajústelos y guarde.",
+  "Aucun profil pour l'instant.": "Ningún perfil por ahora.",
+  "Mode des zones et clims": "Modo de las zonas y climatizadores",
+  "Utilisé par {names}": "Usado por {names}",
+  "+ Exception par pièce": "+ Excepción por estancia",
+  "Mode « Ne pas changer » : chaque zone prend la température du mode en cours, chaud ou froid. Avec « Chaud » ou « Froid », le profil change aussi le mode ; dans une installation Airzone, il vaut pour tout le système.":
+    "Modo «No cambiar»: cada zona toma la temperatura de su modo actual, calor o frío. Con «Calor» o «Frío», el perfil también cambia el modo; en una instalación Airzone vale para todo el sistema.",
+  "Un profil n'allume pas ce qui est éteint, sauf si un profil l'avait éteint.":
+    "Un perfil no enciende lo que está apagado, salvo si un perfil lo había apagado.",
+  "Pour toute la maison. Ils se règlent dans Automatismes.":
+    "Para toda la casa. Se ajustan en Automatismos.",
+  "Aucun automatisme ne suit encore un profil : partez d'une recette ci-dessus.":
+    "Ningún automatismo sigue todavía un perfil: parta de una receta de arriba.",
+  "Sans heure fixe, donc hors des barres.":
+    "Sin hora fija, por lo que no aparece en las barras.",
+  "Les conditions qui ne se savent qu'au moment venu (présence, mesure, appareil) sont supposées vraies.":
+    "Las condiciones que solo se conocen en su momento (presencia, medida, dispositivo) se suponen ciertas.",
+  "Ce que chaque appareil doit tenir. Quand les suivre, ce sont les automatismes qui le disent.":
+    "Lo que cada dispositivo debe mantener. Cuándo seguirlos lo dicen los automatismos.",
+  "Matin et soir": "Mañana y noche",
+  "Ni chauffage ni climatisation dans cette maison.":
+    "Ni calefacción ni climatización en esta casa.",
+  "le profil de confort prévu à cette heure":
+    "el perfil de confort previsto a esta hora",
+  "profil « {name} »": "perfil «{name}»",
+  "Profil de confort": "Perfil de confort",
+  "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit.":
+    "Lo que se activa solo, para todos los dispositivos y escenas: a una hora, con el sol o cuando ocurre algo.",
 }
 
 export default es

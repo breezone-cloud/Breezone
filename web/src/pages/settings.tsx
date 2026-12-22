@@ -34,6 +34,7 @@ import type {
 } from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { dateTime, errorText, relativeTime } from "@/lib/format"
+import { AirzoneCopyCard } from "@/components/airzone-schedules"
 import { PageHeader } from "@/components/app-shell"
 import { InstallationMap } from "@/components/installation-map"
 import { InstallationDialog } from "@/components/installation-dialog"
@@ -1136,12 +1137,16 @@ function LanguageCard() {
   )
 }
 
-/** The configuration of the Airzone module: its installations and the Airzone account. */
+const AIRZONE_SECTIONS = ["installations", "cloud", "schedules"] as const
+type AirzoneSection = (typeof AIRZONE_SECTIONS)[number]
+
+/** The configuration of the Airzone module: its installations, the Airzone account and the
+ * schedules of its app. */
 function AirzoneConfig({
   section,
   openAccess,
 }: {
-  section: "installations" | "cloud"
+  section: AirzoneSection
   openAccess: string | null
 }) {
   const [value, setValue] = useState<string>(section)
@@ -1150,12 +1155,16 @@ function AirzoneConfig({
       <TabsList className="mb-4">
         <TabsTrigger value="installations">{t("Installations")}</TabsTrigger>
         <TabsTrigger value="cloud">{t("Compte Airzone")}</TabsTrigger>
+        <TabsTrigger value="schedules">{t("Programmations")}</TabsTrigger>
       </TabsList>
       <TabsContent value="installations">
         <InstallationsTab openAccess={openAccess} />
       </TabsContent>
       <TabsContent value="cloud">
         <CloudTab admin />
+      </TabsContent>
+      <TabsContent value="schedules">
+        <AirzoneCopyCard />
       </TabsContent>
     </Tabs>
   )
@@ -1207,11 +1216,10 @@ export function SettingsPage() {
   const airzone =
     legacy === "cloud" || legacy === "installations"
       ? legacy
-      : params.get("airzone") === "cloud"
-        ? "cloud"
-        : params.get("airzone")
-          ? "installations"
-          : null
+      : params.get("airzone")
+        ? (AIRZONE_SECTIONS.find((x) => x === params.get("airzone")) ??
+          "installations")
+        : null
   const status = useQuery({
     queryKey: ["status"],
     queryFn: api.status,

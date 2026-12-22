@@ -26,8 +26,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import com.breezone.app.resources.Res
 import com.breezone.app.resources.error_app_too_old
@@ -287,6 +285,16 @@ class BreezoneApi(
     suspend fun cancelChargeNow(deviceId: Long): ChargingView = call(HttpMethod.Delete, "/api/devices/$deviceId/charging/now")
     suspend fun setTakesCurrent(deviceId: Long, on: Boolean): ChargingView =
         call(HttpMethod.Put, "/api/devices/$deviceId/charging/current", buildJsonObject { put("on", on) }.toString())
+    suspend fun comfortProfiles(): List<ComfortProfile> = call(HttpMethod.Get, "/api/comfort/profiles")
+    suspend fun createComfortProfile(p: ComfortProfileWrite): ComfortProfile =
+        call(HttpMethod.Post, "/api/comfort/profiles", FzJson.encodeToString(ComfortProfileWrite.serializer(), p))
+    suspend fun saveComfortProfile(id: Long, p: ComfortProfileWrite): ComfortProfile =
+        call(HttpMethod.Put, "/api/comfort/profiles/$id", FzJson.encodeToString(ComfortProfileWrite.serializer(), p))
+    suspend fun deleteComfortProfile(id: Long) = callUnit(HttpMethod.Delete, "/api/comfort/profiles/$id")
+    suspend fun comfortPlan(): ComfortPlan = call(HttpMethod.Get, "/api/comfort/plan")
+    suspend fun deviceComfort(deviceId: Long): DeviceComfort = call(HttpMethod.Get, "/api/devices/$deviceId/comfort")
+    suspend fun applyComfort(command: ComfortCommand): RunResult =
+        call(HttpMethod.Post, "/api/comfort/apply", FzJson.encodeToString(ComfortCommand.serializer(), command))
     suspend fun deviceForecast(deviceId: Long): DeviceForecast = call(HttpMethod.Get, "/api/devices/$deviceId/forecast")
     suspend fun deviceHistory(deviceId: Long, hours: Int = 24, points: Int = 96): DeviceHistory =
         call(HttpMethod.Get, "/api/devices/$deviceId/history?hours=$hours&points=$points")
@@ -358,25 +366,6 @@ class BreezoneApi(
     suspend fun presence(): Presence = call(HttpMethod.Get, "/api/presence")
     suspend fun setPresence(home: Boolean): Presence =
         call(HttpMethod.Put, "/api/presence", FzJson.encodeToString(PresenceBody.serializer(), PresenceBody(home)))
-    suspend fun schedules(): SchedulesState = call(HttpMethod.Get, "/api/airzone/schedules")
-    suspend fun createSchedule(input: AirzoneScheduleInput): SchedulesState =
-        call(HttpMethod.Post, "/api/airzone/schedules", FzJson.encodeToString(AirzoneScheduleInput.serializer(), input))
-
-    suspend fun updateSchedule(s: AirzoneSchedule, input: AirzoneScheduleInput): SchedulesState =
-        call(HttpMethod.Put, schedulePath(s), FzJson.encodeToString(AirzoneScheduleInput.serializer(), input.copy(cloudId = null)))
-
-    suspend fun setScheduleEnabled(s: AirzoneSchedule, enabled: Boolean): SchedulesState =
-        call(HttpMethod.Put, "${schedulePath(s)}/enabled", buildJsonObject { put("enabled", enabled) }.toString())
-
-    /** All the Airzone schedules off, or on again as they were (administrators). */
-    suspend fun setSchedulesEnabled(enabled: Boolean): SchedulesState =
-        call(HttpMethod.Put, "/api/airzone/schedules/enabled", buildJsonObject { put("enabled", enabled) }.toString())
-
-    suspend fun deleteSchedule(s: AirzoneSchedule): SchedulesState = call(HttpMethod.Delete, schedulePath(s))
-
-    private fun schedulePath(s: AirzoneSchedule) =
-        "/api/airzone/schedules/${s.cloudId.encodeURLPathPart()}/${s.id.encodeURLPathPart()}"
-
     suspend fun cloud(): CloudStatus = call(HttpMethod.Get, "/api/cloud")
     suspend fun cloudConnect(email: String, password: String, remember: Boolean): CloudResult =
         call(

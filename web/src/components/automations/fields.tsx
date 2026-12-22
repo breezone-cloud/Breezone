@@ -88,6 +88,16 @@ export const PRESSES: [string, string][] = [
   ["long", t("appui long")],
 ]
 
+/** What a message says in place of the name of the device that no longer answers. */
+export const DEVICE_WORD = `{${t("appareil")}}`
+
+/** How long a device stays silent before a rule starts (minutes): not a brief cut. */
+export const SILENT_MINUTES = [1, 5, 10, 15, 30, 60, 120, 360, 720, 1440]
+
+/** The devices of a list, by type. */
+export const deviceOptions = (devices: DeviceView[]): Option[] =>
+  byType(devices).map(({ d, type }) => [String(d.id), d.name, type])
+
 /** The remotes of the home (`button@1`). */
 export function remotes(home: Home) {
   return home.devices.filter((d) =>
@@ -109,6 +119,15 @@ export function minutes(m: number) {
   return m % 60 ? `${h} h ${String(m % 60).padStart(2, "0")}` : `${h} h`
 }
 
+/** What a comfort profile is chosen from. */
+export type ComfortHome = {
+  comfortProfiles?: { id: number; name: string; mode: "heat" | "cool" | null }[]
+  /** The devices of this home the profiles may set. */
+  comfortDevices?: DeviceView[]
+  /** The rooms, to name them and the groups of devices. */
+  rooms?: Room[]
+}
+
 /** What the editor offers: the devices, their traits, the scenes and the energy measures. */
 export type Home = {
   devices: DeviceView[]
@@ -118,8 +137,6 @@ export type Home = {
   known?: Set<number>
   traits: TraitInfo[]
   scenes: Routine[]
-  /** The rooms, to name the groups of devices. */
-  rooms?: Room[]
   roles: { grid: boolean; solar: boolean; consumption: boolean }
   /** The home has a tariff of electricity, and one that follows the Tempo colours. */
   prices?: { tariff: boolean; tempo: boolean }
@@ -140,7 +157,7 @@ export type Home = {
   }[]
   /** What the modules bring to the rules (`conditions` of their manifests). */
   moduleConditions?: ModuleConditions[]
-}
+} & ComfortHome
 
 export function traitsOf(home: Home, d: DeviceView): TraitInfo[] {
   return d.traits.flatMap((id) => {
