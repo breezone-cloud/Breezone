@@ -32,6 +32,16 @@ actual val STORE_URLS = listOf("itms-apps://apps.apple.com/app/id6837482814", "h
 
 actual fun deviceName(): String = "${UIDevice.currentDevice.name} (iOS)"
 
+private const val PHONE_ID_KEY = "phone_id"
+
+/** Kept in the Keychain, which outlives the app: iOS changes its own identifier at each installation. */
+@OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+actual fun phoneId(): String? {
+    val store = SecureStore()
+    if (store.get(PHONE_ID_KEY) == null) store.set(PHONE_ID_KEY, kotlin.uuid.Uuid.random().toString())
+    return store.get(PHONE_ID_KEY)
+}
+
 /** iOS asks for the local network itself (NSLocalNetworkUsageDescription) and cannot be checked. */
 actual fun localNetworkBlocked(): Boolean = false
 

@@ -6,6 +6,19 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The app installed again, or signed in again, takes the place of the same phone in the list
+  instead of adding a line, and keeps its settings (notifications, presence). It takes the new version
+  of the app; the lines left by the versions before can be removed by hand.
+- « Téléphones de … » folds the phones unused for more than 30 days, and each phone can be removed
+  there.
+
+### Fixed
+
+- Meross and Xiaomi were marked as incompatible after each restart, and like Tydom could be missing
+  after a first installation, when they were read before the module of their account.
+
 ## [0.20.0-beta.6] - 2026-12-22
 
 ### Changed

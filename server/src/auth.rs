@@ -138,16 +138,33 @@ impl AuthService {
     }
 
     /// Creates a new device session and returns its tokens.
-    pub async fn open_session(&self, db: &Db, user: &User, device_name: &str) -> ApiResult<TokenPair> {
+    /// `device_id`: what the app says of its phone, whose earlier session is taken back.
+    pub async fn open_session(&self, db: &Db, user: &User, device_name: &str, device_id: Option<&str>) -> ApiResult<TokenPair> {
         let refresh = new_refresh_token();
         let expires_at = db::now() + self.refresh_ttl;
         let device = sanitize_device_name(device_name);
-        let session = db::insert_session(db, user.id, &hash_token(&refresh), &device, expires_at).await?;
+        let hash = hash_token(&refresh);
+        let device_id = device_id.and_then(valid_device_id);
+        let known = match device_id {
+            Some(id) => db::renew_device_session(db, user.id, id, &hash, &device, expires_at).await?,
+            None => None,
+        };
+        let session = match known {
+            Some(s) => s,
+            None => {
+                let s = db::insert_session(db, user.id, &hash, &device, expires_at).await?;
+                if let Some(id) = device_id {
+                    db::set_session_device(db, s.id, id).await?;
+                }
+                s
+            }
+        };
         self.pair(user, &session, refresh, expires_at)
     }
 
     /// Exchanges a refresh token for a fresh token pair (rotation + sliding expiry).
-    pub async fn refresh(&self, db: &Db, refresh_token: &str) -> ApiResult<TokenPair> {
+    /// A session opened by an older app gets its `device_id` here.
+    pub async fn refresh(&self, db: &Db, refresh_token: &str, device_id: Option<&str>) -> ApiResult<TokenPair> {
         let hash = hash_token(refresh_token);
         let now = db::now();
         let (session, keep_prev) = match db::session_by_token(db, &hash).await? {
@@ -165,6 +182,9 @@ impl AuthService {
         let new_refresh = new_refresh_token();
         let expires_at = now + self.refresh_ttl;
         db::rotate_session(db, session.id, &hash_token(&new_refresh), keep_prev, expires_at).await?;
+        if let Some(id) = device_id.and_then(valid_device_id) {
+            db::set_session_device(db, session.id, id).await?;
+        }
         self.pair(&user, &session, new_refresh, expires_at)
     }
 
@@ -258,6 +278,11 @@ pub fn new_api_token() -> (String, String) {
 
 pub fn hash_token(token: &str) -> String {
     hex::encode(Sha256::digest(token.as_bytes()))
+}
+
+/// Anything else than an identifier is as good as none: the sign-in goes on without it.
+fn valid_device_id(id: &str) -> Option<&str> {
+    ((16..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')).then_some(id)
 }
 
 fn sanitize_device_name(name: &str) -> String {

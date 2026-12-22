@@ -7,7 +7,8 @@ self-hosted). It contains no advertising. The only data the author receives are 
 reports and, if you accept them, anonymous usage statistics (see below).
 
 - **Data stored on the phone**: the addresses of your servers, your user name and a session token,
-  kept in the Android Keystore / iOS Keychain. Your password is not stored.
+  kept in the Android Keystore / iOS Keychain. Your password is not stored. Each server also gets an
+  identifier of the phone, different for each server and sent to it only, to recognise the phone when you sign in again.
 - **Data exchanged**: with your Breezone server only — the state of your installations and the
   commands you send. Use an `https://` address to reach it from outside your home network.
 - **Local network**: the app connects to addresses of your local network (e.g. `192.168.1.10`)

@@ -175,11 +175,21 @@ fn read_manifest(data_dir: &Path, id: &str, version: &str) -> Option<super::mani
     super::manifest::Manifest::parse(&text).ok()
 }
 
+/// The packages of a folder, those that need the account of another module after the others.
+fn packages_in(dir: &Path) -> std::io::Result<Vec<std::path::PathBuf>> {
+    let mut paths: Vec<_> = std::fs::read_dir(dir)?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "bzm")).collect();
+    paths.sort_by_cached_key(|p| {
+        let needs = std::fs::read(p).ok().and_then(|b| Package::trusted(&b).ok()).is_some_and(|k| !k.manifest.requires.accounts.is_empty());
+        (needs, p.clone())
+    });
+    Ok(paths)
+}
+
 /// At start: installs the modules that come with Breezone (`<dir>/*.bzm` and their `.sig`, beside
 /// the web UI) when they are missing here or newer than the one installed, without the network.
 pub async fn install_builtin(db: &Db, data_dir: &Path, dir: &Path, public_key: &str) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for path in entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "bzm")) {
+    let Ok(paths) = packages_in(dir) else { return };
+    for path in paths {
         let Ok(bytes) = std::fs::read(&path) else { continue };
         // Beside Breezone itself, in the image or in its signed archive: trusted like the binary.
         // A signature, when there is one, is checked all the same.
@@ -212,11 +222,11 @@ pub async fn install_dev(db: &Db, data_dir: &Path, dir: &Path) {
     if !cfg!(debug_assertions) {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(paths) = packages_in(dir) else {
         tracing::warn!("{}: no folder of modules in development", dir.display());
         return;
     };
-    for path in entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "bzm")) {
+    for path in paths {
         let opened = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|b| Package::trusted(&b).map_err(|e| e.to_string()));
         match opened {
             Ok(package) => match install_package(db, data_dir, package, "dev", None).await {
@@ -231,13 +241,16 @@ pub async fn install_dev(db: &Db, data_dir: &Path, dir: &Path) {
 /// At start: takes the installed modules into account, and marks those that no longer fit this
 /// version of Breezone (they are kept, switched off, until a version that fits is installed).
 pub async fn load_installed(db: &Db, data_dir: &Path) -> sqlx::Result<()> {
-    for row in db::list_modules(db).await?.into_iter().filter(|r| r.origin != "native") {
+    let rows: Vec<_> = db::list_modules(db).await?.into_iter().filter(|r| r.origin != "native").collect();
+    // Whatever their order: a module may be read before the one whose account it needs.
+    let present: Vec<String> = rows.iter().filter(|r| read_manifest(data_dir, &r.id, &r.version).is_some()).map(|r| r.id.clone()).collect();
+    for row in rows {
         let host = host_for(super::modules_dir(data_dir).join(&row.id).join(&row.version).join("module.wasm").is_file());
         let Some(manifest) = read_manifest(data_dir, &row.id, &row.version) else {
             db::set_module_state(db, &row.id, "error", Some("its files are missing")).await?;
             continue;
         };
-        match super::compat::check(&manifest, &host, env!("CARGO_PKG_VERSION"), |a| super::manifest(a).is_some() || a == row.id) {
+        match super::compat::check(&manifest, &host, env!("CARGO_PKG_VERSION"), |a| super::manifest(a).is_some() || present.iter().any(|p| p == a)) {
             Ok(()) => db::set_module_state(db, &row.id, "installed", None).await?,
             Err(reasons) => {
                 let why = reasons.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ");
@@ -398,6 +411,37 @@ mod tests {
         assert_eq!(row("plugours").await, ("1.1.0".to_string(), "builtin".to_string()), "from Breezone's library: the newer one that comes with it");
         assert_eq!(row("plugtheirs").await, ("1.0.0".to_string(), "library".to_string()), "from another source: its updates come from there");
         for id in ["plugours", "plugtheirs"] {
+            crate::modules::unregister(id);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_module_that_comes_before_its_account_is_installed_at_the_first_start() {
+        let dir = std::env::temp_dir().join(format!("breezone-order-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let shipped = dir.join("shipped");
+        std::fs::create_dir_all(&shipped).unwrap();
+        let db = db::connect(&dir.join("t.db")).await.unwrap();
+        // One before its account and one after, whichever way the folder is read.
+        for (id, account) in [("plugordera", "plugorderb"), ("plugorderd", "plugorderc")] {
+            let mut m = crate::modules::manifest::Manifest::parse(&manifest(id, "1.0.0", "^1.0")).unwrap();
+            m.requires.accounts = vec![account.into()];
+            for text in [serde_json::to_string(&m).unwrap(), manifest(account, "1.0.0", "^1.0")] {
+                let name = crate::modules::manifest::Manifest::parse(&text).unwrap().id;
+                std::fs::write(shipped.join(format!("{name}.bzm")), build(&text, None, &[]).unwrap()).unwrap();
+            }
+        }
+        let ids = ["plugordera", "plugorderb", "plugorderc", "plugorderd"];
+        install_builtin(&db, &dir, &shipped, "").await;
+        for id in ids {
+            assert!(crate::modules::manifest(id).is_some(), "{id} is missing");
+            crate::modules::unregister(id);
+        }
+        // Nor is it switched off when they are read again.
+        load_installed(&db, &dir).await.unwrap();
+        for id in ids {
+            assert_eq!(db::module_row(&db, id).await.unwrap().unwrap().state, "installed", "{id}");
             crate::modules::unregister(id);
         }
         let _ = std::fs::remove_dir_all(&dir);

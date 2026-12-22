@@ -506,6 +506,14 @@ const en: Record<string, string> = {
   "{n} minutes sans réponse": "{n} minutes without an answer",
   "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.":
     "{name} is home as soon as one of their chosen phones answers. The “I am home” button still works.",
+  "Téléphone retiré": "Phone removed",
+  "Ce téléphone est déconnecté de Breezone et ne reçoit plus de notifications. Il revient dans la liste si l'on s'y connecte à nouveau.":
+    "This phone is signed out of Breezone and no longer gets notifications. It comes back to the list when someone signs in on it again.",
+  "Masquer les anciennes connexions": "Hide the old sign-ins",
+  "{n} connexion inactive depuis plus de 30 jours":
+    "{n} sign-in unused for more than 30 days",
+  "{n} connexions inactives depuis plus de 30 jours":
+    "{n} sign-ins unused for more than 30 days",
   "créé le {date}": "created on {date}",
   "Créée(s) automatiquement : {list}": "Created automatically: {list}",
   Créer: "Create",

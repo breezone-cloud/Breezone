@@ -14,6 +14,12 @@ expect class SecureStore {
 /** Human readable name of this device, shown in the server's "connected devices" list. */
 expect fun deviceName(): String
 
+/** The same each time on this phone, even once the app is installed again; null when the system gives none. */
+expect fun phoneId(): String?
+
+/** What a server gets of [phoneId]: a hash of its own, that two servers cannot compare. */
+fun deviceId(base: String): String? = phoneId()?.let { fingerprint("$it|$base".encodeToByteArray()) }
+
 /** The page of this app in the platform's store, to update it when a server asks for it: the store app's own link first, then the web page. */
 expect val STORE_URLS: List<String>
 

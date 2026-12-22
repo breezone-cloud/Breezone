@@ -98,6 +98,7 @@ class BreezoneDiscovery(private val http: HttpClient) {
                     put("username", username.trim())
                     put("password", password)
                     put("device_name", deviceName())
+                    deviceId(base)?.let { put("device_id", it) }
                 }.toString(),
             )
         }
@@ -153,7 +154,12 @@ class BreezoneApi(
             header(CLIENT_API_HEADER, CLIENT_API)
             method = HttpMethod.Post
             contentType(ContentType.Application.Json)
-            setBody(buildJsonObject { put("refresh_token", refresh) }.toString())
+            setBody(
+                buildJsonObject {
+                    put("refresh_token", refresh)
+                    deviceId(base)?.let { put("device_id", it) }
+                }.toString(),
+            )
         }
         val body = response.bodyAsText()
         if (response.status == HttpStatusCode.Unauthorized) {

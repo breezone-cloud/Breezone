@@ -376,6 +376,63 @@ async fn a_phone_tells_whether_its_owner_is_home() {
 }
 
 #[tokio::test]
+async fn a_phone_signing_in_again_takes_its_session_back() {
+    let home = Home::of("again", |dir| support::config(&dir)).await;
+    let admin = home.admin().await;
+    for name in ["lea", "bob"] {
+        home.call(&admin, Method::POST, "/api/users", json!({"username": name, "password": "motdepasse1", "role": "user"})).await;
+    }
+    let post = |path: &'static str, body: Value| {
+        let home = &home;
+        async move {
+            let v: Value = home.http.post(format!("{}{path}", home.base)).header("x-forwarded-for", "10.255.255.7").json(&body).send().await.unwrap().json().await.unwrap();
+            (v["access_token"].as_str().unwrap_or_default().to_string(), v["refresh_token"].as_str().unwrap_or_default().to_string())
+        }
+    };
+    let sign_in =
+        |user: &'static str, device: Value| post("/api/auth/login", json!({"username": user, "password": "motdepasse1", "device_name": "Pixel 9a (Android)", "device_id": device}));
+    let phones = |user: &'static str| {
+        let (home, admin) = (&home, &admin);
+        async move {
+            let users = home.call(admin, Method::GET, "/api/users", Value::Null).await.1;
+            users.as_array().unwrap().iter().find(|u| u["username"] == user).unwrap()["phones"].as_array().unwrap().clone()
+        }
+    };
+    let (one, two) = (json!("a".repeat(64)), json!("b".repeat(64)));
+
+    let (phone, old) = sign_in("lea", one.clone()).await;
+    home.register(&phone, PHONE, &[1; 32]).await;
+    assert_eq!(home.call(&phone, Method::PUT, "/api/presence/phone", Value::Null).await.0, StatusCode::OK);
+    // The same model beside it, and the same phone for someone else: each its own.
+    sign_in("lea", two.clone()).await;
+    let (bob, _) = sign_in("bob", one.clone()).await;
+    let before = phones("lea").await;
+    assert_eq!(before.len(), 2);
+    let kept = before.iter().find(|p| p["notifications"] == true).unwrap()["id"].clone();
+
+    let (again, token) = sign_in("lea", one.clone()).await;
+    let after = phones("lea").await;
+    assert_eq!(after.len(), 2);
+    let mine = after.iter().find(|p| p["id"] == kept).unwrap();
+    assert_eq!((&mine["notifications"], &mine["presence"]["address"]), (&json!(true), &json!("10.255.255.7")));
+    assert_eq!(home.call(&again, Method::GET, "/api/me", Value::Null).await.0, StatusCode::OK);
+    assert_eq!(home.call(&bob, Method::GET, "/api/me", Value::Null).await.0, StatusCode::OK);
+    assert_eq!(phones("bob").await.len(), 1);
+    assert_eq!(post("/api/auth/refresh", json!({"refresh_token": old})).await.1, "", "the session before is over");
+    assert_ne!(post("/api/auth/refresh", json!({"refresh_token": token})).await.1, "");
+
+    // An older app says nothing of its phone, nor is anything else than an identifier listened to.
+    let (_, older) = sign_in("lea", Value::Null).await;
+    sign_in("lea", json!("x")).await;
+    sign_in("lea", json!("x")).await;
+    assert_eq!(phones("lea").await.len(), 5);
+    // Updated, it does when it renews its session: signing in again no longer adds one.
+    post("/api/auth/refresh", json!({"refresh_token": older, "device_id": "c".repeat(64)})).await;
+    sign_in("lea", json!("c".repeat(64))).await;
+    assert_eq!(phones("lea").await.len(), 5);
+}
+
+#[tokio::test]
 async fn without_the_module_no_phone_tells_who_is_home() {
     let home = Home::new("no-module").await;
     let admin = home.admin().await;

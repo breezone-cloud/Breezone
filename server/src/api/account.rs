@@ -19,11 +19,16 @@ pub(super) struct Credentials {
     pub password: String,
     #[serde(default)]
     pub device_name: Option<String>,
+    /// The app's: the same at each sign-in from the same phone.
+    #[serde(default)]
+    pub device_id: Option<String>,
 }
 
 #[derive(Deserialize)]
 pub(super) struct RefreshRequest {
     pub refresh_token: String,
+    #[serde(default)]
+    pub device_id: Option<String>,
 }
 
 pub(super) async fn setup_status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
@@ -46,7 +51,7 @@ pub(super) async fn setup(State(state): State<AppState>, Json(req): Json<Credent
         .log("auth", "info", None, Some(&user.username), crate::text!("Compte administrateur créé", "Administrator account created", "Cuenta de administrador creada"), None)
         .await;
     let device = req.device_name.as_deref().unwrap_or("Navigateur");
-    Ok(Json(state.auth.open_session(&state.db, &user, device).await?))
+    Ok(Json(state.auth.open_session(&state.db, &user, device, req.device_id.as_deref()).await?))
 }
 
 pub(super) async fn login(
@@ -75,7 +80,7 @@ pub(super) async fn login(
         return Err(ApiError::unauthorized("invalid username or password"));
     };
     let device = req.device_name.as_deref().unwrap_or("Appareil inconnu");
-    let pair = state.auth.open_session(&state.db, &user, device).await?;
+    let pair = state.auth.open_session(&state.db, &user, device, req.device_id.as_deref()).await?;
     note_address(&state, &pair, &address).await?;
     state.hub.log("auth", "info", None, Some(&user.username), crate::text!("Connexion depuis « {0} »", "Signed in from “{0}”", "Inicio de sesión desde «{0}»", device), None).await;
     Ok(Json(pair))
@@ -87,7 +92,7 @@ pub(super) async fn refresh(
     headers: axum::http::HeaderMap,
     Json(req): Json<RefreshRequest>,
 ) -> ApiResult<Json<TokenPair>> {
-    let pair = state.auth.refresh(&state.db, req.refresh_token.trim()).await?;
+    let pair = state.auth.refresh(&state.db, req.refresh_token.trim(), req.device_id.as_deref()).await?;
     note_address(&state, &pair, &auth::client_ip(&headers, connect.map(|c| c.0 .0.ip()))).await?;
     Ok(Json(pair))
 }

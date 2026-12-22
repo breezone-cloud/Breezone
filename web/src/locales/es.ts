@@ -504,6 +504,16 @@ const es: Record<string, string> = {
   "Absent après": "Ausente tras",
   "{n} minutes sans réponse": "{n} minutos sin respuesta",
   "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.": "{name} está en casa en cuanto responde uno de sus teléfonos elegidos. El botón «Estoy en casa» sigue disponible.",
+  "Téléphone retiré":
+    "Teléfono quitado",
+  "Ce téléphone est déconnecté de Breezone et ne reçoit plus de notifications. Il revient dans la liste si l'on s'y connecte à nouveau.":
+    "Este teléfono se desconecta de Breezone y ya no recibe notificaciones. Vuelve a la lista si se inicia sesión en él de nuevo.",
+  "Masquer les anciennes connexions":
+    "Ocultar las conexiones antiguas",
+  "{n} connexion inactive depuis plus de 30 jours":
+    "{n} conexión inactiva desde hace más de 30 días",
+  "{n} connexions inactives depuis plus de 30 jours":
+    "{n} conexiones inactivas desde hace más de 30 días",
   "créé le {date}": "creado el {date}",
   "Créée(s) automatiquement : {list}": "Creada(s) automáticamente: {list}",
   Créer: "Crear",

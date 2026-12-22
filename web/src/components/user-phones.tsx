@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { QrCode } from "lucide-react"
+import { ChevronDown, QrCode } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -44,6 +45,17 @@ function phoneState(p: UserPhone) {
     : t("Reçues sur cet appareil")
 }
 
+const OLD = 30 * 86400
+
+/** Those that no longer show up, most often an app installed again since: set apart. */
+export function splitPhones(phones: UserPhone[], now = Date.now() / 1000) {
+  const old = (p: UserPhone) => now - p.last_used_at > OLD
+  return {
+    recent: phones.filter((p) => !old(p)),
+    old: phones.filter(old),
+  }
+}
+
 /** The phones of an account, and whether the notifications go to it (administrators). */
 export function UserPhonesDialog({
   user,
@@ -72,6 +84,17 @@ export function UserPhonesDialog({
       }),
     ...options,
   })
+  const remove = useMutation({
+    mutationFn: api.revokeSession,
+    onSuccess: () => {
+      toast.success(t("Téléphone retiré"))
+      qc.invalidateQueries({ queryKey: ["users"] })
+      qc.invalidateQueries({ queryKey: ["sessions"] })
+    },
+    onError: options.onError,
+  })
+  const [showOld, setShowOld] = useState(false)
+  const { recent, old } = splitPhones(user.phones)
   const [asked, setAsked] = useState<UserPhone | null>(null)
   if (asked) {
     return (
@@ -114,13 +137,26 @@ export function UserPhonesDialog({
             onCheckedChange={(on) => account.mutate(on)}
           />
         </label>
-        {user.phones.map((p) => (
+        {[...recent, ...(showOld ? old : [])].map((p) => (
           <div key={p.id} className="grid gap-3 rounded-2xl border p-4">
-            <div>
-              <div className="font-medium">{p.name}</div>
-              <div className="text-xs text-muted-foreground">
-                {t("actif {when}", { when: relativeTime(p.last_used_at) })}
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">{p.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {t("actif {when}", { when: relativeTime(p.last_used_at) })}
+                </div>
               </div>
+              <Confirm
+                title={t("Retirer « {name} » ?", { name: p.name })}
+                description={t(
+                  "Ce téléphone est déconnecté de Breezone et ne reçoit plus de notifications. Il revient dans la liste si l'on s'y connecte à nouveau."
+                )}
+                onConfirm={() => remove.mutate(p.id)}
+              >
+                <Button variant="ghost" size="sm" disabled={remove.isPending}>
+                  {t("Retirer")}
+                </Button>
+              </Confirm>
             </div>
             <label className="flex items-center gap-3">
               <span className="min-w-0 flex-1 text-sm">
@@ -172,6 +208,24 @@ export function UserPhonesDialog({
             </div>
           </div>
         ))}
+        {old.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-self-start text-muted-foreground"
+            aria-expanded={showOld}
+            onClick={() => setShowOld(!showOld)}
+          >
+            <ChevronDown className={showOld ? "rotate-180" : undefined} />
+            {showOld
+              ? t("Masquer les anciennes connexions")
+              : tn(
+                  old.length,
+                  "{n} connexion inactive depuis plus de 30 jours",
+                  "{n} connexions inactives depuis plus de 30 jours"
+                )}
+          </Button>
+        )}
         {user.phones.length > 0 && (
           <p className="text-sm text-muted-foreground">
             {t("Chacun peut changer ces réglages sur son téléphone.")}

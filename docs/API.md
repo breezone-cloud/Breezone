@@ -96,8 +96,8 @@ action qui avance (`next`, `press`, `toggle_speaker`, `queue_url`…) n'est jama
 | GET | `/health` | `{"status":"ok","version":"…","api_version":1,"min_client_api":1,"min_app_version":"0.14.0"}` |
 | GET | `/api/setup` | `{"needs_setup": bool}` — vrai tant qu'aucun compte n'existe |
 | POST | `/api/setup` | `{username, password, device_name?}` → crée l'administrateur, renvoie un `TokenPair` |
-| POST | `/api/auth/login` | `{username, password, device_name?}` → `TokenPair` (verrou 15 min après 5 échecs) |
-| POST | `/api/auth/refresh` | `{refresh_token}` → nouveau `TokenPair` ; l'ancien refresh token reste valable 120 s |
+| POST | `/api/auth/login` | `{username, password, device_name?, device_id?}` → `TokenPair` (verrou 15 min après 5 échecs). `device_id` (16 à 128 lettres, chiffres ou tirets, le même à chaque connexion depuis un téléphone) : la session que ce téléphone avait déjà sur ce compte est reprise avec ses réglages (notifications, présence), et son ancien jeton ne sert plus |
+| POST | `/api/auth/refresh` | `{refresh_token, device_id?}` → nouveau `TokenPair` ; l'ancien refresh token reste valable 120 s |
 | POST | `/api/auth/logout` | `{refresh_token}` → révoque l'appareil |
 | GET 🔒 | `/api/me` | Utilisateur courant, avec `access` : installations visibles (`null` pour un administrateur), `rights` : ce qu'il peut modifier sur au moins une installation (pour les applications jusqu'à 0.7.0 ; chaque `Installation` porte ses propres `rights`), `language` : langue choisie dans le profil (`"fr"`, `"en"`, `"es"` ou `null` pour suivre le navigateur), `web_theme` : thème de l'interface web choisi dans le profil (`"classic"`, `"breezone"`, `"aurora"`, `"graphite"`, `"laiton"`, `"encre"`, `"marine"`, `"azur"` ou `null` pour le thème d'origine), `news_seen` : dernière version dont l'utilisateur a vu les nouveautés (`null` : aucune à montrer) et `first_steps_hidden` : carte « Premiers pas » masquée |
 | PUT 🔒 | `/api/me/language` | `{language: "fr"\|"en"\|"es"\|null}` — langue du profil, appliquée par l'interface web |

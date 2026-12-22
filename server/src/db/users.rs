@@ -197,6 +197,37 @@ pub async fn insert_session(db: &Db, user_id: i64, token_hash: &str, device_name
     .await
 }
 
+/// The same phone signing in again to the same account: its session starts afresh and keeps what
+/// was set for it (notifications, presence); any other one it left behind goes. `None`: this
+/// phone has none here.
+pub async fn renew_device_session(db: &Db, user_id: i64, device_id: &str, token_hash: &str, device_name: &str, expires_at: i64) -> sqlx::Result<Option<Session>> {
+    let t = now();
+    let mut tx = db.begin().await?;
+    let session: Option<Session> = sqlx::query_as(
+        "UPDATE sessions SET token_hash = ?, prev_token_hash = NULL, rotated_at = NULL, device_name = ?, created_at = ?, last_used_at = ?, expires_at = ?
+         WHERE id = (SELECT id FROM sessions WHERE user_id = ? AND device_id = ? ORDER BY last_used_at DESC, id DESC LIMIT 1) RETURNING *",
+    )
+    .bind(token_hash)
+    .bind(device_name)
+    .bind(t)
+    .bind(t)
+    .bind(expires_at)
+    .bind(user_id)
+    .bind(device_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(s) = &session {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ? AND device_id = ? AND id != ?").bind(user_id).bind(device_id).bind(s.id).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(session)
+}
+
+pub async fn set_session_device(db: &Db, id: i64, device_id: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE sessions SET device_id = ?1 WHERE id = ?2 AND device_id IS NOT ?1").bind(device_id).bind(id).execute(db).await?;
+    Ok(())
+}
+
 pub async fn session_by_token(db: &Db, token_hash: &str) -> sqlx::Result<Option<Session>> {
     sqlx::query_as("SELECT * FROM sessions WHERE token_hash = ?").bind(token_hash).fetch_optional(db).await
 }

@@ -68,6 +68,12 @@ actual fun deviceName(): String {
     return (if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model") + " (Android)"
 }
 
+@android.annotation.SuppressLint("HardwareIds")
+actual fun phoneId(): String? = runCatching {
+    val context = org.koin.core.context.GlobalContext.get().get<Context>()
+    android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
+}.getOrNull()?.takeIf { it.isNotBlank() }
+
 actual fun localNetworkBlocked(): Boolean {
     if (Build.VERSION.SDK_INT < 37) return false
     val context = runCatching { org.koin.core.context.GlobalContext.get().get<Context>() }.getOrNull() ?: return false

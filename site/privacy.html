@@ -26,7 +26,7 @@ hr{border:0;border-top:1px solid #24314d;margin:44px 0}
 
 <p>The Breezone mobile app connects <strong>only to the Breezone server(s) you add</strong> (usually your own, self-hosted). It contains no advertising. The only data the author receives are anonymous crash reports and, if you accept them, anonymous usage statistics (see below).</p>
 <ul>
-  <li><strong>Data stored on the phone</strong>: the addresses of your servers, your user name and a session token, kept in the Android Keystore / iOS Keychain. Your password is not stored.</li>
+  <li><strong>Data stored on the phone</strong>: the addresses of your servers, your user name and a session token, kept in the Android Keystore / iOS Keychain. Your password is not stored. Each server also gets an identifier of the phone, different for each server and sent to it only, to recognise the phone when you sign in again.</li>
   <li><strong>Data exchanged</strong>: with your Breezone server only — the state of your installations and the commands you send. Use an <code>https://</code> address to reach it from outside your home network.</li>
   <li><strong>Local network</strong>: the app connects to addresses of your local network (e.g. <code>192.168.1.10</code>) to reach a server at home. On Android 17 and later this requires the "Nearby devices / local network" permission; it is used for nothing else.</li>
   <li><strong>Crash reports</strong> (on by default, to fix the app): when the app crashes, the technical details of the error (stack trace), the app version, the system version and the phone model are sent to the author. You can switch them off in Settings › Privacy.</li>
@@ -42,7 +42,7 @@ hr{border:0;border-top:1px solid #24314d;margin:44px 0}
 <h2 id="fr">Politique de confidentialité</h2>
 <p>L'application Breezone se connecte <strong>uniquement aux serveurs Breezone que vous ajoutez</strong> (en général le vôtre, auto-hébergé). Elle ne contient aucune publicité. L'auteur ne reçoit que des rapports de plantage anonymes et, si vous les acceptez, des statistiques d'utilisation anonymes (voir ci-dessous).</p>
 <ul>
-  <li><strong>Sur le téléphone</strong> : l'adresse de vos serveurs, votre identifiant et un jeton de session, dans le Keystore Android / le trousseau iOS. Le mot de passe n'est pas conservé.</li>
+  <li><strong>Sur le téléphone</strong> : l'adresse de vos serveurs, votre identifiant et un jeton de session, dans le Keystore Android / le trousseau iOS. Le mot de passe n'est pas conservé. Chaque serveur reçoit aussi un identifiant du téléphone, différent pour chaque serveur et envoyé à lui seul, pour reconnaître le téléphone quand vous vous reconnectez.</li>
   <li><strong>Échanges</strong> : uniquement avec votre serveur Breezone (état des installations, commandes). Utilisez une adresse <code>https://</code> depuis l'extérieur.</li>
   <li><strong>Réseau local</strong> : l'application joint des adresses de votre réseau local ; sur Android 17 et plus, cela demande l'autorisation « Appareils à proximité », utilisée pour rien d'autre.</li>
   <li><strong>Rapports de plantage</strong> (activés par défaut, pour corriger l'application) : lors d'un plantage, le détail technique de l'erreur, la version de l'application, celle du système et le modèle du téléphone sont envoyés à l'auteur. Vous pouvez les couper dans Réglages › Confidentialité.</li>
