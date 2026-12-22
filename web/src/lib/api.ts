@@ -1284,7 +1284,12 @@ export type DeviceHistory = {
   series: Record<string, [number, number][]>
   /** The oldest point of the device (seconds): the periods offered stop there. */
   oldest?: number | null
+  /** The modes of an electric heater over the period (absent: none recorded, or an older server). */
+  modes?: ModePeriod[]
 }
+
+/** A period a heater stayed in a mode (seconds). */
+export type ModePeriod = { since: number; until: number; mode: string }
 
 /** A label of the catalog of traits, in every language. */
 export type TraitLabel = { fr: string; en: string; es: string }

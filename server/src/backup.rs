@@ -410,6 +410,8 @@ async fn replace_in(conn: &mut SqliteConnection, file: &Value, importer: i64, in
     for q in [
         "DELETE FROM readings WHERE installation_id NOT IN (SELECT id FROM installations)",
         "DELETE FROM device_samples WHERE device_id NOT IN (SELECT id FROM devices)",
+        "DELETE FROM heater_modes WHERE device_id NOT IN (SELECT id FROM devices)",
+        "DELETE FROM comfort_off WHERE device_id NOT IN (SELECT id FROM devices)",
         "DELETE FROM share_installations WHERE installation_id NOT IN (SELECT id FROM installations)",
         "UPDATE cloud_installations SET installation_id = NULL WHERE installation_id NOT IN (SELECT id FROM installations)",
     ] {

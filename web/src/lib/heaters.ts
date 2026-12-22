@@ -1,4 +1,4 @@
-import type { DeviceView, Room } from "@/lib/api"
+import type { DeviceView, ModePeriod, Room } from "@/lib/api"
 import { stateNumber } from "@/lib/format"
 
 /** The modes of an electric heater (`climate.heater`), in the order they are offered. */
@@ -97,4 +97,37 @@ export function roomReadings(room: HeaterRoom, devices: DeviceView[]) {
     .filter((p): p is number => p !== null)
   const power = powers.length ? powers.reduce((a, b) => a + b, 0) : null
   return { temp, humidity, power }
+}
+
+/** A stretch of the band of the modes: where it starts and how wide it is, in % of the band. */
+export type ModeSpan = {
+  mode: HeaterMode
+  since: number
+  until: number
+  left: number
+  width: number
+}
+
+/** The modes of a heater placed on a band from `from` to `until`; what is outside is cut. */
+export function modeSpans(
+  periods: ModePeriod[],
+  from: number,
+  until: number
+): ModeSpan[] {
+  const length = until - from
+  if (length <= 0) return []
+  return periods.flatMap((p) => {
+    const since = Math.max(p.since, from)
+    const end = Math.min(p.until, until)
+    if (!isMode(p.mode) || end <= since) return []
+    return [
+      {
+        mode: p.mode,
+        since,
+        until: end,
+        left: ((since - from) / length) * 100,
+        width: ((end - since) / length) * 100,
+      },
+    ]
+  })
 }

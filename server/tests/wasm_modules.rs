@@ -1032,6 +1032,7 @@ async fn a_light_added_by_its_address_is_known_after_a_restart() {
     use axum::{routing::get, Json, Router};
     use breezone_server::modules::package;
     let _serial = SERIAL.lock().await;
+    breezone_server::modules::wasm::allow_loopback(true);
     let fake = Router::new()
         .route("/elgato/accessory-info", get(|| async { Json(json!({"productName": "Elgato Key Light", "serialNumber": "BW1"})) }))
         .route("/elgato/lights", get(|| async { Json(json!({"numberOfLights": 1, "lights": [{"on": 1, "brightness": 40, "temperature": 200}]})) }));

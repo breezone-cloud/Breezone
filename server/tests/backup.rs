@@ -109,6 +109,10 @@ async fn configuration_moves_without_secrets_and_restores_in_place() {
 
     // The same server restored from its file: secrets, passwords and history stay.
     a.sql("UPDATE zone_meta SET display_name = 'Changé'").await;
+    // A heater added since, switched off by a comfort profile: it goes with what was kept of it.
+    a.sql("INSERT INTO devices (id, source, source_ref, kind, created_at, source_id) VALUES (12, 'hue', '5:heater:1', 'climate.heater', 1, 5)").await;
+    a.sql("INSERT INTO comfort_off (device_id, at) VALUES (12, 1)").await;
+    a.sql("INSERT INTO heater_modes (device_id, since, until, mode) VALUES (12, 1, 2, 'eco')").await;
     let (s, done) = a.call("POST", "/api/system/config", Some(file)).await;
     assert_eq!(s, 200, "{done}");
     assert_eq!(done["to_pair"], json!([]));
@@ -119,6 +123,7 @@ async fn configuration_moves_without_secrets_and_restores_in_place() {
     assert_eq!(a.one("SELECT secret FROM accounts WHERE kind = 'rte'").await.as_deref(), Some("RTE-SECRET"));
     assert_eq!(a.count("SELECT COUNT(*) FROM readings WHERE installation_id = 7").await, 1);
     assert_eq!(a.count("SELECT COUNT(*) FROM device_samples WHERE device_id = 11").await, 1);
+    assert_eq!(a.count("SELECT (SELECT COUNT(*) FROM comfort_off) + (SELECT COUNT(*) FROM heater_modes)").await, 0);
     assert_eq!(a.one("SELECT value FROM settings WHERE key = 'node.signing_key'").await, signing_key);
     let (s, _) = a.call("POST", "/api/auth/login", Some(json!({"username": "alice", "password": "motdepasse2", "device_name": "test"}))).await;
     assert_eq!(s, 200);

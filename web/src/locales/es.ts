@@ -741,6 +741,13 @@ const es: Record<string, string> = {
     "Aún no hay suficientes lecturas: se acumulan cada 5 minutos.",
   "Passer en mode {mode} ?": "¿Pasar al modo {mode}?",
   Personnaliser: "Personalizar",
+  "Modes de {name}": "Modos de {name}",
+  "Pièce mise à jour": "Estancia actualizada",
+  "Personnaliser la pièce": "Personalizar la estancia",
+  "Nom du radiateur": "Nombre del radiador",
+  "Nom du radiateur {n}": "Nombre del radiador {n}",
+  "Le nom de la pièce change partout où elle apparaît. L'ordre et l'icône des pièces se règlent dans Réglages › Pièces.":
+    "El nombre de la estancia cambia en todas partes. El orden y los iconos de las estancias se ajustan en Ajustes › Estancias.",
   "Personnaliser la zone": "Personalizar la zona",
   Pilotage: "Control",
   "Pilotée ici": "Controlada aquí",

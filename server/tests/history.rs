@@ -173,3 +173,32 @@ async fn a_removed_source_takes_its_blocks_off_the_pages() {
     let left: serde_json::Value = serde_json::from_str(&db::dashboard(&db, home, "overview", None).await.unwrap().unwrap()).unwrap();
     assert_eq!(left["blocks"].as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn the_modes_of_a_heater_are_kept_as_periods() {
+    let db = database().await;
+    let source = db::insert_source(&db, "shelly", "Radiateurs", "{}").await.unwrap();
+    for reference in ["a", "b"] {
+        db::ensure_source_device(&db, source, "shelly", reference, "climate.heater", reference).await.unwrap();
+    }
+    let ids = db::source_device_ids(&db).await.unwrap();
+    let (a, b) = (ids[&format!("{source}/a")], ids[&format!("{source}/b")]);
+    let start = db::now() - 10_000;
+    for (t, mode) in [(0, "comfort"), (300, "comfort"), (600, "eco"), (900, "eco"), (6000, "eco")] {
+        db::record_heater_mode(&db, a, mode, start + t, 1800).await.unwrap();
+    }
+    db::record_heater_mode(&db, b, "frost", start, 1800).await.unwrap();
+    let read = |from: i64, until: i64| {
+        let db = db.clone();
+        async move { db::heater_modes(&db, a, start + from, start + until).await.unwrap().into_iter().map(|p| (p.since - start, p.until - start, p.mode)).collect::<Vec<_>>() }
+    };
+    assert_eq!(read(-100, 9000).await, vec![(0, 300, "comfort".to_string()), (300, 900, "eco".into()), (6000, 6000, "eco".into())], "a gap stays unknown");
+    assert_eq!(read(100, 500).await, vec![(100, 300, "comfort".to_string()), (300, 500, "eco".into())], "cut to the period asked");
+
+    // Kept as long as the hourly summaries, then deleted.
+    let old = db::now() - (rollup::HOURLY_DAYS + 2) * 86_400;
+    sqlx::query("INSERT INTO heater_modes (device_id, since, until, mode) VALUES (?, ?, ?, 'off')").bind(b).bind(old - 60).bind(old).execute(&db).await.unwrap();
+    rollup::purge(&db, Paris, 30, 30).await.unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM heater_modes").fetch_one(&db).await.unwrap();
+    assert_eq!(left, 4);
+}

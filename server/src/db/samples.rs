@@ -77,3 +77,45 @@ pub async fn charted_fields(db: &Db, since: i64) -> sqlx::Result<Vec<(i64, Strin
     .fetch_all(db)
     .await
 }
+
+/// A period a heater stayed in a mode.
+#[derive(Debug, Clone, PartialEq, FromRow, serde::Serialize)]
+pub struct ModePeriod {
+    pub since: i64,
+    pub until: i64,
+    pub mode: String,
+}
+
+/// The mode of a heater read at `ts`: extends its last period, or starts one where that one ended.
+/// Further than `gap` seconds from the last reading, the time between the two is unknown.
+pub async fn record_heater_mode(db: &Db, device_id: i64, mode: &str, ts: i64, gap: i64) -> sqlx::Result<()> {
+    let last: Option<ModePeriod> =
+        sqlx::query_as("SELECT since, until, mode FROM heater_modes WHERE device_id = ? ORDER BY since DESC LIMIT 1").bind(device_id).fetch_optional(db).await?;
+    let known = last.filter(|p| ts - p.until <= gap);
+    if let Some(p) = known.as_ref().filter(|p| p.mode == mode) {
+        sqlx::query("UPDATE heater_modes SET until = MAX(until, ?) WHERE device_id = ? AND since = ?").bind(ts).bind(device_id).bind(p.since).execute(db).await?;
+        return Ok(());
+    }
+    let since = known.map_or(ts, |p| p.until);
+    sqlx::query("INSERT OR REPLACE INTO heater_modes (device_id, since, until, mode) VALUES (?, ?, ?, ?)")
+        .bind(device_id)
+        .bind(since)
+        .bind(ts.max(since))
+        .bind(mode)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+/// The modes of a heater from `from` to `until`, cut to that time.
+pub async fn heater_modes(db: &Db, device_id: i64, from: i64, until: i64) -> sqlx::Result<Vec<ModePeriod>> {
+    sqlx::query_as(
+        "SELECT MAX(since, ?2) AS since, MIN(until, ?3) AS until, mode FROM heater_modes \
+         WHERE device_id = ?1 AND until > ?2 AND since < ?3 ORDER BY since",
+    )
+    .bind(device_id)
+    .bind(from)
+    .bind(until)
+    .fetch_all(db)
+    .await
+}

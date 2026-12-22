@@ -568,6 +568,9 @@ struct Dated {
     written: Option<i64>,
 }
 
+/// Longest time between two readings of a heater during which its mode is taken as known (seconds).
+const MODE_GAP: i64 = 1800;
+
 /// A period a device dates its numbers over is never longer than this (seconds).
 const MAX_DATED: i64 = 6 * 3600;
 
@@ -1140,7 +1143,7 @@ impl Runtime {
             self.poll_all().await;
             if recorded.elapsed() >= record_every {
                 recorded = Instant::now();
-                self.record().await;
+                self.record(record_every).await;
                 self.record_dated(record_every.as_secs() as i64, tz).await;
             }
             if checked.elapsed() >= RELOCATE_CHECK {
@@ -1273,14 +1276,21 @@ impl Runtime {
     }
 
     /// Writes a history point of every device read since the last one: the mean of each number,
-    /// the last value of a counter.
-    pub async fn record(&self) {
+    /// the last value of a counter, and the mode of the heaters. `every`: the pace of the history.
+    pub async fn record(&self, every: Duration) {
+        let mut modes: Vec<(String, String)> = vec![];
         let taken: Vec<(String, HashMap<String, Pending>)> = {
             let mut sources = self.sources.write().await;
             sources
                 .values_mut()
                 .flat_map(|r| {
                     let id = r.source.id;
+                    // Only the heaters read since the last point: the others may have changed since.
+                    for d in r.devices.iter().filter(|d| d.kind == "climate.heater" && r.pending.contains_key(&d.reference)) {
+                        if let Some(mode) = r.states.get(&d.reference).and_then(|s| s.get("mode")).and_then(Value::as_str) {
+                            modes.push((format!("{id}/{}", d.reference), mode.to_string()));
+                        }
+                    }
                     r.pending.drain().map(move |(reference, p)| (format!("{id}/{reference}"), p)).collect::<Vec<_>>()
                 })
                 .collect()
@@ -1293,6 +1303,13 @@ impl Runtime {
             Err(e) => return tracing::error!("cannot record the device history: {e}"),
         };
         let ts = db::now();
+        let gap = MODE_GAP.max(every.as_secs() as i64 * 2);
+        for (key, mode) in modes {
+            let Some(id) = ids.get(&key) else { continue };
+            if let Err(e) = db::record_heater_mode(&self.db, *id, &mode, ts, gap).await {
+                tracing::error!("cannot record the mode of a heater: {e}");
+            }
+        }
         let samples: Vec<db::DeviceSample> = taken
             .into_iter()
             .filter_map(|(key, fields)| ids.get(&key).map(|id| (*id, fields)))
@@ -1984,8 +2001,22 @@ mod tests {
             samples.iter().map(|s| s.ts).collect::<Vec<_>>()
         };
 
+        // A heater of the same source, read in Éco: its mode becomes a period.
+        {
+            let mut sources = rt.sources.write().await;
+            let r = sources.get_mut(&id).unwrap();
+            r.devices = vec![DeviceInfo { reference: "heater".into(), kind: "climate.heater".into(), traits: vec!["climate.heater@1".into()], name: "Salon".into() }];
+            r.states = HashMap::from([("heater".to_string(), serde_json::from_value(serde_json::json!({"mode": "eco"})).unwrap())]);
+            r.pending = HashMap::from([("heater".to_string(), HashMap::new())]);
+        }
+        db::ensure_source_device(&db, id, "netatmo", "heater", "climate.heater", "Salon").await.unwrap();
+        rt.record(Duration::from_secs(300)).await;
+        let heater = db::source_device_ids(&db).await.unwrap()[&format!("{id}/heater")];
+        let mode: String = sqlx::query_scalar("SELECT mode FROM heater_modes WHERE device_id = ?").bind(heater).fetch_one(&db).await.unwrap();
+        assert_eq!(mode, "eco");
+
         rt.poll(id).await;
-        rt.record().await;
+        rt.record(Duration::from_secs(300)).await;
         assert!(times().await.is_empty(), "nothing with the readings of now");
         rt.record_dated(300, chrono_tz::Europe::Paris).await;
         let first: Vec<i64> = (0..=6).map(|k| end - 1800 + k * 300).collect();

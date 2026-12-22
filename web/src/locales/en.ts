@@ -732,6 +732,13 @@ const en: Record<string, string> = {
     "Not enough readings yet: they accumulate every 5 minutes.",
   "Passer en mode {mode} ?": "Switch to {mode} mode?",
   Personnaliser: "Customise",
+  "Modes de {name}": "Modes of {name}",
+  "Pièce mise à jour": "Room updated",
+  "Personnaliser la pièce": "Customise the room",
+  "Nom du radiateur": "Heater name",
+  "Nom du radiateur {n}": "Name of heater {n}",
+  "Le nom de la pièce change partout où elle apparaît. L'ordre et l'icône des pièces se règlent dans Réglages › Pièces.":
+    "The name of the room changes everywhere it appears. The order and the icons of the rooms are set in Settings › Rooms.",
   "Personnaliser la zone": "Customise the zone",
   Pilotage: "Control",
   "Pilotée ici": "Driven here",

@@ -28,6 +28,8 @@ All notable changes are documented here. The format follows
 - Automations: a trigger when a device stops answering (one device or any), a condition on whether a
   device answers, and the name of the device in the message.
 - Automation recipes: comfort in the morning and the evening, empty home, silent devices.
+- Electric heaters: the history of a room shows the modes they were in, under the temperature, on the
+  web and in the app. « Personnaliser » renames the room and its heaters (web).
 - The Airzone module copies the schedules of the Airzone app into automations and switches them off
   in Airzone, and can put them back.
 
@@ -46,6 +48,7 @@ All notable changes are documented here. The format follows
 - A device added by its address (Elgato, Bond, HomeWizard, MusicCast, Daikin, HEOS, Gree, Govee,
   UniFi Protect…) no longer stops answering at the next restart, and is followed when its address
   changes.
+- The history of a device is no longer readable by an account the device was not given to.
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
 
 ## [0.20.0-beta.9] - 2026-12-22

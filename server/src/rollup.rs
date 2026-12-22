@@ -248,6 +248,7 @@ pub async fn purge(db: &Db, tz: Tz, history_days: i64, events_days: i64) -> sqlx
         db::set_setting(db, DETAIL_FROM, &detail.to_string()).await?;
     }
     delete_before(db, "device_hourly", "device_id, field, ts", now - HOURLY_DAYS.max(history_days) * 86_400).await?;
+    sqlx::query("DELETE FROM heater_modes WHERE until < ?").bind(now - HOURLY_DAYS.max(history_days) * 86_400).execute(db).await?;
     // The readings of a zone go once its day is summed up.
     let zones_rolled = db::get_setting(db, NEXT_ZONE_DAY).await?.and_then(|v| NaiveDate::parse_from_str(&v, "%Y-%m-%d").ok()).map_or(0, |d| midnight(d, tz));
     delete_before(db, "readings", "rowid", (now - history_days * 86_400).min(zones_rolled)).await?;

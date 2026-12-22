@@ -219,7 +219,34 @@ data class DeviceHistory(
     val series: Map<String, List<List<Double>>> = emptyMap(),
     /** The oldest point of the device (seconds): the periods offered stop there. */
     val oldest: Long? = null,
+    /** The modes of an electric heater over the period; the times without a reading are left out. */
+    val modes: List<ModePeriod> = emptyList(),
 )
+
+/** A period a heater stayed in a mode (seconds). */
+@Serializable
+data class ModePeriod(val since: Long, val until: Long, val mode: String)
+
+/** A stretch of a band from 0 to 1; `mode` is null when it is unknown. */
+data class ModeSpan(val mode: String?, val start: Float, val end: Float)
+
+/** The periods placed on a band from [from] to [until], the gaps included; what is outside is cut. */
+fun modeSpans(periods: List<ModePeriod>, from: Long, until: Long): List<ModeSpan> {
+    val length = (until - from).toFloat()
+    if (length <= 0) return emptyList()
+    val out = mutableListOf<ModeSpan>()
+    var at = from
+    for (p in periods) {
+        val since = maxOf(p.since, at)
+        val end = minOf(p.until, until)
+        if (end <= since) continue
+        if (since > at) out += ModeSpan(null, (at - from) / length, (since - from) / length)
+        out += ModeSpan(p.mode, (since - from) / length, (end - from) / length)
+        at = end
+    }
+    if (out.isNotEmpty() && at < until) out += ModeSpan(null, (at - from) / length, 1f)
+    return out
+}
 
 /** Which roles the home has a measure of (`/api/energy/live`). */
 @Serializable

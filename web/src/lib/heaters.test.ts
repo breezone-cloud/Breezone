@@ -4,6 +4,7 @@ import {
   commonModes,
   heaterModes,
   heaterRooms,
+  modeSpans,
   roomReadings,
   sharedMode,
 } from "@/lib/heaters"
@@ -120,5 +121,25 @@ describe("the heaters by room", () => {
     expect(heaterRooms(here, [salon, chambre]).map((r) => r.key)).toEqual([
       "r1",
     ])
+  })
+})
+
+describe("the band of the modes", () => {
+  it("places the periods, cut to the time shown, and leaves the gaps empty", () => {
+    const spans = modeSpans(
+      [
+        { since: 0, until: 150, mode: "comfort" },
+        { since: 150, until: 150, mode: "eco" },
+        { since: 180, until: 400, mode: "frost" },
+        { since: 180, until: 190, mode: "unknown" },
+      ],
+      100,
+      200
+    )
+    expect(spans.map((s) => [s.mode, s.left, s.width])).toEqual([
+      ["comfort", 0, 50],
+      ["frost", 80, 20],
+    ])
+    expect(modeSpans([{ since: 0, until: 9, mode: "eco" }], 5, 5)).toEqual([])
   })
 })
