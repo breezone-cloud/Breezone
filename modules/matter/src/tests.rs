@@ -310,6 +310,19 @@ fn the_thread_network_of_a_border_router() {
     m.read().unwrap();
     let given: Vec<Value> = testing::sent().iter().map(|(_, d)| serde_json::from_slice::<Value>(d).unwrap()).filter(|m| m["command"] == "set_thread_dataset").collect();
     assert_eq!(given.len(), 1, "once per connection");
+    // The border router formed another network: given again, at the next check only.
+    let count = || testing::sent().iter().filter(|(_, d)| serde_json::from_slice::<Value>(d).unwrap()["command"] == "set_thread_dataset").count();
+    testing::answer("GET", "http://192.168.1.62:8080/node/dataset/active", 200, "0e08000000000002");
+    m.read().unwrap();
+    assert_eq!(count(), 1);
+    let now = host::now();
+    for (later, times) in [(THREAD_CHECK_S, 2), (2 * THREAD_CHECK_S, 2)] {
+        // The server said something meanwhile: the connection is the same.
+        m.connection.borrow_mut().as_mut().unwrap().1 = now + later;
+        testing::set_now(now + later);
+        m.read().unwrap();
+        assert_eq!(count(), times);
+    }
     assert_eq!(given[0]["args"]["dataset"], dataset);
     m.act("server", "network.mesh", "add", &params(json!({"code": "3497-011-2332"}))).unwrap();
     let last: Value = serde_json::from_slice(&testing::sent().last().unwrap().1).unwrap();

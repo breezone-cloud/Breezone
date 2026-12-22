@@ -1037,6 +1037,12 @@ async fn the_shipped_modules_load() {
         ("reolink", json!({"host": "192.168.1.50"})),
         // The camera is reached at the first description, not before.
         ("hikvision", json!({"host": "192.168.1.52"})),
+        ("onvif", json!({"host": "192.168.1.53:2020", "username": "admin"})),
+        ("soundtouch", json!({"host": "192.168.1.91"})),
+        ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
+        ("nuki", json!({"host": "192.168.1.93"})),
+        ("rainbird", json!({"host": "192.168.1.94"})),
+        ("synology_dsm", json!({"host": "192.168.1.10", "username": "breezone"})),
         ("generic_camera", json!({"image_url": "http://192.168.1.51/snap"})),
         ("hoymiles", json!({"host": "192.168.1.60"})),
         ("anker", json!({"host": "192.168.1.61"})),
@@ -1075,13 +1081,13 @@ async fn the_shipped_modules_load() {
         if config.is_null() {
             continue;
         }
-        // A Hue bridge is opened with the key it gave (a plain string).
+        // A Hue or Nuki bridge is opened with the key it gave (a plain string).
         let pairing = json!({"accessory_id": "AA:BB:CC:DD:EE:FF", "accessory_ltpk": "00".repeat(32), "controller_id": "C", "controller_ltsk": "11".repeat(32)}).to_string();
         let secret = match id {
-            "hue" => Some("key-1"),
+            "hue" | "nuki" => Some("key-1"),
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
-            "tydom" | "hikvision" => Some(r#"{"password": "secret"}"#),
+            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" => Some(r#"{"password": "secret"}"#),
             "overkiz" => Some(r#"{"token": "secret"}"#),
             _ => None,
         };

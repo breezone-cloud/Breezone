@@ -223,10 +223,31 @@ pub struct Heard {
     pub reply: Vec<u8>,
 }
 
+/// The group devices listen to for the hellos of these ports: UPnP (SSDP) and ONVIF
+/// (WS-Discovery), which many do not answer when broadcast.
+const GROUP: Ipv4Addr = Ipv4Addr::new(239, 255, 255, 250);
+const GROUP_PORTS: [u16; 2] = [1900, 3702];
+
 /// Sends each hello (port, datagram) to the whole network of `hosts` and to each address of
 /// `asked` (from a container on Docker's own network no broadcast reaches the local network), and
 /// keeps the answers that come from `hosts` and those ports within `wait`, one per address and port.
+///
+/// The hellos to a group are answered from any port: each has a socket of its own, which says what
+/// is answered.
 pub async fn hello(hellos: &[(u16, Vec<u8>)], hosts: &[Ipv4Addr], asked: &[Ipv4Addr], wait: Duration) -> Vec<Heard> {
+    let (grouped, plain): (Vec<_>, Vec<_>) = hellos.iter().cloned().partition(|(p, _)| GROUP_PORTS.contains(p));
+    let grouped = futures_util::future::join_all(grouped.iter().map(|h| say(std::slice::from_ref(h), hosts, asked, wait, true)));
+    let (mut heard, grouped) = tokio::join!(say(&plain, hosts, asked, wait, false), grouped);
+    for h in grouped.into_iter().flatten() {
+        if !heard.iter().any(|k| k.ip == h.ip && k.port == h.port) {
+            heard.push(h);
+        }
+    }
+    heard
+}
+
+/// `group`: a single hello, also sent to the group, and answered from any port.
+async fn say(hellos: &[(u16, Vec<u8>)], hosts: &[Ipv4Addr], asked: &[Ipv4Addr], wait: Duration, group: bool) -> Vec<Heard> {
     if hellos.is_empty() || hosts.is_empty() {
         return vec![];
     }
@@ -235,11 +256,17 @@ pub async fn hello(hellos: &[(u16, Vec<u8>)], hosts: &[Ipv4Addr], asked: &[Ipv4A
     let directed = hosts.iter().max().map(|h| Ipv4Addr::from(u32::from(*h).saturating_add(1)));
     let until = tokio::time::Instant::now() + wait;
     for (port, data) in hellos {
-        let to = [Ipv4Addr::BROADCAST].into_iter().chain(directed).chain(asked.iter().copied()).map(|ip| SocketAddr::from((ip, *port))).collect::<Vec<_>>();
+        let to = [Ipv4Addr::BROADCAST]
+            .into_iter()
+            .chain(group.then_some(GROUP))
+            .chain(directed)
+            .chain(asked.iter().copied())
+            .map(|ip| SocketAddr::from((ip, *port)))
+            .collect::<Vec<_>>();
         crate::mdns::send_all(&socket, data, &to, until).await;
     }
     let mut heard: Vec<Heard> = vec![];
-    let mut buf = vec![0u8; 2048];
+    let mut buf = vec![0u8; 8 << 10];
     loop {
         let (n, from) = match tokio::time::timeout_at(until, socket.recv_from(&mut buf)).await {
             Err(_) => break,
@@ -248,9 +275,10 @@ pub async fn hello(hellos: &[(u16, Vec<u8>)], hosts: &[Ipv4Addr], asked: &[Ipv4A
             Ok(Ok(got)) => got,
         };
         let SocketAddr::V4(from) = from else { continue };
-        let known = hosts.contains(from.ip()) && hellos.iter().any(|(p, _)| *p == from.port());
-        if known && !heard.iter().any(|h| h.ip == *from.ip() && h.port == from.port()) {
-            heard.push(Heard { ip: *from.ip(), port: from.port(), reply: buf[..n].to_vec() });
+        let port = if group { Some(hellos[0].0) } else { hellos.iter().map(|(p, _)| *p).find(|p| *p == from.port()) };
+        let Some(port) = port.filter(|_| hosts.contains(from.ip())) else { continue };
+        if !heard.iter().any(|h| h.ip == *from.ip() && h.port == port) {
+            heard.push(Heard { ip: *from.ip(), port, reply: buf[..n].to_vec() });
         }
     }
     heard
@@ -393,7 +421,7 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
     by_udp.retain(|p| !found.iter().any(|f| ip_of(&f.host) == ip_of(&p.host)));
     found.extend(by_udp);
     found.extend(heard_products(&heard, &candidates, &found));
-    found.sort_by_key(|p| (p.host.split(':').next().and_then(|h| h.parse::<Ipv4Addr>().ok()).map(u32::from).unwrap_or(0), p.brand));
+    found.sort_by_key(|p| (ip_of(&p.host).parse::<Ipv4Addr>().ok().map(u32::from).unwrap_or(0), p.brand));
     // The MAC its hardware does not tell (a Tydom asks for it): the one the network knows, now that
     // the scan has reached it.
     let macs = parse_arp(&tokio::fs::read_to_string("/proc/net/arp").await.unwrap_or_default());
@@ -445,8 +473,9 @@ fn announced_products(announced: &[crate::mdns::Service], candidates: &[Candidat
     out
 }
 
-fn ip_of(host: &str) -> &str {
-    host.split(':').next().unwrap_or(host)
+pub(crate) fn ip_of(host: &str) -> &str {
+    let host = host.split_once("://").map_or(host, |(_, h)| h);
+    host.split([':', '/']).next().unwrap_or(host)
 }
 
 /// `POST /api/v1/webserver` of an Airzone WebServer returns its MAC address and type.
@@ -591,6 +620,26 @@ mod tests {
         assert_eq!((found[0].driver, found[0].host.as_str(), found[0].port), ("broadlink", "127.0.0.1", port));
         assert!(heard_products(&heard, &[c], &found).is_empty());
         assert!(hello(&[], &[Ipv4Addr::LOCALHOST], &[Ipv4Addr::LOCALHOST], Duration::from_millis(10)).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_hello_to_a_group_is_answered_from_any_port() {
+        let device = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = device.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let mut buf = [0u8; 64];
+            while let Ok((_, from)) = device.recv_from(&mut buf).await {
+                let elsewhere = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                let _ = elsewhere.send_to(b"I am a player", from).await;
+            }
+        });
+        let heard = say(&[(port, b"hello".to_vec())], &[Ipv4Addr::LOCALHOST], &[Ipv4Addr::LOCALHOST], Duration::from_millis(500), true).await;
+        assert_eq!(heard.iter().map(|h| (h.ip, h.port)).collect::<Vec<_>>(), [(Ipv4Addr::LOCALHOST, port)]);
+    }
+
+    #[test]
+    fn the_ip_of_an_address_or_of_a_description() {
+        assert_eq!(["192.168.1.60:5001", "192.168.1.60", "http://192.168.1.60:49152/d.xml", "http://192.168.1.60/d.xml"].map(ip_of), ["192.168.1.60"; 4]);
     }
 
     #[test]

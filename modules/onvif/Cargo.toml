@@ -1,0 +1,19 @@
+[package]
+name = "breezone-module-onvif"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "ONVIF cameras of any brand, on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64 = "0.23.1"
+breezone-module-sdk = { path = "../sdk" }
+getrandom = "0.4.3"
+md-5 = "0.11.0"
+roxmltree = "0.21.2"
+sha1 = "0.11.0"
+
+[lints]
+workspace = true

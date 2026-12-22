@@ -74,6 +74,9 @@ const MODULES: &[(&str, &str)] = &[
     ("homewizard", "homewizard"),
     ("nut", "nut"),
     ("smlight", "smlight"),
+    ("synology_dsm", "synology_dsm"),
+    ("nuki", "nuki"),
+    ("rainbird", "rainbird"),
     // TV and audio
     ("sonos", "sonos"),
     ("androidtv_remote", "androidtv"),
@@ -86,9 +89,11 @@ const MODULES: &[(&str, &str)] = &[
     ("denonavr", "denonavr"),
     ("heos", "heos"),
     ("yamaha_musiccast", "musiccast"),
+    ("soundtouch", "soundtouch"),
+    ("dlna_dmr", "dlna"),
     // Cameras
     ("generic", "generic_camera"),
-    ("onvif", "generic_camera"),
+    ("onvif", "onvif"),
     ("mjpeg", "generic_camera"),
     ("tapo_control", "generic_camera"),
     ("reolink", "reolink"),

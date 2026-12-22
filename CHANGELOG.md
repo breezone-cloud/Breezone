@@ -12,6 +12,22 @@ All notable changes are documented here. The format follows
   what the camera detects as it happens (motion, person, vehicle, line crossing, intrusion).
 - Reolink: live video (RTSP must be switched on in the camera), the floodlight as a light, and the
   siren, which stops by itself after 3 minutes.
+- ONVIF cameras of any brand: picture, live video, what the camera detects as it happens, doorbell
+  rings, and the positions saved in the camera.
+- Bose SoundTouch speakers without the Bose cloud: playback, volume, presets and inputs.
+- DLNA / UPnP speakers, amplifiers and network players of any brand.
+- Nuki locks and openers through the Nuki Bridge: lock, unlock, open the door, door sensor, battery,
+  and the doorbell of an Opener as a button.
+- Rain Bird irrigation controllers (LNK WiFi module): each zone, the rain sensor and the rain delay.
+- Synology NAS: processor, memory, network, volumes, temperatures and state of the disks.
+
+### Changed
+
+- The search of the network also asks the UPnP and ONVIF groups, and finds devices that do not answer
+  a broadcast.
+- Matter: a Thread network changed on the border router is given to the Matter server within five
+  minutes.
+- A Zigbee network that does not answer says that its coordinator is probably out of reach.
 
 ### Fixed
 

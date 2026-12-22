@@ -8,12 +8,15 @@ use breezone_module_sdk::{host, json, module, serde_json, Described, Driver, Err
 use nodes::Device;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 const GATEWAY: &str = "server";
 const LISTEN: &str = "listen";
 const TOPOLOGY: &str = "topology";
 const ADD: &str = "add";
 const THREAD: &str = "thread";
+/// How often the border router is asked whether its network changed.
+const THREAD_CHECK_S: i64 = 300;
 const ROUTERS: &str = "routers";
 /// Without any message this long, the connection is opened again (it may be dead).
 const QUIET_S: i64 = 900;
@@ -210,8 +213,9 @@ pub struct Matter {
     /// The Thread network (its extended PAN ID) the phone puts new devices on, when Breezone does
     /// not read it from a border router (a network of Google's routers).
     thread_network: Option<String>,
-    /// Its dataset was given to the Matter server on this connection.
-    thread_given: Cell<bool>,
+    /// Its dataset, as a number (never kept itself), as given to the Matter server on this
+    /// connection, and when it was read last.
+    thread_given: Cell<Option<(u64, i64)>>,
     /// The subscription and when it last said something.
     connection: RefCell<Option<(u32, i64)>>,
     network: RefCell<Network>,
@@ -245,14 +249,16 @@ impl Matter {
         }
         *self.network.borrow_mut() = network;
         *self.connection.borrow_mut() = Some((subscription, host::now()));
-        self.thread_given.set(false);
+        self.thread_given.set(None);
         Ok(subscription)
     }
 
-    /// Gives the Matter server the Thread network of the border router, read from it each time: the
-    /// network key stays between the two, never kept here nor shown.
+    /// Gives the Matter server the Thread network of the border router, read from it each time
+    /// and again when it changed: the network key stays between the two, never kept here nor shown.
     fn give_thread_network(&self) {
-        let Some(address) = self.border_router.as_deref().filter(|_| !self.thread_given.get()) else { return };
+        let given = self.thread_given.get();
+        let recent = given.is_some_and(|(_, at)| host::now() - at < THREAD_CHECK_S);
+        let Some(address) = self.border_router.as_deref().filter(|_| !recent) else { return };
         let read = host::request("GET", &format!("http://{address}/node/dataset/active"), &[("Accept", "text/plain")], None, ANSWER_MS);
         let dataset = match read {
             Ok(a) if a.status == 200 => String::from_utf8_lossy(&a.body).trim().to_string(),
@@ -262,8 +268,12 @@ impl Matter {
         if dataset.is_empty() || dataset.len() % 2 != 0 || !dataset.bytes().all(|b| b.is_ascii_hexdigit()) {
             return host::log("warn", &format!("Thread border router {address}: no active dataset"));
         }
-        if self.request(THREAD, "set_thread_dataset", json!({"dataset": dataset})).is_ok() {
-            self.thread_given.set(true);
+        let mut hasher = DefaultHasher::new();
+        dataset.hash(&mut hasher);
+        let print = hasher.finish();
+        let same = given.is_some_and(|(before, _)| before == print);
+        if same || self.request(THREAD, "set_thread_dataset", json!({"dataset": dataset})).is_ok() {
+            self.thread_given.set(Some((print, host::now())));
         }
     }
 
@@ -408,7 +418,7 @@ impl Driver for Matter {
             return Err(Error::Invalid("the address of the Thread border router is not valid".into()));
         }
         let thread_network = config["thread_network"].as_str().map(str::trim).filter(|x| x.len() == 16 && x.bytes().all(|b| b.is_ascii_hexdigit())).map(str::to_string);
-        Ok(Self { url, border_router, thread_network, thread_given: Cell::new(false), connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
+        Ok(Self { url, border_router, thread_network, thread_given: Cell::new(None), connection: RefCell::new(None), network: RefCell::default(), sent: Cell::new(0) })
     }
 
     /// A Matter server tells its version and how many nodes it has at `/health`.

@@ -8,16 +8,21 @@ fn md5_hex(s: &str) -> String {
     Md5::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The fields of the `WWW-Authenticate: Digest …` of an answer.
+/// The fields of the `WWW-Authenticate: Digest …` of an answer: the one in MD5, the only one spoken
+/// here, when several are offered (recent cameras put SHA-256 first).
 pub fn challenge(answer: &Answer) -> Option<HashMap<String, String>> {
-    let header = answer
+    answer
         .headers
         .iter()
         .filter(|h| h.name.eq_ignore_ascii_case("www-authenticate"))
         .map(|h| h.value.trim())
-        .find(|v| v.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("digest ")))?;
+        .filter(|v| v.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("digest ")))
+        .map(|v| fields(&v[7..]))
+        .find(|c| c.get("algorithm").is_none_or(|a| a.eq_ignore_ascii_case("md5")))
+}
+
+fn fields(mut rest: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
-    let mut rest = &header[7..];
     while let Some((key, after)) = rest.split_once('=') {
         let (value, next) = match after.strip_prefix('"') {
             Some(quoted) => quoted.split_once('"').unwrap_or((quoted, "")),
@@ -26,7 +31,7 @@ pub fn challenge(answer: &Answer) -> Option<HashMap<String, String>> {
         out.insert(key.trim_matches([',', ' ']).to_lowercase(), value.trim().to_string());
         rest = next;
     }
-    Some(out)
+    out
 }
 
 /// The `Authorization` of a `GET` of `uri`.

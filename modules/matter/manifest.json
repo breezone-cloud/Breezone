@@ -1,6 +1,6 @@
 {
   "id": "matter",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "name": {"fr": "Matter", "en": "Matter", "es": "Matter"},
   "roles": ["driver"],
   "requires": {"api": "^1.1"},

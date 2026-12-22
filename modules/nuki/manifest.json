@@ -1,0 +1,53 @@
+{
+  "id": "nuki",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Nuki",
+    "es": "Nuki",
+    "fr": "Nuki"
+  },
+  "description": {
+    "en": "Nuki smart locks and openers through the Nuki Bridge, on the local network: lock, unlock, open the door, door sensor, battery and doorbell",
+    "es": "Cerraduras y abridores Nuki mediante el Nuki Bridge, en la red local: cerrar, abrir, abrir la puerta, sensor de puerta, batería y timbre",
+    "fr": "Serrures et ouvre-portes Nuki par le Nuki Bridge, sur le réseau local : verrouiller, déverrouiller, ouvrir la porte, capteur de porte, batterie et sonnette"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "lock@1.0",
+      "sensor.contact@1.0",
+      "button@1.0"
+    ]
+  },
+  "models": [
+    "Nuki Smart Lock 1.0 – 4.0, Pro (Nuki Bridge)",
+    "Nuki Opener",
+    "Nuki Smart Door"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the bridge",
+        "es": "Dirección IP del puente",
+        "fr": "Adresse IP du bridge"
+      }
+    }
+  ],
+  "pairing": "button",
+  "optional_calls": [
+    "diagnostic"
+  ],
+  "read_every_s": 15,
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

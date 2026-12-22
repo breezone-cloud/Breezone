@@ -62,6 +62,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Broadlink](broadlink.md) | local network | 🔜 |
 | [FRITZ!](fritzbox.md) | local network | 🔜 |
 | [Meross](meross.md) | local network and cloud account | 🔜 |
+| [Rain Bird](rainbird.md) | local network | 🔜 |
 | [Sonoff · eWeLink](sonoff.md) | local network and cloud account | 🔜 |
 | [SwitchBot](switchbot.md) | cloud account | 🔜 |
 | [TP-Link Kasa · Tapo](tplink.md) | local network | 🟡 |
@@ -74,6 +75,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Delta Dore Tydom](deltadore.md) | local network and cloud account | ✅ 🟡 |
+| [Nuki](nuki.md) | local network | 🔜 |
 | [Somfy · Rexel (Overkiz)](somfy.md) | local network | 🟡 🔜 |
 | [VELUX](velux.md) | local network | ✅ |
 
@@ -83,7 +85,9 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 |---|---|---|
 | [Android TV · Google TV](androidtv.md) | local network | 🔜 |
 | [Apple TV](appletv.md) | local network | 🔜 |
+| [Bose SoundTouch](soundtouch.md) | local network | 🔜 |
 | [Denon · Marantz · HEOS](denon.md) | local network | 🔜 |
+| [DLNA · UPnP](dlna.md) | local network | 🔜 |
 | [Google Cast](google-cast.md) | local network | 🔜 |
 | [LG](lg.md) | local network and cloud account | 🔜 |
 | [Roku](roku.md) | local network | 🔜 |
@@ -98,6 +102,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [EZVIZ](ezviz.md) | cloud account | 🟡 |
 | [Hikvision](hikvision.md) | local network | 🔜 |
 | [IP cameras (generic)](camera.md) | local network | ✅ 🟡 |
+| [ONVIF](onvif.md) | local network | 🔜 |
 | [Reolink](reolink.md) | local network | 🟡 🔜 |
 | [UniFi Protect](unifi.md) | local network | 🔜 |
 
@@ -114,6 +119,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Ecowitt](ecowitt.md) | local network | 🔜 |
+| [Synology](synology.md) | local network | 🔜 |
 
 ## Protocols and bridges
 

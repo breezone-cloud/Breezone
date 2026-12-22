@@ -62,6 +62,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Broadlink](broadlink.fr.md) | réseau local | 🔜 |
 | [FRITZ!](fritzbox.fr.md) | réseau local | 🔜 |
 | [Meross](meross.fr.md) | réseau local et compte cloud | 🔜 |
+| [Rain Bird](rainbird.fr.md) | réseau local | 🔜 |
 | [Sonoff · eWeLink](sonoff.fr.md) | réseau local et compte cloud | 🔜 |
 | [SwitchBot](switchbot.fr.md) | compte cloud | 🔜 |
 | [TP-Link Kasa · Tapo](tplink.fr.md) | réseau local | 🟡 |
@@ -74,6 +75,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [Delta Dore Tydom](deltadore.fr.md) | réseau local et compte cloud | ✅ 🟡 |
+| [Nuki](nuki.fr.md) | réseau local | 🔜 |
 | [Somfy · Rexel (Overkiz)](somfy.fr.md) | réseau local | 🟡 🔜 |
 | [VELUX](velux.fr.md) | réseau local | ✅ |
 
@@ -83,7 +85,9 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 |---|---|---|
 | [Android TV · Google TV](androidtv.fr.md) | réseau local | 🔜 |
 | [Apple TV](appletv.fr.md) | réseau local | 🔜 |
+| [Bose SoundTouch](soundtouch.fr.md) | réseau local | 🔜 |
 | [Denon · Marantz · HEOS](denon.fr.md) | réseau local | 🔜 |
+| [DLNA · UPnP](dlna.fr.md) | réseau local | 🔜 |
 | [Google Cast](google-cast.fr.md) | réseau local | 🔜 |
 | [LG](lg.fr.md) | réseau local et compte cloud | 🔜 |
 | [Roku](roku.fr.md) | réseau local | 🔜 |
@@ -98,6 +102,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [EZVIZ](ezviz.fr.md) | compte cloud | 🟡 |
 | [Hikvision](hikvision.fr.md) | réseau local | 🔜 |
 | [IP cameras (generic)](camera.fr.md) | réseau local | ✅ 🟡 |
+| [ONVIF](onvif.fr.md) | réseau local | 🔜 |
 | [Reolink](reolink.fr.md) | réseau local | 🟡 🔜 |
 | [UniFi Protect](unifi.fr.md) | réseau local | 🔜 |
 
@@ -114,6 +119,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [Ecowitt](ecowitt.fr.md) | réseau local | 🔜 |
+| [Synology](synology.fr.md) | réseau local | 🔜 |
 
 ## Protocoles et passerelles
 

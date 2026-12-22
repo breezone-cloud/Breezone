@@ -1,0 +1,57 @@
+{
+  "id": "soundtouch",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Bose SoundTouch",
+    "es": "Bose SoundTouch",
+    "fr": "Bose SoundTouch"
+  },
+  "description": {
+    "en": "Bose SoundTouch speakers and sound bars on the local network: playback, volume, presets and inputs, without the Bose cloud",
+    "es": "Altavoces y barras de sonido Bose SoundTouch en la red local: reproducción, volumen, presintonías y entradas, sin la nube de Bose",
+    "fr": "Enceintes et barres de son Bose SoundTouch sur le réseau local : lecture, volume, présélections et entrées, sans le cloud de Bose"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12"
+    ]
+  },
+  "models": [
+    "SoundTouch 10, 20, 30",
+    "SoundTouch 300, Wave SoundTouch, SA-4, SA-5"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_soundtouch._tcp"
+      }
+    ]
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 10,
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

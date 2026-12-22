@@ -45,6 +45,8 @@ import {
   Gauge,
   Wifi,
   WashingMachine,
+  HardDrive,
+  Sprout,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
@@ -237,6 +239,20 @@ function useZigbeeStarting(enabled: boolean) {
   return (s: SourceView) =>
     s.status.state !== "online" &&
     !!data?.networks.some((n) => n.starting && n.host === s.config.host)
+}
+
+/** The coordinator of a Zigbee network of Breezone that should run and does not answer: Zigbee2MQTT stops as long as it cannot reach it. */
+function useLostCoordinator(source: SourceView) {
+  const host = source.config.host
+  const setup = useQuery({
+    queryKey: ["zigbee-setup"],
+    queryFn: api.zigbeeSetup,
+    refetchOnWindowFocus: false,
+    enabled: !!host && source.status.state !== "online",
+  })
+  if (source.status.state !== "offline") return null
+  const network = setup.data?.networks.find((n) => n.host === host)
+  return network?.configured && !network.starting ? network.coordinator : null
 }
 
 /** What is shown of a source's state: one that starts waits, without an error. */
@@ -1849,6 +1865,102 @@ const DRIVER: Record<
       "Un utilisateur en lecture seule suffit, avec le droit de voir les événements. Les détections se règlent dans l'interface de la caméra. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte."
     ),
   },
+  onvif: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Protocole ONVIF de la caméra, avec un utilisateur de la caméra : aucun compte du fabricant nécessaire ; événements reçus aussitôt"
+    ),
+    every: t("toutes les 10 s, et dès qu'un événement arrive"),
+    reads: t(
+      "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé selon le modèle (personne, véhicule, animal, franchissement de ligne, intrusion), coups de sonnette, positions enregistrées"
+    ),
+    writes: t("aller à une position enregistrée dans la caméra"),
+    note: t(
+      "Activez ONVIF dans l'application de la caméra ; plusieurs marques demandent d'y créer un compte à part (Tapo : Paramètres avancés › Compte de la caméra). Une caméra Hikvision ou Reolink a son propre module, plus complet. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte."
+    ),
+  },
+  soundtouch: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API locale de l'enceinte (port 8090), sans compte et sans le cloud de Bose"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album ou station, pochette, position, présélections et entrées"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, aléatoire et répétition, jouer une présélection ou une entrée, jouer un fichier"
+    ),
+    note: t(
+      "Les six présélections et les entrées (AUX, Bluetooth) sont les favoris de l'enceinte. Une présélection qui dépendait du cloud de Bose peut ne plus jouer depuis son arrêt. Les groupes d'enceintes SoundTouch ne sont pas repris."
+    ),
+  },
+  nuki: {
+    icon: KeyRound,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale du Nuki Bridge (port 8080), associée par son bouton, sans compte"
+    ),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "état de chaque serrure et de chaque Opener, batterie, porte ouverte ou fermée, coups de sonnette"
+    ),
+    writes: t(
+      "verrouiller, déverrouiller, ouvrir la porte ; sur un Opener, l'ouverture à la sonnerie"
+    ),
+    note: t(
+      "Il faut un Nuki Bridge : une serrure connectée seulement en Wi-Fi ou en Thread n'a pas cette API (elle s'ajoute par Matter). Activez l'API HTTP dans l'application Nuki, gestion du bridge, puis appuyez sur le bouton du bridge pendant l'ajout. Un coup de sonnette de l'Opener est un appui de bouton : il peut déclencher un automatisme."
+    ),
+  },
+  rainbird: {
+    icon: Sprout,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Module LNK WiFi du programmateur, avec son mot de passe, sans compte"
+    ),
+    every: t("toutes les minutes"),
+    reads: t("zones en cours d'arrosage, capteur de pluie, pause pluie"),
+    writes: t(
+      "arroser une zone, arrêter l'arrosage, régler la pause pluie (0 à 14 jours)"
+    ),
+    note: t(
+      "Une zone allumée s'arrête seule après la durée choisie (6 minutes sinon). Le programmateur n'arrose qu'une zone à la fois et garde ses programmes. « Allumer toutes les prises » n'arrose jamais. Fermez l'application Rain Bird pendant l'ajout : le programmateur ne répond qu'à un appareil à la fois."
+    ),
+  },
+  dlna: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Protocole local UPnP / DLNA, sans compte : une source par lecteur"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, position"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, position, aléatoire et répétition, jouer un fichier"
+    ),
+    note: t(
+      "Pour les enceintes, amplis et lecteurs réseau sans module à eux. Une marque qui a son module (Sonos, Bose, HEOS, MusicCast…) n'est pas proposée ici. Si l'adresse IP seule ne suffit pas, donnez l'adresse complète de la description du lecteur. Beaucoup de lecteurs ne répondent pas quand ils sont en veille."
+    ),
+  },
+  synology_dsm: {
+    icon: HardDrive,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API web de DSM sur le réseau local, avec un compte administrateur du NAS"
+    ),
+    every: t("toutes les minutes ; volumes et disques tous les quarts d'heure"),
+    reads: t(
+      "processeur, mémoire, débit réseau, température, occupation et état des volumes, température et état des disques"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Créez pour Breezone un compte administrateur sans double authentification : DSM ne donne ces mesures qu'aux administrateurs. Breezone ne redémarre ni n'éteint le NAS. Après un refus, il attend une demi-heure avant de réessayer, pour que le NAS ne bloque pas son adresse."
+    ),
+  },
   generic_camera: {
     icon: Cctv,
     tone: "bg-primary/15 text-primary",
@@ -2326,6 +2438,7 @@ function SourceDetail({
   const zigbeeStarting = useZigbeeStarting(
     !!host && source.status.state !== "online"
   )(source)
+  const lostCoordinator = useLostCoordinator(source)
   const status = shown(source.status, zigbeeStarting)
   // Reached through its maker's cloud, by a linked account: no address of its own.
   // Set in Settings › Accounts and services: a linked account, or an online service.
@@ -2558,8 +2671,18 @@ function SourceDetail({
               )}
             </p>
           )}
-          {status.state !== "online" && status.last_error && (
-            <p className="text-sm text-destructive">{status.last_error}</p>
+          {lostCoordinator ? (
+            <p className="text-sm text-destructive">
+              {t(
+                "Zigbee2MQTT ne répond pas : son coordinateur ({coordinator}) est sans doute injoignable. Vérifiez qu'il est allumé et sur le réseau ; Zigbee2MQTT réessaie de lui-même.",
+                { coordinator: lostCoordinator }
+              )}
+            </p>
+          ) : (
+            status.state !== "online" &&
+            status.last_error && (
+              <p className="text-sm text-destructive">{status.last_error}</p>
+            )
           )}
         </CardContent>
       </Card>

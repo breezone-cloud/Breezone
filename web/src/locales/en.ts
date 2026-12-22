@@ -181,6 +181,8 @@ const en: Record<string, string> = {
   "Coordinateur Zigbee": "Zigbee coordinator",
   "Si le coordinateur a changé d'adresse, donnez la nouvelle : le réseau Zigbee et ses appareils sont gardés.":
     "If the coordinator's address changed, give the new one: the Zigbee network and its devices are kept.",
+  "Zigbee2MQTT ne répond pas : son coordinateur ({coordinator}) est sans doute injoignable. Vérifiez qu'il est allumé et sur le réseau ; Zigbee2MQTT réessaie de lui-même.":
+    "Zigbee2MQTT does not answer: its coordinator ({coordinator}) is probably out of reach. Check that it is on and on the network; Zigbee2MQTT tries again by itself.",
   "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute.":
     "The Zigbee network is starting: Zigbee2MQTT reaches its coordinator and, the first time, forms the network. It takes about a minute.",
   "Utilisé par Matter": "Used by Matter",
@@ -2448,6 +2450,54 @@ const en: Record<string, string> = {
     "each camera: picture, live video, motion and what caused it (person, vehicle, line crossing, intrusion)",
   "Un utilisateur en lecture seule suffit, avec le droit de voir les événements. Les détections se règlent dans l'interface de la caméra. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte.":
     "A read-only user is enough, with the right to see the events. What is detected is set in the camera's own pages. After a refused password, Breezone waits half an hour before trying again, so as not to lock the account.",
+  "Protocole ONVIF de la caméra, avec un utilisateur de la caméra : aucun compte du fabricant nécessaire ; événements reçus aussitôt":
+    "ONVIF protocol of the camera, with a user of the camera: no account of the maker needed; events received at once",
+  "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé selon le modèle (personne, véhicule, animal, franchissement de ligne, intrusion), coups de sonnette, positions enregistrées":
+    "each camera: picture, live video, motion and what caused it depending on the model (person, vehicle, animal, line crossing, intrusion), doorbell rings, saved positions",
+  "aller à une position enregistrée dans la caméra":
+    "go to a position saved in the camera",
+  "Activez ONVIF dans l'application de la caméra ; plusieurs marques demandent d'y créer un compte à part (Tapo : Paramètres avancés › Compte de la caméra). Une caméra Hikvision ou Reolink a son propre module, plus complet. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte.":
+    "Switch ONVIF on in the app of the camera; several brands ask for an account of its own there (Tapo: Advanced settings › Camera account). A Hikvision or Reolink camera has its own module, which does more. After a refused password, Breezone waits half an hour before trying again, so as not to lock the account.",
+  "API locale de l'enceinte (port 8090), sans compte et sans le cloud de Bose":
+    "Local API of the speaker (port 8090), without an account or the Bose cloud",
+  "lecture ou pause, volume, son coupé, titre, artiste, album ou station, pochette, position, présélections et entrées":
+    "playing or paused, volume, mute, title, artist, album or station, cover, position, presets and inputs",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, aléatoire et répétition, jouer une présélection ou une entrée, jouer un fichier":
+    "play and pause, volume, mute, next and previous track, shuffle and repeat, play a preset or an input, play a file",
+  "Les six présélections et les entrées (AUX, Bluetooth) sont les favoris de l'enceinte. Une présélection qui dépendait du cloud de Bose peut ne plus jouer depuis son arrêt. Les groupes d'enceintes SoundTouch ne sont pas repris.":
+    "The six presets and the inputs (AUX, Bluetooth) are the favourites of the speaker. A preset that relied on the Bose cloud may no longer play since it closed. Groups of SoundTouch speakers are not taken over.",
+  "API locale du Nuki Bridge (port 8080), associée par son bouton, sans compte":
+    "Local API of the Nuki Bridge (port 8080), paired with its button, without an account",
+  "état de chaque serrure et de chaque Opener, batterie, porte ouverte ou fermée, coups de sonnette":
+    "state of each lock and each Opener, battery, door open or closed, doorbell rings",
+  "verrouiller, déverrouiller, ouvrir la porte ; sur un Opener, l'ouverture à la sonnerie":
+    "lock, unlock, open the door; on an Opener, ring to open",
+  "Il faut un Nuki Bridge : une serrure connectée seulement en Wi-Fi ou en Thread n'a pas cette API (elle s'ajoute par Matter). Activez l'API HTTP dans l'application Nuki, gestion du bridge, puis appuyez sur le bouton du bridge pendant l'ajout. Un coup de sonnette de l'Opener est un appui de bouton : il peut déclencher un automatisme.":
+    "A Nuki Bridge is needed: a lock connected only by Wi-Fi or Thread does not have this API (it is added through Matter). Switch the HTTP API on in the Nuki app, bridge management, then press the button of the bridge while adding it. A ring at the Opener is a button press: it can trigger an automation.",
+  "Module LNK WiFi du programmateur, avec son mot de passe, sans compte":
+    "LNK WiFi module of the controller, with its password, without an account",
+  "zones en cours d'arrosage, capteur de pluie, pause pluie":
+    "zones being watered, rain sensor, rain delay",
+  "arroser une zone, arrêter l'arrosage, régler la pause pluie (0 à 14 jours)":
+    "water a zone, stop watering, set the rain delay (0 to 14 days)",
+  "Une zone allumée s'arrête seule après la durée choisie (6 minutes sinon). Le programmateur n'arrose qu'une zone à la fois et garde ses programmes. « Allumer toutes les prises » n'arrose jamais. Fermez l'application Rain Bird pendant l'ajout : le programmateur ne répond qu'à un appareil à la fois.":
+    "A zone switched on stops by itself after the time chosen (6 minutes otherwise). The controller waters one zone at a time and keeps its programmes. « Switch all the plugs on » never waters. Close the Rain Bird app while adding it: the controller answers one device at a time.",
+  "Protocole local UPnP / DLNA, sans compte : une source par lecteur":
+    "Local UPnP / DLNA protocol, without an account: one source per player",
+  "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, position":
+    "playing or paused, volume, mute, title, artist, album, cover, position",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, position, aléatoire et répétition, jouer un fichier":
+    "play and pause, volume, mute, next and previous track, position, shuffle and repeat, play a file",
+  "Pour les enceintes, amplis et lecteurs réseau sans module à eux. Une marque qui a son module (Sonos, Bose, HEOS, MusicCast…) n'est pas proposée ici. Si l'adresse IP seule ne suffit pas, donnez l'adresse complète de la description du lecteur. Beaucoup de lecteurs ne répondent pas quand ils sont en veille.":
+    "For the speakers, amplifiers and network players without a module of their own. A brand that has its module (Sonos, Bose, HEOS, MusicCast…) is not offered here. If the IP address alone is not enough, give the whole address of the description of the player. Many players do not answer while on standby.",
+  "API web de DSM sur le réseau local, avec un compte administrateur du NAS":
+    "Web API of DSM on the local network, with an administrator account of the NAS",
+  "toutes les minutes ; volumes et disques tous les quarts d'heure":
+    "every minute; volumes and disks every quarter of an hour",
+  "processeur, mémoire, débit réseau, température, occupation et état des volumes, température et état des disques":
+    "processor, memory, network rate, temperature, use and state of the volumes, temperature and state of the disks",
+  "Créez pour Breezone un compte administrateur sans double authentification : DSM ne donne ces mesures qu'aux administrateurs. Breezone ne redémarre ni n'éteint le NAS. Après un refus, il attend une demi-heure avant de réessayer, pour que le NAS ne bloque pas son adresse.":
+    "Create an administrator account without two-step sign-in for Breezone: DSM gives these measures to administrators only. Breezone neither restarts nor shuts down the NAS. After a refusal, it waits half an hour before trying again, so that the NAS does not block its address.",
   "toutes les 30 min": "every 30 min",
   "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain":
     "power expected now, production expected today, still to come and tomorrow",
