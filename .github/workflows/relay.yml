@@ -1,0 +1,44 @@
+# Deploys the relay of the notifications (relay/) to Cloudflare.
+# Every key it needs is a secret of the repository (relay/README.md): CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID and FIREBASE_SERVICE_ACCOUNT, given to Cloudflare with the code.
+name: Relay
+
+on:
+  push:
+    branches: [main, beta]
+    paths: ["relay/**", ".github/workflows/relay.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - name: Deploy, with the key of Firebase
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID FIREBASE_SERVICE_ACCOUNT; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is missing"; exit 1; }
+          done
+          file="$RUNNER_TEMP/relay-secrets.json"
+          trap 'rm -f "$file"' EXIT
+          (umask 077; jq -n '{FIREBASE_SERVICE_ACCOUNT: env.FIREBASE_SERVICE_ACCOUNT}' > "$file")
+          npx --yes wrangler@4.176.2 deploy --secrets-file "$file"

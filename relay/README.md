@@ -17,17 +17,24 @@ Once, by the publisher of the apps:
 2. **Apple Developer** › *Keys*: a key with *Apple Push Notifications service (APNs)*, a `.p8` file.
    In Firebase, *Project settings* › *Cloud Messaging* › the iOS app › *APNs authentication key*:
    give this file, its Key ID and the Team ID.
-3. **Cloudflare**, with the domain `breezone.cloud` in the account, from this folder:
+3. **Cloudflare** › *My Profile* › *API Tokens*: a token from the template *Edit Cloudflare Workers*,
+   for this account only.
+4. **GitHub**: these keys are secrets of the repository, never written in it.
 
    ```bash
-   npx wrangler login
-   npx wrangler deploy
-   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT < service-account.json
+   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_ACCOUNT_ID
+   gh secret set FIREBASE_SERVICE_ACCOUNT < service-account.json
    ```
 
-Then delete both files or keep them in a password manager: neither belongs in this repository.
+Then delete both files or keep them in a password manager.
 
-`curl -i -X POST https://push.breezone.cloud/v1/send -d '{}'` answers 400 when it runs.
+`.github/workflows/relay.yml` deploys the relay with them at each change of this folder on `main` or
+`beta`. To change the key of Firebase, set its secret again and run the workflow again.
+
+The servers look for it at `https://push.breezone.cloud`, which needs the DNS of `breezone.cloud` at
+Cloudflare (see `wrangler.toml`). Until then it answers at its `workers.dev` address, given to a
+server with `BREEZONE_PUSH_RELAY`. `curl -i -X POST <address>/v1/send -d '{}'` answers 400 when it runs.
 
 ## Another relay
 

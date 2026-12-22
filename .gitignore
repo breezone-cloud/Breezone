@@ -4,6 +4,7 @@
 
 # Node / web
 node_modules/
+.wrangler/
 dist/
 .vite/
 

@@ -1,8 +1,9 @@
 name = "breezone-push"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-workers_dev = false
-routes = [{ pattern = "push.breezone.cloud", custom_domain = true }]
+# Until the DNS of breezone.cloud is at Cloudflare; then `workers_dev = false` and this route:
+# routes = [{ pattern = "push.breezone.cloud", custom_domain = true }]
+workers_dev = true
 
 # Nothing of what goes through is kept, not even in the logs.
 [observability]
