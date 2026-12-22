@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.6] - 2026-12-22
+
 ### Changed
 
 - The « Notifications » window of the automations no longer sets an ntfy topic, now that the app has its
