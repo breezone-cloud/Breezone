@@ -517,10 +517,40 @@ pub(super) async fn set_phone(
     Ok(Json(user_details(&state, &user).await?))
 }
 
-/// Whether this phone tells its owner is home.
+/// Whether this phone tells its owner is home, and what it needs to know it.
 #[derive(Serialize)]
 pub(super) struct PhonePresenceView {
     pub phone: Option<PhonePresence>,
+    /// Where this server is on the home network, when known: a phone that reaches it there is home.
+    pub lan_url: Option<String>,
+    /// What this server answers there at `/media/instance`: another one is not it.
+    pub instance: String,
+    /// The point chosen on the map for the home, for the phones that watch a zone (if this user
+    /// sees the home).
+    pub place: Option<HomePlace>,
+}
+
+#[derive(Serialize)]
+pub(super) struct HomePlace {
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+async fn home_place(state: &AppState, user: &AuthUser) -> ApiResult<Option<HomePlace>> {
+    let Some(id) = db::home_installation(&state.db).await? else { return Ok(None) };
+    if Access::of(&state.db, user).await?.view(id).is_err() {
+        return Ok(None);
+    }
+    Ok(db::installation_by_id(&state.db, id).await?.and_then(|i| i.pin()).map(|(latitude, longitude)| HomePlace { latitude, longitude }))
+}
+
+async fn presence_view(state: &AppState, user: &AuthUser, session: i64) -> ApiResult<Json<PhonePresenceView>> {
+    Ok(Json(PhonePresenceView {
+        phone: db::presence_phone(&state.db, session).await?.as_ref().map(PhonePresence::from),
+        lan_url: super::media::own_lan_base(state).await,
+        instance: super::media::instance().await,
+        place: home_place(state, user).await?,
+    }))
 }
 
 /// The device session of this phone: an access token has none.
@@ -531,9 +561,10 @@ async fn own_session(state: &AppState, user: &AuthUser) -> ApiResult<db::Session
     db::session_by_id(&state.db, user.session_id).await?.ok_or_else(|| ApiError::unauthorized("signed out"))
 }
 
-pub(super) async fn phone_presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PhonePresenceView>> {
+pub(super) async fn phone_presence(State(state): State<AppState>, user: AuthUser, headers: axum::http::HeaderMap) -> ApiResult<Json<PhonePresenceView>> {
     let session = own_session(&state, &user).await?;
-    Ok(Json(PhonePresenceView { phone: db::presence_phone(&state.db, session.id).await?.as_ref().map(PhonePresence::from) }))
+    super::media::learn(&state, &headers).await;
+    presence_view(&state, &user, session.id).await
 }
 
 /// Looked for where this request comes from, when it comes from the home network.
@@ -546,7 +577,16 @@ pub(super) async fn set_phone_presence(
     let session = own_session(&state, &user).await?;
     let here = crate::presence::home_address(&auth::client_ip(&headers, connect.map(|c| c.0 .0.ip()))).map(|ip| ip.to_string());
     crate::presence::turn_on(&state, &session, &user.username, here.as_deref(), None).await?;
-    phone_presence(State(state), user).await
+    presence_view(&state, &user, session.id).await
+}
+
+/// This phone says whether it is home (its app checks it when the network changes).
+pub(super) async fn report_phone_presence(State(state): State<AppState>, user: AuthUser, Json(report): Json<crate::presence::Report>) -> ApiResult<Json<PhonePresenceView>> {
+    let session = own_session(&state, &user).await?;
+    if !crate::presence::report(&state, &session, &user.username, &report).await? {
+        return Err(ApiError::not_found("this phone does not tell whether its owner is home"));
+    }
+    presence_view(&state, &user, session.id).await
 }
 
 pub(super) async fn delete_phone_presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<StatusCode> {

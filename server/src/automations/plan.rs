@@ -495,7 +495,7 @@ mod tests {
     fn a_condition_that_cannot_be_told_is_taken_as_true() {
         let plugged = rule(
             vec![Trigger::Time { time: "04:00".into(), days: vec![1, 2, 3, 4, 5] }],
-            vec![Condition::Presence { home: true }],
+            vec![Condition::Presence { home: true, user: None }],
             vec![charger(Mode::Profile, Some(2)), Step::Wait { seconds: 3 * 3600 }, charger(Mode::Off, None)],
             vec![],
             vec![],

@@ -257,8 +257,12 @@ pub enum Trigger {
         #[serde(default)]
         press: Option<String>,
     },
-    /// The first one arrives home (`home`), or the last one leaves.
-    Presence { home: bool },
+    /// The first one arrives home (`home`), or the last one leaves; `user` alone when given.
+    Presence {
+        home: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        user: Option<String>,
+    },
     /// The sun rises (`day`) and it holds until it sets ("tant qu'il fait jour"), or the other way.
     Daylight { day: bool },
     /// A yes/no or a choice a module tells (a field of the `conditions` of its manifest) becomes
@@ -315,9 +319,11 @@ pub enum Condition {
     Facade {
         facing: u32,
     },
-    /// Someone is at home (`home`), or nobody.
+    /// Someone is at home (`home`), or nobody; `user` is, or is not, when given.
     Presence {
         home: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        user: Option<String>,
     },
     /// A yes/no or a choice a module tells is `value` ("tomorrow is red", from the module of RTE).
     Module {
@@ -711,8 +717,8 @@ pub struct Context {
     pub flows: Flows,
     pub outdoor: Option<f64>,
     pub weather: Option<Report>,
-    /// Someone is at home (`None`: nobody ever told).
-    pub presence: Option<bool>,
+    /// Who told whether they are at home, by name.
+    pub people: HashMap<String, bool>,
     /// Latitude and longitude of the place, for the sun.
     pub coords: Option<(f64, f64)>,
     /// Scenes, by id.
@@ -745,6 +751,14 @@ pub struct Context {
 }
 
 impl Context {
+    /// Whether someone is home, or `user`; `None`: never told.
+    fn presence(&self, user: Option<&str>) -> Option<bool> {
+        match user {
+            Some(name) => self.people.get(name).copied(),
+            None => (!self.people.is_empty()).then(|| self.people.values().any(|home| *home)),
+        }
+    }
+
     pub async fn load(state: &AppState) -> ApiResult<Self> {
         let devices = devices::list(state).await?;
         let flows = crate::energy::live_of(&state.db, &devices).await?.live.flows;
@@ -755,10 +769,7 @@ impl Context {
             devices,
             outdoor: None,
             weather: None,
-            presence: {
-                let people = db::list_presence(&state.db).await?;
-                (!people.is_empty()).then(|| people.iter().any(|p| p.home))
-            },
+            people: db::list_presence(&state.db).await?.into_iter().map(|p| (p.username, p.home)).collect(),
             coords: None,
             scenes: db::list_routines(&state.db).await?.into_iter().map(|r| (r.id, r.name)).collect(),
             rooms: db::list_rooms(&state.db).await?.into_iter().map(|r| (r.id, r.name)).collect(),
@@ -1051,8 +1062,8 @@ impl Trigger {
                 let holds = Condition::Daylight { day: *day }.met(ctx)?;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
-            Self::Presence { home } => {
-                let holds = ctx.presence? == *home;
+            Self::Presence { home, user } => {
+                let holds = ctx.presence(user.as_deref())? == *home;
                 Look::Holds { holds, released: !holds, edge: true, for_minutes: 0 }
             }
             Self::Tariff { profile, slot } => {
@@ -1096,7 +1107,7 @@ impl Condition {
                 Some((ctx.now >= sun.sunrise? && ctx.now < sun.sunset?) == *day)
             }
             Self::Facade { facing } => ctx.on_facade(*facing),
-            Self::Presence { home } => ctx.presence.map(|p| p == *home),
+            Self::Presence { home, user } => ctx.presence(user.as_deref()).map(|p| p == *home),
             Self::Tariff { day, profile, slot } => ctx.in_tariff(*day, profile.as_deref(), slot.as_deref()),
             Self::Module { module, field, value } => ctx.module_value(module, field).map(|v| v == value),
             Self::Group { joined, conditions } => joined.join(conditions.iter().map(|c| c.met(ctx))),
@@ -1196,7 +1207,7 @@ mod tests {
             flows: Flows { grid: Some(grid), solar: Some(3000.0), battery: None, home: Some(3000.0 + grid) },
             outdoor: Some(6.0),
             weather: None,
-            presence: None,
+            people: HashMap::new(),
             // Toulouse.
             coords: Some((43.6045, 1.444)),
             scenes: HashMap::from([(7, "Je pars".to_string())]),
@@ -1604,7 +1615,7 @@ mod tests {
         let c = |secs: i64, r: DeviceView, home: Option<bool>| {
             let mut c = ctx(t0 + secs, 0.0, 20.0);
             c.devices.push(r);
-            c.presence = home;
+            c.people = home.map(|h| ("lea".to_string(), h)).into_iter().collect();
             c
         };
         let rule = validate(

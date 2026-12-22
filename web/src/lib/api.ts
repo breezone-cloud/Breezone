@@ -570,10 +570,15 @@ export type UserPhone = {
   last_error: string | null
   /** It tells whether its owner is home, looked for on the home network. */
   presence: {
+    /** Empty: not known yet, the app gives it when the phone is home. */
     address: string
     /** Minutes. */
     away_after: number
     there: boolean | null
+    /** When the app last told it. */
+    said_at: number | null
+    /** iOS wakes the app when the phone leaves the home. */
+    zone: boolean
   } | null
   /** Where it was last seen on the home network. */
   address: string | null
@@ -1570,7 +1575,7 @@ export type AutomationTrigger =
       press?: "single" | "double" | "long" | null
     }
   /** The first one arrives home (`home`), or the last one leaves. */
-  | { kind: "presence"; home: boolean }
+  | { kind: "presence"; home: boolean; user?: string }
   /** The sun rises (`day`) and it holds until it sets, or the other way. */
   | { kind: "daylight"; day: boolean }
   /** A yes/no or a choice a module tells becomes `value`. */
@@ -1600,7 +1605,7 @@ export type AutomationCondition =
   | { kind: "days"; days: number[] }
   | { kind: "daylight"; day: boolean }
   | { kind: "facade"; facing: number }
-  | { kind: "presence"; home: boolean }
+  | { kind: "presence"; home: boolean; user?: string }
   /** A yes/no or a choice a module tells is `value`. */
   | { kind: "module"; module: string; field: string; value: boolean | string }
   /** The tariff is in a stretch: today a kind of day and/or a slot, tomorrow a kind of day. */
@@ -2720,7 +2725,7 @@ export const api = {
     data: {
       notifications?: boolean
       /** `null`: it no longer tells whether its owner is home. */
-      presence?: { address: string; away_after: number } | null
+      presence?: { address?: string; away_after?: number } | null
     }
   ) => request<UserDetails>("PUT", `/api/users/${id}/phones/${phone}`, data),
   deleteUser: (id: number) => request<void>("DELETE", `/api/users/${id}`),

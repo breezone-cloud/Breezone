@@ -453,10 +453,25 @@ data class PresenceBody(val home: Boolean)
 
 /** `GET /api/presence/phone`: null when this phone does not tell who is home. */
 @Serializable
-data class PhonePresenceView(val phone: PhonePresence? = null)
+data class PhonePresenceView(
+    val phone: PhonePresence? = null,
+    /** Where the server is on the home network, when it knows. */
+    val lanUrl: String? = null,
+    /** What it answers there at `/media/instance`; null: too old to be told by the app. */
+    val instance: String? = null,
+    /** The point of the home on the map, once chosen. */
+    val place: HomePlace? = null,
+)
 
 @Serializable
-data class PhonePresence(val address: String, val awayAfter: Int = 10, val there: Boolean? = null)
+data class HomePlace(val latitude: Double, val longitude: Double)
+
+/** `POST /api/presence/phone`: null [home] when the phone cannot tell. */
+@Serializable
+data class PhoneReport(val home: Boolean?, val address: String?, val zone: Boolean)
+
+@Serializable
+data class PhonePresence(val address: String = "", val awayAfter: Int = 10, val there: Boolean? = null)
 
 /** A text of a module's manifest, in each language of Breezone. */
 @Serializable

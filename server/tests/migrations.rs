@@ -73,6 +73,7 @@ const APPLIED: &[(&str, &str)] = &[
     ("0066_push_phones.sql", "c41693f8093d995083839f6beab11f37d09732103e6d03e5db01730ab4f2de56"),
     ("0067_presence_phones.sql", "8ded3658a0d48e5ff34232fcd58e8a222208869ec78374264a30b868335ed054"),
     ("0068_session_device.sql", "489f9c17c6f7280e205c8d3e87623eb2a773f1e5115b6517bff39b11a4c2ab2f"),
+    ("0069_presence_reports.sql", "635606448f3116b650f1ea5031e0f0f7b96ccd9ee73bd6c9a51d1412a017bd07"),
 ];
 
 #[test]

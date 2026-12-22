@@ -18,6 +18,7 @@ import {
 } from "./fields"
 import { RemoveButton } from "./steps"
 import { FacadePick, ROW } from "./triggers"
+import { PersonPick } from "./person-pick"
 import { TariffPick, firstStretch } from "./tariff"
 
 export const CONDITION_KINDS = (home?: Home): Option[] => [
@@ -201,15 +202,28 @@ export function ConditionEditor({
       )
     case "presence":
       return (
-        <Pick
-          value={String(c.home)}
-          onChange={(v) => onChange({ kind: "presence", home: v === "true" })}
-          options={[
-            ["true", t("Quelqu'un est à la maison")],
-            ["false", t("Personne n'est à la maison")],
-          ]}
-          className="w-full lg:w-64"
-        />
+        <>
+          <PersonPick
+            user={c.user}
+            onChange={(user) => onChange({ ...c, user })}
+          />
+          <Pick
+            value={String(c.home)}
+            onChange={(v) => onChange({ ...c, home: v === "true" })}
+            options={
+              c.user === undefined
+                ? [
+                    ["true", t("Quelqu'un est à la maison")],
+                    ["false", t("Personne n'est à la maison")],
+                  ]
+                : [
+                    ["true", t("Est à la maison")],
+                    ["false", t("N'est pas à la maison")],
+                  ]
+            }
+            className="w-full lg:w-64"
+          />
+        </>
       )
     case "module":
       return (

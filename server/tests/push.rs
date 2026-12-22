@@ -334,9 +334,7 @@ async fn a_phone_tells_whether_its_owner_is_home() {
     let account = || async { home.call(&admin, Method::GET, "/api/users", Value::Null).await.1.as_array().unwrap().iter().find(|u| u["id"] == id).unwrap().clone() };
     let sources = || async { home.call(&admin, Method::GET, "/api/sources", Value::Null).await.1.as_array().unwrap().len() };
 
-    // Away from home, nobody knows where to look for it.
     let (away, _) = sign_in("8.8.8.8").await;
-    assert_eq!(home.call(&away, Method::PUT, "/api/presence/phone", Value::Null).await.0, StatusCode::CONFLICT);
     let (phone, refresh) = sign_in("10.255.255.7").await;
     let (s, v) = home.call(&phone, Method::PUT, "/api/presence/phone", Value::Null).await;
     assert_eq!((s, &v["phone"]["address"], &v["phone"]["away_after"]), (StatusCode::OK, &json!("10.255.255.7"), &json!(10)), "{v}");
@@ -346,7 +344,7 @@ async fn a_phone_tells_whether_its_owner_is_home() {
     // Told here rather than by the network: the machine of the tests may not be allowed to ping.
     // It was there and no longer answers: its owner left. Told by hand since, it holds.
     let session = db::presence_phones(&home.state.db).await.unwrap()[0].session_id;
-    db::note_presence_phone(&home.state.db, session, Some(true)).await.unwrap();
+    db::note_presence_phone(&home.state.db, session, Some(true), Some(true)).await.unwrap();
     db::set_presence(&home.state.db, id, true).await.unwrap();
     breezone_server::presence::follow_with(&home.state, |_| None).await.unwrap();
     assert_eq!(account().await["home"], true, "a server that cannot look for it says nothing");
@@ -373,6 +371,71 @@ async fn a_phone_tells_whether_its_owner_is_home() {
     home.call(&phone, Method::POST, "/api/auth/logout", json!({"refresh_token": refresh})).await;
     breezone_server::presence::follow(&home.state).await.unwrap();
     assert_eq!(sources().await, 0);
+}
+
+#[tokio::test]
+async fn a_phone_says_by_itself_whether_it_is_home() {
+    let home = Home::of("report", |dir| support::config(&dir)).await;
+    let admin = home.admin().await;
+    home.call(&admin, Method::POST, "/api/users", json!({"username": "lea", "password": "motdepasse1", "role": "user"})).await;
+    let phone = home.sign_in("lea").await;
+    const PATH: &str = "/api/presence/phone";
+    let sources = || async { home.call(&admin, Method::GET, "/api/sources", Value::Null).await.1.as_array().unwrap().clone() };
+    let lea = || async {
+        home.call(&admin, Method::GET, "/api/presence", Value::Null).await.1["people"].as_array().unwrap().iter().find(|p| p["username"] == "lea").map(|p| p["home"].clone())
+    };
+
+    assert_eq!(home.call(&phone, Method::POST, PATH, json!({"home": true})).await.0, StatusCode::NOT_FOUND, "not turned on");
+    // Turned on away from home: its address is not needed.
+    let (s, v) = home.call(&phone, Method::PUT, PATH, Value::Null).await;
+    assert_eq!((s, &v["phone"]["address"], &v["phone"]["there"]), (StatusCode::OK, &json!(""), &Value::Null), "{v}");
+    assert_eq!(home.http.get(format!("{}/media/instance", home.base)).send().await.unwrap().text().await.unwrap(), v["instance"].as_str().unwrap());
+    assert!(sources().await.is_empty());
+
+    // Home, it gives its address; away, the one it has there is not listened to.
+    let (s, v) = home.call(&phone, Method::POST, PATH, json!({"home": true, "address": "10.255.255.7"})).await;
+    assert_eq!((s, &v["phone"]["address"], &v["phone"]["there"]), (StatusCode::OK, &json!("10.255.255.7"), &json!(true)), "{v}");
+    assert_eq!((sources().await.len(), lea().await), (1, Some(json!(true))));
+    home.call(&phone, Method::POST, PATH, json!({"home": true, "address": "10.255.255.9"})).await;
+    let (_, v) = home.call(&phone, Method::POST, PATH, json!({"home": false, "address": "192.168.50.2"})).await;
+    assert_eq!((&v["phone"]["address"], &v["phone"]["there"]), (&json!("10.255.255.9"), &json!(false)));
+    assert_eq!((sources().await.len(), lea().await), (1, Some(json!(false))));
+    // An address outside of a home is never looked for.
+    let (_, v) = home.call(&phone, Method::POST, PATH, json!({"home": true, "address": "8.8.8.8"})).await;
+    assert_eq!(v["phone"]["address"], "10.255.255.9");
+
+    // The rules may follow that person alone, once known.
+    let rule = |user: &str| json!({"name": "Léa part", "triggers": [{"kind": "presence", "home": false, "user": user}], "conditions": [], "actions": [{"kind": "notify", "message": "x"}]});
+    let (s, v) = home.call(&admin, Method::POST, "/api/automations", rule("lea")).await;
+    assert!(s.is_success(), "{v}");
+    assert_eq!(home.call(&admin, Method::POST, "/api/automations", rule("bob")).await.0, StatusCode::BAD_REQUEST);
+    home.call(&phone, Method::DELETE, PATH, Value::Null).await;
+    assert_eq!(home.call(&phone, Method::GET, PATH, Value::Null).await.1["phone"], Value::Null);
+    assert!(sources().await.is_empty());
+}
+
+#[tokio::test]
+async fn the_place_of_the_home_is_told_to_those_who_see_it() {
+    let home = Home::of("place", |dir| support::config(&dir)).await;
+    let admin = home.admin().await;
+    let id = db::home_installation(&home.state.db).await.unwrap().unwrap();
+    home.call(&admin, Method::POST, "/api/users", json!({"username": "lea", "password": "motdepasse1", "role": "user"})).await;
+    let guest = home.sign_in("lea").await;
+    let path = format!("/api/installations/{id}/position");
+    let at = json!({"latitude": 45.89912, "longitude": 6.12881});
+    assert_eq!(home.call(&guest, Method::PUT, &path, at.clone()).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(home.call(&admin, Method::PUT, &path, json!({"latitude": 95.0, "longitude": 6.0})).await.0, StatusCode::BAD_REQUEST);
+    let (s, v) = home.call(&admin, Method::PUT, &path, at.clone()).await;
+    assert_eq!((s, &v["pin"]), (StatusCode::OK, &at));
+    assert_eq!(home.call(&admin, Method::GET, "/api/presence/phone", Value::Null).await.1["place"], at);
+    assert_eq!(home.call(&guest, Method::GET, "/api/presence/phone", Value::Null).await.1["place"], Value::Null, "not a home they see");
+    // The services of the weather only get the neighbourhood.
+    let place = home.state.weather.place(None).await.unwrap();
+    assert_eq!((place.lat, place.lon), (45.9, 6.13));
+    let shown = home.call(&admin, Method::GET, "/api/status", Value::Null).await.1.to_string();
+    assert!(!shown.contains("45.899"), "the exact point is not in what everyone gets");
+    db::set_installation_pin(&home.state.db, id, None).await.unwrap();
+    assert_eq!(home.call(&admin, Method::GET, &path, Value::Null).await.1["pin"], Value::Null);
 }
 
 #[tokio::test]

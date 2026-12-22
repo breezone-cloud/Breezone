@@ -21,6 +21,7 @@ import {
   stateOptions,
   suggested,
 } from "./fields"
+import { PersonPick } from "./person-pick"
 import { TariffPick, firstStretch } from "./tariff"
 
 export const ROW =
@@ -156,15 +157,28 @@ export function TriggerEditor({
         />
       )}
       {when.kind === "presence" && (
-        <Pick
-          value={String(when.home)}
-          onChange={(v) => onChange({ ...when, home: v === "true" })}
-          options={[
-            ["true", t("Le premier arrive à la maison")],
-            ["false", t("Le dernier part de la maison")],
-          ]}
-          className="w-full lg:w-64"
-        />
+        <>
+          <PersonPick
+            user={when.user}
+            onChange={(user) => onChange({ ...when, user })}
+          />
+          <Pick
+            value={String(when.home)}
+            onChange={(v) => onChange({ ...when, home: v === "true" })}
+            options={
+              when.user === undefined
+                ? [
+                    ["true", t("Le premier arrive à la maison")],
+                    ["false", t("Le dernier part de la maison")],
+                  ]
+                : [
+                    ["true", t("Arrive à la maison")],
+                    ["false", t("Part de la maison")],
+                  ]
+            }
+            className="w-full lg:w-64"
+          />
+        </>
       )}
       {when.kind === "module" && (
         <>

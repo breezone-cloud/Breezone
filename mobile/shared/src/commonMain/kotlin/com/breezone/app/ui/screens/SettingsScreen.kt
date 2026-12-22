@@ -48,6 +48,7 @@ import com.breezone.app.data.Hub
 import com.breezone.app.data.ModuleInfo
 import com.breezone.app.data.UpdateNeeded
 import com.breezone.app.data.Live
+import com.breezone.app.data.PhoneHome
 import com.breezone.app.data.Push
 import com.breezone.app.data.ServerState
 import com.breezone.app.data.SyncReport
@@ -145,7 +146,7 @@ fun SettingsScreen(onAddServer: () -> Unit, onReauth: (String) -> Unit, onLicens
         val push = koinInject<Push>()
         val signedIn = servers.filter { !it.authRequired && it.user != null && !isDemo(it.account.url) }
         if (push.available && signedIn.isNotEmpty()) PushCard(push, signedIn, hub::api, rememberPushPermission())
-        if (signedIn.isNotEmpty()) PhonePresenceCard(signedIn, hub::api)
+        if (signedIn.isNotEmpty()) PhonePresenceCard(koinInject<PhoneHome>(), signedIn)
         signedIn.forEach { s -> AccountCard(hub, s, showServer = servers.size > 1) }
         servers.filter { !it.authRequired }.forEach { s -> AirzoneAccount(hub, s, showServer = servers.size > 1) }
         servers.filter { !it.authRequired && it.user?.isAdmin == true }.forEach { s -> ModulesCard(hub, s, showServer = servers.size > 1) }

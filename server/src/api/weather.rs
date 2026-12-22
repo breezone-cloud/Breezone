@@ -6,10 +6,10 @@ use crate::db;
 use crate::error::{ApiError, ApiResult};
 use crate::weather::View;
 use crate::AppState;
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
 pub(super) struct WeatherQuery {
@@ -66,4 +66,48 @@ pub(super) async fn set_place(State(state): State<AppState>, _admin: AdminUser, 
     state.hub.reload_installations().await?;
     state.weather.refresh().await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub(super) struct Point {
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+impl From<(f64, f64)> for Point {
+    fn from((latitude, longitude): (f64, f64)) -> Self {
+        Self { latitude, longitude }
+    }
+}
+
+/// Where an installation is.
+#[derive(Serialize)]
+pub(super) struct PositionView {
+    /// The point chosen on the map.
+    pub pin: Option<Point>,
+    /// The centre of its city, once found.
+    pub city: Option<Point>,
+}
+
+/// An installation of this server, for those who manage it.
+async fn managed(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<db::Installation> {
+    Access::of(&state.db, user).await?.manage(id)?;
+    db::installation_by_id(&state.db, id).await?.filter(|i| i.is_local()).ok_or_else(|| ApiError::not_found("installation not found"))
+}
+
+pub(super) async fn position(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<PositionView>> {
+    let i = managed(&state, &user, id).await?;
+    Ok(Json(PositionView { pin: i.pin().map(Point::from), city: i.latitude.zip(i.longitude).map(Point::from) }))
+}
+
+/// Chooses the point of an installation on the map (`null`: the centre of its city again).
+pub(super) async fn set_position(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Json(at): Json<Option<Point>>) -> ApiResult<Json<PositionView>> {
+    managed(&state, &user, id).await?;
+    if at.as_ref().is_some_and(|p| !(-90.0..=90.0).contains(&p.latitude) || !(-180.0..=180.0).contains(&p.longitude)) {
+        return Err(ApiError::bad_request("invalid position"));
+    }
+    db::set_installation_pin(&state.db, id, at.map(|p| (p.latitude, p.longitude))).await?;
+    let weather = std::sync::Arc::clone(&state.weather);
+    tokio::spawn(async move { weather.refresh().await });
+    position(State(state), user, Path(id)).await
 }

@@ -434,6 +434,10 @@ class BreezoneApi(
     /** The server looks for this phone at the address this request comes from. */
     suspend fun turnOnPhonePresence(): PhonePresenceView = call(HttpMethod.Put, "/api/presence/phone", "{}")
 
+    /** This phone checked whether it is home. */
+    suspend fun reportPhonePresence(report: PhoneReport): PhonePresenceView =
+        call(HttpMethod.Post, "/api/presence/phone", FzJson.encodeToString(PhoneReport.serializer(), report))
+
     suspend fun turnOffPhonePresence() = callUnit(HttpMethod.Delete, "/api/presence/phone")
 
     suspend fun logout() {

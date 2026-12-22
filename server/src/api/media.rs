@@ -150,7 +150,7 @@ fn browser_lan_url(headers: &HeaderMap) -> Option<String> {
 
 /// Inside a container, keeps the address the browser opened Breezone at once Breezone answers
 /// there itself, while none is given nor found otherwise (or the one found changed).
-async fn learn(state: &AppState, headers: &HeaderMap) {
+pub(super) async fn learn(state: &AppState, headers: &HeaderMap) {
     if !crate::discovery::in_container() || crate::db::get_setting(&state.db, LAN_SETTING).await.ok().flatten().is_some() {
         return;
     }

@@ -207,6 +207,7 @@ nouveau `snapshot` sur le WebSocket de l'utilisateur ; les clients relisent alor
 |---------|--------|-------------|
 | GET 🔒 | `/api/status` | État complet : `[Installation]` |
 | GET 🔒 | `/api/installations/{id}` | Une `Installation` |
+| GET, PUT | `/api/installations/{id}/position` | `{pin, city}`, chacun `{latitude, longitude}` ou null : le point choisi sur la carte et le centre de la ville. PUT : `{latitude, longitude}`, ou null pour revenir à la ville. À qui gère l'installation (404 sinon). Les services météo ne reçoivent ce point qu'au kilomètre près |
 | POST 🔒 | `/api/installations/{id}/refresh` | Interroge immédiatement le WebServer |
 | GET 🔒 | `/api/installations` | Configuration (`host`, `port`, `mac`, `location`, `country`, `location_set`, `enabled`, `cloud_id`, `node_id`, `remote_id`, `record_demand`) |
 | POST 👑 | `/api/installations` | `{name, host, port?=3000, enabled?=true, record_demand?=false, location?, country?}` : `location` la ville (« Annecy, Haute-Savoie »), `country` son code ISO à deux lettres ; une ville saisie n'est plus remplacée par celle du compte Airzone (vide : retour à celle du compte). La météo de la maison s'en sert |
@@ -883,8 +884,9 @@ Fonction `automations@1`. Une règle : 1 à 3 déclencheurs (un seul suffit), ju
 | POST 👑 | `/api/automations/notify-test` | Envoie une notification de test (journal et ntfy) |
 | GET 🔒 | `/api/presence` | `{me, someone_home, people:[{user_id, username, home, changed_at}]}` (fonction `presence@1`) |
 | PUT 🔒 | `/api/presence` | `{home}` : l'utilisateur dit s'il est à la maison ; tient jusqu'à ce que ses téléphones disent autre chose |
-| GET 🔒 | `/api/presence/phone` | `{phone: {address, away_after, there} \| null}` : le téléphone de cette session dit si son propriétaire est à la maison. Le module `network_presence` le cherche à `address` ; absent après `away_after` minutes sans réponse ; `there: null` : pas encore de réponse |
-| PUT 🔒 | `/api/presence/phone` | L'active, à l'adresse d'où vient la requête si c'est celle d'un réseau local, sinon à la dernière connue → comme GET. 409 `code: "address"` (adresse inconnue) ou `code: "module"` (module pas installé) ; refusé à un jeton d'accès (403) |
+| GET 🔒 | `/api/presence/phone` | `{phone: {address, away_after, there, said_at, zone} \| null, lan_url, instance, place}` : le téléphone de cette session dit si son propriétaire est à la maison. `address` est vide tant qu'elle n'est pas connue ; `there: null` : on ne sait pas encore. Un téléphone est à la maison quand `GET {lan_url}/media/instance`, demandé par le Wi-Fi, répond `instance` (`lan_url: null` : le serveur ne connaît pas son adresse locale). `place` : `{latitude, longitude}` du point choisi sur la carte, pour qui voit la maison |
+| PUT 🔒 | `/api/presence/phone` | L'active → comme GET. L'adresse d'où vient la requête est retenue si c'est celle d'un réseau local ; sinon le téléphone la donnera. 409 `code: "module"` (module pas installé) ; refusé à un jeton d'accès (403) |
+| POST 🔒 | `/api/presence/phone` | `{home, address?, zone?}` → comme GET : ce que l'application vient de vérifier (`home: null` : elle ne peut pas le dire). `address` : celle du téléphone sur le Wi-Fi, retenue seulement à la maison. `zone` : le système prévient l'application quand elle quitte la maison (iPhone), le silence ne suffit alors plus à dire absent. Entre deux messages, le module `network_presence` cherche le téléphone à son adresse ; absent après `away_after` minutes sans réponse. 404 : pas activé |
 | DELETE 🔒 | `/api/presence/phone` | Ce téléphone ne dit plus rien ; la source du module est retirée, comme à la déconnexion |
 
 `AutomationInput` : `{name, enabled?, triggers: [Trigger], match?: "all"|"any", conditions?: [Condition], actions: [Step], else?: [Step], mode?: "single"|"restart", over?: [Step]}`.
@@ -909,7 +911,8 @@ l'historique le dit. Refusé (`400`) sans déclencheur qui dure ; rien pour
   180 sud) : à plus de 3° de hauteur et à moins de 80° de son orientation ;
 - `{kind:"button", device_id, button?, press?: "single"|"double"|"long"}` : un bouton d'une
   télécommande (`button@1`) ; tout bouton, tout appui quand ils manquent ;
-- `{kind:"presence", home}` : le premier arrive à la maison (`true`) ou le dernier part (`false`) ;
+- `{kind:"presence", home, user?}` : le premier arrive à la maison (`true`) ou le dernier part (`false`) ;
+  avec `user` (un nom d'utilisateur de `GET /api/presence`), cette personne seule ;
 - `{kind:"daylight", day}` : le soleil se lève (`true`) et cela dure jusqu'à son coucher (« tant
   qu'il fait jour »), ou l'inverse ;
 - `{kind:"module", module, field, value, for_minutes?}` : un oui/non ou un choix qu'un module dit
@@ -934,7 +937,7 @@ Allemagne, Portugal, Luxembourg, Pays-Bas, Autriche).
 `Condition` : `{kind:"measure", measure, op, value}` | `{kind:"state", device_id, field, value}` |
 `{kind:"months", from, to}` (1 … 12 ; `from` > `to` passe par le nouvel an) | `{kind:"hours",
 from:"HH:MM", to:"HH:MM"}` | `{kind:"days", days}` | `{kind:"daylight", day}` | `{kind:"facade",
-facing}` | `{kind:"presence", home}` (quelqu'un est à la maison, ou personne) |
+facing}` | `{kind:"presence", home, user?}` (quelqu'un est à la maison, ou personne ; `user` l'est, ou non) |
 `{kind:"module", module, field, value}` (un oui/non ou un choix qu'un module dit : un champ des
 `conditions` de son manifeste, voir `GET /api/automations/conditions`) |
 `{kind:"tariff", day?: "today"|"tomorrow", profile?, slot?}` (le tarif est dans ce type de jour

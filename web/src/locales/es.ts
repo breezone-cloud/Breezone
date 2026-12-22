@@ -479,37 +479,44 @@ const es: Record<string, string> = {
   "reçoit les notifications": "recibe las notificaciones",
   "ne reçoit pas les notifications": "no recibe las notificaciones",
   "À activer depuis l'appareil": "Se activan en el aparato",
-  "Coupées": "Desactivadas",
+  Coupées: "Desactivadas",
   "Le dernier envoi a échoué : {error}": "El último envío ha fallado: {error}",
   "Reçues sur cet appareil": "Se reciben en este aparato",
   "Téléphones de {name}": "Teléfonos de {name}",
-  "Un téléphone s'ajoute seul quand on s'y connecte avec l'application.": "Un teléfono se añade solo al conectarse en él con la aplicación.",
-  "Envoyer les notifications à ce compte": "Enviar las notificaciones a esta cuenta",
-  "Les messages de l'action « Prévenir ».": "Los mensajes de la acción «Avisar».",
-  "Les messages de l'action « Prévenir », seulement pour les automatismes dont ce compte voit tous les appareils.": "Los mensajes de la acción «Avisar», solo de las automatizaciones cuyos aparatos ve todos esta cuenta.",
+  "Un téléphone s'ajoute seul quand on s'y connecte avec l'application.":
+    "Un teléfono se añade solo al conectarse en él con la aplicación.",
+  "Envoyer les notifications à ce compte":
+    "Enviar las notificaciones a esta cuenta",
+  "Les messages de l'action « Prévenir ».":
+    "Los mensajes de la acción «Avisar».",
+  "Les messages de l'action « Prévenir », seulement pour les automatismes dont ce compte voit tous les appareils.":
+    "Los mensajes de la acción «Avisar», solo de las automatizaciones cuyos aparatos ve todos esta cuenta.",
   "actif {when}": "activo {when}",
   "Téléphones et notifications": "Teléfonos y notificaciones",
   "à la maison": "en casa",
-  "absent": "ausente",
+  absent: "ausente",
   "Dit si {name} est à la maison": "Indica si {name} está en casa",
   "pas encore de réponse": "aún sin respuesta",
   "sur le réseau de la maison": "en la red de casa",
   "pas sur le réseau de la maison": "fuera de la red de casa",
-  "Chacun peut changer ces réglages sur son téléphone.": "Cada uno puede cambiar estos ajustes en su teléfono.",
+  "Chacun peut changer ces réglages sur son téléphone.":
+    "Cada uno puede cambiar estos ajustes en su teléfono.",
   "Présence avec {name}": "Presencia con {name}",
-  "Breezone regarde si ce téléphone répond sur le réseau de la maison. Aucune position GPS n'est demandée.": "Breezone comprueba si este teléfono responde en la red de casa. No se pide ninguna posición GPS.",
+  "Breezone regarde si ce téléphone répond sur le réseau de la maison. Aucune position GPS n'est demandée.":
+    "Breezone comprueba si este teléfono responde en la red de casa. No se pide ninguna posición GPS.",
   "Adresse du téléphone": "Dirección del teléfono",
-  "Trouvée à sa dernière connexion depuis la maison. Réservez-la dans votre box pour qu'elle ne change pas.": "Encontrada en su última conexión desde casa. Resérvela en su router para que no cambie.",
-  "Son adresse IP sur le Wi-Fi de la maison. Réservez-la dans votre box pour qu'elle ne change pas.": "Su dirección IP en el Wi-Fi de casa. Resérvela en su router para que no cambie.",
+  "Trouvée à sa dernière connexion depuis la maison. Réservez-la dans votre box pour qu'elle ne change pas.":
+    "Encontrada en su última conexión desde casa. Resérvela en su router para que no cambie.",
+  "Son adresse IP sur le Wi-Fi de la maison. Réservez-la dans votre box pour qu'elle ne change pas.":
+    "Su dirección IP en el Wi-Fi de casa. Resérvela en su router para que no cambie.",
   "Absent après": "Ausente tras",
   "{n} minutes sans réponse": "{n} minutos sin respuesta",
-  "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.": "{name} está en casa en cuanto responde uno de sus teléfonos elegidos. El botón «Estoy en casa» sigue disponible.",
-  "Téléphone retiré":
-    "Teléfono quitado",
+  "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.":
+    "{name} está en casa en cuanto responde uno de sus teléfonos elegidos. El botón «Estoy en casa» sigue disponible.",
+  "Téléphone retiré": "Teléfono quitado",
   "Ce téléphone est déconnecté de Breezone et ne reçoit plus de notifications. Il revient dans la liste si l'on s'y connecte à nouveau.":
     "Este teléfono se desconecta de Breezone y ya no recibe notificaciones. Vuelve a la lista si se inicia sesión en él de nuevo.",
-  "Masquer les anciennes connexions":
-    "Ocultar las conexiones antiguas",
+  "Masquer les anciennes connexions": "Ocultar las conexiones antiguas",
   "{n} connexion inactive depuis plus de 30 jours":
     "{n} conexión inactiva desde hace más de 30 días",
   "{n} connexions inactives depuis plus de 30 jours":
@@ -1720,6 +1727,20 @@ const es: Record<string, string> = {
   "n'importe quel bouton": "cualquier botón",
   "bouton {n}": "botón {n}",
   "Quelqu'un à la maison, ou personne": "Alguien en casa, o nadie",
+  Avancé: "Avanzado",
+  "N'importe qui": "Cualquiera",
+  "Arrive à la maison": "Llega a casa",
+  "Part de la maison": "Se va de casa",
+  "Est à la maison": "Está en casa",
+  "N'est pas à la maison": "No está en casa",
+  "L'application dit elle-même quand le téléphone arrive ou part. Entre-temps, Breezone vérifie qu'il répond sur le réseau de la maison.":
+    "La propia aplicación indica cuándo llega o se va el teléfono. Mientras tanto, Breezone comprueba que responde en la red de casa.",
+  "L'application la donne et la met à jour quand le téléphone est à la maison. À indiquer seulement si elle est vide ou fausse.":
+    "La aplicación la da y la actualiza cuando el teléfono está en casa. Indíquela solo si está vacía o es incorrecta.",
+  "Cet iPhone prévient quand il quitte la maison : son silence ne suffit pas à le dire absent.":
+    "Este iPhone avisa cuando sale de casa: su silencio no basta para darlo por ausente.",
+  "{name} est à la maison dès qu'un de ses téléphones choisis y est. Le bouton « Je suis à la maison » reste possible.":
+    "{name} está en casa en cuanto lo está uno de sus teléfonos elegidos. El botón «Estoy en casa» sigue siendo posible.",
   "Quelqu'un est à la maison": "Hay alguien en casa",
   "Personne n'est à la maison": "No hay nadie en casa",
   Prévenir: "Avisar",

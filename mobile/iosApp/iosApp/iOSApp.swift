@@ -17,10 +17,13 @@ struct iOSApp: App {
     }
 }
 
-/// The notifications: what only an app delegate gets from iOS, handed to the shared code (Push.ios.kt).
+/// The notifications and the presence: what only an app delegate gets from iOS, handed to the shared
+/// code (Push.ios.kt, PhoneHome.ios.kt).
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Before anything else: iOS may have started the app for the zone around the home.
+        PhoneHome_iosKt.homeStarted()
         return true
     }
 

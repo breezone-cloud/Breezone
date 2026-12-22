@@ -2,6 +2,8 @@
 
 package com.breezone.app.di
 
+import com.breezone.app.data.HomePlatform
+import com.breezone.app.data.IosHome
 import com.breezone.app.data.IosPush
 import com.breezone.app.data.PushPlatform
 import com.breezone.app.data.SecureStore
@@ -29,6 +31,8 @@ import platform.posix.memcpy
 actual val platformModule = module {
     single { SecureStore() }
     single<PushPlatform> { IosPush() }
+    single { IosHome(get()) { get() } }
+    single<HomePlatform> { get<IosHome>() }
     single<HttpClientEngine> {
         Darwin.create {
             // Usual checks, except for a certificate the user trusted for that server

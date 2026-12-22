@@ -1,30 +1,54 @@
 package com.breezone.app.data
 
+import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import platform.Foundation.CFBridgingRetain
+import platform.Security.kSecAttrAccessible
+import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+import platform.Security.kSecAttrService
 import platform.UIKit.UIDevice
 
 /**
- * Values are stored in the iOS Keychain. Keychain failures (e.g. an unsigned build without the
- * keychain entitlement) never crash the app: the session is simply not kept, and the user is
- * asked for the password again.
+ * Values are stored in the iOS Keychain, readable while the phone is locked (once unlocked since it
+ * started): iOS starts the app in the background when the phone leaves the home. Keychain failures
+ * (e.g. an unsigned build without the keychain entitlement) never crash the app: the session is
+ * simply not kept, and the user is asked for the password again.
  */
-@OptIn(ExperimentalSettingsImplementation::class)
+@OptIn(ExperimentalSettingsImplementation::class, ExperimentalSettingsApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
 actual class SecureStore {
-    private val keychain = KeychainSettings(service = "com.breezone.app")
+    private val keychain = KeychainSettings(
+        kSecAttrService to CFBridgingRetain("com.breezone.app.session"),
+        kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+    )
 
-    actual fun get(key: String): String? = runCatching { keychain.getStringOrNull(key) }
+    /** Up to 0.20.0-beta.7, only readable while unlocked: each value moves when it is read. */
+    private val before = KeychainSettings(service = "com.breezone.app")
+
+    /** False until the phone is unlocked once since it started. */
+    val readable: Boolean get() = runCatching { keychain.getStringOrNull(PHONE_ID_KEY) }.isSuccess
+
+    actual fun get(key: String): String? = runCatching { keychain.getStringOrNull(key) ?: moved(key) }
         .onFailure { println("Breezone: keychain read failed: ${it.message}") }
         .getOrNull()
 
+    private fun moved(key: String): String? = before.getStringOrNull(key)?.also {
+        keychain.putString(key, it)
+        before.remove(key)
+    }
+
     actual fun set(key: String, value: String) {
-        runCatching { keychain.putString(key, value) }.onFailure { println("Breezone: keychain write failed: ${it.message}") }
+        runCatching {
+            keychain.putString(key, value)
+            before.remove(key)
+        }.onFailure { println("Breezone: keychain write failed: ${it.message}") }
     }
 
     actual fun remove(key: String) {
         val _ = runCatching { keychain.remove(key) }
+        val _ = runCatching { before.remove(key) }
     }
 }
 

@@ -1290,6 +1290,8 @@ mod tests {
             area: None,
             geo_country: None,
             geo_key: None,
+            pin_latitude: None,
+            pin_longitude: None,
         };
         InstState::new(inst, vec![], None, true)
     }

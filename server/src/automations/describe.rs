@@ -286,8 +286,10 @@ impl Context {
             }
             Trigger::Daylight { day: true } => crate::text!("tant qu'il fait jour", "while it is daytime", "mientras es de día"),
             Trigger::Daylight { day: false } => crate::text!("tant qu'il fait nuit", "while it is night", "mientras es de noche"),
-            Trigger::Presence { home: true } => crate::text!("quand le premier arrive à la maison", "when the first one gets home", "cuando llega el primero a casa"),
-            Trigger::Presence { home: false } => crate::text!("quand le dernier part de la maison", "when the last one leaves home", "cuando se va el último de casa"),
+            Trigger::Presence { home: true, user: Some(name) } => crate::text!("quand {0} arrive à la maison", "when {0} gets home", "cuando {0} llega a casa", name),
+            Trigger::Presence { home: false, user: Some(name) } => crate::text!("quand {0} part de la maison", "when {0} leaves home", "cuando {0} se va de casa", name),
+            Trigger::Presence { home: true, user: None } => crate::text!("quand le premier arrive à la maison", "when the first one gets home", "cuando llega el primero a casa"),
+            Trigger::Presence { home: false, user: None } => crate::text!("quand le dernier part de la maison", "when the last one leaves home", "cuando se va el último de casa"),
             Trigger::Module { module, field, value, for_minutes } => {
                 let state = self.module_state_text(module, field, value);
                 lasting(crate::text!("{0} devient vrai", "{0} becomes true", "{0} pasa a ser cierto", state.arg()), *for_minutes)
@@ -336,8 +338,10 @@ impl Context {
                 let f = facing(*f);
                 crate::text!("le soleil est sur la façade {0}", "the sun is on the {0} façade", "el sol da en la fachada {0}", f.arg())
             }
-            Condition::Presence { home: true } => crate::text!("quelqu'un est à la maison", "someone is home", "hay alguien en casa"),
-            Condition::Presence { home: false } => crate::text!("personne n'est à la maison", "nobody is home", "no hay nadie en casa"),
+            Condition::Presence { home: true, user: Some(name) } => crate::text!("{0} est à la maison", "{0} is home", "{0} está en casa", name),
+            Condition::Presence { home: false, user: Some(name) } => crate::text!("{0} n'est pas à la maison", "{0} is not home", "{0} no está en casa", name),
+            Condition::Presence { home: true, user: None } => crate::text!("quelqu'un est à la maison", "someone is home", "hay alguien en casa"),
+            Condition::Presence { home: false, user: None } => crate::text!("personne n'est à la maison", "nobody is home", "no hay nadie en casa"),
             Condition::Module { module, field, value } => self.module_state_text(module, field, value),
             Condition::Tariff { day, profile, slot } => {
                 let what = self.tariff_stretch(profile.as_deref(), slot.as_deref());

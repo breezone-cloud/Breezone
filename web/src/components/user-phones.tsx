@@ -56,6 +56,25 @@ export function splitPhones(phones: UserPhone[], now = Date.now() / 1000) {
   }
 }
 
+type PhoneChanges = Parameters<typeof api.setUserPhone>[2]
+
+/** Installs the module that looks for the phones the first time it is needed. */
+async function setPhone(
+  user: number,
+  phone: number,
+  changes: PhoneChanges,
+  onInstalled: () => unknown
+) {
+  try {
+    return await api.setUserPhone(user, phone, changes)
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.data.code !== "module") throw e
+    await api.installModule("network_presence")
+    void onInstalled()
+    return await api.setUserPhone(user, phone, changes)
+  }
+}
+
 /** The phones of an account, and whether the notifications go to it (administrators). */
 export function UserPhonesDialog({
   user,
@@ -77,11 +96,10 @@ export function UserPhonesDialog({
     ...options,
   })
   const phone = useMutation({
-    mutationFn: (p: { id: number; notifications?: boolean; presence?: null }) =>
-      api.setUserPhone(user.id, p.id, {
-        notifications: p.notifications,
-        presence: p.presence,
-      }),
+    mutationFn: ({ id, ...changes }: PhoneChanges & { id: number }) =>
+      setPhone(user.id, id, changes, () =>
+        qc.invalidateQueries({ queryKey: ["modules"] })
+      ),
     ...options,
   })
   const remove = useMutation({
@@ -186,12 +204,12 @@ export function UserPhonesDialog({
                     className="block text-left text-xs text-muted-foreground underline underline-offset-2"
                     onClick={() => setAsked(p)}
                   >
-                    {p.presence.address} ·{" "}
                     {p.presence.there === null
                       ? t("pas encore de réponse")
                       : p.presence.there
-                        ? t("sur le réseau de la maison")
-                        : t("pas sur le réseau de la maison")}
+                        ? t("à la maison")
+                        : t("absent")}{" "}
+                    · {t("Avancé")}
                   </button>
                 )}
               </span>
@@ -202,7 +220,7 @@ export function UserPhonesDialog({
                 checked={p.presence !== null}
                 disabled={phone.isPending}
                 onCheckedChange={(on) =>
-                  on ? setAsked(p) : phone.mutate({ id: p.id, presence: null })
+                  phone.mutate({ id: p.id, presence: on ? {} : null })
                 }
               />
             </div>
@@ -260,20 +278,10 @@ function PhonePresenceDialog({
   )
   const [minutes, setMinutes] = useState(phone.presence?.away_after ?? 10)
   const save = useMutation({
-    mutationFn: async () => {
-      const set = () =>
-        api.setUserPhone(user.id, phone.id, {
-          presence: { address: address.trim(), away_after: minutes },
-        })
-      try {
-        return await set()
-      } catch (e) {
-        if (!(e instanceof ApiError) || e.data.code !== "module") throw e
-        await api.installModule("network_presence")
-        void qc.invalidateQueries({ queryKey: ["modules"] })
-        return await set()
-      }
-    },
+    mutationFn: () =>
+      api.setUserPhone(user.id, phone.id, {
+        presence: { address: address.trim(), away_after: minutes },
+      }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["users"] })
       void qc.invalidateQueries({ queryKey: ["presence"] })
@@ -290,7 +298,7 @@ function PhonePresenceDialog({
           </DialogTitle>
           <DialogDescription>
             {t(
-              "Breezone regarde si ce téléphone répond sur le réseau de la maison. Aucune position GPS n'est demandée."
+              "L'application dit elle-même quand le téléphone arrive ou part. Entre-temps, Breezone vérifie qu'il répond sur le réseau de la maison."
             )}
           </DialogDescription>
         </DialogHeader>
@@ -310,13 +318,9 @@ function PhonePresenceDialog({
               onChange={(e) => setAddress(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              {!phone.presence && phone.address
-                ? t(
-                    "Trouvée à sa dernière connexion depuis la maison. Réservez-la dans votre box pour qu'elle ne change pas."
-                  )
-                : t(
-                    "Son adresse IP sur le Wi-Fi de la maison. Réservez-la dans votre box pour qu'elle ne change pas."
-                  )}
+              {t(
+                "L'application la donne et la met à jour quand le téléphone est à la maison. À indiquer seulement si elle est vide ou fausse."
+              )}
             </p>
           </div>
           <div className="grid gap-2">
@@ -340,17 +344,21 @@ function PhonePresenceDialog({
             </Select>
           </div>
           <p className="text-sm text-muted-foreground">
-            {t(
-              "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.",
-              { name: user.username }
-            )}
+            {phone.presence?.zone
+              ? t(
+                  "Cet iPhone prévient quand il quitte la maison : son silence ne suffit pas à le dire absent."
+                )
+              : t(
+                  "{name} est à la maison dès qu'un de ses téléphones choisis y est. Le bouton « Je suis à la maison » reste possible.",
+                  { name: user.username }
+                )}
           </p>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("Annuler")}
             </Button>
-            <Button type="submit" disabled={!address.trim() || save.isPending}>
-              {phone.presence ? t("Enregistrer") : t("Activer")}
+            <Button type="submit" disabled={save.isPending}>
+              {t("Enregistrer")}
             </Button>
           </DialogFooter>
         </form>

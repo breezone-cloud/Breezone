@@ -41,6 +41,11 @@ pub struct Installation {
     /// The city and country the coordinates were found for.
     #[serde(skip)]
     pub geo_key: Option<String>,
+    /// Where it is exactly, chosen on a map.
+    #[serde(skip)]
+    pub pin_latitude: Option<f64>,
+    #[serde(skip)]
+    pub pin_longitude: Option<f64>,
 }
 
 /// The name of the home this server creates when it has none of its own.
@@ -49,6 +54,11 @@ pub const HOME_NAME: &str = "Maison";
 impl Installation {
     pub fn is_local(&self) -> bool {
         self.node_id.is_none()
+    }
+
+    /// The point chosen on the map: (latitude, longitude).
+    pub fn pin(&self) -> Option<(f64, f64)> {
+        self.pin_latitude.zip(self.pin_longitude)
     }
 
     /// Airzone is one integration among others: a home of this server may have no WebServer.
@@ -181,6 +191,12 @@ pub async fn set_installation_place(db: &Db, id: i64, location: Option<&str>, co
         .bind(id)
         .execute(db)
         .await?;
+    Ok(())
+}
+
+/// The point chosen on the map (`None`: the centre of the city again).
+pub async fn set_installation_pin(db: &Db, id: i64, at: Option<(f64, f64)>) -> sqlx::Result<()> {
+    sqlx::query("UPDATE installations SET pin_latitude = ?, pin_longitude = ? WHERE id = ?").bind(at.map(|a| a.0)).bind(at.map(|a| a.1)).bind(id).execute(db).await?;
     Ok(())
 }
 

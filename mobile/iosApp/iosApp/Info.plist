@@ -44,6 +44,11 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Breezone se connecte à votre serveur Breezone sur le réseau local pour piloter votre climatisation.</string>
+	<!-- The presence, for those who turn it on: iOS tells when the phone enters or leaves the zone around the home. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pour prévenir votre maison quand vous arrivez ou partez. Votre position reste sur cet appareil.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Pour prévenir votre maison quand vous arrivez ou partez, même quand Breezone est fermé. Votre position reste sur cet appareil.</string>
 	<!-- Firebase sends nothing until the user's choices are applied (data/Telemetry.ios.kt): no
 	     advertising identifier, no automatic screens, no swizzling of the app delegate. -->
 	<key>FirebaseCrashlyticsCollectionEnabled</key>

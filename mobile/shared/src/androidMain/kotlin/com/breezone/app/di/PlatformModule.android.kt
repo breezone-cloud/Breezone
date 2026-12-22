@@ -1,6 +1,8 @@
 package com.breezone.app.di
 
+import com.breezone.app.data.AndroidHome
 import com.breezone.app.data.AndroidPush
+import com.breezone.app.data.HomePlatform
 import com.breezone.app.data.PushPlatform
 import com.breezone.app.data.SecureStore
 import com.breezone.app.data.TlsTrust
@@ -24,6 +26,8 @@ import javax.net.ssl.X509ExtendedTrustManager
 actual val platformModule = module {
     single { SecureStore(androidContext()) }
     single<PushPlatform> { AndroidPush(androidContext(), get()) }
+    single { AndroidHome(androidContext(), get()) }
+    single<HomePlatform> { get<AndroidHome>() }
     single<HttpClientEngine> {
         val trust = PinningTrustManager()
         val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }

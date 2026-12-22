@@ -217,6 +217,19 @@ impl Context {
         Ok(())
     }
 
+    /// Someone who tells whether they are home.
+    fn check_person(&self, user: Option<&str>) -> ApiResult<()> {
+        match user {
+            Some(name) if !self.people.contains_key(name) => Err(ApiError::bad_request(crate::text!(
+                "on ne sait pas encore si {0} est à la maison : activez la présence sur son téléphone",
+                "it is not known yet whether {0} is home: turn the presence on on their phone",
+                "aún no se sabe si {0} está en casa: active la presencia en su teléfono",
+                name
+            ))),
+            _ => Ok(()),
+        }
+    }
+
     /// A yes/no or a choice a module tells, with a value it may take.
     pub(super) fn check_module_state(&self, module: &str, field: &str, value: &Value) -> ApiResult<()> {
         let ok = crate::modules::conditions::field(module, field).is_some_and(|f| match f.kind.as_str() {
@@ -278,7 +291,8 @@ impl Context {
                 check_days(days)
             }
             Trigger::Facade { facing } => check_facing(*facing),
-            Trigger::Presence { .. } | Trigger::Daylight { .. } => Ok(()),
+            Trigger::Presence { user, .. } => self.check_person(user.as_deref()),
+            Trigger::Daylight { .. } => Ok(()),
             Trigger::Tariff { profile, slot } => self.check_tariff(TempoDay::Today, profile.as_deref(), slot.as_deref()),
             Trigger::Module { module, field, value, for_minutes } => {
                 check_lasting(*for_minutes)?;
@@ -319,7 +333,8 @@ impl Context {
                 }
                 check_days(days)
             }
-            Condition::Daylight { .. } | Condition::Presence { .. } => Ok(()),
+            Condition::Presence { user, .. } => self.check_person(user.as_deref()),
+            Condition::Daylight { .. } => Ok(()),
             Condition::Tariff { day, profile, slot } => self.check_tariff(*day, profile.as_deref(), slot.as_deref()),
             Condition::Module { module, field, value } => self.check_module_state(module, field, value),
             Condition::Facade { facing } => check_facing(*facing),

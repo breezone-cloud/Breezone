@@ -1707,6 +1707,20 @@ const en: Record<string, string> = {
   "n'importe quel bouton": "any button",
   "bouton {n}": "button {n}",
   "Quelqu'un à la maison, ou personne": "Someone home, or nobody",
+  Avancé: "Advanced",
+  "N'importe qui": "Anyone",
+  "Arrive à la maison": "Gets home",
+  "Part de la maison": "Leaves home",
+  "Est à la maison": "Is home",
+  "N'est pas à la maison": "Is not home",
+  "L'application dit elle-même quand le téléphone arrive ou part. Entre-temps, Breezone vérifie qu'il répond sur le réseau de la maison.":
+    "The app itself tells when the phone arrives or leaves. Meanwhile, Breezone checks that it answers on the home network.",
+  "L'application la donne et la met à jour quand le téléphone est à la maison. À indiquer seulement si elle est vide ou fausse.":
+    "The app gives it and keeps it up to date when the phone is home. Only fill it in if it is empty or wrong.",
+  "Cet iPhone prévient quand il quitte la maison : son silence ne suffit pas à le dire absent.":
+    "This iPhone tells when it leaves the home: its silence is not enough to call it away.",
+  "{name} est à la maison dès qu'un de ses téléphones choisis y est. Le bouton « Je suis à la maison » reste possible.":
+    "{name} is home as soon as one of their chosen phones is. The “I am home” button remains possible.",
   "Quelqu'un est à la maison": "Someone is home",
   "Personne n'est à la maison": "Nobody is home",
   Prévenir: "Notify",

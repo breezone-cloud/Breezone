@@ -30,6 +30,10 @@ reports and, if you accept them, anonymous usage statistics (see below).
   (Firebase Cloud Messaging) and, on an iPhone, Apple. They only see an address of the app on this phone
   and an encrypted content: the key stays on your server and on your phone. The relay keeps nothing.
   Turning the notifications off deletes that address.
+- **Presence** (only if you turn it on in Settings › Presence, for each server): the app tells your
+  own server, and nobody else, whether the phone is at home, and its address on the home Wi-Fi. On
+  iPhone, if you also turn on « Even when the app is closed », iOS watches a zone around the home;
+  your position is neither read nor sent, only « at home » or « away ».
 - **Your server** stores your accounts, installations and history in its own database. If you connect
   your Airzone account to it, your Airzone credentials are stored encrypted on your server and used to
   talk to Airzone Cloud, which is subject to Airzone's own privacy policy.

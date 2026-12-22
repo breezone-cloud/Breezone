@@ -262,14 +262,15 @@ impl Weather {
         list.sort_by_key(|i| (i.node_id.is_some(), i.id));
         list.into_iter()
             .filter_map(|i| {
-                Some(Place {
-                    installation_id: i.id,
-                    city: i.location.clone().filter(|l| !l.trim().is_empty())?,
-                    lat: i.latitude?,
-                    lon: i.longitude?,
-                    area: i.area.clone(),
-                    country: i.geo_country.clone().or(i.country),
-                })
+                let city = i.location.clone().filter(|l| !l.trim().is_empty());
+                // The point chosen on the map, which needs no city.
+                let (city, (lat, lon)) = match i.pin() {
+                    // Within a kilometre: enough for the sun and the weather, whose services are
+                    // not told where the home is.
+                    Some((lat, lon)) => (city.unwrap_or_else(|| i.name.clone()), ((lat * 100.0).round() / 100.0, (lon * 100.0).round() / 100.0)),
+                    None => (city?, i.latitude.zip(i.longitude)?),
+                };
+                Some(Place { installation_id: i.id, city, lat, lon, area: i.area.clone(), country: i.geo_country.clone().or(i.country) })
             })
             .collect()
     }

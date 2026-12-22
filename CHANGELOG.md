@@ -6,6 +6,21 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Presence: the phone says by itself whether it is home, with nothing to type. The app checks that it
+  reaches your server on the Wi-Fi, when it opens and, on Android, each time the network changes, even
+  closed. No position is asked for.
+- Automations: « Quelqu'un arrive ou part » can follow one person, as a trigger and as a condition.
+- Presence on iPhone, as an option: iOS tells the app when you arrive or leave, even closed. The
+  position stays on the phone. It needs the home to be placed on the map.
+
+### Changed
+
+- The address of a phone and its delay are now under « Avancé »; the app keeps the address up to date.
+- iPhone: the session can be read while the phone is locked (once unlocked since it started), for the
+  app to tell a departure.
+
 ## [0.20.0-beta.7] - 2026-12-22
 
 ### Changed

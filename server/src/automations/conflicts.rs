@@ -57,7 +57,10 @@ fn excludes(a: &Condition, b: &Condition) -> bool {
             (Op::Below, Op::Above) => v1 <= v2,
             _ => false,
         },
-        (Condition::Presence { home: h1 }, Condition::Presence { home: h2 }) => h1 != h2,
+        (Condition::Presence { home: h1, user: u1 }, Condition::Presence { home: h2, user: u2 }) => {
+            // Nobody home, or that person: the other rule needs one of them there.
+            h1 != h2 && (u1 == u2 || if *h1 { u2.is_none() } else { u1.is_none() })
+        }
         (Condition::Daylight { day: d1 }, Condition::Daylight { day: d2 }) => d1 != d2,
         (Condition::Months { from: f1, to: t1 }, Condition::Months { from: f2, to: t2 }) => {
             let (x, y) = (months(*f1, *t1), months(*f2, *t2));

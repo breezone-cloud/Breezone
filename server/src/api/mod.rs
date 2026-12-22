@@ -105,6 +105,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/installations", get(hvac::list_installations).post(hvac::create_installation))
         .route("/api/installations/test", post(hvac::test_installation))
         .route("/api/installations/{id}", get(hvac::get_installation).put(hvac::update_installation).delete(hvac::delete_installation))
+        .route("/api/installations/{id}/position", get(weather::position).put(weather::set_position))
         .route("/api/installations/{id}/refresh", post(hvac::refresh_installation))
         .route("/api/installations/{id}/dashboard", get(dashboard::get).put(dashboard::save_mine).delete(dashboard::delete_mine))
         .route("/api/installations/{id}/dashboard/default", put(dashboard::save_default).delete(dashboard::delete_default))
@@ -159,7 +160,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/automations/settings", get(automations::settings).put(automations::save_settings))
         .route("/api/automations/notify-test", post(automations::notify_test))
         .route("/api/automations/conditions", get(automations::module_conditions))
-        .route("/api/presence/phone", get(account::phone_presence).put(account::set_phone_presence).delete(account::delete_phone_presence))
+        .route("/api/presence/phone", get(account::phone_presence).put(account::set_phone_presence).post(account::report_phone_presence).delete(account::delete_phone_presence))
         .route("/api/presence", get(automations::presence).put(automations::set_presence))
         // Timers and Airzone routines
         .route("/api/agenda", get(agenda::day))

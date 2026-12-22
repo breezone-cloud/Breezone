@@ -1,5 +1,6 @@
 package com.breezone.app.di
 
+import com.breezone.app.data.SecureStore
 import com.breezone.app.data.Telemetry
 import com.breezone.app.data.startFirebase
 import org.koin.mp.KoinPlatform
@@ -9,5 +10,6 @@ import kotlin.experimental.ExperimentalNativeApi
 @OptIn(ExperimentalNativeApi::class)
 fun initKoinIos() {
     initKoin()
-    KoinPlatform.getKoin().get<Telemetry>().startFirebase(enabled = !Platform.isDebugBinary)
+    // Started for a zone before the phone was ever unlocked, the choices of the user cannot be read.
+    KoinPlatform.getKoin().get<Telemetry>().startFirebase(enabled = !Platform.isDebugBinary && KoinPlatform.getKoin().get<SecureStore>().readable)
 }

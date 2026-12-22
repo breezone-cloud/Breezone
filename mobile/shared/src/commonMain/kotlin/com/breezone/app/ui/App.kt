@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import com.breezone.app.data.PushOpened
+import com.breezone.app.data.PhoneHome
 import com.breezone.app.data.Push
 import com.breezone.app.data.ServerState
 import com.breezone.app.data.Appearance
@@ -215,7 +216,11 @@ fun App() {
         val current by hub.current.collectAsState()
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { hub.messages.collect { snackbar.showSnackbar(it) } }
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.refresh() }
+        val phoneHome = koinInject<PhoneHome>()
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            hub.refresh()
+            phoneHome.checkSoon()
+        }
         // Created here: it tells the servers of a new token or of a server that left.
         koinInject<Push>()
         // Asked once per launch for each server whose API this app no longer speaks.

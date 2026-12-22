@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widgets of the home screen: one receiver per kind, and the screen that chooses what a
      widget shows when it is placed; the services that take over a new Matter device and receive the
-     notifications. -->
+     notifications; what tells the home that the phone arrives or leaves. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The presence: whether the phone is on the Wi-Fi, asked again after a restart of the phone. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
+        <receiver
+            android:name="com.breezone.app.data.NetworkReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.breezone.app.data.RestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Google Play Services hands it a new Matter device once on the network (adding a device). -->
         <service
             android:name="com.breezone.app.ui.components.MatterCommissioningService"
