@@ -451,6 +451,13 @@ data class EnabledBody(val enabled: Boolean)
 @Serializable
 data class PresenceBody(val home: Boolean)
 
+/** `GET /api/presence/phone`: null when this phone does not tell who is home. */
+@Serializable
+data class PhonePresenceView(val phone: PhonePresence? = null)
+
+@Serializable
+data class PhonePresence(val address: String, val awayAfter: Int = 10, val there: Boolean? = null)
+
 /** A text of a module's manifest, in each language of Breezone. */
 @Serializable
 data class ModuleLabel(val fr: String = "", val en: String = "", val es: String = "") {

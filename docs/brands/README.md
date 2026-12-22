@@ -84,6 +84,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Android TV · Google TV](androidtv.md) | local network | 🔜 |
 | [Apple TV](appletv.md) | local network | 🔜 |
 | [Denon · Marantz · HEOS](denon.md) | local network | 🔜 |
+| [Google Cast](google-cast.md) | local network | 🔜 |
 | [LG](lg.md) | local network and cloud account | 🔜 |
 | [Roku](roku.md) | local network | 🔜 |
 | [Samsung TV](samsung.md) | local network | ✅ 🔜 |

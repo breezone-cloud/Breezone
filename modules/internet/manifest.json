@@ -1,0 +1,54 @@
+{
+  "id": "internet",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Internet connection",
+    "es": "Conexión a internet",
+    "fr": "Connexion internet"
+  },
+  "description": {
+    "en": "Whether the Internet connection of the home is up, its response time, and its download and upload speed, measured on demand or every few hours",
+    "es": "Si la conexión a internet de la casa funciona, su tiempo de respuesta y su velocidad de bajada y de subida, medida a petición o cada pocas horas",
+    "fr": "Si la connexion internet de la maison fonctionne, son temps de réponse et son débit descendant et montant, mesuré à la demande ou toutes les quelques heures"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1",
+      "generic.button@1.0"
+    ]
+  },
+  "models": [
+    "Toute connexion : fibre, ADSL, câble, 4G/5G, satellite"
+  ],
+  "config": [
+    {
+      "name": "speed_every",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Measure the speed every how many hours (on demand only otherwise)",
+        "es": "Medir la velocidad cada cuántas horas (solo a petición si no)",
+        "fr": "Mesurer le débit toutes les combien d'heures (à la demande seulement sinon)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "speed.cloudflare.com",
+        "dns.google"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

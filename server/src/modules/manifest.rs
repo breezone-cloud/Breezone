@@ -60,6 +60,11 @@ pub struct Manifest {
     /// whose devices gain entities as they announce them): described at each reading.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub describe_each_read: bool,
+    /// Its sources look for a phone on the home network (configuration `name`, `host`, `away_after`
+    /// in minutes) and give a device `sensor.presence`: Breezone adds one for each phone that tells
+    /// whether its owner is home.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub finds_phones: bool,
     /// A service the core uses by itself (the protocol of the Airzone WebServer): never switched
     /// off, not listed in Settings › Accounts and services.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

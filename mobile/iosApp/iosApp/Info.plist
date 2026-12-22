@@ -60,6 +60,12 @@
 	<false/>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<!-- No notification token before the user turns the notifications on (data/Push.ios.kt). -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
+	<!-- The keys of the notifications, shared with the extension that decrypts them (iosApp.entitlements). -->
+	<key>BreezonePushKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)com.breezone.app.push</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

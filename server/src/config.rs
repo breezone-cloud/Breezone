@@ -46,6 +46,9 @@ pub struct Config {
     /// `BREEZONE_WEATHER`, on by default in a release build, off in a development build and the
     /// tests, so that working on the server sends nothing out.
     pub weather: bool,
+    /// Where the notifications for the phones are given (`BREEZONE_PUSH_RELAY`, see `push`): the
+    /// relay of the official apps; `None` (« off ») sends none, as in a development build.
+    pub push_relay: Option<String>,
     /// The services of the linked accounts (`accounts`), only reached once an account is set:
     /// Where the library of modules is read, and the key that signs it: the official repository
     /// and the key of the releases, always (no variable changes them); the tests point elsewhere.
@@ -123,6 +126,10 @@ impl Config {
             airzone_hosts: var("BREEZONE_AIRZONE_HOSTS").map(|v| parse_bootstrap(&v)).unwrap_or_default(),
             self_update: flag("BREEZONE_SELF_UPDATE").unwrap_or(true),
             weather: flag("BREEZONE_WEATHER").unwrap_or(!cfg!(debug_assertions)),
+            push_relay: match var("BREEZONE_PUSH_RELAY").map(|v| v.trim().to_string()) {
+                Some(v) => (v != "off").then_some(v),
+                None => (!cfg!(debug_assertions)).then(|| crate::push::RELAY.to_string()),
+            },
             modules_library: None,
             modules_dev: if cfg!(debug_assertions) { var("BREEZONE_MODULES_DEV").map(PathBuf::from) } else { None },
         }
@@ -164,6 +171,7 @@ impl Config {
             airzone_hosts: vec![],
             self_update: false,
             weather: false,
+            push_relay: None,
             modules_library: None,
             modules_dev: None,
         }

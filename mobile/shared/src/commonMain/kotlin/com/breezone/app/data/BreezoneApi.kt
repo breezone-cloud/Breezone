@@ -403,6 +403,33 @@ class BreezoneApi(
     suspend fun setUserPassword(id: Long, password: String) =
         callUnit(HttpMethod.Put, "/api/users/$id", buildJsonObject { put("password", password) }.toString())
 
+    /** What the server knows of the notifications on this phone; older servers answer 404. */
+    suspend fun push(): PushView = call(HttpMethod.Get, "/api/push")
+
+    /** [enabled]: null leaves it as it was (a renewed token). */
+    suspend fun registerPush(platform: String, token: String, key: String, enabled: Boolean?): PushView = call(
+        HttpMethod.Put,
+        "/api/push",
+        buildJsonObject {
+            put("platform", platform)
+            put("token", token)
+            put("key", key)
+            if (enabled != null) put("enabled", enabled)
+        }.toString(),
+    )
+
+    suspend fun deletePush() = callUnit(HttpMethod.Delete, "/api/push")
+
+    suspend fun testPush() = callUnit(HttpMethod.Post, "/api/push/test", "{}")
+
+    /** Whether this phone tells the server its owner is home; older servers answer 404. */
+    suspend fun phonePresence(): PhonePresenceView = call(HttpMethod.Get, "/api/presence/phone")
+
+    /** The server looks for this phone at the address this request comes from. */
+    suspend fun turnOnPhonePresence(): PhonePresenceView = call(HttpMethod.Put, "/api/presence/phone", "{}")
+
+    suspend fun turnOffPhonePresence() = callUnit(HttpMethod.Delete, "/api/presence/phone")
+
     suspend fun logout() {
         val refresh = refreshToken ?: return
         val _ = runCatching {

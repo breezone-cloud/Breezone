@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widgets of the home screen: one receiver per kind, and the screen that chooses what a
-     widget shows when it is placed; the service that takes over a new Matter device. -->
+     widget shows when it is placed; the services that take over a new Matter device and receive the
+     notifications. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Google Play Services hands it a new Matter device once on the network (adding a device). -->
         <service
             android:name="com.breezone.app.ui.components.MatterCommissioningService"
             android:exported="true" />
+        <service
+            android:name="com.breezone.app.data.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <activity
             android:name="com.breezone.app.widgets.WidgetConfigActivity"
             android:exported="true"

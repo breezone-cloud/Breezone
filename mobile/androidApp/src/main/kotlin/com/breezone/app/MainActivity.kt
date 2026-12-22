@@ -10,10 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.breezone.app.data.ConnectLinks
+import com.breezone.app.data.PushLinks
+import com.breezone.app.data.opened
 import androidx.lifecycle.lifecycleScope
 import com.breezone.app.ui.App
 import com.breezone.app.widgets.refreshWidgets
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
 
 class MainActivity : ComponentActivity() {
     private val askLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -39,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openLink(intent: Intent?) {
         intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString?.let { ConnectLinks.open(it) }
+        get<PushLinks>().opened(intent)
     }
 
     /**

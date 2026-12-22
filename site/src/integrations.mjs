@@ -10,17 +10,18 @@ import { brandOf } from "../../web/src/lib/brand-logos.ts"
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..")
 const MODULES = join(SITE, "..", "modules")
 
-// The section of each module. A module missing here goes to "home" and is reported, to be placed.
+// The sections in their order on the page, with their modules. A module missing here goes to "home" and is reported, to be placed.
 const CATEGORIES = {
+  bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "tasmota", "smlight", "overkiz", "energeasy_connect"],
   climate: ["airzone", "daikin", "gree", "heatzy", "hoben", "renson", "lg_thinq"],
   energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps"],
   prices: ["edf", "rte", "linky", "entsoe", "nordpool", "octopus", "pvpc", "weather", "met", "openweathermap"],
   lights: ["hue", "lifx", "elgato", "govee", "nanoleaf", "twinkly", "wled", "wiz", "yeelight", "magichome"],
-  home: ["shelly", "tplink", "meross", "wemo", "sonoff", "tuya", "switchbot", "bond", "broadlink", "fritzbox", "xiaomi", "homekit", "overkiz", "tydom", "netatmo", "ecowitt"],
+  home: ["shelly", "tplink", "meross", "wemo", "sonoff", "tuya", "switchbot", "bond", "broadlink", "fritzbox", "xiaomi", "homekit", "tydom", "netatmo", "ecowitt"],
   appliances: ["ecovacs", "roborock", "homeconnect"],
   cameras: ["reolink", "unifiprotect", "ezviz", "generic_camera"],
-  media: ["sonos", "heos", "denonavr", "musiccast", "appletv", "androidtv", "roku", "samsungtv", "webos", "spotify", "deezer", "plex"],
-  bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "tasmota", "smlight"],
+  life: ["network_presence", "internet"],
+  media: ["sonos", "heos", "google_cast", "denonavr", "musiccast", "appletv", "androidtv", "roku", "samsungtv", "webos", "spotify", "deezer", "plex"],
 }
 // The French titles of the sections; the other languages are in the template.
 const TITLES = {
@@ -31,6 +32,7 @@ const TITLES = {
   home: "Prises, volets et capteurs",
   appliances: "Électroménager et robots",
   cameras: "Caméras",
+  life: "Vie de la maison",
   media: "Musique et télévision",
   bridges: "Protocoles et passerelles",
 }
@@ -47,9 +49,15 @@ const NAMES = {
   netatmo: "Netatmo · Legrand",
   switchbot: "SwitchBot",
   hoben: "Hoben · Fondis",
+  overkiz: "Somfy TaHoma",
+  energeasy_connect: "Rexel Energeasy Connect",
 }
+// Modules that drive the boxes of two brands: the models of the second one get a card of their own.
+const SPLIT = { overkiz: { id: "energeasy_connect", models: /Energeasy/ } }
 // The drawing of the integrations without a brand (Lucide, ISC), as in the web interface.
 const ICONS = {
+  network_presence: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
+  internet: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   generic_camera: '<path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/><path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/><path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/><path d="M2 21v-4"/><path d="M7 9h.01"/>',
 }
 // Airzone is in Breezone itself, not in a module.
@@ -88,6 +96,13 @@ for (const dir of readdirSync(MODULES)) {
   card.local ||= !cloud
   card.cloud ||= cloud
   integrations.set(id, card)
+  const other = SPLIT[id]
+  if (other) {
+    const name = NAMES[other.id]
+    const models = card.models.filter((x) => other.models.test(x))
+    card.models = card.models.filter((x) => !other.models.test(x))
+    integrations.set(other.id, { ...card, id: other.id, name: { fr: name, en: name, es: name }, models })
+  }
 }
 
 const categoryOf = new Map(Object.entries(CATEGORIES).flatMap(([c, ids]) => ids.map((id) => [id, c])))

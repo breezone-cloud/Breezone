@@ -573,7 +573,11 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
                 }
             }
             Step::Notify { message } => {
-                p.out.push(done(what, notify(state, &row.name, message.trim(), actor).await));
+                let sent = match Automation::of(row) {
+                    Some(rule) => notify(state, &row.name, message.trim(), actor, Some((&rule, &ctx))).await,
+                    None => Err(ApiError::not_found("automation not found")),
+                };
+                p.out.push(done(what, sent));
             }
             Step::ChargerProfile { device_id, profile_id, mode, solar } => {
                 if let Some(to) = yields_to(state, row, *device_id).await {
@@ -689,11 +693,18 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
     "done"
 }
 
-/// Tells a message: in the activity feed (the open apps show it at once) and, when set, to an
-/// ntfy topic (a phone notification, with no account and no cloud of ours).
-pub async fn notify(state: &AppState, rule: &str, message: &str, actor: &str) -> ApiResult<()> {
+/// Tells a message: in the activity feed (the open apps show it at once), on the phones that asked
+/// for the notifications, and, when set, to an ntfy topic. Each is tried whatever the others do.
+/// `about`: the rule that tells it, for an account to be told only of what it sees.
+pub async fn notify(state: &AppState, rule: &str, message: &str, actor: &str, about: Option<(&Automation, &Context)>) -> ApiResult<()> {
     let text = crate::text!("{0} : {1}", "{0}: {1}", "{0}: {1}", rule, message);
     state.hub.log("notification", "info", None, Some(actor), text, None).await;
+    let push = crate::push::Message { title: rule.to_string(), body: message.to_string() };
+    let (phones, topic) = tokio::join!(crate::push::send_all(state, &push, about), ntfy(state, rule, message));
+    phones.and(topic)
+}
+
+async fn ntfy(state: &AppState, rule: &str, message: &str) -> ApiResult<()> {
     let Some(url) = db::get_setting(&state.db, NTFY).await?.filter(|u| !u.trim().is_empty()) else { return Ok(()) };
     let sent = reqwest::Client::new()
         .post(url.trim())

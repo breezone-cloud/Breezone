@@ -43,6 +43,7 @@ import {
   Hexagon,
   Sparkles,
   Gauge,
+  Wifi,
   WashingMachine,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
@@ -373,7 +374,9 @@ function DeviceRow({
           .filter(Boolean)
           .join(" · ")
       : null,
-    device.traits.some((x) => /^(environment\.sensor@|sensor\.)/.test(x))
+    device.traits.some((x) =>
+      /^(environment\.sensor@|generic\.sensor@|sensor\.)/.test(x)
+    )
       ? sensorText(s)
       : null,
     wattsOf(s.power),
@@ -1171,6 +1174,36 @@ const DRIVER: Record<
       "Activez le serveur réseau NUT de l'appareil où l'onduleur est branché et autorisez l'adresse de Breezone. La lecture ne demande pas d'utilisateur ; pour les commandes, donnez un utilisateur qui a le droit instcmds. La coupure de courant sert dans les automatismes : prévenir, éteindre des appareils."
     ),
   },
+  network_presence: {
+    icon: Wifi,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Réseau local : ping de l'adresse de l'appareil, sans compte et sans rien y installer"
+    ),
+    every: t("toutes les 15 s"),
+    reads: t("présence sur le réseau, temps de réponse si demandé"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Réservez l'adresse de l'appareil dans la box, sinon elle peut changer. Sur un iPhone, réglez « Adresse Wi-Fi privée » sur « Fixe » pour votre réseau. Un téléphone en veille ne répond pas toujours : il n'est dit absent qu'après quelques minutes de silence. La présence sert dans les automatismes : partir, rentrer, prévenir si un NAS ne répond plus."
+    ),
+  },
+  internet: {
+    icon: Gauge,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Internet, sans compte : ping de Cloudflare et de Google, débit mesuré avec les serveurs de Cloudflare"
+    ),
+    every: t(
+      "toutes les 30 s ; le débit à la demande ou toutes les heures choisies"
+    ),
+    reads: t(
+      "connexion disponible ou coupée, temps de réponse, débit descendant et montant"
+    ),
+    writes: t("mesurer le débit maintenant"),
+    note: t(
+      "Une mesure de débit occupe la connexion une dizaine de secondes et transfère jusqu'à 250 Mo dans chaque sens : évitez de la répéter sur un forfait 4G ou 5G limité. Ces services voient l'adresse internet de la maison, comme tout site visité."
+    ),
+  },
   homeconnect: {
     icon: WashingMachine,
     tone: "bg-cool/15 text-cool",
@@ -1297,6 +1330,23 @@ const DRIVER: Record<
     writes: t("marche et arrêt de l'Energy Socket"),
     note: t(
       "Dans l'application HomeWizard Energy : Réglages › Compteurs › le compteur › API locale."
+    ),
+  },
+  google_cast: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Protocole local Google Cast (port 8009), sans compte : une source par appareil ou par groupe d'enceintes"
+    ),
+    every: t("dès qu'un état change, au plus tard toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, application, position"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, position, jouer un fichier"
+    ),
+    note: t(
+      "Un Chromecast branché en HDMI laisse souvent le volume au téléviseur : il ne se règle alors pas d'ici. Suivant et précédent dépendent de l'application qui joue."
     ),
   },
   heos: {

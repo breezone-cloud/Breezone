@@ -70,6 +70,8 @@ const APPLIED: &[(&str, &str)] = &[
     ("0063_weather_primary.sql", "9a87f8bc62da5930f7754ffad4338bd460c70138e824eedc53391c9865087c1c"),
     ("0064_cover_apart.sql", "889b8e8618cea178cacfaa1205b857c50390e29b6bbda3e8de5803294b1693b2"),
     ("0065_contract_module.sql", "c3ee4a30b6f95fc074e11456ee13bef011baa7f21244cba660bebf55dc0d7111"),
+    ("0066_push_phones.sql", "c41693f8093d995083839f6beab11f37d09732103e6d03e5db01730ab4f2de56"),
+    ("0067_presence_phones.sql", "8ded3658a0d48e5ff34232fcd58e8a222208869ec78374264a30b868335ed054"),
 ];
 
 #[test]

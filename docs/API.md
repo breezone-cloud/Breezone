@@ -111,6 +111,23 @@ action qui avance (`next`, `press`, `toggle_speaker`, `queue_url`…) n'est jama
 
 `TokenPair` : `{access_token, refresh_token, token_type, expires_in, refresh_expires_at, user}`.
 
+### Notifications sur les téléphones
+
+L'application enregistre le téléphone de sa session : un jeton Firebase et une clé AES de 256 bits
+qu'elle tire elle-même pour ce serveur. Chaque message est chiffré avec cette clé, puis confié au
+relais (`BREEZONE_PUSH_RELAY`, `relay/` du dépôt), qui ne fait que le passer à Google ou à Apple.
+L'enregistrement part avec la session (déconnexion, révocation, changement de mot de passe).
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET 🔒 | `/api/push` | `{available, receives, phone: {ref, enabled, created_at, last_sent_at, last_error} \| null}` : `available` (ce serveur envoie des notifications), `receives` (ce compte reçoit les messages de la maison : un administrateur par défaut, un utilisateur si un administrateur l'a choisi), `phone` (celui de cette session ; `enabled: false` : coupé, par un administrateur par exemple) |
+| PUT 🔒 | `/api/push` | `{platform: "android" \| "ios", token, key, enabled?}` (`key` : base64 de 32 octets ; sans `enabled`, le choix fait avant est gardé) → comme GET ; à refaire quand Firebase change le jeton, `ref` reste le même. 409 si ce serveur n'envoie rien ; refusé à un jeton d'accès (403) |
+| DELETE 🔒 | `/api/push` | Ce téléphone ne reçoit plus rien |
+| POST 🔒 | `/api/push/test` | Envoie une notification à ce téléphone ; 404 s'il n'est pas enregistré ou n'a plus l'application, 502 si le relais refuse |
+
+Le téléphone reçoit `ref` (quel serveur parle) et `data`, base64 de 12 octets de nonce puis
+d'AES-256-GCM (`ref` en données authentifiées) sur `{"title", "body", "at"}`.
+
 ### Jetons d'accès et serveur MCP
 
 Un utilisateur crée des **jetons d'accès** pour ses outils (un assistant par MCP, un script) au lieu
@@ -146,9 +163,10 @@ claude mcp add --transport http breezone https://breezone.example.org/mcp --head
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| GET | `/api/users` | Liste, avec `grants:[{home, scope:"all"\|"part"\|"room"\|"device", ref, permission:"none"\|"read"\|"control"\|"admin"}]`, `routines:[home…]` et `access:[{installation_id, permission, rights:{zones, routines, schedules}}]` (ce qui en découle, installation par installation) |
+| GET | `/api/users` | Liste, avec `grants:[{home, scope:"all"\|"part"\|"room"\|"device", ref, permission:"none"\|"read"\|"control"\|"admin"}]`, `routines:[home…]` et `access:[{installation_id, permission, rights:{zones, routines, schedules}}]` (ce qui en découle, installation par installation), `notifications` (le compte reçoit les messages des automatismes) et `phones:[{id, name, last_used_at, notifications, last_error, presence, address}]` (`id` de la session ; `notifications: null` : jamais activées dans l'application ; `presence` : comme `/api/presence/phone` ; `address` : la dernière connue sur le réseau de la maison) et `home` (à la maison, `null` : jamais dit) |
 | POST | `/api/users` | `{username, password, role: "admin"\|"user", grants?, routines?}` (rien n'est donné par défaut) |
-| PUT | `/api/users/{id}` | `{role?, password?, grants?, routines?}` — un nouveau mot de passe déconnecte l'utilisateur partout ; `grants` et `routines` remplacent ce qui était donné |
+| PUT | `/api/users/{id}` | `{role?, password?, grants?, routines?, notifications?}` — un nouveau mot de passe déconnecte l'utilisateur partout ; `grants` et `routines` remplacent ce qui était donné |
+| PUT | `/api/users/{id}/phones/{session}` | `{notifications?, presence?: {address?, away_after?} \| null}` → l'utilisateur ; 404 si ce téléphone n'est pas à lui, 409 s'il n'a pas activé les notifications dans l'application |
 | DELETE | `/api/users/{id}` | Impossible pour soi-même ou le dernier administrateur |
 
 Un administrateur voit et pilote tout. Un utilisateur (`role: "user"`) ne voit que ce qui lui est
@@ -864,7 +882,10 @@ Fonction `automations@1`. Une règle : 1 à 3 déclencheurs (un seul suffit), ju
 | PUT 👑 | `/api/automations/settings` | `{paused_until?, ntfy_url?}` (seuls les champs donnés changent ; `null` efface) |
 | POST 👑 | `/api/automations/notify-test` | Envoie une notification de test (journal et ntfy) |
 | GET 🔒 | `/api/presence` | `{me, someone_home, people:[{user_id, username, home, changed_at}]}` (fonction `presence@1`) |
-| PUT 🔒 | `/api/presence` | `{home}` : l'utilisateur dit s'il est à la maison |
+| PUT 🔒 | `/api/presence` | `{home}` : l'utilisateur dit s'il est à la maison ; tient jusqu'à ce que ses téléphones disent autre chose |
+| GET 🔒 | `/api/presence/phone` | `{phone: {address, away_after, there} \| null}` : le téléphone de cette session dit si son propriétaire est à la maison. Le module `network_presence` le cherche à `address` ; absent après `away_after` minutes sans réponse ; `there: null` : pas encore de réponse |
+| PUT 🔒 | `/api/presence/phone` | L'active, à l'adresse d'où vient la requête si c'est celle d'un réseau local, sinon à la dernière connue → comme GET. 409 `code: "address"` (adresse inconnue) ou `code: "module"` (module pas installé) ; refusé à un jeton d'accès (403) |
+| DELETE 🔒 | `/api/presence/phone` | Ce téléphone ne dit plus rien ; la source du module est retirée, comme à la déconnexion |
 
 `AutomationInput` : `{name, enabled?, triggers: [Trigger], match?: "all"|"any", conditions?: [Condition], actions: [Step], else?: [Step], mode?: "single"|"restart", over?: [Step]}`.
 `over` (« quand ce n'est plus vrai ») : les étapes lancées quand le déclencheur qui dure (mesure, état,
@@ -936,7 +957,9 @@ appareils pilotés plus haut dans la même exécution comme ils étaient : régl
 boost ; vient après une action sur un appareil ; un appareil qu'une autre action de Breezone a
 touché depuis, ou dont un de ces réglages a changé hors de Breezone, est laissé tel quel, et
 l'historique le dit) | `{kind:"notify", message}` (1 à 200 caractères : écrit dans
-le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aussi au
+le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aux
+téléphones enregistrés (`/api/push`) des comptes qui reçoivent les notifications, pour un
+utilisateur seulement s'il voit tous les appareils de l'automatisme ; et au
 sujet ntfy réglé, avec le titre « Breezone · nom de la règle ») |
 `{kind:"surplus", device_id, enabled, power?, min_on_minutes?, tolerance?, mode?, setpoint?}` (une
 prise pilotée ou une zone suit le surplus solaire, dans l'ordre de la priorité de cet automatisme,

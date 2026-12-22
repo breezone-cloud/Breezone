@@ -1,0 +1,22 @@
+name = "breezone-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "push.breezone.cloud", custom_domain = true }]
+
+# Nothing of what goes through is kept, not even in the logs.
+[observability]
+enabled = false
+
+# Per phone, and per server (its address): beyond, the answer is 429.
+[[ratelimits]]
+name = "PER_PHONE"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "PER_SERVER"
+namespace_id = "1002"
+simple = { limit = 300, period = 60 }
+
+# The secret, set apart and never written here: `wrangler secret put FIREBASE_SERVICE_ACCOUNT`.

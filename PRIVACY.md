@@ -1,6 +1,6 @@
 # Privacy policy — Breezone app
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-22.
 
 The Breezone mobile app connects **only to the Breezone server(s) you add** (usually your own,
 self-hosted). It contains no advertising. The only data the author receives are anonymous crash
@@ -24,6 +24,11 @@ reports and, if you accept them, anonymous usage statistics (see below).
   ([Firebase Crashlytics and Google Analytics for Firebase](https://firebase.google.com/support/privacy)),
   possibly outside the European Union; your IP address is not kept. Crash reports are kept for
   90 days, usage statistics for 2 months.
+- **Notifications** (only if you turn them on in Settings › Notifications, for each server): your server
+  sends the messages of its automations to your phone through the relay of the author, then Google
+  (Firebase Cloud Messaging) and, on an iPhone, Apple. They only see an address of the app on this phone
+  and an encrypted content: the key stays on your server and on your phone. The relay keeps nothing.
+  Turning the notifications off deletes that address.
 - **Your server** stores your accounts, installations and history in its own database. If you connect
   your Airzone account to it, your Airzone credentials are stored encrypted on your server and used to
   talk to Airzone Cloud, which is subject to Airzone's own privacy policy.

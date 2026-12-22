@@ -1,0 +1,11 @@
+[package]
+name = "breezone-module-google_cast"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Google Cast: Chromecast, Nest and Google Home speakers, TVs and speakers with Cast built in"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }

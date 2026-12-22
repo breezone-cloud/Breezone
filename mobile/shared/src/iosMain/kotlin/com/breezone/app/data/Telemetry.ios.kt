@@ -1,9 +1,7 @@
 package com.breezone.app.data
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSBundle
 import swiftPMImport.Breezone.shared.FIRAnalytics
-import swiftPMImport.Breezone.shared.FIRApp
 import swiftPMImport.Breezone.shared.FIRCrashlytics
 import swiftPMImport.Breezone.shared.FIRExceptionModel
 import swiftPMImport.Breezone.shared.FIRStackFrame
@@ -14,14 +12,14 @@ import kotlin.experimental.ExperimentalNativeApi
 
 /** Starts Firebase, unless the build has no Firebase configuration (GoogleService-Info.plist). */
 fun Telemetry.startFirebase(enabled: Boolean) {
-    if (NSBundle.mainBundle.pathForResource("GoogleService-Info", ofType = "plist") != null) start(FirebaseSink(), enabled)
+    if (hasFirebase) start(FirebaseSink(), enabled)
 }
 
 // Collection is off in Info.plist until the user's choices are applied here.
 @OptIn(ExperimentalForeignApi::class)
 private class FirebaseSink : TelemetrySink {
     override fun start(crashReports: Boolean, usage: Boolean) {
-        FIRApp.configure()
+        configureFirebase()
         setCrashReports(crashReports)
         setUsage(usage)
         recordKotlinCrashes()

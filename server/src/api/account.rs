@@ -4,6 +4,7 @@ use crate::access::Access;
 use crate::auth::{self, AdminUser, AuthUser, TokenPair, UserView};
 use crate::db;
 use crate::error::{ApiError, ApiResult};
+use crate::presence::PhonePresence;
 use crate::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -75,12 +76,29 @@ pub(super) async fn login(
     };
     let device = req.device_name.as_deref().unwrap_or("Appareil inconnu");
     let pair = state.auth.open_session(&state.db, &user, device).await?;
+    note_address(&state, &pair, &address).await?;
     state.hub.log("auth", "info", None, Some(&user.username), crate::text!("Connexion depuis « {0} »", "Signed in from “{0}”", "Inicio de sesión desde «{0}»", device), None).await;
     Ok(Json(pair))
 }
 
-pub(super) async fn refresh(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<Json<TokenPair>> {
-    Ok(Json(state.auth.refresh(&state.db, req.refresh_token.trim()).await?))
+pub(super) async fn refresh(
+    State(state): State<AppState>,
+    connect: Option<axum::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<RefreshRequest>,
+) -> ApiResult<Json<TokenPair>> {
+    let pair = state.auth.refresh(&state.db, req.refresh_token.trim()).await?;
+    note_address(&state, &pair, &auth::client_ip(&headers, connect.map(|c| c.0 .0.ip()))).await?;
+    Ok(Json(pair))
+}
+
+/// Keeps where this device is on the home network (see `presence`).
+async fn note_address(state: &AppState, pair: &TokenPair, client: &str) -> ApiResult<()> {
+    if let Some(ip) = crate::presence::home_address(client) {
+        let session = state.auth.verify_access(&pair.access_token)?.sid;
+        db::note_session_address(&state.db, session, &ip.to_string()).await?;
+    }
+    Ok(())
 }
 
 pub(super) async fn logout(State(state): State<AppState>, Json(req): Json<RefreshRequest>) -> ApiResult<StatusCode> {
@@ -216,11 +234,67 @@ pub(super) struct UserDetails {
     /// The Airzone installations they see, as `grants` give them (read only, for the clients up
     /// to 0.17).
     pub access: Vec<crate::access::InstallationEntry>,
+    /// It gets the notifications of the home, those about devices it sees.
+    pub notifications: bool,
+    /// The phones and tablets signed in to it with the app.
+    pub phones: Vec<UserPhone>,
+    /// At home, as they or their phones last told; `None`: never told.
+    pub home: Option<bool>,
+}
+
+#[derive(Serialize)]
+pub(super) struct UserPhone {
+    /// Of its session.
+    pub id: i64,
+    pub name: String,
+    pub last_used_at: i64,
+    /// `None`: not turned on in the app, which alone can ask the system for it.
+    pub notifications: Option<bool>,
+    pub last_error: Option<String>,
+    /// It tells whether its owner is home, looked for at this address.
+    pub presence: Option<PhonePresence>,
+    /// Where it was last seen on the home network.
+    pub address: Option<String>,
+}
+
+/// The apps name themselves so (`deviceName` of the mobile app); a browser ends with "(web)".
+fn is_phone(name: &str) -> bool {
+    name.ends_with("(Android)") || name.ends_with("(iOS)")
+}
+
+async fn phones_of(state: &AppState, user_id: i64) -> ApiResult<Vec<UserPhone>> {
+    let mut registered: HashMap<i64, db::PushPhone> = db::push_phones(&state.db).await?.into_iter().map(|p| (p.session_id, p)).collect();
+    let mut out = vec![];
+    for s in db::list_sessions(&state.db, user_id).await?.into_iter().filter(|s| s.expires_at > db::now()) {
+        let push = registered.remove(&s.id);
+        if push.is_some() || is_phone(&s.device_name) {
+            let (notifications, last_error) = push.map_or((None, None), |p| (Some(p.enabled), p.last_error));
+            out.push(UserPhone {
+                presence: db::presence_phone(&state.db, s.id).await?.as_ref().map(PhonePresence::from),
+                address: db::session_address(&state.db, s.id).await?,
+                id: s.id,
+                name: s.device_name,
+                last_used_at: s.last_used_at,
+                notifications,
+                last_error,
+            });
+        }
+    }
+    Ok(out)
 }
 
 async fn user_details(state: &AppState, u: &db::User) -> ApiResult<UserDetails> {
     let access = Access::for_role(&state.db, u.id, &u.role).await?.entries().unwrap_or_default();
-    Ok(UserDetails { user: u.into(), created_at: u.created_at, grants: db::user_grants(&state.db, u.id).await?, routines: db::user_routine_homes(&state.db, u.id).await?, access })
+    Ok(UserDetails {
+        user: u.into(),
+        created_at: u.created_at,
+        grants: db::user_grants(&state.db, u.id).await?,
+        routines: db::user_routine_homes(&state.db, u.id).await?,
+        access,
+        notifications: u.receives(),
+        phones: phones_of(state, u.id).await?,
+        home: db::list_presence(&state.db).await?.into_iter().find(|p| p.user_id == u.id).map(|p| p.home),
+    })
 }
 
 /// Checks what a user would be given: one grant per home and scope, the most it gives.
@@ -345,6 +419,9 @@ pub(super) struct UserUpdate {
     /// Replaces the homes where they may change routines (unchanged if absent).
     #[serde(default)]
     pub routines: Option<Vec<i64>>,
+    /// Whether it gets the notifications of the home (unchanged if absent).
+    #[serde(default)]
+    pub notifications: Option<bool>,
 }
 
 pub(super) async fn update_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>, Json(req): Json<UserUpdate>) -> ApiResult<Json<UserDetails>> {
@@ -367,6 +444,9 @@ pub(super) async fn update_user(State(state): State<AppState>, AdminUser(admin):
         };
         save_grants(&state, id, &grants, &routines).await?;
     }
+    if let Some(on) = req.notifications {
+        db::update_user_notifications(&state.db, id, on).await?;
+    }
     if let Some(password) = req.password {
         auth::validate_password(&password)?;
         let hash = auth::hash_password(password).await?;
@@ -380,6 +460,93 @@ pub(super) async fn update_user(State(state): State<AppState>, AdminUser(admin):
         .await;
     let updated = db::user_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("user not found"))?;
     Ok(Json(user_details(&state, &updated).await?))
+}
+
+#[derive(Deserialize)]
+pub(super) struct PhoneUpdate {
+    #[serde(default)]
+    pub notifications: Option<bool>,
+    /// `null`: it no longer tells whether its owner is home.
+    #[serde(default, deserialize_with = "given")]
+    pub presence: Option<Option<PresenceSetting>>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct PresenceSetting {
+    #[serde(default)]
+    pub address: Option<String>,
+    /// Minutes.
+    #[serde(default)]
+    pub away_after: Option<i64>,
+}
+
+/// Tells `null` from a field left out.
+fn given<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
+    Option::deserialize(d).map(Some)
+}
+
+/// Switches the notifications of a phone off, or on again, and chooses whether it tells its owner
+/// is home (administrators); its owner may change both back on the phone.
+pub(super) async fn set_phone(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Path((id, session)): Path<(i64, i64)>,
+    Json(req): Json<PhoneUpdate>,
+) -> ApiResult<Json<UserDetails>> {
+    let user = db::user_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("user not found"))?;
+    let session = db::session_by_id(&state.db, session).await?.filter(|s| s.user_id == id).ok_or_else(|| ApiError::not_found("phone not found"))?;
+    if let Some(on) = req.notifications {
+        if !db::enable_push_phone(&state.db, id, session.id, on).await? {
+            return Err(ApiError::conflict(crate::text!(
+                "les notifications s'activent d'abord sur le téléphone",
+                "the notifications are first turned on on the phone",
+                "las notificaciones se activan primero en el teléfono"
+            )));
+        }
+    }
+    match req.presence {
+        Some(Some(p)) => crate::presence::turn_on(&state, &session, &user.username, p.address.as_deref(), p.away_after).await?,
+        Some(None) => crate::presence::turn_off(&state, session.id).await?,
+        None => {}
+    }
+    Ok(Json(user_details(&state, &user).await?))
+}
+
+/// Whether this phone tells its owner is home.
+#[derive(Serialize)]
+pub(super) struct PhonePresenceView {
+    pub phone: Option<PhonePresence>,
+}
+
+/// The device session of this phone: an access token has none.
+async fn own_session(state: &AppState, user: &AuthUser) -> ApiResult<db::Session> {
+    if user.token_id.is_some() {
+        return Err(ApiError::forbidden("an access token is not a phone"));
+    }
+    db::session_by_id(&state.db, user.session_id).await?.ok_or_else(|| ApiError::unauthorized("signed out"))
+}
+
+pub(super) async fn phone_presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PhonePresenceView>> {
+    let session = own_session(&state, &user).await?;
+    Ok(Json(PhonePresenceView { phone: db::presence_phone(&state.db, session.id).await?.as_ref().map(PhonePresence::from) }))
+}
+
+/// Looked for where this request comes from, when it comes from the home network.
+pub(super) async fn set_phone_presence(
+    State(state): State<AppState>,
+    user: AuthUser,
+    connect: Option<axum::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>,
+    headers: axum::http::HeaderMap,
+) -> ApiResult<Json<PhonePresenceView>> {
+    let session = own_session(&state, &user).await?;
+    let here = crate::presence::home_address(&auth::client_ip(&headers, connect.map(|c| c.0 .0.ip()))).map(|ip| ip.to_string());
+    crate::presence::turn_on(&state, &session, &user.username, here.as_deref(), None).await?;
+    phone_presence(State(state), user).await
+}
+
+pub(super) async fn delete_phone_presence(State(state): State<AppState>, user: AuthUser) -> ApiResult<StatusCode> {
+    crate::presence::turn_off(&state, own_session(&state, &user).await?.id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) async fn delete_user(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {

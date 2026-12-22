@@ -18,11 +18,19 @@ pub struct User {
     pub news_seen: Option<String>,
     /// The « Premiers pas » card is hidden.
     pub first_steps_hidden: bool,
+    /// Whether it gets the notifications of the home; `None`: as its role says (`receives`).
+    #[serde(skip)]
+    pub notifications: Option<bool>,
 }
 
 impl User {
     pub fn is_admin(&self) -> bool {
         self.role == "admin"
+    }
+
+    /// The messages of the home go to its phones.
+    pub fn receives(&self) -> bool {
+        self.notifications.unwrap_or_else(|| self.is_admin())
     }
 }
 
@@ -70,6 +78,11 @@ pub async fn update_user_news_seen(db: &Db, id: i64, version: &str) -> sqlx::Res
 
 pub async fn update_user_first_steps_hidden(db: &Db, id: i64, hidden: bool) -> sqlx::Result<()> {
     sqlx::query("UPDATE users SET first_steps_hidden = ? WHERE id = ?").bind(hidden).bind(id).execute(db).await?;
+    Ok(())
+}
+
+pub async fn update_user_notifications(db: &Db, id: i64, on: bool) -> sqlx::Result<()> {
+    sqlx::query("UPDATE users SET notifications = ? WHERE id = ?").bind(on).bind(id).execute(db).await?;
     Ok(())
 }
 

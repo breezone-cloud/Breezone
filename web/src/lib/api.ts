@@ -552,6 +552,31 @@ export type UserDetails = User & {
   routines: number[]
   /** The Airzone installations they see, as `grants` give them (read only). */
   access: AccessEntry[]
+  /** They get the notifications of the home, those about devices they see. */
+  notifications: boolean
+  phones: UserPhone[]
+  /** At home, as they or their phones last told; `null`: never told. */
+  home: boolean | null
+}
+
+/** A phone or tablet signed in to an account with the app. */
+export type UserPhone = {
+  /** Of its session. */
+  id: number
+  name: string
+  last_used_at: number
+  /** `null`: not turned on in the app, which alone can ask the phone for it. */
+  notifications: boolean | null
+  last_error: string | null
+  /** It tells whether its owner is home, looked for on the home network. */
+  presence: {
+    address: string
+    /** Minutes. */
+    away_after: number
+    there: boolean | null
+  } | null
+  /** Where it was last seen on the home network. */
+  address: string | null
 }
 
 /**
@@ -2686,8 +2711,18 @@ export const api = {
       password?: string
       grants?: DeviceGrant[]
       routines?: number[]
+      notifications?: boolean
     }
   ) => request<UserDetails>("PUT", `/api/users/${id}`, data),
+  setUserPhone: (
+    id: number,
+    phone: number,
+    data: {
+      notifications?: boolean
+      /** `null`: it no longer tells whether its owner is home. */
+      presence?: { address: string; away_after: number } | null
+    }
+  ) => request<UserDetails>("PUT", `/api/users/${id}/phones/${phone}`, data),
   deleteUser: (id: number) => request<void>("DELETE", `/api/users/${id}`),
 
   status: () => request<Installation[]>("GET", "/api/status"),

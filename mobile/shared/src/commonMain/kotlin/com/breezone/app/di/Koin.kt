@@ -4,6 +4,8 @@ import com.breezone.app.data.FzJson
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Appearance
 import com.breezone.app.data.Onboarding
+import com.breezone.app.data.Push
+import com.breezone.app.data.PushLinks
 import com.breezone.app.data.Telemetry
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -34,6 +36,8 @@ val appModule = module {
         }
     }
     single { Hub(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+    single { PushLinks(get()) }
+    single { Push(get<Hub>().servers, get<Hub>()::api, get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     single { Telemetry(get()) }
     single { Appearance(get()) }
     single { Onboarding(get()) }

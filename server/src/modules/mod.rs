@@ -2,7 +2,7 @@
 //! a source or an account uses it.
 
 /// The version of the module interface this server is built against.
-pub const INTERFACE: &str = "1.15";
+pub const INTERFACE: &str = "1.16";
 
 /// Versions of the module interface (`contracts/wit/breezone-module.wit`) this server hosts: none
 /// while the WebAssembly host is not built in (only Airzone then, which is part of the core).
@@ -17,6 +17,8 @@ pub mod install;
 pub mod library;
 pub mod manifest;
 pub mod package;
+#[cfg(feature = "wasm")]
+mod probe;
 
 use manifest::{Manifest, Role};
 use std::collections::HashMap;

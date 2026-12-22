@@ -73,6 +73,12 @@ import com.breezone.app.data.CameraState
 import com.breezone.app.data.CurrentInstallation
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.Hub
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
+import com.breezone.app.data.PushOpened
+import com.breezone.app.data.Push
 import com.breezone.app.data.ServerState
 import com.breezone.app.data.Appearance
 import com.breezone.app.data.Telemetry
@@ -210,6 +216,8 @@ fun App() {
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { hub.messages.collect { snackbar.showSnackbar(it) } }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.refresh() }
+        // Created here: it tells the servers of a new token or of a server that left.
+        koinInject<Push>()
         // Asked once per launch for each server whose API this app no longer speaks.
         var storeAsked by remember { mutableStateOf(emptySet<String>()) }
         servers.firstOrNull { it.update == UpdateNeeded.App && it.account.id !in storeAsked }?.let { s ->
@@ -259,6 +267,16 @@ fun App() {
                 nav.navigate(HouseRoute(serverId, id)) {
                     popUpTo(0) { inclusive = true }
                     launchSingleTop = true
+                }
+            }
+            // A notification was tapped: the house of its server, as soon as this server has answered.
+            LaunchedEffect(nav) {
+                PushOpened.server.filterNotNull().collectLatest { serverId ->
+                    val house = hub.current.value?.takeIf { it.serverId == serverId } ?: withTimeoutOrNull(15_000) {
+                        hub.servers.mapNotNull { list -> list.firstOrNull { it.account.id == serverId }?.installations?.firstOrNull() }.first()
+                    }?.let { CurrentInstallation(serverId, it.id) }
+                    PushOpened.consume()
+                    if (house != null) choose(house.serverId, house.installationId)
                 }
             }
             val openDevice: (String, DeviceView) -> Unit = { serverId, d ->

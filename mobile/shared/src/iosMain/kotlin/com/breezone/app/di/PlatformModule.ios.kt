@@ -2,6 +2,8 @@
 
 package com.breezone.app.di
 
+import com.breezone.app.data.IosPush
+import com.breezone.app.data.PushPlatform
 import com.breezone.app.data.SecureStore
 import com.breezone.app.data.TlsTrust
 import com.breezone.app.data.fingerprint
@@ -26,6 +28,7 @@ import platform.posix.memcpy
 
 actual val platformModule = module {
     single { SecureStore() }
+    single<PushPlatform> { IosPush() }
     single<HttpClientEngine> {
         Darwin.create {
             // Usual checks, except for a certificate the user trusted for that server

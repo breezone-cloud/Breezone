@@ -18,8 +18,6 @@ import { t } from "@/lib/i18n"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -395,32 +393,26 @@ export function AutomationCard({
   )
 }
 
-/** Where the notifications go: an ntfy topic (administrators). */
+/** Where the notifications go, and a test (administrators). */
 export function NotificationsDialog({
-  current,
+  topic,
   onClose,
 }: {
-  current: string
+  /** The ntfy topic set before the app had its own notifications: it can only be removed. */
+  topic?: string
   onClose: () => void
 }) {
   const qc = useQueryClient()
-  const [url, setUrl] = useState(current)
   const onError = (e: unknown) =>
     toast.error(e instanceof Error ? e.message : String(e))
-  const save = useMutation({
-    mutationFn: () =>
-      api.saveAutomationSettings({ ntfy_url: url.trim() || null }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["automation-settings"] })
-      toast.success(t("Enregistré"))
-    },
+  const removeTopic = useMutation({
+    mutationFn: () => api.saveAutomationSettings({ ntfy_url: null }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["automation-settings"] }),
     onError,
   })
   const test = useMutation({
-    mutationFn: async () => {
-      await api.saveAutomationSettings({ ntfy_url: url.trim() || null })
-      await api.notifyTest()
-    },
+    mutationFn: api.notifyTest,
     onSuccess: () => toast.success(t("Notification de test envoyée")),
     onError,
   })
@@ -431,34 +423,37 @@ export function NotificationsDialog({
           <DialogTitle>{t("Notifications")}</DialogTitle>
           <DialogDescription>
             {t(
-              "L'action « Prévenir » écrit dans Activité et s'affiche dans Breezone ouvert. Pour la recevoir aussi sur votre téléphone, installez l'application ntfy (gratuite, sans compte) et abonnez-vous à un sujet que vous seul connaissez ; collez son adresse ici."
+              "L'action « Prévenir » écrit dans Activité, s'affiche dans Breezone ouvert et arrive sur les téléphones qui l'ont demandé."
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="ntfy">{t("Adresse du sujet ntfy")}</Label>
-          <Input
-            id="ntfy"
-            value={url}
-            placeholder="https://ntfy.sh/breezone-maison-7f3k2"
-            onChange={(e) => setUrl(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Un sujet sur ntfy.sh est public pour qui connaît son nom : choisissez un nom long et difficile à deviner, ou votre propre serveur ntfy."
-            )}
+        <div className="rounded-xl border p-4">
+          <p className="font-medium">{t("Application Breezone")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("Sur le téléphone : Réglages › Notifications.")}
           </p>
         </div>
+        {topic && (
+          <div className="flex items-center gap-3 rounded-xl border p-4">
+            <p className="min-w-0 flex-1 text-sm break-words">
+              {t("Les messages partent aussi vers {topic}", { topic })}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => removeTopic.mutate()}
+              disabled={removeTopic.isPending}
+            >
+              {t("Retirer")}
+            </Button>
+          </div>
+        )}
         <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            onClick={() => test.mutate()}
-            disabled={test.isPending}
-          >
-            {t("Envoyer un test")}
+          <Button variant="outline" onClick={onClose}>
+            {t("Fermer")}
           </Button>
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
-            {t("Enregistrer")}
+          <Button onClick={() => test.mutate()} disabled={test.isPending}>
+            {t("Envoyer un essai")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -541,7 +536,7 @@ export function AutomationsBar({ admin }: { admin: boolean }) {
       )}
       {notifications && (
         <NotificationsDialog
-          current={settings.data?.ntfy_url ?? ""}
+          topic={settings.data?.ntfy_url}
           onClose={() => setNotifications(false)}
         />
       )}

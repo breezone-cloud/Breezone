@@ -43,6 +43,8 @@ wasmtime::component::bindgen!({
         "breezone:module/host.lan-url": async,
         "breezone:module/host.tls-identity": async,
         "breezone:module/host.subscribe-tls": async,
+        "breezone:module/host.ping": async,
+        "breezone:module/host.throughput": async,
         default: trappable,
     },
     exports: { default: async },
@@ -697,6 +699,20 @@ impl breezone::module::host::Host for HostState {
         };
         Ok(der.and_then(|d| crate::tls::rsa_key(&d)))
     }
+
+    async fn ping(&mut self, hosts: Vec<String>, timeout_ms: u32) -> Result<Vec<breezone::module::host::Pong>, String> {
+        let started = std::time::Instant::now();
+        let r = ping(&self.permissions, &hosts, timeout_ms).await.inspect_err(|e| crate::modules::log(&self.ctx.module, "warn", e.clone()));
+        self.waited += started.elapsed();
+        r
+    }
+
+    async fn throughput(&mut self, url: String, upload: bool, seconds: u32) -> Result<u64, String> {
+        let started = std::time::Instant::now();
+        let r = throughput(&self.permissions, &url, upload, seconds).await.inspect_err(|e| crate::modules::log(&self.ctx.module, "warn", format!("{url}: {e}")));
+        self.waited += started.elapsed();
+        r
+    }
 }
 
 /// How a WebSocket opens: the headers its module adds, and whether its frames are sent as binary.
@@ -1324,6 +1340,48 @@ fn redirected(url: &reqwest::Url) -> Option<reqwest::Url> {
     }
     let to = REDIRECTS.read().unwrap_or_else(|e| e.into_inner()).get(&url.host_str()?.to_ascii_lowercase()).cloned()?;
     reqwest::Url::parse(&format!("http://{to}{}{}", url.path(), url.query().map(|q| format!("?{q}")).unwrap_or_default())).ok()
+}
+
+/// Where a host to ping is: an address (or none for a name nobody knows now); an error when the
+/// module may not reach it.
+async fn ping_target(permissions: &Permissions, host: &str) -> Result<Option<Ipv4Addr>, String> {
+    let url = reqwest::Url::parse(&format!("http://{host}")).map_err(|_| format!("{host}: not an address"))?;
+    if url.host_str().is_none_or(|h| h.trim_end_matches('.') != host.trim().trim_end_matches('.').to_ascii_lowercase()) {
+        return Err(format!("{host}: an address or a name only"));
+    }
+    match permissions.resolve(&url).await {
+        Ok(addrs) => super::probe::first_v4(&addrs).map(Some).ok_or_else(|| format!("{host}: no IPv4 address")),
+        Err(e) if e.contains("not allowed") => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
+/// See `host.ping`.
+async fn ping(permissions: &Permissions, hosts: &[String], timeout_ms: u32) -> Result<Vec<breezone::module::host::Pong>, String> {
+    if hosts.len() > super::probe::MAX_TARGETS {
+        return Err(format!("ping: at most {} hosts", super::probe::MAX_TARGETS));
+    }
+    let timeout = Duration::from_millis(u64::from(timeout_ms.clamp(100, 10_000)));
+    let targets = futures_util::future::try_join_all(hosts.iter().map(|h| async move {
+        // A name server that does not answer: the name is unknown now.
+        tokio::time::timeout(timeout, ping_target(permissions, h)).await.unwrap_or(Ok(None))
+    }))
+    .await?;
+    let pongs = super::probe::ping(&targets, timeout).await?;
+    Ok(targets.iter().zip(pongs).map(|(t, p)| breezone::module::host::Pong { ms: p.ms, present: p.present, known: t.is_some() }).collect())
+}
+
+/// See `host.throughput`.
+async fn throughput(permissions: &Permissions, url: &str, upload: bool, seconds: u32) -> Result<u64, String> {
+    let url = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
+    if !matches!(url.scheme(), "http" | "https") || !permissions.allows_name(url.host_str().unwrap_or_default()) {
+        return Err("throughput: a host of the Internet of the manifest only".into());
+    }
+    let url = redirected(&url).unwrap_or(url);
+    let addrs = permissions.resolve(&url).await?;
+    // A client of its own: its connections are closed with the measure.
+    let client = pinned(url.host_str().unwrap_or_default(), &addrs).build().map_err(|e| e.to_string())?;
+    super::probe::throughput(client, url, upload, Duration::from_secs(u64::from(seconds.clamp(1, 10)))).await
 }
 
 async fn http(permissions: &Permissions, req: Request) -> Result<Response, String> {

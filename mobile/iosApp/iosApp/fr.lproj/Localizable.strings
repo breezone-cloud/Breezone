@@ -1,0 +1,2 @@
+/* Shown when a notification could not be decrypted on this phone. */
+"PUSH_PLACEHOLDER" = "Nouveau message de votre maison";

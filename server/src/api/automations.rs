@@ -25,7 +25,7 @@ async fn scene_scopes(state: &AppState, rule: &Automation) -> ApiResult<Vec<rout
 }
 
 /// A user sees a rule when they see every installation and device of a module it reads or drives.
-pub(super) async fn sees(state: &AppState, access: &Access, rule: &Automation, ctx: &Context) -> ApiResult<bool> {
+pub(crate) async fn sees(state: &AppState, access: &Access, rule: &Automation, ctx: &Context) -> ApiResult<bool> {
     let seen = rule.read_devices().into_iter().chain(rule.driven_devices()).filter_map(|id| ctx.device(id)).all(|d| access.can_view_module(&crate::devices::module_device(d)));
     let groups = rule.driven_groups().into_iter().all(|g| access.can_view_module(&group_scope(g)));
     Ok(seen && groups && access.sees_scopes(&scene_scopes(state, rule).await?))
@@ -380,7 +380,7 @@ pub(super) async fn save_settings(State(state): State<AppState>, admin: AdminUse
 /// Sends a notification now, to try the ntfy topic.
 pub(super) async fn notify_test(State(state): State<AppState>, admin: AdminUser) -> ApiResult<StatusCode> {
     let message = crate::text!("Les notifications de Breezone arrivent bien.", "Breezone notifications get through.", "Las notificaciones de Breezone llegan bien.");
-    automations::notify(&state, "Test", &message.current(), &admin.0.username).await?;
+    automations::notify(&state, "Test", &message.current(), &admin.0.username, None).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -409,16 +409,8 @@ pub(super) struct PresenceInput {
     pub home: bool,
 }
 
-/// A user tells whether they are at home (the app, by itself or by hand; the web, by hand).
+/// A user tells whether they are at home (by hand; their phones tell it too, see `presence`).
 pub(super) async fn set_presence(State(state): State<AppState>, user: AuthUser, Json(input): Json<PresenceInput>) -> ApiResult<Json<PresenceView>> {
-    if db::set_presence(&state.db, user.id, input.home).await? {
-        let message = if input.home {
-            crate::text!("{0} : à la maison", "{0}: at home", "{0}: en casa", user.username)
-        } else {
-            crate::text!("{0} : parti de la maison", "{0}: away from home", "{0}: fuera de casa", user.username)
-        };
-        state.hub.log("presence", "info", None, Some(&user.username), message, None).await;
-        state.hub.routines_changed();
-    }
+    crate::presence::tell(&state, user.id, &user.username, input.home).await?;
     presence(State(state), user).await
 }

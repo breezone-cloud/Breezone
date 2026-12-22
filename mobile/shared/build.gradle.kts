@@ -60,13 +60,13 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    // Crash reports and usage statistics on iOS (data/Telemetry.ios.kt), called from Kotlin.
+    // Crash reports, usage statistics (data/Telemetry.ios.kt) and notifications (data/Push.ios.kt) on iOS, called from Kotlin.
     swiftPMDependencies {
         iosMinimumDeploymentTarget.set("15.0")
         swiftPackage(
             url = url("https://github.com/firebase/firebase-ios-sdk.git"),
             version = exact(libs.versions.firebase.ios.get()),
-            products = listOf(product("FirebaseCore"), product("FirebaseCrashlytics"), product("FirebaseAnalytics")),
+            products = listOf(product("FirebaseCore"), product("FirebaseCrashlytics"), product("FirebaseAnalytics"), product("FirebaseMessaging")),
         )
     }
 
@@ -84,6 +84,8 @@ kotlin {
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.analytics)
+            // Notifications (data/Push.android.kt).
+            implementation(libs.firebase.messaging)
             // Widgets of the home screen of the phone.
             implementation(libs.glance.appwidget)
             implementation(libs.work.runtime)

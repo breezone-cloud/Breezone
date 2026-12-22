@@ -84,6 +84,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Android TV · Google TV](androidtv.fr.md) | réseau local | 🔜 |
 | [Apple TV](appletv.fr.md) | réseau local | 🔜 |
 | [Denon · Marantz · HEOS](denon.fr.md) | réseau local | 🔜 |
+| [Google Cast](google-cast.fr.md) | réseau local | 🔜 |
 | [LG](lg.fr.md) | réseau local et compte cloud | 🔜 |
 | [Roku](roku.fr.md) | réseau local | 🔜 |
 | [Samsung TV](samsung.fr.md) | réseau local | ✅ 🔜 |

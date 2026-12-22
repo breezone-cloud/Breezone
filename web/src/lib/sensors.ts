@@ -16,7 +16,24 @@ const num = (v: unknown) => (typeof v === "number" ? v : null)
 const fmt = (v: number, digits = 1) =>
   v.toLocaleString(locale(), { maximumFractionDigits: digits })
 
-/** The readings of a sensor (environment.sensor@1, sensor.*@1), short. */
+/** What a generic measure says (generic.sensor@1): a number and its unit, a known word or a text. */
+function measureText(s: Record<string, unknown>) {
+  if (typeof s.value === "number")
+    return typeof s.unit === "string" && s.unit
+      ? `${fmt(s.value)} ${s.unit}`
+      : fmt(s.value)
+  const codes: Record<string, string> = {
+    yes: t("Oui"),
+    no: t("Non"),
+    locked: t("Verrouillée"),
+    unlocked: t("Déverrouillée"),
+    unsupported: t("Pas encore pris en charge"),
+  }
+  if (typeof s.code === "string") return codes[s.code] ?? null
+  return typeof s.text === "string" && s.text ? s.text : null
+}
+
+/** The readings of a sensor (environment.sensor@1, sensor.*@1, generic.sensor@1), short. */
 export function sensorText(s: Record<string, unknown>) {
   const flag = (v: unknown, yes: string, no: string) =>
     typeof v === "boolean" ? (v ? yes : no) : null
@@ -35,6 +52,7 @@ export function sensorText(s: Record<string, unknown>) {
     num(s.battery) !== null
       ? t("batterie {n} %", { n: fmt(num(s.battery)!, 0) })
       : null,
+    measureText(s),
   ].filter(Boolean)
   return parts.length ? parts.join(" · ") : null
 }

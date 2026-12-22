@@ -465,6 +465,47 @@ const en: Record<string, string> = {
   "Consigne (°)": "Setpoint (°)",
   "Consigne °": "Setpoint °",
   Copier: "Copy",
+  "aucun téléphone": "no phone",
+  "{n} téléphone": "{n} phone",
+  "{n} téléphones": "{n} phones",
+  "reçoit les notifications": "gets the notifications",
+  "ne reçoit pas les notifications": "does not get the notifications",
+  "À activer depuis l'appareil": "To be turned on on the device",
+  Coupées: "Off",
+  "Le dernier envoi a échoué : {error}":
+    "The last one could not be sent: {error}",
+  "Reçues sur cet appareil": "Received on this device",
+  "Téléphones de {name}": "Phones of {name}",
+  "Un téléphone s'ajoute seul quand on s'y connecte avec l'application.":
+    "A phone adds itself when someone signs in on it with the app.",
+  "Envoyer les notifications à ce compte":
+    "Send the notifications to this account",
+  "Les messages de l'action « Prévenir ».":
+    "The messages of the “Notify” action.",
+  "Les messages de l'action « Prévenir », seulement pour les automatismes dont ce compte voit tous les appareils.":
+    "The messages of the “Notify” action, only for the automations where this account can see every device.",
+  "actif {when}": "active {when}",
+  "Téléphones et notifications": "Phones and notifications",
+  "à la maison": "at home",
+  absent: "away",
+  "Dit si {name} est à la maison": "Tells whether {name} is home",
+  "pas encore de réponse": "no answer yet",
+  "sur le réseau de la maison": "on the home network",
+  "pas sur le réseau de la maison": "not on the home network",
+  "Chacun peut changer ces réglages sur son téléphone.":
+    "Everyone can change these settings on their phone.",
+  "Présence avec {name}": "Presence with {name}",
+  "Breezone regarde si ce téléphone répond sur le réseau de la maison. Aucune position GPS n'est demandée.":
+    "Breezone checks whether this phone answers on the home network. No GPS position is asked for.",
+  "Adresse du téléphone": "Address of the phone",
+  "Trouvée à sa dernière connexion depuis la maison. Réservez-la dans votre box pour qu'elle ne change pas.":
+    "Found when it last connected from home. Reserve it in your router so that it does not change.",
+  "Son adresse IP sur le Wi-Fi de la maison. Réservez-la dans votre box pour qu'elle ne change pas.":
+    "Its IP address on the home Wi-Fi. Reserve it in your router so that it does not change.",
+  "Absent après": "Away after",
+  "{n} minutes sans réponse": "{n} minutes without an answer",
+  "{name} est à la maison dès qu'un de ses téléphones choisis répond. Le bouton « Je suis à la maison » reste possible.":
+    "{name} is home as soon as one of their chosen phones answers. The “I am home” button still works.",
   "créé le {date}": "created on {date}",
   "Créée(s) automatiquement : {list}": "Created automatically: {list}",
   Créer: "Create",
@@ -1043,6 +1084,7 @@ const en: Record<string, string> = {
   "Session : {duration}": "Session: {duration}",
   "Aucune session en cours": "No session in progress",
   Verrouillée: "Locked",
+  Déverrouillée: "Unlocked",
   Arrêter: "Stop",
   "Énergie ajoutée": "Energy added",
   "arrêt à {kwh}": "stops at {kwh}",
@@ -1677,11 +1719,13 @@ const en: Record<string, string> = {
   Enregistré: "Saved",
   "Notification de test envoyée": "Test notification sent",
   Notifications: "Notifications",
-  "L'action « Prévenir » écrit dans Activité et s'affiche dans Breezone ouvert. Pour la recevoir aussi sur votre téléphone, installez l'application ntfy (gratuite, sans compte) et abonnez-vous à un sujet que vous seul connaissez ; collez son adresse ici.":
-    "The “Notify” action writes to Activity and shows in Breezone when it is open. To get it on your phone too, install the ntfy app (free, no account) and subscribe to a topic only you know; paste its address here.",
-  "Adresse du sujet ntfy": "Address of the ntfy topic",
-  "Un sujet sur ntfy.sh est public pour qui connaît son nom : choisissez un nom long et difficile à deviner, ou votre propre serveur ntfy.":
-    "A topic on ntfy.sh is public to whoever knows its name: choose a long name that is hard to guess, or your own ntfy server.",
+  "L'action « Prévenir » écrit dans Activité, s'affiche dans Breezone ouvert et arrive sur les téléphones qui l'ont demandé.":
+    "The “Notify” action writes to Activity, shows in Breezone when it is open and reaches the phones that asked for it.",
+  "Application Breezone": "Breezone app",
+  "Sur le téléphone : Réglages › Notifications.":
+    "On the phone: Settings › Notifications.",
+  "Les messages partent aussi vers {topic}": "The messages also go to {topic}",
+  "Envoyer un essai": "Send a test",
   "Envoyer un test": "Send a test",
   "Je suis à la maison": "I am home",
   "{name} : à la maison": "{name}: at home",
@@ -3272,6 +3316,21 @@ const en: Record<string, string> = {
     "on and off of the plugs, setpoint and off of the thermostats, position of the blinds, bulbs (brightness, white, colour)",
   "Dans la FRITZ!Box (Système › Utilisateurs FRITZ!Box), donnez à un utilisateur le droit « Smart Home » et utilisez son nom et son mot de passe. Les groupes et les modèles de la box ne sont pas repris : chaque appareil apparaît seul.":
     "In the FRITZ!Box (System › FRITZ!Box Users), give a user the « Smart Home » right and use its name and password. The groups and templates of the box are not taken: each device shows on its own.",
+  "Réseau local : ping de l'adresse de l'appareil, sans compte et sans rien y installer":
+    "Local network: a ping of the device's address, no account and nothing to install on it",
+  "présence sur le réseau, temps de réponse si demandé":
+    "presence on the network, response time if asked",
+  "Réservez l'adresse de l'appareil dans la box, sinon elle peut changer. Sur un iPhone, réglez « Adresse Wi-Fi privée » sur « Fixe » pour votre réseau. Un téléphone en veille ne répond pas toujours : il n'est dit absent qu'après quelques minutes de silence. La présence sert dans les automatismes : partir, rentrer, prévenir si un NAS ne répond plus.":
+    "Reserve the device's address in the router, or it may change. On an iPhone, set “Private Wi-Fi Address” to “Fixed” for your network. A phone asleep does not always answer: it is said to be away only after a few minutes of silence. Presence is used in the automations: leaving, coming home, telling when a NAS no longer answers.",
+  "Internet, sans compte : ping de Cloudflare et de Google, débit mesuré avec les serveurs de Cloudflare":
+    "Internet, no account: a ping of Cloudflare and Google, speed measured with Cloudflare's servers",
+  "toutes les 30 s ; le débit à la demande ou toutes les heures choisies":
+    "every 30 s; the speed on demand or every few hours, as chosen",
+  "connexion disponible ou coupée, temps de réponse, débit descendant et montant":
+    "connection up or down, response time, download and upload speed",
+  "mesurer le débit maintenant": "measure the speed now",
+  "Une mesure de débit occupe la connexion une dizaine de secondes et transfère jusqu'à 250 Mo dans chaque sens : évitez de la répéter sur un forfait 4G ou 5G limité. Ces services voient l'adresse internet de la maison, comme tout site visité.":
+    "Measuring the speed keeps the connection busy for about ten seconds and moves up to 250 MB each way: do not repeat it on a limited 4G or 5G plan. These services see the Internet address of the home, as any site visited does.",
   "Serveur NUT du réseau local (un NAS, un Raspberry Pi), sans compte ; un utilisateur du serveur pour les commandes":
     "NUT server of the local network (a NAS, a Raspberry Pi), no account; a user of the server for the commands",
   "charge de la batterie, autonomie, charge de sortie, puissance fournie, coupure de courant (sur batterie) et batterie à remplacer":
@@ -3486,6 +3545,16 @@ const en: Record<string, string> = {
     "restart the adapter or a radio, turn the LEDs off, night mode of the LEDs",
   "Le module ne remplace pas Zigbee2MQTT ni le serveur Matter : il surveille l'adaptateur qu'ils utilisent. Un micrologiciel antérieur à 2.0 est à mettre à jour depuis l'interface web de l'adaptateur.":
     "The module does not replace Zigbee2MQTT or the Matter server: it watches the adapter they use. A firmware older than 2.0 has to be updated from the adapter's web interface.",
+  "Protocole local Google Cast (port 8009), sans compte : une source par appareil ou par groupe d'enceintes":
+    "Local Google Cast protocol (port 8009), no account: one source per device or per group of speakers",
+  "dès qu'un état change, au plus tard toutes les 10 s":
+    "as soon as a state changes, every 10 s at the latest",
+  "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, application, position":
+    "playing or paused, volume, mute, title, artist, album, cover, app, position",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, position, jouer un fichier":
+    "play and pause, volume, mute, next and previous track, position, playing a file",
+  "Un Chromecast branché en HDMI laisse souvent le volume au téléviseur : il ne se règle alors pas d'ici. Suivant et précédent dépendent de l'application qui joue.":
+    "A Chromecast plugged in over HDMI often leaves the volume to the TV: it is then not set from here. Next and previous depend on the app that plays.",
   "Protocole local HEOS (port 1255), sans compte : un seul appareil donne toutes les enceintes HEOS de la maison":
     "Local HEOS protocol (port 1255), no account: one device gives all the HEOS speakers of the home",
   "lecture ou pause, volume, son coupé, titre, artiste, album ou station, source, enceintes qui jouent ensemble, favoris HEOS":

@@ -44,8 +44,10 @@ pub mod modules;
 pub mod news;
 pub mod node_devices;
 pub mod offers;
+pub mod presence;
 pub mod price;
 pub mod pulse;
+pub mod push;
 pub mod retention;
 pub mod rollup;
 pub mod routines;
@@ -361,6 +363,7 @@ pub fn spawn_background(state: &AppState) {
     tokio::spawn(airzone_schedules::run_sync(state.clone()));
     tokio::spawn(timers::run_loop(state.clone()));
     tokio::spawn(auto_off::run_loop(state.clone()));
+    tokio::spawn(presence::run_loop(state.clone()));
     tokio::spawn(backfill::run_loop(state.clone()));
     tokio::spawn(automations::run_loop(state.clone()));
     {

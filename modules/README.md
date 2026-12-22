@@ -126,6 +126,9 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
 - Devices whose entities come one by one (a bridge announcing each value the first time it
   reports): `"describe_each_read": true` in the manifest makes Breezone describe the source again
   after each read, so a device gains the traits of its late entities. `modules/mqtt/` uses it.
+- A module that looks for a phone on the home network: `"finds_phones": true` lets Breezone add a source
+  of it for each phone that tells whether its owner is home, with the configuration `name`, `host` and
+  `away_after` (minutes); it gives a device `sensor.presence`. `modules/network_presence/` is an example.
 - A bridge whose devices come and go (a Zigbee coordinator): when a reading gives the state of a
   reference it did not describe, Breezone describes the source again, once for that reference, so
   that a device just paired shows up by itself. `modules/tasmota/` is an example.
@@ -182,6 +185,14 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   `[{"port": 80, "hello": "<hex>"}]`. During a search Breezone sends the hello to the whole network
   and to each address of it (the way that works from a container), then asks `identify` of each
   one that answers from that port, with `announced` = `{"udp": {"port": 80, "reply": "<hex>"}}`.
+- Whether something is there, and how fast a line is (interface 1.16: `"api": "^1.16"`):
+  `host::ping(&hosts, timeout_ms)` asks up to 32 addresses or names at once and gives one `Pong`
+  each (`ms` of its echo, `present`, `known` for a name); a device of the local network asleep may be
+  `present` without an echo, when it still answers for its address (seen from the host's network
+  only: not from Docker's own). `host::throughput(url, upload, seconds)` measures the speed of the line
+  in bits per second with a host of `permissions.network.hosts`: what it moves never enters the
+  module. `modules/network_presence/` and `modules/internet/` are examples; the bench answers with
+  `testing::pong` and `testing::speed`.
 - A folder of the server to offer, read only (the albums of a table of ambience):
   `permissions.folder` names the environment variable an administrator sets to it, always one of
   the module's own (`BREEZONE_<ID>_…`: `"BREEZONE_AMBIANCE_MUSIC"`). The module never opens it:

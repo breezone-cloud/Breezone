@@ -1,0 +1,11 @@
+[package]
+name = "breezone-module-network_presence"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Presence by the network: whether a phone, a computer or a NAS answers on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }

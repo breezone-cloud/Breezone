@@ -36,7 +36,8 @@
 // manifest's `permissions.network.mdns` heard on the local network, each as JSON). Version 1.14:
 // `extras.live-stream` (where the live video of a camera is, for a camera whose address comes from its
 // service). Version 1.15: `extras.browse` (a page of the music of a service: its playlists, albums,
-// tracks and a search).
+// tracks and a search). Version 1.16: `host.ping` (which devices of the local network, or hosts of
+// the Internet, are there) and `host.throughput` (how fast a line is).
 package breezone:module@1.0.0;
 
 interface types {
@@ -306,6 +307,28 @@ interface host {
     /// the device showed on a `subscribe-tls` subscription (`subscription`), or of a certificate
     /// in PEM (`certificate`, when `subscription` is 0) (1.12).
     rsa-key: func(subscription: u32, certificate: string) -> result<tuple<list<u8>, list<u8>>, string>;
+
+    /// Whether an address answered `ping`.
+    record pong {
+        /// The time of its echo, in milliseconds; none when it sent none.
+        ms: option<f32>,
+        /// It is there: it sent an echo, or it still answers for its address on the local network
+        /// (a phone asleep often sends no echo).
+        present: bool,
+        /// The name given is known now (always true for an address).
+        known: bool,
+    }
+
+    /// Asks these hosts (IPv4 addresses or names, 32 at most, same permissions as `http`) all at
+    /// once whether they are there, for `timeout-ms` in all (10 s at most): one answer each, in the
+    /// same order. An error when one is not allowed, or when this server may not send a ping (1.16).
+    ping: func(hosts: list<string>, timeout-ms: u32) -> result<list<pong>, string>;
+
+    /// How fast `url` gives data (`GET`, asked again until the end), or takes it (`POST`, when
+    /// `upload`), in bits per second: several connections at once for `seconds` (10 at most), 250 MB
+    /// at most. Only a host of the Internet of the manifest; what is moved never reaches the
+    /// module (1.16).
+    throughput: func(url: string, upload: bool, seconds: u32) -> result<u64, string>;
 }
 
 interface driver {

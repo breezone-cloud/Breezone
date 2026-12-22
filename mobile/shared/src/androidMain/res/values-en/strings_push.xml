@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Name of the notification channel, in the settings of the phone (Android). -->
+<resources>
+    <string name="push_channel">Messages of the automations</string>
+</resources>

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { phonesSummary, UserPhonesDialog } from "@/components/user-phones"
 import type { FormEvent } from "react"
 import { useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -611,6 +612,8 @@ function UsersTab() {
   )
   const [newPassword, setNewPassword] = useState("")
   const [phone, setPhone] = useState<string | null>(null)
+  const [phonesOf, setPhonesOf] = useState<number | null>(null)
+  const phonesUser = users.data?.find((u) => u.id === phonesOf)
   const refresh = () => qc.invalidateQueries({ queryKey: ["users"] })
   const create = useMutation({
     mutationFn: () =>
@@ -683,6 +686,11 @@ function UsersTab() {
                   <span className="text-xs text-muted-foreground">
                     {t("(vous)")}
                   </span>
+                )}{" "}
+                {u.home !== null && (
+                  <Badge variant={u.home ? "default" : "secondary"}>
+                    {u.home ? t("à la maison") : t("absent")}
+                  </Badge>
                 )}
               </div>
               <div className="text-xs text-muted-foreground">
@@ -691,7 +699,13 @@ function UsersTab() {
                   : userAccessSummary(u.grants, homeNames)}{" "}
                 · {t("créé le {date}", { date: dateTime(u.created_at) })}
               </div>
+              <div className="text-xs text-muted-foreground">
+                {phonesSummary(u)}
+              </div>
             </div>
+            <Button variant="ghost" size="sm" onClick={() => setPhonesOf(u.id)}>
+              <Smartphone /> {t("Téléphones et notifications")}
+            </Button>
             {u.role === "user" && (
               <Button
                 variant="ghost"
@@ -866,6 +880,17 @@ function UsersTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {phonesUser && (
+        <UserPhonesDialog
+          user={phonesUser}
+          onConnect={() => {
+            setPhonesOf(null)
+            setPhone(phonesUser.username)
+          }}
+          onClose={() => setPhonesOf(null)}
+        />
+      )}
 
       <ConnectPhoneDialog
         username={phone ?? ""}

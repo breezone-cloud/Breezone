@@ -19,6 +19,8 @@ pub mod media;
 mod modules;
 mod mqtt;
 pub(crate) mod price;
+mod push;
+pub(crate) use automations::sees as sees_rule;
 pub mod relay;
 mod routines;
 mod schedules;
@@ -87,6 +89,9 @@ pub fn router() -> Router<AppState> {
         .route("/api/sessions", get(account::list_sessions))
         .route("/api/sessions/{id}", axum::routing::delete(account::delete_session))
         // Access tokens of a user, for tools (MCP, scripts)
+        .route("/api/push", get(push::get).put(push::put).delete(push::delete))
+        .route("/api/push/test", post(push::test))
+        .route("/api/users/{id}/phones/{session}", put(account::set_phone))
         .route("/api/tokens", get(tokens::list).post(tokens::create))
         .route("/api/tokens/certificate", get(tokens::certificate))
         .route("/api/tokens/{id}", axum::routing::delete(tokens::delete))
@@ -154,6 +159,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/automations/settings", get(automations::settings).put(automations::save_settings))
         .route("/api/automations/notify-test", post(automations::notify_test))
         .route("/api/automations/conditions", get(automations::module_conditions))
+        .route("/api/presence/phone", get(account::phone_presence).put(account::set_phone_presence).delete(account::delete_phone_presence))
         .route("/api/presence", get(automations::presence).put(automations::set_presence))
         // Timers and Airzone routines
         .route("/api/agenda", get(agenda::day))

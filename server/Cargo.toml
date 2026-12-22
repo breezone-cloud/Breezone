@@ -34,7 +34,7 @@ axum = { version = "0.8", features = ["ws"] }
 # `rc`: the installation pushed to every live client is shared (`HubMessage`), not copied for each.
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 x509-parser = "0.18"
 # Already brought by rustls and jsonwebtoken: the signatures of old devices, whatever their RSA

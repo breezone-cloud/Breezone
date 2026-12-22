@@ -8,6 +8,8 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
+- The « Notifications » window of the automations no longer sets an ntfy topic, now that the app has its
+  own notifications; a topic already set keeps working and can be removed there.
 - The logos of the brands stand before the modules in the library and in the list of installed
   modules, and nearly every module has one now (Somfy, Delta Dore, Fronius, EDF, Matter, V2C…).
 - A browser playing music is a speaker of its own screen only: the other screens no longer show it
@@ -22,12 +24,32 @@ All notable changes are documented here. The format follows
 
 ### Added
 
+- Two modules for the life of the home: « Présence par le réseau » tells whether a phone, a computer
+  or a NAS is on the local network, with nothing to install on it, and « Connexion internet » tells
+  whether the connection is up, its response time and its speed, measured on demand or every few
+  hours. Both are used in the automations.
+- Google Cast: the Chromecasts, the Google Home and Nest speakers and displays, the TVs and speakers
+  with Cast built in and their groups, on the local network without an account: what plays, play and
+  pause, volume, previous and next, playing a file.
+- Notifications in the Android and iOS apps, even when they are closed: the messages of the automations
+  (« Prévenir ») reach the phones where they are turned on, in Réglages › Notifications.
+  They are encrypted between the server and the phone. Needs the new version of the app;
+  `BREEZONE_PUSH_RELAY=off` turns them off on a server.
+- A phone can tell whether its owner is home, by the home network and without any GPS position: chosen
+  in Réglages of the app or in Réglages › Utilisateurs. Someone is home while one of their phones is there,
+  and the automations « le premier arrive » and « le dernier part » follow by themselves. Uses the module
+  « Présence par le réseau ».
+- The phones of each account, in Réglages › Utilisateurs: an administrator chooses the accounts and the
+  phones that get the notifications, and everyone can change it on their own phone. A user is told only
+  of the automations whose devices they all see. The administrators get them by default.
 - « En ce moment » tells an administrator which lines of a meter it leaves out, with a link to set
   them.
 - « Cet appareil » in « Joue dans » of the plain player: this computer plays the deck.
 
 ### Fixed
 
+- The overview and the settings of the modules show the value of the plain measures (the runtime of
+  a UPS, a response time), which only had their name.
 - The web UI loads much faster: its files are sent compressed (the main script 0.64 MB instead of
   2.8 MB), compressed once when built, and kept by the browser until a new version; the answers of
   the API are compressed too.

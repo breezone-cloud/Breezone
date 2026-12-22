@@ -744,6 +744,31 @@ pub mod host {
         imp::rsa_key(0, certificate).map_err(Error::Invalid)
     }
 
+    /// Whether a host answered [`ping`].
+    #[derive(Debug, Clone, Copy, Default, PartialEq)]
+    pub struct Pong {
+        /// The time of its echo (ms); none when it sent none.
+        pub ms: Option<f32>,
+        /// It is there: it sent an echo, or it still answers for its address on the local network
+        /// (a phone asleep often sends no echo).
+        pub present: bool,
+        /// The name given is known now (always true for an address).
+        pub known: bool,
+    }
+
+    /// Asks these hosts (IPv4 addresses or names, 32 at most) all at once whether they are there,
+    /// for `timeout_ms` in all: one answer each, in the same order. Interface 1.16.
+    pub fn ping(hosts: &[&str], timeout_ms: u32) -> Result<Vec<Pong>> {
+        imp::ping(hosts, timeout_ms).map_err(Error::Unreachable)
+    }
+
+    /// How fast `url`, on a host of `permissions.network.hosts`, gives data (or takes it, when
+    /// `upload`), in bits per second, measured for `seconds` (10 at most, 250 MB at most).
+    /// Interface 1.16.
+    pub fn throughput(url: &str, upload: bool, seconds: u32) -> Result<u64> {
+        imp::throughput(url, upload, seconds).map_err(Error::Unreachable)
+    }
+
     #[cfg(target_arch = "wasm32")]
     mod imp {
         use crate::bindings::breezone::module::host as h;
@@ -857,6 +882,15 @@ pub mod host {
         pub fn rsa_key(subscription: u32, certificate: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
             h::rsa_key(subscription, certificate)
         }
+
+        pub fn ping(hosts: &[&str], timeout_ms: u32) -> Result<Vec<super::Pong>, String> {
+            let hosts: Vec<String> = hosts.iter().map(|h| h.to_string()).collect();
+            Ok(h::ping(&hosts, timeout_ms)?.into_iter().map(|p| super::Pong { ms: p.ms, present: p.present, known: p.known }).collect())
+        }
+
+        pub fn throughput(url: &str, upload: bool, seconds: u32) -> Result<u64, String> {
+            h::throughput(url, upload, seconds)
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -916,6 +950,10 @@ pub mod testing {
         peer_key: Option<(Vec<u8>, Vec<u8>)>,
         own_key: Option<(Vec<u8>, Vec<u8>)>,
         identities: u32,
+        /// What `host::ping` tells of each host, and the speeds of `host::throughput` by address.
+        pongs: HashMap<String, crate::host::Pong>,
+        ping_refused: Option<String>,
+        speeds: Vec<(String, u64)>,
     }
 
     thread_local! {
@@ -1047,6 +1085,21 @@ pub mod testing {
             b.peer_key = Some(device);
             b.own_key = Some(own);
         });
+    }
+
+    /// What `host::ping` tells of a host (one never given is a silent address).
+    pub fn pong(host: &str, pong: crate::host::Pong) {
+        with(|b| b.pongs.insert(host.to_string(), pong));
+    }
+
+    /// `host::ping` is refused with this message (`None`: allowed again).
+    pub fn refuse_ping(message: Option<&str>) {
+        with(|b| b.ping_refused = message.map(str::to_string));
+    }
+
+    /// The speed (bit/s) `host::throughput` gives for the addresses that contain `url`; 0 fails.
+    pub fn speed(url: &str, bits: u64) {
+        with(|b| b.speeds.push((url.to_string(), bits)));
     }
 
     /// The time `host::now` gives (unix seconds), instead of the clock.
@@ -1195,6 +1248,23 @@ pub mod testing {
 
         pub fn rsa_key(subscription: u32, _certificate: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
             with(|b| if subscription == 0 { b.own_key.clone() } else { b.peer_key.clone() }).ok_or_else(|| "no RSA key on the bench (testing::set_rsa_keys)".to_string())
+        }
+
+        pub fn ping(hosts: &[&str], _timeout_ms: u32) -> Result<Vec<crate::host::Pong>, String> {
+            with(|b| {
+                b.requests.push(format!("PING {}", hosts.join(" ")));
+                if let Some(e) = &b.ping_refused {
+                    return Err(e.clone());
+                }
+                Ok(hosts.iter().map(|h| b.pongs.get(*h).copied().unwrap_or(crate::host::Pong { known: true, ..Default::default() })).collect())
+            })
+        }
+
+        pub fn throughput(url: &str, upload: bool, _seconds: u32) -> Result<u64, String> {
+            with(|b| {
+                b.requests.push(format!("{} {url}", if upload { "UPLOAD" } else { "DOWNLOAD" }));
+                b.speeds.iter().rev().find(|(u, _)| url.contains(u.as_str())).map(|(_, v)| *v).filter(|v| *v > 0).ok_or_else(|| "throughput: nothing was moved".to_string())
+            })
         }
 
         /// The bench does not wait: it counts.

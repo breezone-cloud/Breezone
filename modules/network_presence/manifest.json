@@ -1,0 +1,82 @@
+{
+  "id": "network_presence",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Presence by the network",
+    "es": "Presencia por la red",
+    "fr": "Présence par le réseau"
+  },
+  "description": {
+    "en": "Whether a phone, a computer, a console or a NAS is on the local network, to know who is home or that a device no longer answers; nothing to install on it",
+    "es": "Si un teléfono, un ordenador, una consola o un NAS está en la red local, para saber quién está en casa o que un aparato ya no responde; nada que instalar en él",
+    "fr": "Si un téléphone, un ordinateur, une console ou un NAS est sur le réseau local, pour savoir qui est à la maison ou qu'un appareil ne répond plus ; rien à y installer"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "sensor.presence@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Téléphone",
+    "Ordinateur, NAS, console",
+    "Tout appareil qui a une adresse sur le réseau local"
+  ],
+  "config": [
+    {
+      "name": "name",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Name of the device (Emma's phone, the NAS…)",
+        "es": "Nombre del aparato (el teléfono de Emma, el NAS…)",
+        "fr": "Nom de l'appareil (téléphone d'Emma, NAS…)"
+      }
+    },
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address (reserved in the router) or network name",
+        "es": "Dirección IP (reservada en el router) o nombre de red",
+        "fr": "Adresse IP (réservée dans la box) ou nom sur le réseau"
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without an answer (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin respuesta (5 si no)",
+        "fr": "Absent après combien de minutes sans réponse (5 sinon)"
+      }
+    },
+    {
+      "name": "response_time",
+      "type": "bool",
+      "optional": true,
+      "label": {
+        "en": "Follow its response time too (a NAS, a server)",
+        "es": "Seguir también su tiempo de respuesta (un NAS, un servidor)",
+        "fr": "Suivre aussi son temps de réponse (un NAS, un serveur)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "finds_phones": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

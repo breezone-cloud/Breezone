@@ -1,0 +1,62 @@
+{
+  "id": "google_cast",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Google Cast",
+    "es": "Google Cast",
+    "fr": "Google Cast"
+  },
+  "description": {
+    "en": "Chromecast, Google Home and Nest speakers and displays, and the TVs and speakers with Google Cast built in, on the local network: what plays, play and pause, volume, previous and next, playing a file",
+    "es": "Chromecast, altavoces y pantallas Google Home y Nest, y los televisores y altavoces con Google Cast integrado, en la red local: lo que suena, reproducción y pausa, volumen, anterior y siguiente, reproducir un archivo",
+    "fr": "Chromecast, enceintes et écrans Google Home et Nest, et les téléviseurs et enceintes avec Google Cast intégré, sur le réseau local : ce qui joue, lecture et pause, volume, précédent et suivant, jouer un fichier"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12"
+    ]
+  },
+  "models": [
+    "Chromecast, Chromecast Audio, Chromecast avec Google TV, Google TV Streamer",
+    "Google Home, Home Mini, Nest Mini, Nest Audio, Nest Hub",
+    "Téléviseurs Android TV et Google TV",
+    "Enceintes et barres de son avec Google Cast intégré, groupes d'enceintes"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the device",
+        "es": "Dirección del aparato",
+        "fr": "Adresse de l'appareil"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_googlecast._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "mdns": [
+        "_googlecast._tcp"
+      ]
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}
