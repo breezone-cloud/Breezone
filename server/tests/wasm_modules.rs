@@ -1035,6 +1035,8 @@ async fn the_shipped_modules_load() {
         ("shelly", json!({"host": "192.168.1.40"})),
         ("trydan", json!({"host": "192.168.1.37"})),
         ("reolink", json!({"host": "192.168.1.50"})),
+        // The camera is reached at the first description, not before.
+        ("hikvision", json!({"host": "192.168.1.52"})),
         ("generic_camera", json!({"image_url": "http://192.168.1.51/snap"})),
         ("hoymiles", json!({"host": "192.168.1.60"})),
         ("anker", json!({"host": "192.168.1.61"})),
@@ -1079,7 +1081,7 @@ async fn the_shipped_modules_load() {
             "hue" => Some("key-1"),
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
-            "tydom" => Some(r#"{"password": "secret"}"#),
+            "tydom" | "hikvision" => Some(r#"{"password": "secret"}"#),
             "overkiz" => Some(r#"{"token": "secret"}"#),
             _ => None,
         };

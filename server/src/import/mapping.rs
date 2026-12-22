@@ -92,6 +92,7 @@ const MODULES: &[(&str, &str)] = &[
     ("mjpeg", "generic_camera"),
     ("tapo_control", "generic_camera"),
     ("reolink", "reolink"),
+    ("hikvision", "hikvision"),
     ("ezviz", "ezviz"),
     ("unifiprotect", "unifiprotect"),
     // Heating, appliances

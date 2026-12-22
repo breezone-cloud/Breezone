@@ -40,7 +40,7 @@ que la climatisation.
 Breezone pilote déjà, entre autres : **Airzone** (climatisation et chauffage), **Philips Hue**,
 **Legrand** Home + Control et **VELUX** (HomeKit), **Shelly**, **Hoymiles** et **Anker SOLIX**
 (solaire et batteries), **V2C Trydan** (recharge de voiture), **Sonos**, **Renson Healthbox**,
-**Delta Dore Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, des caméras (**Reolink**, **EZVIZ**,
+**Delta Dore Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, des caméras (**Reolink**, **Hikvision**, **EZVIZ**,
 toute caméra RTSP), **ESPHome**, **Tasmota**, et des services comme Linky, RTE Tempo et la météo.
 Presque tout reste sur votre réseau local.
 

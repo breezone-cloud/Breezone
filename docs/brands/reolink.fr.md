@@ -17,6 +17,12 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 - Caméras, sonnettes et enregistreurs Reolink
 
+## 🔜 À venir
+
+*Développés sur la branche `alpha`, dans les prochaines versions.*
+
+- Direct vidéo (RTSP à activer sur la caméra ; pas sur les modèles à batterie), projecteur, sirène
+
 ---
 
 [← Toutes les marques](README.fr.md)

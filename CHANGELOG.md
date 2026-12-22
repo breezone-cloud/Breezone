@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hikvision cameras and recorders on the local network, without an account: picture, live video, and
+  what the camera detects as it happens (motion, person, vehicle, line crossing, intrusion).
+- Reolink: live video (RTSP must be switched on in the camera), the floodlight as a light, and the
+  siren, which stops by itself after 3 minutes.
+
 ### Fixed
 
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.

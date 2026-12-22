@@ -41,7 +41,7 @@ conditioning.
 Breezone already drives, among others: **Airzone** (air conditioning and heating), **Philips Hue**,
 **Legrand** Home + Control and **VELUX** (HomeKit), **Shelly**, **Hoymiles** and **Anker SOLIX**
 (solar and batteries), **V2C Trydan** (EV charging), **Sonos**, **Renson Healthbox**, **Delta Dore
-Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, cameras (**Reolink**, **EZVIZ**, any RTSP camera),
+Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, cameras (**Reolink**, **Hikvision**, **EZVIZ**, any RTSP camera),
 **ESPHome**, **Tasmota**, and services such as Linky, RTE Tempo and the weather. Almost everything
 stays on your local network.
 

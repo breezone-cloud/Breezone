@@ -40,6 +40,7 @@ export const BRAND: Record<string, string> = {
   broadlink: "Broadlink",
   tplink: "TP-Link",
   reolink: "Reolink",
+  hikvision: "Hikvision",
   generic_camera: "Caméra générique",
   forecast_solar: "Forecast.Solar",
   wiz: "WiZ",

@@ -96,8 +96,9 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [EZVIZ](ezviz.fr.md) | compte cloud | 🟡 |
+| [Hikvision](hikvision.fr.md) | réseau local | 🔜 |
 | [IP cameras (generic)](camera.fr.md) | réseau local | ✅ 🟡 |
-| [Reolink](reolink.fr.md) | réseau local | 🟡 |
+| [Reolink](reolink.fr.md) | réseau local | 🟡 🔜 |
 | [UniFi Protect](unifi.fr.md) | réseau local | 🔜 |
 
 ## Électroménager et aspirateurs

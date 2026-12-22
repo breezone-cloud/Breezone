@@ -2465,20 +2465,30 @@ const es: Record<string, string> = {
     "Los Tapo y los Kasa recientes piden el correo y la contraseña de la cuenta TP-Link (la de la aplicación): quedan cifrados en el servidor.",
   "API locale de la caméra ou du NVR Reolink, avec son identifiant : aucun compte Reolink nécessaire":
     "API local de la cámara o del NVR Reolink, con su usuario: no se necesita cuenta Reolink",
-  "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image":
-    "cada cámara: movimiento y lo que lo causó (persona, vehículo, animal), timbrazos, imagen",
-  "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme.":
-    "Un timbrazo Reolink es una pulsación de botón: puede activar una automatización.",
+  "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image, direct vidéo, état du projecteur":
+    "cada cámara: movimiento y su causa (persona, vehículo, animal), timbrazos, imagen, vídeo en directo, estado del foco",
+  "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme. Pour le direct, activez RTSP dans l'application Reolink (Réglages › Réseau › Avancé › Ports) ; les caméras sur batterie n'en ont pas. Un flux principal en H.265 est remplacé par le sous-flux, lisible partout.":
+    "Un timbrazo Reolink es una pulsación de botón: puede activar una automatización. Para el directo, active RTSP en la aplicación Reolink (Ajustes › Red › Avanzado › Puertos); las cámaras con batería no lo tienen. Un flujo principal en H.265 deja paso al flujo secundario, que se ve en todas partes.",
+  "allumer et régler le projecteur, déclencher la sirène (arrêtée seule après 3 minutes)":
+    "encender y regular el foco, activar la sirena (se detiene sola a los 3 minutos)",
+  "API locale de la caméra ou de l'enregistreur Hikvision (ISAPI), avec un utilisateur de la caméra : aucun compte Hik-Connect nécessaire ; événements reçus aussitôt":
+    "API local de la cámara o del grabador Hikvision (ISAPI), con un usuario de la cámara: no se necesita cuenta Hik-Connect; eventos recibidos al instante",
+  "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé (personne, véhicule, franchissement de ligne, intrusion)":
+    "cada cámara: imagen, vídeo en directo, movimiento y su causa (persona, vehículo, cruce de línea, intrusión)",
+  "Un utilisateur en lecture seule suffit, avec le droit de voir les événements. Les détections se règlent dans l'interface de la caméra. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte.":
+    "Basta un usuario de solo lectura, con derecho a ver los eventos. Las detecciones se ajustan en la interfaz de la cámara. Tras una contraseña rechazada, Breezone espera media hora antes de volver a intentarlo, para no bloquear la cuenta.",
   "toutes les 30 min": "cada 30 min",
   "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain":
     "potencia prevista ahora, producción prevista hoy, la que queda y mañana",
-  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse.":
-    "Breezone busca en la red los productos que sabe controlar: WebServers Airzone, Shelly, cargadores V2C Trydan, llaves Wi-Fi Hoymiles, microinversores Deye, enchufes y contadores Anker SOLIX, puentes Philips Hue, pasarelas Delta Dore Tydom, ventilación Renson Healthbox, accesorios HomeKit (Legrand, VELUX…), módulos ESPHome y Tasmota, enchufes Kasa, cámaras Reolink y televisores LG, Samsung y Android TV. Incluidos los servidores Matter y Zigbee2MQTT y los brokers MQTT. Los enchufes y bombillas Tapo se añaden por su dirección.",
+  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse.":
+    "Breezone busca en la red los productos que sabe controlar: WebServers Airzone, Shelly, cargadores V2C Trydan, llaves Wi-Fi Hoymiles, microinversores Deye, enchufes y contadores Anker SOLIX, puentes Philips Hue, pasarelas Delta Dore Tydom, ventilación Renson Healthbox, accesorios HomeKit (Legrand, VELUX…), módulos ESPHome y Tasmota, enchufes Kasa, cámaras Reolink y Hikvision, y televisores LG, Samsung y Android TV. Incluidos los servidores Matter y Zigbee2MQTT y los brokers MQTT. Los enchufes y bombillas Tapo se añaden por su dirección.",
   Capteurs: "Sensores",
   "Personne détectée": "Persona detectada",
   "Véhicule détecté": "Vehículo detectado",
   "Animal détecté": "Animal detectado",
   "Mouvement détecté": "Movimiento detectado",
+  "Ligne franchie": "Línea cruzada",
+  "Intrusion détectée": "Intrusión detectada",
   "Coup de sonnette": "Timbrazo",
   "Aucune présence": "Sin presencia",
   "Aucun mouvement": "Sin movimiento",

@@ -96,8 +96,9 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [EZVIZ](ezviz.md) | cloud account | 🟡 |
+| [Hikvision](hikvision.md) | local network | 🔜 |
 | [IP cameras (generic)](camera.md) | local network | ✅ 🟡 |
-| [Reolink](reolink.md) | local network | 🟡 |
+| [Reolink](reolink.md) | local network | 🟡 🔜 |
 | [UniFi Protect](unifi.md) | local network | 🔜 |
 
 ## Appliances and robot vacuums
