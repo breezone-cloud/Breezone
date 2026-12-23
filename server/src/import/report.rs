@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::access::{self, Need};
 use super::mapping::{self, Fate, Radio};
@@ -24,6 +24,7 @@ pub struct Report {
     pub scenes: Vec<SceneOut>,
     pub automations: Vec<AutomationOut>,
     pub left: Left,
+    pub missing: Missing,
 }
 
 #[derive(Debug, Serialize)]
@@ -100,14 +101,22 @@ pub struct Radios {
 
 #[derive(Debug, Serialize)]
 pub struct SceneOut {
+    pub id: String,
     pub name: String,
     pub entities: usize,
+    /// What it sets that Breezone can set too: none, and it is not taken over.
+    pub actions: usize,
+    /// Why not all of it.
+    pub reason: Option<Label>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct AutomationOut {
+    pub id: String,
     pub name: String,
     pub enabled: bool,
+    /// Why it cannot be taken over; `None`: it can.
+    pub reason: Option<Label>,
 }
 
 /// What the import does not take.
@@ -115,6 +124,50 @@ pub struct AutomationOut {
 pub struct Left {
     pub history: bool,
     pub addons: Vec<String>,
+}
+
+/// What Breezone has no module for, as its user may ask us for it: brands and models only, never a
+/// name, an address or an account (the title of an integration is often one).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Missing {
+    /// The version of the box, and that of this server.
+    pub box_version: Option<String>,
+    pub breezone: String,
+    pub integrations: Vec<MissingIntegration>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MissingIntegration {
+    pub domain: String,
+    pub devices: usize,
+    pub models: Vec<String>,
+}
+
+/// Models told of an integration.
+const MAX_MODELS: usize = 5;
+
+/// The integrations with devices and no module, those with the most devices first.
+pub fn missing(home: &Home) -> Missing {
+    let mut integrations: Vec<MissingIntegration> = vec![];
+    for i in home.integrations.iter().filter(|i| mapping::fate(&i.kind).is_none()) {
+        for d in home.devices.iter().filter(|d| d.integration.as_ref() == Some(&i.id)) {
+            let n = integrations.iter().position(|m| m.domain == i.kind).unwrap_or_else(|| {
+                integrations.push(MissingIntegration { domain: i.kind.clone(), devices: 0, models: vec![] });
+                integrations.len() - 1
+            });
+            let m = &mut integrations[n];
+            m.devices += 1;
+            let maker = d.manufacturer.as_deref().unwrap_or("").trim();
+            let model = d.model.as_deref().unwrap_or("").trim();
+            let model = if model.starts_with(maker) { model.to_string() } else { format!("{maker} {model}").trim().to_string() };
+            let model: String = model.chars().take(60).collect();
+            if !model.is_empty() && m.models.len() < MAX_MODELS && !m.models.contains(&model) {
+                m.models.push(model);
+            }
+        }
+    }
+    integrations.sort_by(|a, b| b.devices.cmp(&a.devices).then_with(|| a.domain.cmp(&b.domain)));
+    Missing { box_version: home.version.clone(), breezone: env!("CARGO_PKG_VERSION").into(), integrations }
 }
 
 struct Outcome {
@@ -214,8 +267,17 @@ pub fn build(id: String, source: Source, home: &Home) -> Report {
         devices: Counts { total: home.devices.len(), taken },
         integrations,
         radios,
-        scenes: home.scenes.iter().map(|s| SceneOut { name: s.name.clone(), entities: s.entities.len() }).collect(),
-        automations: home.automations.iter().map(|a| AutomationOut { name: a.name.clone(), enabled: a.enabled }).collect(),
+        scenes: home
+            .scenes
+            .iter()
+            .map(|s| SceneOut { id: s.id.clone(), name: s.name.clone(), entities: s.entities, actions: s.steps.len(), reason: s.left.first().map(|n| n.reason.clone()) })
+            .collect(),
+        automations: home
+            .automations
+            .iter()
+            .map(|a| AutomationOut { id: a.id.clone(), name: a.name.clone(), enabled: a.enabled, reason: a.rule.as_ref().err().cloned() })
+            .collect(),
         left: Left { history: home.history, addons: home.addons.iter().map(|a| a.name.clone()).collect() },
+        missing: missing(home),
     }
 }

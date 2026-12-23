@@ -3,6 +3,8 @@ import { appUrl } from "@/lib/base"
 import { ApiError, getAccessToken, request, type Room } from "@/lib/api"
 import { lang } from "@/lib/i18n"
 
+export type Words = { fr: string; en: string; es: string }
+
 export type ImportNeed = "account" | "pair" | "address"
 
 export type ImportIntegration = {
@@ -13,7 +15,7 @@ export type ImportIntegration = {
   host: string | null
   devices: number
   module: string | null
-  module_name: { fr: string; en: string; es: string } | null
+  module_name: Words | null
   radio: RadioKind | null
   status: "ready" | "install" | "reconnect" | "radio" | "unsupported"
   need: ImportNeed | null
@@ -43,6 +45,13 @@ export type RadioKind = "zigbee2mqtt" | "zha" | "zwave_js" | "matter"
 export const containerOf = (kind: RadioKind) =>
   kind === "zwave_js" ? "zwave" : kind === "matter" ? "matter" : "zigbee"
 
+/** What Breezone has no module for: brands and models only. */
+export type ImportMissing = {
+  box_version: string | null
+  breezone: string
+  integrations: { domain: string; devices: number; models: string[] }[]
+}
+
 export type ImportReport = {
   id: string
   home: { name: string | null; version: string | null; encrypted: boolean }
@@ -57,9 +66,23 @@ export type ImportReport = {
     matter: number
     zigbee2mqtt_config: boolean
   }
-  scenes: { name: string; entities: number }[]
-  automations: { name: string; enabled: boolean }[]
+  /** `actions`: how much of it Breezone can set; none, and it is not taken over. */
+  scenes: {
+    id: string
+    name: string
+    entities: number
+    actions: number
+    reason: Words | null
+  }[]
+  /** `reason`: why it cannot be taken over. */
+  automations: {
+    id: string
+    name: string
+    enabled: boolean
+    reason: Words | null
+  }[]
   left: { history: boolean; addons: string[] }
+  missing: ImportMissing
   containers: RadioContainers
 }
 
@@ -70,7 +93,9 @@ export type ImportTask = {
   module: string | null
   devices: number
   names: string[]
-  error: { fr: string; en: string; es: string } | null
+  /** Scenes and automations not taken over, or not whole, and why. */
+  notes: { name: string; reason: Words }[]
+  error: Words | null
   done: boolean
 }
 
@@ -87,6 +112,11 @@ export type ImportRun = {
   devices: { expected: number; found: number; placed: number }
   /** The sources that have not answered yet, by name. */
   silent: string[]
+  missing: ImportMissing
+  routines: number
+  automations: number
+  /** The scenes and the automations that wait for their devices, by name. */
+  pending: string[]
   tasks: ImportTask[]
   containers: RadioContainers
 }
@@ -95,7 +125,12 @@ export const importApi = {
   last: () => request<ImportRun | null>("GET", "/api/import/last"),
   run: (
     id: string,
-    choice: { rooms: { id: string; name: string }[]; integrations: string[] }
+    choice: {
+      rooms: { id: string; name: string }[]
+      integrations: string[]
+      scenes: string[]
+      automations: string[]
+    }
   ) => request<ImportRun>("POST", `/api/import/${id}/run`, choice),
   setTask: (key: string, done: boolean) =>
     request<ImportRun>(
@@ -177,3 +212,10 @@ export function planRooms(
 /** Those the import can add, a module taking each over. */
 export const importable = (i: ImportIntegration) =>
   i.module !== null && i.status !== "radio" && i.status !== "unsupported"
+
+/** The scenes Breezone can set, in part at least. */
+export const importableScenes = (r: ImportReport) =>
+  r.scenes.filter((s) => s.actions > 0)
+
+export const importableAutomations = (r: ImportReport) =>
+  r.automations.filter((a) => a.reason === null)

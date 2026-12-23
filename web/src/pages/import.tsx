@@ -28,20 +28,28 @@ import {
   analyzeBackup,
   containerOf,
   importable,
+  importableAutomations,
+  importableScenes,
   importApi,
   planRooms,
   type ImportIntegration,
   type ImportReport,
   type ImportRun,
   type ImportTask,
+  type Words,
   type RadioContainers,
   type RadioKind,
 } from "@/lib/import-home"
+import { domainName } from "@/lib/integration-request"
 import { useOwnRooms } from "@/lib/selected-installation"
 import { cn } from "@/lib/utils"
 import { Brand } from "@/components/brand"
 import { BrandTile } from "@/components/brand-tile"
 import { ImportSources } from "@/components/import-source"
+import {
+  canRequest,
+  IntegrationRequest,
+} from "@/components/integration-request"
 import { StepRail } from "@/components/step-rail"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -416,8 +424,39 @@ function RadioReadiness({
   )
 }
 
+/** What is not taken over, or not whole, and why. */
+function Reasons({ notes }: { notes: { name: string; reason: Words }[] }) {
+  if (notes.length === 0) return null
+  return (
+    <details className="mt-1 text-xs">
+      <summary className="cursor-pointer text-primary">
+        {t("Voir lesquelles, et pourquoi")}
+      </summary>
+      <ul className="mt-1 ml-4 list-disc text-muted-foreground">
+        {notes.map((n, i) => (
+          <li key={`${i}-${n.name}`}>
+            <span className="text-foreground">{n.name}</span>
+            {" : "}
+            {n.reason[lang()]}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
 function ReportStep({ report }: { report: ImportReport }) {
   const [all, setAll] = useState(false)
+  const scenes = importableScenes(report)
+  const automations = importableAutomations(report)
+  const lost = {
+    scenes: report.scenes.length - scenes.length,
+    automations: report.automations.length - automations.length,
+  }
+  const untaken = [
+    ...report.scenes.filter((s) => s.actions === 0),
+    ...report.automations,
+  ].flatMap(({ name, reason }) => (reason ? [{ name, reason }] : []))
   const list = report.integrations.filter((i) => i.status !== "radio")
   const taken = list.filter((i) => i.status !== "unsupported").length
   const radios = RADIOS.filter((r) => report.radios[r.id] > 0)
@@ -425,18 +464,13 @@ function ReportStep({ report }: { report: ImportReport }) {
     report.left.history && t("l'historique des mesures"),
     t("les tableaux de bord"),
     report.left.addons.length > 0 && t("les modules complémentaires"),
-    report.scenes.length > 0 &&
-      tn(report.scenes.length, "{n} scène", "{n} scènes"),
-    report.automations.length > 0 &&
-      tn(
-        report.automations.length,
-        "{n} automatisation",
-        "{n} automatisations"
-      ),
+    lost.scenes > 0 && tn(lost.scenes, "{n} scène", "{n} scènes"),
+    lost.automations > 0 &&
+      tn(lost.automations, "{n} automatisation", "{n} automatisations"),
   ].filter((x): x is string => typeof x === "string")
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:gap-3">
         <Figure
           value={report.rooms.length}
           label={
@@ -460,6 +494,14 @@ function ReportStep({ report }: { report: ImportReport }) {
           value={taken}
           label={t("intégrations gérées sur {total}", { total: list.length })}
         />
+        {report.scenes.length + report.automations.length > 0 && (
+          <Figure
+            value={scenes.length + automations.length}
+            label={t("scènes et automatisations reprises sur {total}", {
+              total: report.scenes.length + report.automations.length,
+            })}
+          />
+        )}
       </div>
 
       {list.length > 0 && (
@@ -518,6 +560,30 @@ function ReportStep({ report }: { report: ImportReport }) {
               )}
             </Button>
           )}
+          {canRequest(report.missing) && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-muted/50 px-4 py-3.5 text-sm">
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <div className="font-medium">
+                  {tn(
+                    report.missing.integrations.length,
+                    "{n} intégration n'est pas encore gérée",
+                    "{n} intégrations ne sont pas encore gérées"
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {t("Dites-le-nous : les plus demandées passent en premier.")}
+                </div>
+              </div>
+              <IntegrationRequest
+                missing={report.missing}
+                label={tn(
+                  report.missing.integrations.length,
+                  "Demander cette intégration",
+                  "Demander ces intégrations"
+                )}
+              />
+            </div>
+          )}
         </section>
       )}
 
@@ -562,9 +628,15 @@ function ReportStep({ report }: { report: ImportReport }) {
       <Note>
         <span className="font-medium text-foreground">{t("Pas repris")}</span>
         {" : "}
-        {left.join(", ")}.{" "}
-        {t(
-          "Les noms des scènes et des automatisations vous seront rappelés à la fin, pour les refaire si besoin."
+        {left.join(", ")}.
+        {untaken.length > 0 && (
+          <>
+            {" "}
+            {t(
+              "Ce qui n'est pas repris vous sera rappelé à la fin, pour le refaire si besoin."
+            )}
+            <Reasons notes={untaken} />
+          </>
         )}
       </Note>
     </div>
@@ -646,7 +718,13 @@ function Line({
   )
 }
 
-type Choice = { rooms: Set<string>; integrations: Set<string>; floors: boolean }
+type Choice = {
+  rooms: Set<string>
+  integrations: Set<string>
+  scenes: Set<string>
+  automations: Set<string>
+  floors: boolean
+}
 
 /** Everything, but what needs the user. */
 const firstChoice = (r: ImportReport): Choice => ({
@@ -656,6 +734,8 @@ const firstChoice = (r: ImportReport): Choice => ({
       .filter((i) => importable(i) && i.status !== "reconnect")
       .map((i) => i.id)
   ),
+  scenes: new Set(importableScenes(r).map((s) => s.id)),
+  automations: new Set(importableAutomations(r).map((a) => a.id)),
   floors: r.floors.length > 1,
 })
 
@@ -678,6 +758,8 @@ function ChoiceStep({
   setChoice: (c: Choice) => void
 }) {
   const list = report.integrations.filter(importable)
+  const scenes = importableScenes(report)
+  const automations = importableAutomations(report)
   const devices = list
     .filter((i) => choice.integrations.has(i.id))
     .reduce((n, i) => n + i.devices, 0)
@@ -775,6 +857,83 @@ function ChoiceStep({
           ))}
         </Group>
       )}
+      {scenes.length > 0 && (
+        <Group
+          icon={<Clapperboard className="size-4" />}
+          title={t("Scènes")}
+          detail={[
+            tn(choice.scenes.size, "{n} scène", "{n} scènes"),
+            t("chacune devient une routine"),
+          ].join(" · ")}
+          total={scenes.length}
+          chosen={choice.scenes.size}
+          onAll={(on) =>
+            setChoice({
+              ...choice,
+              scenes: new Set(on ? scenes.map((s) => s.id) : []),
+            })
+          }
+        >
+          {scenes.map((s) => (
+            <Line
+              key={s.id}
+              checked={choice.scenes.has(s.id)}
+              onChange={(on) =>
+                setChoice({
+                  ...choice,
+                  scenes: toggled(choice.scenes, s.id, on),
+                })
+              }
+              title={s.name}
+              detail={
+                s.actions < s.entities
+                  ? t("{n} actions sur {total}", {
+                      n: s.actions,
+                      total: s.entities,
+                    })
+                  : tn(s.actions, "{n} action", "{n} actions")
+              }
+            />
+          ))}
+        </Group>
+      )}
+      {automations.length > 0 && (
+        <Group
+          icon={<Workflow className="size-4" />}
+          title={t("Automatisations")}
+          detail={[
+            tn(
+              choice.automations.size,
+              "{n} automatisation",
+              "{n} automatisations"
+            ),
+            t("importées désactivées, à vérifier avant de les activer"),
+          ].join(" · ")}
+          total={automations.length}
+          chosen={choice.automations.size}
+          onAll={(on) =>
+            setChoice({
+              ...choice,
+              automations: new Set(on ? automations.map((a) => a.id) : []),
+            })
+          }
+        >
+          {automations.map((a) => (
+            <Line
+              key={a.id}
+              checked={choice.automations.has(a.id)}
+              onChange={(on) =>
+                setChoice({
+                  ...choice,
+                  automations: toggled(choice.automations, a.id, on),
+                })
+              }
+              title={a.name}
+              detail={t("désactivée")}
+            />
+          ))}
+        </Group>
+      )}
       <Note>
         {t(
           "Tout s'ajoute à cette maison, sans rien remplacer : un appareil que Breezone pilote déjà n'est pas ajouté une seconde fois."
@@ -850,6 +1009,9 @@ function Running({ run }: { run: ImportRun }) {
           title={t("Appareils rangés dans leurs pièces")}
           detail={t("en attente des appareils qui répondent")}
         />
+      )}
+      {added && run.pending.length > 0 && (
+        <Progress done={false} title={t("Routines et automatisations")} />
       )}
     </ul>
   )
@@ -954,19 +1116,40 @@ function taskText(k: ImportTask): TaskText {
     case "scenes":
       return {
         icon: <Clapperboard className="size-4" />,
-        title: tn(k.names.length, "Refaire {n} scène", "Refaire {n} scènes"),
-        detail: t("Une scène devient une routine"),
+        title: tn(
+          // An import of before: names only.
+          k.notes.length || k.names.length,
+          "Revoir {n} scène",
+          "Revoir {n} scènes"
+        ),
+        detail: t("Ce qui n'a pas pu en être repris est à refaire si besoin"),
         action: { label: t("Ouvrir"), to: "/routines" },
       }
     case "automations":
       return {
         icon: <Workflow className="size-4" />,
-        title: tn(
-          k.names.length,
-          "Refaire {n} automatisation",
-          "Refaire {n} automatisations"
-        ),
-        detail: t("Elles ne sont pas traduites : voici leurs noms"),
+        title:
+          k.names.length > 0
+            ? tn(
+                k.names.length,
+                "Revoir {n} automatisation, puis l'activer",
+                "Revoir {n} automatisations, puis les activer"
+              )
+            : tn(
+                k.notes.length,
+                "Refaire {n} automatisation",
+                "Refaire {n} automatisations"
+              ),
+        detail:
+          k.names.length > 0 && k.notes.length > 0
+            ? tn(
+                k.notes.length,
+                "Et {n} qui n'a pas pu être traduite, à refaire si besoin",
+                "Et {n} qui n'ont pas pu être traduites, à refaire si besoin"
+              )
+            : k.names.length > 0
+              ? t("Elles sont arrivées désactivées")
+              : t("Pas de traduction possible, à refaire si besoin"),
         action: { label: t("Ouvrir"), to: "/routines" },
       }
   }
@@ -1023,6 +1206,7 @@ function TaskLine({
         {isRadio(k.kind) && !k.done && (
           <RadioReadiness kind={k.kind} containers={containers} />
         )}
+        {!k.done && <Reasons notes={k.notes} />}
         {k.names.length > 0 && !k.done && (
           <details className="mt-1 text-xs">
             <summary className="cursor-pointer text-primary">
@@ -1059,7 +1243,7 @@ function Done({ run, welcome }: { run: ImportRun; welcome: boolean }) {
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:gap-3">
         <Figure
           value={run.rooms.created + run.rooms.merged}
           label={tn(run.rooms.created + run.rooms.merged, "pièce", "pièces")}
@@ -1076,6 +1260,22 @@ function Done({ run, welcome }: { run: ImportRun; welcome: boolean }) {
             "rangés dans leur pièce"
           )}
         />
+        {run.routines > 0 && (
+          <Figure
+            value={run.routines}
+            label={tn(run.routines, "routine", "routines")}
+          />
+        )}
+        {run.automations > 0 && (
+          <Figure
+            value={run.automations}
+            label={tn(
+              run.automations,
+              "automatisation désactivée",
+              "automatisations désactivées"
+            )}
+          />
+        )}
       </div>
       {run.already > 0 && (
         <Note>
@@ -1086,7 +1286,8 @@ function Done({ run, welcome }: { run: ImportRun; welcome: boolean }) {
           )}
         </Note>
       )}
-      {(run.tasks.length > 0 || run.silent.length > 0) && (
+      {(run.tasks.length + run.silent.length + run.pending.length > 0 ||
+        canRequest(run.missing)) && (
         <section>
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold">{t("Ce qu'il reste à faire")}</h2>
@@ -1129,6 +1330,57 @@ function Done({ run, welcome }: { run: ImportRun; welcome: boolean }) {
                 <Badge variant="outline">{t("automatique")}</Badge>
               </li>
             )}
+            {run.pending.length > 0 && (
+              <li className="flex items-start gap-3 py-3.5 text-sm">
+                <span className="ml-7 grid size-9 flex-none place-items-center rounded-xl bg-primary/15 text-primary">
+                  <Clock className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">
+                    {tn(
+                      run.pending.length,
+                      "{n} scène ou automatisation attend ses appareils",
+                      "{n} scènes ou automatisations attendent leurs appareils"
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {run.pending.join(", ")}
+                    {" · "}
+                    {t(
+                      "création dès que les appareils sont là, pendant trente jours"
+                    )}
+                  </div>
+                </div>
+                <Badge variant="outline">{t("automatique")}</Badge>
+              </li>
+            )}
+            {canRequest(run.missing) && (
+              <li className="flex items-start gap-3 py-3.5 text-sm">
+                <span className="ml-7 grid size-9 flex-none place-items-center rounded-xl bg-muted text-muted-foreground">
+                  <Puzzle className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">
+                    {tn(
+                      run.missing.integrations.length,
+                      "{n} intégration pas encore gérée",
+                      "{n} intégrations pas encore gérées"
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {run.missing.integrations
+                      .map((i) => domainName(i.domain))
+                      .join(", ")}
+                    {" · "}
+                    {t("les plus demandées passent en premier")}
+                  </div>
+                </div>
+                <IntegrationRequest
+                  missing={run.missing}
+                  label={t("Demander")}
+                />
+              </li>
+            )}
           </ul>
           <p className="mt-2 text-xs text-muted-foreground">
             {t("Cette liste reste dans Réglages › Breezone.")}
@@ -1167,7 +1419,7 @@ export function ImportPage() {
     refetchInterval: (q) =>
       q.state.data?.running
         ? 1500
-        : q.state.data?.silent.length
+        : q.state.data?.silent.length || q.state.data?.pending.length
           ? 15000
           : false,
   })
@@ -1206,6 +1458,8 @@ export function ImportPage() {
           .filter((p) => v.choice.rooms.has(p.id))
           .map(({ id, name }) => ({ id, name })),
         integrations: [...v.choice.integrations],
+        scenes: [...v.choice.scenes],
+        automations: [...v.choice.automations],
       }),
     onSuccess: (r) => {
       qc.setQueryData(["import-last"], r)
@@ -1397,7 +1651,11 @@ export function ImportPage() {
           disabled={
             start.isPending ||
             !here ||
-            choice.rooms.size + choice.integrations.size === 0
+            choice.rooms.size +
+              choice.integrations.size +
+              choice.scenes.size +
+              choice.automations.size ===
+              0
           }
           onClick={() => start.mutate({ report, choice })}
         >

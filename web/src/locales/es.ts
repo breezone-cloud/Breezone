@@ -4388,8 +4388,6 @@ const es: Record<string, string> = {
   "Une clé radio ne sert qu'à une box à la fois : ces réseaux ne se copient pas.":
     "Una llave de radio solo sirve a un sistema a la vez: estas redes no se copian.",
   "Pas repris": "No se conserva",
-  "Les noms des scènes et des automatisations vous seront rappelés à la fin, pour les refaire si besoin.":
-    "Los nombres de las escenas y automatizaciones se le recordarán al final, para rehacerlas si hace falta.",
   "Mettre l'étage devant le nom de la pièce":
     "Poner la planta delante del nombre de la habitación",
   "existe déjà, fusionnée": "ya existe, fusionada",
@@ -4428,9 +4426,6 @@ const es: Record<string, string> = {
   "quand vous arrêtez l'ancienne box": "cuando apague el sistema anterior",
   "Breezone devient une box de plus sur chacun, l'ancienne les garde":
     "Breezone pasa a ser un sistema más en cada uno, el anterior los conserva",
-  "Une scène devient une routine": "Una escena se convierte en una rutina",
-  "Elles ne sont pas traduites : voici leurs noms":
-    "No se traducen: estos son sus nombres",
   "Fait : {task}": "Hecho: {task}",
   "Voir la liste": "Ver la lista",
   "L'import s'est arrêté avant la fin. Ce qui est ajouté reste : relancez-le avec la même sauvegarde pour prendre la suite.":
@@ -4476,6 +4471,69 @@ const es: Record<string, string> = {
     "Todo está marcado, salvo lo que requiere algo de su parte.",
   Importer: "Importar",
   "étape {n} sur {total}": "paso {n} de {total}",
+  "Voir lesquelles, et pourquoi": "Ver cuáles y por qué",
+  "scènes et automatisations reprises sur {total}":
+    "escenas y automatizaciones recuperadas de {total}",
+  "Ce qui n'est pas repris vous sera rappelé à la fin, pour le refaire si besoin.":
+    "Lo que no se recupera se le recordará al final, para rehacerlo si hace falta.",
+  "chacune devient une routine": "cada una se convierte en una rutina",
+  "{n} actions sur {total}": "{n} acciones de {total}",
+  "importées désactivées, à vérifier avant de les activer":
+    "importadas desactivadas, compruébelas antes de activarlas",
+  "Routines et automatisations": "Rutinas y automatizaciones",
+  "Revoir {n} scène": "Revisar {n} escena",
+  "Revoir {n} scènes": "Revisar {n} escenas",
+  "Ce qui n'a pas pu en être repris est à refaire si besoin":
+    "Lo que no se pudo recuperar hay que rehacerlo si hace falta",
+  "Revoir {n} automatisation, puis l'activer":
+    "Revisar {n} automatización y activarla",
+  "Revoir {n} automatisations, puis les activer":
+    "Revisar {n} automatizaciones y activarlas",
+  "Et {n} qui n'a pas pu être traduite, à refaire si besoin":
+    "Y {n} que no se pudo traducir, para rehacerla si hace falta",
+  "Et {n} qui n'ont pas pu être traduites, à refaire si besoin":
+    "Y {n} que no se pudieron traducir, para rehacerlas si hace falta",
+  "Elles sont arrivées désactivées": "Han llegado desactivadas",
+  "Pas de traduction possible, à refaire si besoin":
+    "Sin traducción posible, para rehacer si hace falta",
+  "automatisation désactivée": "automatización desactivada",
+  "automatisations désactivées": "automatizaciones desactivadas",
+  "{n} scène ou automatisation attend ses appareils":
+    "{n} escena o automatización espera sus dispositivos",
+  "{n} scènes ou automatisations attendent leurs appareils":
+    "{n} escenas o automatizaciones esperan sus dispositivos",
+  "création dès que les appareils sont là, pendant trente jours":
+    "se crearán en cuanto estén sus dispositivos, durante treinta días",
+  Automatisations: "Automatizaciones",
+  routine: "rutina",
+  routines: "rutinas",
+  "Demande d'intégrations : {names}": "Solicitud de integraciones: {names}",
+  "Bonjour,": "Hola:",
+  "Ces intégrations manquent dans Breezone :":
+    "Estas integraciones faltan en Breezone:",
+  "Venu de": "Procedente de",
+  Objet: "Asunto",
+  Message: "Mensaje",
+  "Message copié": "Mensaje copiado",
+  "Demander des intégrations": "Solicitar integraciones",
+  "Votre messagerie s'ouvre avec ce message. Rien ne part sans vous, et vous pouvez le modifier avant.":
+    "Su correo se abre con este mensaje. Nada se envía sin usted, y puede modificarlo antes.",
+  "Seulement les marques et les modèles : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
+    "Solo marcas y modelos: ni nombres de habitaciones o dispositivos, ni direcciones, ni credenciales.",
+  "Copier le message": "Copiar el mensaje",
+  "Ouvrir ma messagerie": "Abrir mi correo",
+  "{n} intégration n'est pas encore gérée":
+    "{n} integración aún no es compatible",
+  "{n} intégrations ne sont pas encore gérées":
+    "{n} integraciones aún no son compatibles",
+  "Dites-le-nous : les plus demandées passent en premier.":
+    "Díganoslo: las más solicitadas van primero.",
+  "Demander cette intégration": "Solicitar esta integración",
+  "Demander ces intégrations": "Solicitar estas integraciones",
+  "{n} intégration pas encore gérée": "{n} integración aún no compatible",
+  "{n} intégrations pas encore gérées": "{n} integraciones aún no compatibles",
+  "les plus demandées passent en premier": "las más solicitadas van primero",
+  Demander: "Solicitar",
   "{n} scène": "{n} escena",
   "{n} scènes": "{n} escenas",
   "{n} automatisation": "{n} automatización",
@@ -4496,8 +4554,6 @@ const es: Record<string, string> = {
   "Réappairer {n} appareils ZHA": "Volver a vincular {n} dispositivos ZHA",
   "Ajouter {n} appareil Matter": "Añadir {n} dispositivo Matter",
   "Ajouter {n} appareils Matter": "Añadir {n} dispositivos Matter",
-  "Refaire {n} scène": "Rehacer {n} escena",
-  "Refaire {n} scènes": "Rehacer {n} escenas",
   "Refaire {n} automatisation": "Rehacer {n} automatización",
   "Refaire {n} automatisations": "Rehacer {n} automatizaciones",
   "appareil ajouté": "dispositivo añadido",

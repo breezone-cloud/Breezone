@@ -26,14 +26,20 @@ use crate::import::access::{self, Access, Need};
 use crate::import::mapping::{self, Fate, Radio};
 use crate::import::model::{Home, Integration, Source};
 use crate::import::place::{self, Given, Wanted};
+use crate::import::report::{self, Missing};
+use crate::import::rules::{self, Do, Here, Mine, Miss, Note, Rule};
 use crate::import::{self as imp, Session};
 use crate::modules::manifest::Role;
 use crate::traits::Label;
-use crate::AppState;
+use crate::{automations, devices, routines, AppState};
 
 const KEY: &str = "import_last";
 /// How long a device that does not answer is waited for, to be put in its room.
 const WAIT_S: i64 = 7 * 24 * 3600;
+/// How long a scene or an automation waits for its devices: a radio network may be moved last.
+const RULE_WAIT_S: i64 = 30 * 24 * 3600;
+/// How long a device that is there may take to tell all it does.
+const SETTLE_S: i64 = 5 * 60;
 /// How many sources are read at once at the end.
 const AT_ONCE: usize = 6;
 /// A source that takes longer is read by the usual rounds.
@@ -66,6 +72,44 @@ struct Moved {
     sources: Vec<i64>,
     tasks: Vec<Task>,
     waiting: Vec<Waiting>,
+    /// The scenes and the automations whose devices are not all there yet.
+    #[serde(default)]
+    drafts: Vec<Draft>,
+    /// The devices of the box they speak of.
+    #[serde(default)]
+    known: Vec<Wanted>,
+    /// The devices here of each device of the box.
+    #[serde(default)]
+    links: HashMap<String, Vec<i64>>,
+    /// The routine of each scene taken, by its id in the box.
+    #[serde(default)]
+    scenes: HashMap<String, i64>,
+    /// Those made by this import.
+    #[serde(default)]
+    made: Made,
+    /// What no module takes over yet.
+    #[serde(default)]
+    missing: Missing,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct Made {
+    routines: usize,
+    automations: usize,
+}
+
+/// A scene or an automation of the box, understood.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Draft {
+    name: String,
+    what: What,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum What {
+    Scene { id: String, steps: Vec<Do>, left: Vec<Note> },
+    Automation(Rule),
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -88,6 +132,9 @@ struct Waiting {
     /// The devices already looked at: moved since by hand, they are left alone.
     seen: Vec<i64>,
     since: i64,
+    /// A source this home already had: its devices are recognised, never moved nor renamed.
+    #[serde(default)]
+    ours: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +152,7 @@ enum Kind {
     Zha,
     ZwaveJs,
     Matter,
-    /// To be made again by hand.
+    /// To look at: what was taken over, and what is to be made again by hand.
     Scenes,
     Automations,
 }
@@ -120,13 +167,16 @@ struct Task {
     module: Option<String>,
     devices: usize,
     names: Vec<String>,
+    /// Scenes and automations: those not taken over, or not whole, and why.
+    #[serde(default)]
+    notes: Vec<Note>,
     error: Option<Label>,
     done: bool,
 }
 
 impl Task {
     fn new(key: impl Into<String>, kind: Kind) -> Self {
-        Task { key: key.into(), kind, title: None, module: None, devices: 0, names: vec![], error: None, done: false }
+        Task { key: key.into(), kind, title: None, module: None, devices: 0, names: vec![], notes: vec![], error: None, done: false }
     }
 }
 
@@ -168,6 +218,12 @@ pub(super) struct View {
     /// The sources added that have not answered yet, by name: their devices are put in their rooms
     /// as soon as they do.
     silent: Vec<String>,
+    missing: Missing,
+    routines: usize,
+    /// Added disabled.
+    automations: usize,
+    /// The scenes and the automations that wait for their devices, by name: made as soon as they come.
+    pending: Vec<String>,
     tasks: Vec<Task>,
     /// Whether the radio containers the tasks left call for are there.
     containers: Containers,
@@ -215,6 +271,10 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
         already: m.already,
         devices: Devices { expected: m.expected, found, placed: m.placed },
         silent,
+        missing: m.missing,
+        routines: m.made.routines,
+        automations: m.made.automations,
+        pending: m.drafts.into_iter().map(|d| d.name).collect(),
         tasks,
         containers,
     })
@@ -258,6 +318,12 @@ pub(super) struct RunInput {
     /// The integrations to take, by id.
     #[serde(default)]
     integrations: Vec<String>,
+    /// The scenes, which become routines, by id.
+    #[serde(default)]
+    scenes: Vec<String>,
+    /// The automations, added disabled, by id.
+    #[serde(default)]
+    automations: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -270,11 +336,14 @@ struct RoomChoice {
 /// `POST /api/import/{id}/run`: takes what was chosen of the home read, in the background.
 pub(super) async fn run(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<String>, Json(input): Json<RunInput>) -> ApiResult<(StatusCode, Json<View>)> {
     let known = imp::with(admin.id, &id, |s| {
-        input.rooms.iter().all(|r| s.home.rooms.iter().any(|h| h.id == r.id)) && input.integrations.iter().all(|i| s.home.integrations.iter().any(|h| h.id == *i))
+        input.rooms.iter().all(|r| s.home.rooms.iter().any(|h| h.id == r.id))
+            && input.integrations.iter().all(|i| s.home.integrations.iter().any(|h| h.id == *i))
+            && input.scenes.iter().all(|i| s.home.scenes.iter().any(|h| h.id == *i))
+            && input.automations.iter().all(|i| s.home.automations.iter().any(|h| h.id == *i))
     })
     .ok_or_else(super::import::gone)?;
     if !known {
-        return Err(ApiError::bad_request("a room or an integration is not in this home"));
+        return Err(ApiError::bad_request("a room, an integration, a scene or an automation is not in this home"));
     }
     if input.rooms.iter().any(|r| r.name.trim().is_empty()) {
         return Err(ApiError::bad_request(crate::text!("le nom de la pièce est vide", "the room name is empty", "el nombre de la habitación está vacío")));
@@ -288,6 +357,7 @@ pub(super) async fn run(State(state): State<AppState>, AdminUser(admin): AdminUs
         let begun = Moved {
             source: Some(session.source),
             home: session.home.name.clone(),
+            missing: report::missing(&session.home),
             started_at: chrono::Utc::now().timestamp(),
             integrations: Progress { total: input.integrations.len(), done: 0 },
             ..Default::default()
@@ -358,6 +428,7 @@ async fn import(state: &AppState, who: &str, session: Session, input: RunInput) 
                 m.expected += taken.sources.iter().map(|w| w.wanted.len()).sum::<usize>();
                 m.sources.extend(taken.sources.iter().map(|w| w.source_id));
                 m.waiting.extend(taken.sources);
+                m.waiting.extend(taken.here);
             })
             .await?;
         }
@@ -371,7 +442,17 @@ async fn import(state: &AppState, who: &str, session: Session, input: RunInput) 
         }
     }
     tasks.extend(left(state, home).await?);
-    change(state, |m| m.tasks = tasks).await?;
+    let drafts = drafts(home, &input);
+    let known = known_devices(home, &drafts, &rooms);
+    let notes = untaken(home);
+    change(state, |m| {
+        m.tasks = tasks;
+        for (kind, note) in notes {
+            m.note(kind, note);
+        }
+        (m.drafts, m.known) = (drafts, known);
+    })
+    .await?;
 
     state.drivers.reload().await?;
     futures_util::stream::iter(added)
@@ -380,6 +461,7 @@ async fn import(state: &AppState, who: &str, session: Session, input: RunInput) 
         })
         .await;
     put_in_rooms(state).await?;
+    make_rules(state).await?;
     let text = crate::text!(
         "Import depuis une autre box : {0} intégrations ajoutées",
         "Import from another box: {0} integrations added",
@@ -449,6 +531,8 @@ async fn install(state: &AppState, who: &str, modules: BTreeSet<&'static str>) -
 #[derive(Default)]
 struct Taken {
     sources: Vec<Waiting>,
+    /// Those this home already had.
+    here: Vec<Waiting>,
     already: bool,
     task: Option<Task>,
 }
@@ -486,7 +570,8 @@ async fn take(state: &AppState, who: &str, home: &Home, i: &Integration, module:
     let wanted = |device: Option<&str>| -> Vec<Wanted> {
         access::devices_of(home, &i.id).filter(|d| device.is_none_or(|id| d.id == id)).map(|d| Wanted::new(d, d.room.as_ref().and_then(|r| rooms.get(r)).copied())).collect()
     };
-    let waiting = |source_id: i64, device: Option<&str>| Waiting { source_id, wanted: wanted(device), seen: vec![], since: chrono::Utc::now().timestamp() };
+    let waiting = |source_id: i64, device: Option<&str>| Waiting { source_id, wanted: wanted(device), seen: vec![], since: chrono::Utc::now().timestamp(), ours: false };
+    let ours = |source_id: i64, device: Option<&str>| Waiting { ours: true, ..waiting(source_id, device) };
     let refused = |e: &ApiError| Task {
         title: title(i),
         module: Some(module.into()),
@@ -497,7 +582,8 @@ async fn take(state: &AppState, who: &str, home: &Home, i: &Integration, module:
     let mut taken = Taken::default();
     if m.has(Role::Account) {
         if has(state, module).await? {
-            return Ok(Taken { already: true, ..Default::default() });
+            let here = db::list_sources(&state.db).await?.iter().filter(|s| s.driver == module).map(|s| ours(s.id, None)).collect();
+            return Ok(Taken { already: true, here, ..Default::default() });
         }
         let fields = Value::Object(std::mem::take(&mut all[0].fields.0));
         match super::linked::connect_as(state, who, module, &fields).await {
@@ -516,8 +602,9 @@ async fn take(state: &AppState, who: &str, home: &Home, i: &Integration, module:
         if m.config.iter().any(|f| f.name == "name") {
             a.fields.0.insert("name".into(), Value::from(name.clone()));
         }
-        if known(state, module, &a).await? {
+        if let Some(id) = known(state, module, &a).await? {
             taken.already = true;
+            taken.here.push(ours(id, a.device.as_deref()));
             continue;
         }
         let config = Value::Object(a.fields.0.clone());
@@ -532,21 +619,26 @@ async fn take(state: &AppState, who: &str, home: &Home, i: &Integration, module:
 
 /// This home already has a source of the module at the same address, or, without an address, with
 /// the same settings.
-async fn known(state: &AppState, module: &str, a: &Access) -> ApiResult<bool> {
+async fn known(state: &AppState, module: &str, a: &Access) -> ApiResult<Option<i64>> {
     let host = |v: &Value| v.as_str().map(access::bare_host).filter(|h| !h.is_empty());
     let new = &a.fields.0;
     let at = new.get("host").and_then(host);
-    Ok(db::list_sources(&state.db).await?.iter().filter(|s| s.driver == module).any(|s| {
-        let config: Value = serde_json::from_str(&s.config).unwrap_or(Value::Null);
-        if at.is_some() {
-            return host(&config["host"]) == at;
-        }
-        let secret: Value = s.secret.as_deref().and_then(|s| crate::crypto::decrypt(&state.data_key, s)).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
-        new.iter().filter(|(k, _)| *k != "name").all(|(k, v)| config[k] == *v || secret[k] == *v)
-    }))
+    Ok(db::list_sources(&state.db)
+        .await?
+        .into_iter()
+        .filter(|s| s.driver == module)
+        .find(|s| {
+            let config: Value = serde_json::from_str(&s.config).unwrap_or(Value::Null);
+            if at.is_some() {
+                return host(&config["host"]) == at;
+            }
+            let secret: Value = s.secret.as_deref().and_then(|s| crate::crypto::decrypt(&state.data_key, s)).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+            new.iter().filter(|(k, _)| *k != "name").all(|(k, v)| config[k] == *v || secret[k] == *v)
+        })
+        .map(|s| s.id))
 }
 
-/// What the import does not do by itself: the radio networks, the scenes and the automations.
+/// What the import does not do by itself: the radio networks, the account of Airzone.
 async fn left(state: &AppState, home: &Home) -> ApiResult<Vec<Task>> {
     let kinds: HashMap<&str, Option<Fate>> = home.integrations.iter().map(|i| (i.id.as_str(), mapping::fate(&i.kind))).collect();
     let mut radios: Vec<(Kind, &str, Vec<String>)> =
@@ -578,13 +670,215 @@ async fn left(state: &AppState, home: &Home) -> ApiResult<Vec<Task>> {
     if airzone > 0 && db::list_installations(&state.db).await?.is_empty() {
         out.push(Task { title: Some("Airzone".into()), module: Some("airzone".into()), devices: airzone, ..Task::new("airzone", Kind::Account) });
     }
-    if !home.scenes.is_empty() {
-        out.push(Task { names: list(home.scenes.iter().map(|s| s.name.clone()).collect()), ..Task::new("scenes", Kind::Scenes) });
-    }
-    if !home.automations.is_empty() {
-        out.push(Task { names: list(home.automations.iter().map(|a| a.name.clone()).collect()), ..Task::new("automations", Kind::Automations) });
-    }
     Ok(out)
+}
+
+/// The scenes and the automations chosen, as they were understood.
+fn drafts(home: &Home, input: &RunInput) -> Vec<Draft> {
+    let scenes = home.scenes.iter().filter(|s| input.scenes.contains(&s.id) && !s.steps.is_empty());
+    let scenes = scenes.map(|s| Draft { name: s.name.clone(), what: What::Scene { id: s.id.clone(), steps: s.steps.clone(), left: s.left.clone() } });
+    let automations = home.automations.iter().filter(|a| input.automations.contains(&a.id));
+    // The scenes first: an automation may start one.
+    scenes.chain(automations.filter_map(|a| Some(Draft { name: a.name.clone(), what: What::Automation(a.rule.clone().ok()?) }))).collect()
+}
+
+/// The devices of the box these speak of, to know them when they come.
+fn known_devices(home: &Home, drafts: &[Draft], rooms: &HashMap<String, i64>) -> Vec<Wanted> {
+    let ids: HashSet<&str> = drafts
+        .iter()
+        .flat_map(|d| match &d.what {
+            What::Scene { steps, .. } => rules::drives(steps),
+            What::Automation(r) => r.devices(),
+        })
+        .collect();
+    // Those of the same name too: with two of them, the name tells nothing.
+    let names: HashSet<String> = home.devices.iter().filter(|d| ids.contains(d.id.as_str())).map(|d| d.name.trim().to_lowercase()).collect();
+    home.devices.iter().filter(|d| names.contains(&d.name.trim().to_lowercase())).map(|d| Wanted::new(d, d.room.as_ref().and_then(|r| rooms.get(r)).copied())).collect()
+}
+
+/// Those that could not be understood, chosen or not.
+fn untaken(home: &Home) -> Vec<(Kind, Note)> {
+    let scenes = home.scenes.iter().filter(|s| s.steps.is_empty()).filter_map(|s| Some((Kind::Scenes, Note { name: s.name.clone(), reason: s.left.first()?.reason.clone() })));
+    let automations = home.automations.iter().filter_map(|a| Some((Kind::Automations, Note { name: a.name.clone(), reason: a.rule.as_ref().err()?.clone() })));
+    scenes.chain(automations).collect()
+}
+
+impl Moved {
+    /// The task of the scenes or that of the automations, to be looked at again.
+    fn task(&mut self, kind: Kind) -> &mut Task {
+        let key = if kind == Kind::Scenes { "scenes" } else { "automations" };
+        let n = self.tasks.iter().position(|t| t.key == key).unwrap_or_else(|| {
+            self.tasks.push(Task::new(key, kind));
+            self.tasks.len() - 1
+        });
+        self.tasks[n].done = false;
+        &mut self.tasks[n]
+    }
+
+    fn note(&mut self, kind: Kind, note: Note) {
+        let t = self.task(kind);
+        if t.notes.len() < MAX_NAMES {
+            t.notes.push(note);
+        }
+    }
+}
+
+fn same(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// A name as Breezone takes it.
+fn short(name: &str) -> String {
+    name.trim().chars().take(80).collect::<String>().trim().to_string()
+}
+
+fn taken_name() -> Label {
+    rules::label(&crate::text!("Breezone en a déjà une autre de ce nom", "Breezone already has another one with this name", "Breezone ya tiene otra con este nombre"))
+}
+
+fn why(misses: &[Miss]) -> Label {
+    let texts: Vec<_> = misses
+        .iter()
+        .map(|m| match m {
+            Miss::Absent(name) => crate::text!("« {0} » n'est pas dans Breezone", "“{0}” is not in Breezone", "«{0}» no está en Breezone", name),
+            Miss::Unfit(t) | Miss::Never(t) => t.clone(),
+        })
+        .collect();
+    let join = |of: fn(&crate::i18n::Text) -> &str| texts.iter().map(of).collect::<Vec<_>>().join(" ; ");
+    Label { fr: join(|t| &t.fr), en: join(|t| &t.en), es: join(|t| &t.es) }
+}
+
+/// Makes the routines and the automations whose devices are all there; those whose devices never
+/// came are told in the tasks. Never one of a name this home already has.
+async fn make_rules(state: &AppState) -> ApiResult<()> {
+    let _one = STORE.lock().await;
+    let Some(mut m) = stored(state).await? else { return Ok(()) };
+    if m.drafts.is_empty() {
+        return Ok(());
+    }
+    let age = chrono::Utc::now().timestamp() - m.started_at;
+    let hopeless = |miss: &Miss| match miss {
+        Miss::Absent(_) => age > RULE_WAIT_S,
+        Miss::Unfit(_) => age > SETTLE_S,
+        Miss::Never(_) => true,
+    };
+    let mut ctx = automations::Context::load(state).await?;
+    let mut rows: HashMap<i64, db::Device> = db::list_devices(&state.db).await?.into_iter().map(|d| (d.id, d)).collect();
+    // Only what this server drives: another one's devices are not those of the box.
+    let views: Vec<&devices::DeviceView> = ctx.devices.iter().filter(|d| d.node_id.is_none() && d.source != crate::node_devices::NODE_DRIVER).collect();
+    let mut mine: Vec<Mine<'_>> = vec![];
+    for view in views {
+        if let Some(row) = rows.remove(&view.id) {
+            let reference = row.source_id.and_then(|s| row.source_ref.strip_prefix(&format!("{s}/")).map(str::to_string)).unwrap_or(row.source_ref);
+            mine.push(Mine { view, reference, given: row.source_name });
+        }
+    }
+    let mut here = db::list_routines(&state.db).await?;
+    let mut automatic = db::list_automations(&state.db).await?;
+    let drafts = std::mem::take(&mut m.drafts);
+    let before = drafts.len();
+    let mut coming: HashSet<String> = drafts.iter().filter_map(|d| if let What::Scene { id, .. } = &d.what { Some(id.clone()) } else { None }).collect();
+    let (links, known, mut scenes) = (std::mem::take(&mut m.links), std::mem::take(&mut m.known), std::mem::take(&mut m.scenes));
+    let mut left = vec![];
+    for d in drafts {
+        let home = Here { devices: &mine, links: &links, known: &known, routines: &scenes, coming: &coming };
+        match d.what {
+            What::Scene { ref id, ref steps, left: ref partial } => {
+                let (actions, misses) = home.routine(steps);
+                if misses.iter().any(|x| !hopeless(x)) {
+                    left.push(d);
+                    continue;
+                }
+                coming.remove(id);
+                let mut reasons: Vec<Label> = partial.iter().map(|n| n.reason.clone()).collect();
+                if !misses.is_empty() {
+                    reasons.push(why(&misses));
+                }
+                let name = short(&d.name);
+                let input = routines::RoutineInput { name: name.clone(), enabled: true, time: None, actions };
+                let json = match routines::validate(&input) {
+                    Ok((_, json)) => json,
+                    Err(e) => {
+                        let reason = reasons.into_iter().next().unwrap_or_else(|| label(&e));
+                        m.note(Kind::Scenes, Note { name: d.name, reason });
+                        continue;
+                    }
+                };
+                match here.iter().find(|r| same(&r.name, &name)) {
+                    Some(r) if r.actions == json => {
+                        scenes.insert(id.clone(), r.id);
+                    }
+                    Some(_) => {
+                        m.note(Kind::Scenes, Note { name: d.name, reason: taken_name() });
+                        continue;
+                    }
+                    None => {
+                        let row = db::insert_routine(&state.db, &name, true, 0, None, &json).await?;
+                        scenes.insert(id.clone(), row.id);
+                        m.made.routines += 1;
+                        ctx.scenes.insert(row.id, name);
+                        here.push(row);
+                    }
+                }
+                for reason in reasons {
+                    m.note(Kind::Scenes, Note { name: d.name.clone(), reason });
+                }
+            }
+            What::Automation(ref rule) => {
+                let made = home.rule(rule);
+                let rule = match made {
+                    Ok(rule) => rule,
+                    Err(mut misses) if misses.iter().any(hopeless) => {
+                        misses.retain(hopeless);
+                        m.note(Kind::Automations, Note { name: d.name, reason: why(&misses) });
+                        continue;
+                    }
+                    Err(_) => {
+                        left.push(d);
+                        continue;
+                    }
+                };
+                let name = short(&d.name);
+                let input = automations::AutomationInput {
+                    name: name.clone(),
+                    enabled: false,
+                    when: None,
+                    triggers: rule.triggers,
+                    joined: rule.joined,
+                    conditions: rule.conditions,
+                    actions: rule.actions,
+                    otherwise: vec![],
+                    mode: rule.mode,
+                    over: vec![],
+                };
+                let (name, rule) = match automations::validate(input, &ctx) {
+                    Ok(ok) => ok,
+                    Err(e) => {
+                        m.note(Kind::Automations, Note { name: d.name, reason: label(&e) });
+                        continue;
+                    }
+                };
+                if let Some(a) = automatic.iter().find(|a| same(&a.name, &name)) {
+                    if automations::Automation::of(a).as_ref() != Some(&rule) {
+                        m.note(Kind::Automations, Note { name: d.name, reason: taken_name() });
+                    }
+                    continue;
+                }
+                automatic.push(super::automations::store(state, &name, false, &rule).await?);
+                m.made.automations += 1;
+                let t = m.task(Kind::Automations);
+                if t.names.len() < MAX_NAMES {
+                    t.names.push(name);
+                }
+            }
+        }
+    }
+    (m.drafts, m.links, m.known, m.scenes) = (left, links, known, scenes);
+    if m.drafts.len() != before {
+        store(state, &m).await?;
+        state.hub.routines_changed();
+    }
+    Ok(())
 }
 
 /// Puts the devices that answered since in their rooms: only those of the sources the import added,
@@ -615,7 +909,10 @@ pub async fn put_in_rooms(state: &AppState) -> ApiResult<()> {
                 .collect();
             for (d, p) in new.iter().zip(place::places(&given, &w.wanted)) {
                 w.seen.push(d.id);
-                if d.room_id.is_some() || p == place::Place::default() {
+                if let Some(device) = p.device.as_ref().filter(|d| !d.is_empty()) {
+                    m.links.entry(device.clone()).or_default().push(d.id);
+                }
+                if w.ours || d.room_id.is_some() || (p.room.is_none() && p.name.is_none()) {
                     continue;
                 }
                 db::update_device(&state.db, d.id, d.name.as_deref().or(p.name.as_deref()), p.room, d.position).await?;
@@ -634,7 +931,7 @@ pub async fn put_in_rooms(state: &AppState) -> ApiResult<()> {
 }
 
 /// An import cut by a restart is over (its secrets were in memory only); then the devices that
-/// answer late are put in their rooms.
+/// answer late are put in their rooms, and what waited for them is made.
 pub async fn run_loop(state: AppState) {
     let cut = change(&state, |m| {
         if m.finished_at.is_none() {
@@ -646,10 +943,18 @@ pub async fn run_loop(state: AppState) {
     if let Err(e) = cut {
         tracing::warn!("last import not read: {}", e.message.en);
     }
+    let mut round = 0u32;
     loop {
+        round = (round + 1) % 4;
         tokio::time::sleep(Duration::from_secs(15)).await;
         if let Err(e) = put_in_rooms(&state).await {
             tracing::warn!("devices of the import not put in their rooms: {}", e.message.en);
+        }
+        // Some may wait for weeks (a radio network moved last), and the whole home is read for them.
+        if round == 0 {
+            if let Err(e) = make_rules(&state).await {
+                tracing::warn!("scenes and automations of the import not made: {}", e.message.en);
+            }
         }
     }
 }

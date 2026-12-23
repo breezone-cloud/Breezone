@@ -191,11 +191,14 @@ class Breezone {
   async import(report) {
     const integrations = report.integrations.filter((i) => ["ready", "install"].includes(i.status) && MODULES.includes(i.module)).map((i) => i.id)
     const rooms = report.rooms.map((r) => ({ id: r.id, name: r.name }))
-    await this.call("POST", `/api/import/${report.id}/run`, { rooms, integrations })
+    const scenes = report.scenes.filter((s) => s.actions > 0).map((s) => s.id)
+    const automations = report.automations.filter((a) => !a.reason).map((a) => a.id)
+    await this.call("POST", `/api/import/${report.id}/run`, { rooms, integrations, scenes, automations })
     return until("the import ends", async () => {
       const last = await this.call("GET", "/api/import/last")
-      return !last.running && last.silent.length === 0 && last
-    })
+      // One waits for a sensor of the radio network, which is not moved.
+      return !last.running && last.silent.length === 0 && last.pending.length <= 1 && last
+    }, 90)
   }
 }
 
@@ -294,13 +297,15 @@ async function main() {
     shelly: await until("its switch", () => box.switchOf(theirs.shelly.id)),
   }
   await box.rest("POST", "/api/config/scene/config/1700000000001", { name: "Soirée", entities: { [switches.plug]: { state: "on" } } })
-  await box.rest("POST", "/api/config/automation/config/1700000000002", {
-    alias: "Arroser le matin",
-    triggers: [{ trigger: "time", at: "07:00:00" }],
-    conditions: [],
-    actions: [{ action: "switch.turn_on", target: { entity_id: switches.station } }],
-  })
-  ok("floors, rooms, names, a scene, an automation")
+  const automation = (id, alias, triggers, actions, conditions = []) => box.rest("POST", `/api/config/automation/config/${id}`, { alias, triggers, conditions, actions })
+  await automation("1700000000002", "Arroser le matin", [{ trigger: "time", at: "07:00:00" }], [{ action: "switch.turn_on", target: { entity_id: switches.station } }], [{ condition: "state", entity_id: switches.shelly, state: "on" }])
+  // As the pages of the box make them: by the device, and the id of its entity in the registry.
+  const registry = await box.ask("config/entity_registry/list")
+  const shellySwitch = registry.find((e) => e.entity_id === switches.shelly)
+  await automation("1700000000003", "Quand il s'arrête", [{ trigger: "device", device_id: theirs.shelly.id, domain: "switch", entity_id: shellySwitch.id, type: "turned_off" }], [{ action: "scene.turn_on", target: { entity_id: "scene.soiree" } }])
+  await automation("1700000000004", "Avec un modèle", [{ trigger: "template", value_template: "{{ is_state('sun.sun', 'above_horizon') }}" }], [{ action: "switch.turn_off", target: { entity_id: switches.plug } }])
+  await automation("1700000000005", "Quand la porte s'ouvre", [{ trigger: "state", entity_id: registry.find((e) => e.device_id === theirs.sensor.id).entity_id, to: "on" }], [{ action: "switch.turn_on", target: { entity_id: switches.plug } }])
+  ok("floors, rooms, names, a scene, automations")
 
   say("Its backups")
   // It writes its registries some ten seconds after a change, and a backup only holds what is written.
@@ -341,8 +346,8 @@ async function main() {
   const integration = (domain) => report.integrations.find((i) => i.domain === domain)
   for (const domain of ["mqtt", "esphome", "shelly", "remote_calendar"]) assert.equal(integration(domain)?.status, "ready", `${domain}: ${JSON.stringify(integration(domain))}`)
   assert.equal(report.radios.zigbee2mqtt, 1)
-  assert.deepEqual(report.scenes, [{ name: "Soirée", entities: 1 }])
-  assert.deepEqual(report.automations.map((a) => a.name), ["Arroser le matin"])
+  assert.deepEqual(report.scenes, [{ id: "0", name: "Soirée", entities: 1, actions: 1, reason: null }])
+  assert.deepEqual(new Set(report.automations.map((a) => `${a.name}: ${a.reason?.en ?? "taken"}`)), new Set(["Arroser le matin: taken", "Quand il s'arrête: taken", "Avec un modèle: needs a template (Jinja)", "Quand la porte s'ouvre: taken"]))
   ok("floors, rooms, integrations, scenes and automations found")
   assert.deepEqual(report.containers, { zigbee: "missing", zwave: null, matter: null, thread: null })
   ok("the Zigbee container is said to be missing, and only this one")
@@ -352,8 +357,10 @@ async function main() {
   noSecret(JSON.stringify(done), "what is kept of the import")
   assert.equal(done.interrupted, false)
   assert.deepEqual(done.integrations, { total: 4, done: 4 })
-  const left = Object.fromEntries(done.tasks.map((t) => [t.key, t.names]))
-  assert.deepEqual([left["radio:zigbee2mqtt"], left.scenes, left.automations], [["Porte"], ["Soirée"], ["Arroser le matin"]], JSON.stringify(done.tasks))
+  const left = Object.fromEntries(done.tasks.map((t) => [t.key, t]))
+  assert.deepEqual([left["radio:zigbee2mqtt"].names, left.scenes], [["Porte"], undefined], JSON.stringify(done.tasks))
+  assert.deepEqual([done.routines, done.automations, done.pending], [1, 2, ["Quand la porte s'ouvre"]], JSON.stringify(done))
+  assert.deepEqual([left.automations.names.toSorted(), left.automations.notes.map((n) => n.name)], [["Arroser le matin", "Quand il s'arrête"], ["Avec un modèle"]])
   const refused = done.tasks.filter((t) => ["refused", "module"].includes(t.kind))
   assert.deepEqual(refused, [], "every integration is taken")
   ok("what is left to do is told, nothing was refused")
@@ -391,10 +398,22 @@ async function main() {
   }
   ok("each device obeys Breezone, and the former box sees it")
 
+  const [routines, automations] = await Promise.all(["routines", "automations"].map((p) => breezone.call("GET", `/api/${p}`)))
+  assert.deepEqual(routines.map((r) => [r.name, r.actions]), [["Soirée", [{ device_id: relays.plug.id, trait: "switch.relay", action: "set", params: { on: true } }]]])
+  const rule = (name) => automations.find((a) => a.name === name)
+  assert(automations.length === 2 && automations.every((a) => a.enabled === false), JSON.stringify(automations))
+  const watering = rule("Arroser le matin")
+  assert.deepEqual([watering.triggers[0].time, watering.conditions[0].device_id, watering.conditions[0].value, watering.actions[0].device_id], ["07:00", relays.shelly.id, true, relays.station.id], JSON.stringify(watering))
+  const stops = rule("Quand il s'arrête")
+  assert.deepEqual([stops.triggers[0].device_id, stops.triggers[0].value, stops.actions[0].routine_id], [relays.shelly.id, false, routines[0].id], JSON.stringify(stops))
+  await breezone.call("POST", `/api/routines/${routines[0].id}/run`)
+  await until("the scene turns the plug on", async () => (await box.state(switches.plug)) === "on", 20)
+  ok("the scene is a routine that drives the same plug; the automations are there, disabled")
+
   say("The same import again")
   const again = await breezone.import((await breezone.analyze(clear)).json)
   assert.equal(again.already, 4)
-  assert.equal(again.rooms.created, 0)
+  assert.deepEqual([again.rooms.created, again.routines, again.automations], [0, 0, 0], JSON.stringify(again))
   const twice = await home()
   const summary = (h) => [h.rooms.map((r) => r.name).sort(), h.sources.map((s) => s.name).sort(), h.devices.map((d) => [d.id, d.name, d.room]).sort()]
   assert.deepEqual(summary(twice), summary(ours))

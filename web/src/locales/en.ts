@@ -4343,8 +4343,6 @@ const en: Record<string, string> = {
   "Une clé radio ne sert qu'à une box à la fois : ces réseaux ne se copient pas.":
     "A radio stick serves one box at a time: these networks cannot be copied.",
   "Pas repris": "Not taken over",
-  "Les noms des scènes et des automatisations vous seront rappelés à la fin, pour les refaire si besoin.":
-    "The names of the scenes and automations are listed at the end, to make them again if need be.",
   "Mettre l'étage devant le nom de la pièce":
     "Put the floor before the name of the room",
   "existe déjà, fusionnée": "already exists, merged",
@@ -4380,9 +4378,6 @@ const en: Record<string, string> = {
   "quand vous arrêtez l'ancienne box": "when you stop the former box",
   "Breezone devient une box de plus sur chacun, l'ancienne les garde":
     "Breezone becomes one more hub on each, the former one keeps them",
-  "Une scène devient une routine": "A scene becomes a routine",
-  "Elles ne sont pas traduites : voici leurs noms":
-    "They are not translated: here are their names",
   "Fait : {task}": "Done: {task}",
   "Voir la liste": "See the list",
   "L'import s'est arrêté avant la fin. Ce qui est ajouté reste : relancez-le avec la même sauvegarde pour prendre la suite.":
@@ -4426,6 +4421,69 @@ const en: Record<string, string> = {
     "Everything is ticked, except what needs something from you.",
   Importer: "Import",
   "étape {n} sur {total}": "step {n} of {total}",
+  "Voir lesquelles, et pourquoi": "See which ones, and why",
+  "scènes et automatisations reprises sur {total}":
+    "scenes and automations taken over out of {total}",
+  "Ce qui n'est pas repris vous sera rappelé à la fin, pour le refaire si besoin.":
+    "What is not taken over will be listed at the end, to make it again if needed.",
+  "chacune devient une routine": "each becomes a routine",
+  "{n} actions sur {total}": "{n} actions out of {total}",
+  "importées désactivées, à vérifier avant de les activer":
+    "imported disabled, to check before you enable them",
+  "Routines et automatisations": "Routines and automations",
+  "Revoir {n} scène": "Review {n} scene",
+  "Revoir {n} scènes": "Review {n} scenes",
+  "Ce qui n'a pas pu en être repris est à refaire si besoin":
+    "What could not be taken over is to be made again if needed",
+  "Revoir {n} automatisation, puis l'activer":
+    "Review {n} automation, then enable it",
+  "Revoir {n} automatisations, puis les activer":
+    "Review {n} automations, then enable them",
+  "Et {n} qui n'a pas pu être traduite, à refaire si besoin":
+    "And {n} that could not be translated, to make again if needed",
+  "Et {n} qui n'ont pas pu être traduites, à refaire si besoin":
+    "And {n} that could not be translated, to make again if needed",
+  "Elles sont arrivées désactivées": "They arrived disabled",
+  "Pas de traduction possible, à refaire si besoin":
+    "No translation possible, to make again if needed",
+  "automatisation désactivée": "disabled automation",
+  "automatisations désactivées": "disabled automations",
+  "{n} scène ou automatisation attend ses appareils":
+    "{n} scene or automation waits for its devices",
+  "{n} scènes ou automatisations attendent leurs appareils":
+    "{n} scenes or automations wait for their devices",
+  "création dès que les appareils sont là, pendant trente jours":
+    "made as soon as their devices are here, for thirty days",
+  Automatisations: "Automations",
+  routine: "routine",
+  routines: "routines",
+  "Demande d'intégrations : {names}": "Integration request: {names}",
+  "Bonjour,": "Hello,",
+  "Ces intégrations manquent dans Breezone :":
+    "These integrations are missing in Breezone:",
+  "Venu de": "Coming from",
+  Objet: "Subject",
+  Message: "Message",
+  "Message copié": "Message copied",
+  "Demander des intégrations": "Request integrations",
+  "Votre messagerie s'ouvre avec ce message. Rien ne part sans vous, et vous pouvez le modifier avant.":
+    "Your mail app opens with this message. Nothing is sent without you, and you can change it first.",
+  "Seulement les marques et les modèles : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
+    "Brands and models only: no room or device name, no address, no credentials.",
+  "Copier le message": "Copy the message",
+  "Ouvrir ma messagerie": "Open my mail app",
+  "{n} intégration n'est pas encore gérée":
+    "{n} integration is not supported yet",
+  "{n} intégrations ne sont pas encore gérées":
+    "{n} integrations are not supported yet",
+  "Dites-le-nous : les plus demandées passent en premier.":
+    "Tell us: the most requested come first.",
+  "Demander cette intégration": "Request this integration",
+  "Demander ces intégrations": "Request these integrations",
+  "{n} intégration pas encore gérée": "{n} integration not supported yet",
+  "{n} intégrations pas encore gérées": "{n} integrations not supported yet",
+  "les plus demandées passent en premier": "the most requested come first",
+  Demander: "Request",
   "{n} scène": "{n} scene",
   "{n} scènes": "{n} scenes",
   "{n} automatisation": "{n} automation",
@@ -4446,8 +4504,6 @@ const en: Record<string, string> = {
   "Réappairer {n} appareils ZHA": "Pair {n} ZHA devices again",
   "Ajouter {n} appareil Matter": "Add {n} Matter device",
   "Ajouter {n} appareils Matter": "Add {n} Matter devices",
-  "Refaire {n} scène": "Make {n} scene again",
-  "Refaire {n} scènes": "Make {n} scenes again",
   "Refaire {n} automatisation": "Make {n} automation again",
   "Refaire {n} automatisations": "Make {n} automations again",
   "appareil ajouté": "device added",

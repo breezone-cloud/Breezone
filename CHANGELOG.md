@@ -10,6 +10,12 @@ All notable changes are documented here. The format follows
 
 - Moving in from another box: the report and the list of what is left to do say when a radio container
   of Breezone (Zigbee, Z-Wave, Matter, Thread) is missing or still to be turned on, and what to add.
+- Moving in from another box: its scenes become routines and its simple automations (hours, the sun,
+  the state of a device, actions on devices) come along, disabled, to check before you enable them.
+  Those that cannot be translated are listed with the reason, and those whose devices are not there yet
+  are made when they arrive.
+- Moving in from another box: ask for the integrations Breezone does not support yet, by an e-mail
+  already written (brands and models only) that you read, change and send yourself.
 
 ### Fixed
 

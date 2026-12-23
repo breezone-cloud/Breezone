@@ -4,11 +4,13 @@
 //! itself (`api::moving`) takes the session: its secrets are wiped when it ends.
 
 pub mod access;
+pub mod ha_rules;
 pub mod homeassistant;
 pub mod mapping;
 pub mod model;
 pub mod place;
 pub mod report;
+pub mod rules;
 pub mod securetar;
 
 use std::collections::HashMap;

@@ -124,7 +124,7 @@ fn check_home(home: &breezone_server::import::model::Home) {
     assert_eq!(home.devices.len(), 6, "the services and the disabled ones are left out");
     assert_eq!(home.integrations.len(), 7, "the disabled one is left out");
     assert_eq!(home.scenes.len(), 1);
-    assert_eq!(home.scenes[0].entities.len(), 2);
+    assert_eq!(home.scenes[0].entities, 2);
     assert_eq!(home.automations.iter().map(|a| (a.name.as_str(), a.enabled)).collect::<Vec<_>>(), [("Lumière au coucher", true), ("Arrosage", false)]);
     assert_eq!(home.addons[0].name, "Mosquitto broker");
     assert!(home.history && home.zigbee2mqtt_config);
@@ -254,7 +254,11 @@ async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing(
     assert!(integration("another_made_up").is_none(), "unknown and without a device: left out");
     assert!(integration("sun").is_none(), "a tool of the box, not a device");
     assert_eq!(report["radios"], json!({"zigbee2mqtt": 1, "zha": 1, "zwave_js": 0, "matter": 0, "zigbee2mqtt_config": true}));
-    assert_eq!(report["scenes"], json!([{"name": "Soirée", "entities": 2}]));
+    assert_eq!(report["scenes"], json!([{"id": "0", "name": "Soirée", "entities": 2, "actions": 2, "reason": null}]));
+    assert!(report["automations"].as_array().unwrap().iter().all(|a| a["reason"]["fr"].is_string()), "{}", report["automations"]);
+    // To ask us for: the model, never the title of the integration nor the name of its device.
+    assert_eq!(report["missing"]["integrations"], json!([{"domain": "made_up_brand", "devices": 1, "models": ["Acme M1"]}]));
+    assert_eq!(report["missing"]["box_version"], "2026.12.1");
     assert_eq!(report["left"], json!({"history": true, "addons": ["Mosquitto broker"]}));
 
     // The report again, for its admin only; then forgotten.
@@ -305,6 +309,35 @@ async fn fake_hardware() -> (u16, u16) {
     (serve(shelly).await, serve(hue).await)
 }
 
+/// One whole, one in part, one not at all.
+#[cfg(feature = "wasm")]
+const SCENES: &str = "
+- {id: '1', name: Soir, entities: {light.salon: {state: 'on', brightness: 128}, light.chambre: 'off'}}
+- {id: '2', name: Nuit, entities: {light.salon: 'off', input_boolean.nuit: 'on'}}
+- {id: '3', name: Vide, entities: {}}
+";
+
+/// Understood, starting a scene, never chosen, of a device that has not come, with a template.
+#[cfg(feature = "wasm")]
+const AUTOMATIONS: &str = "
+- alias: Lumière au coucher
+  triggers: [{trigger: sun, event: sunset, offset: '-00:30:00'}]
+  conditions: [{condition: state, entity_id: light.chambre, state: 'off'}]
+  actions: [{action: light.turn_on, target: {entity_id: light.salon}, data: {brightness_pct: 40}}, {delay: '00:01:00'}, {action: switch.turn_on, target: {entity_id: switch.congelateur}}]
+- alias: Le soir
+  triggers: [{trigger: time, at: '22:00:00'}]
+  actions: [{action: scene.turn_on, target: {entity_id: scene.soir}}]
+- alias: Pas choisie
+  triggers: [{trigger: time, at: '23:00:00'}]
+  actions: [{scene: scene.soir}]
+- alias: Bouton pressé
+  triggers: [{trigger: state, entity_id: binary_sensor.bouton, to: 'on'}]
+  actions: [{action: light.turn_off, target: {entity_id: light.salon}}]
+- alias: Avec un modèle
+  triggers: [{trigger: time, at: '08:00:00'}]
+  actions: [{action: notify.x, data: {message: '{{ made_up }}'}}]
+";
+
 /// The home of `config`, its hardware on this machine, some of it named by its user.
 #[cfg(feature = "wasm")]
 fn reachable_home(shelly: u16, hue: u16) -> Vec<u8> {
@@ -337,9 +370,17 @@ fn reachable_home(shelly: u16, hue: u16) -> Vec<u8> {
             ]})),
         ),
         // Its room is given to its entity only.
-        ("data/.storage/core.entity_registry", stored(json!({"entities": [{"entity_id": "light.chambre", "device_id": "d2", "area_id": "chambre"}]}))),
-        ("data/scenes.yaml", b"- name: Soir\n  entities: {}\n".to_vec()),
-        ("data/automations.yaml", b"- alias: Arrosage\n".to_vec()),
+        (
+            "data/.storage/core.entity_registry",
+            stored(json!({"entities": [
+                {"entity_id": "light.salon", "device_id": "d1", "unique_id": "l1"},
+                {"entity_id": "light.chambre", "device_id": "d2", "area_id": "chambre", "unique_id": "l2"},
+                {"entity_id": "switch.congelateur", "device_id": "d3", "unique_id": "0200000000C1-switch:0"},
+                {"entity_id": "binary_sensor.bouton", "device_id": "d5", "unique_id": "b"}
+            ]})),
+        ),
+        ("data/scenes.yaml", SCENES.as_bytes().to_vec()),
+        ("data/automations.yaml", AUTOMATIONS.as_bytes().to_vec()),
     ])
 }
 
@@ -405,8 +446,21 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     let id = report["id"].as_str().unwrap().to_string();
     let choice = json!({
         "rooms": [{"id": "salon", "name": "Salon"}, {"id": "chambre", "name": "Étage · Chambre"}, {"id": "garage", "name": "Garage"}],
-        "integrations": ["e-hue", "e-shelly", "e-mqtt"]
+        "integrations": ["e-hue", "e-shelly", "e-mqtt"],
+        "scenes": ["0", "1"],
+        "automations": ["0", "1", "3"]
     });
+    assert_eq!(report["scenes"].as_array().unwrap().iter().map(|s| s["actions"].as_i64().unwrap()).collect::<Vec<_>>(), [2, 1, 0]);
+    assert_eq!(report["automations"].as_array().unwrap().iter().map(|a| a["reason"].is_null()).collect::<Vec<_>>(), [true, true, true, true, false]);
+    // This home already has a routine of its own of another name: it stays as it is.
+    let lea = call(
+        "POST",
+        "/api/routines",
+        &admin,
+        Some(json!({"name": "À moi", "actions": [{"device_id": mine_before[0]["id"], "trait": "switch.relay", "action": "set", "params": {"on": false}}]})),
+    )
+    .await;
+    assert_eq!(lea.0, StatusCode::CREATED, "{}", lea.2);
     let run = format!("/api/import/{id}/run");
     assert_eq!(call("POST", &run, &user, Some(choice.clone())).await.0, StatusCode::FORBIDDEN);
     assert_eq!(call("POST", &run, &admin, Some(json!({"rooms": [{"id": "nowhere", "name": "X"}]}))).await.0, StatusCode::BAD_REQUEST);
@@ -456,7 +510,37 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     assert_eq!(task(&done, "integration:e-netatmo").unwrap()["kind"], "account", "told though not chosen: {done}");
     assert!(task(&done, "integration:e-ics").is_none(), "it could be taken, and was not chosen");
     assert_eq!(task(&done, "radio:zha").unwrap()["names"], json!(["Bouton"]));
-    assert_eq!((task(&done, "scenes").unwrap()["names"].clone(), task(&done, "automations").unwrap()["names"].clone()), (json!(["Soir"]), json!(["Arrosage"])));
+
+    // The scenes are routines, the automations are there and off; the rest is told, with its reason.
+    let named = |v: &Value| v.as_array().unwrap().iter().map(|x| x["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let notes = |v: &Value, key: &str| named(&task(v, key).unwrap()["notes"]);
+    assert_eq!((done["routines"].clone(), done["automations"].clone(), done["pending"].clone()), (json!(2), json!(2), json!(["Bouton pressé"])), "{done}");
+    assert_eq!((notes(&done, "scenes"), notes(&done, "automations")), (vec!["Vide".into(), "Nuit".into()], vec!["Avec un modèle".into()]), "{done}");
+    assert_eq!(task(&done, "automations").unwrap()["names"], json!(["Lumière au coucher", "Le soir"]));
+    assert_eq!(done["missing"]["integrations"], json!([]), "all of them have a module or a radio network");
+    let id_of = |name: &str| lamps.iter().find(|d| d["name"] == name).unwrap()["id"].clone();
+    let (salon_lamp, chambre_lamp) = (id_of("Lampe du salon"), id_of("Lampe de la chambre"));
+    let routines = call("GET", "/api/routines", &admin, None).await.1;
+    let routine = |name: &str| routines.as_array().unwrap().iter().find(|r| r["name"] == name).cloned().unwrap_or_else(|| panic!("{routines}"));
+    let set = |d: &Value, params: Value| json!({"device_id": d, "trait": "light", "action": "set", "params": params});
+    let mut soir = routine("Soir")["actions"].as_array().unwrap().clone();
+    soir.sort_by_key(|a| a["device_id"] != salon_lamp);
+    assert_eq!(soir, [set(&salon_lamp, json!({"on": true, "brightness": 50})), set(&chambre_lamp, json!({"on": false}))]);
+    assert_eq!(routine("Nuit")["actions"], json!([set(&salon_lamp, json!({"on": false}))]));
+    let automations = call("GET", "/api/automations", &admin, None).await.1;
+    assert_eq!(automations.as_array().unwrap().len(), 2, "{automations}");
+    assert!(automations.as_array().unwrap().iter().all(|a| a["enabled"] == false), "{automations}");
+    let rule = |name: &str| automations.as_array().unwrap().iter().find(|a| a["name"] == name).cloned().unwrap();
+    let dusk = rule("Lumière au coucher");
+    assert_eq!(dusk["triggers"][0]["offset_minutes"], -30, "{dusk}");
+    assert_eq!((dusk["conditions"][0]["device_id"].clone(), dusk["conditions"][0]["value"].clone()), (chambre_lamp, json!(false)), "{dusk}");
+    let relay = plug.iter().find(|d| d["traits"].to_string().contains("switch.relay")).unwrap();
+    assert_eq!(
+        (dusk["actions"][0]["device_id"].clone(), dusk["actions"][1]["seconds"].clone(), dusk["actions"][2]["device_id"].clone()),
+        (salon_lamp, json!(60), relay["id"].clone()),
+        "not the plug of the other bridge: {dusk}"
+    );
+    assert_eq!(rule("Le soir")["actions"][0]["routine_id"], routine("Soir")["id"]);
     assert_eq!(call("PUT", "/api/import/last/tasks/radio:zha", &user, Some(json!({"done": true}))).await.0, StatusCode::FORBIDDEN);
     assert_eq!(call("PUT", "/api/import/last/tasks/nothing", &admin, Some(json!({"done": true}))).await.0, StatusCode::NOT_FOUND);
     assert_eq!(task(&call("PUT", "/api/import/last/tasks/radio:zha", &admin, Some(json!({"done": true}))).await.1, "radio:zha").unwrap()["done"], true);
@@ -473,6 +557,11 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     assert_eq!(call("GET", "/api/sources", &admin, None).await.1.as_array().unwrap().len(), sources.as_array().unwrap().len());
     let devices = call("GET", "/api/devices", &admin, None).await.1;
     assert_eq!(devices.as_array().unwrap().iter().find(|d| d["id"] == lamp).unwrap()["room_id"], Value::Null);
+    // Nor the routines and the automations, found the same by the devices already here.
+    assert_eq!((done["routines"].clone(), done["automations"].clone()), (json!(0), json!(0)), "{done}");
+    assert_eq!((notes(&done, "scenes"), notes(&done, "automations")), (vec!["Vide".into(), "Nuit".into()], vec!["Avec un modèle".into()]), "{done}");
+    assert_eq!(call("GET", "/api/routines", &admin, None).await.1.as_array().unwrap().len(), 3);
+    assert_eq!(call("GET", "/api/automations", &admin, None).await.1.as_array().unwrap().len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

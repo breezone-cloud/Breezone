@@ -3,6 +3,9 @@
 
 use zeroize::Zeroize;
 
+use super::rules::{Do, Note, Rule};
+use crate::traits::Label;
+
 /// Where the home comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -98,15 +101,24 @@ impl std::fmt::Debug for Integration {
 
 #[derive(Debug, Clone)]
 pub struct Scene {
+    /// Its rank in the box.
+    pub id: String,
     pub name: String,
-    /// The entities it sets.
-    pub entities: Vec<String>,
+    /// How many entities it sets.
+    pub entities: usize,
+    pub steps: Vec<Do>,
+    /// What cannot be set of it, and why.
+    pub left: Vec<Note>,
 }
 
 #[derive(Debug, Clone)]
 pub struct Automation {
+    /// Its rank in the box.
+    pub id: String,
     pub name: String,
     pub enabled: bool,
+    /// What it does, or why it cannot be taken over.
+    pub rule: Result<Rule, Label>,
 }
 
 #[derive(Debug, Clone)]
