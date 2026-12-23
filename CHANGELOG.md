@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.11] - 2026-12-23
+
 ### Added
 
 - Move in from Home Assistant: give Breezone a backup (encrypted or not), choose what to take, and it
@@ -41,6 +43,8 @@ All notable changes are documented here. The format follows
 - The cards of the lights, shutters, plugs, zones and heaters are no longer cut in a narrow block of
   the overview: their columns follow the width of the block, a long name gets smaller then goes on
   two lines, and every mode of a heater can be reached.
+- In a block of a room or of a type of devices, the line of a heater says its mode: it always said it
+  was off.
 - The scrollbars of the web interface take the colours of the theme (the one of the menu was white in
   the dark theme).
 

@@ -11,8 +11,10 @@ import {
   watts,
 } from "@/lib/format"
 import { primaryText } from "@/lib/generic-device"
+import { heaterMode, isHeater } from "@/lib/heaters"
 import { t } from "@/lib/i18n"
 import { cameraEvent, sensorText } from "@/lib/sensors"
+import { HEATER_MODE_LABEL, HEATER_MODE_TONE } from "@/components/heaters"
 import { zoneOf } from "./model"
 
 const state = (d: DeviceView) => (d.state ?? {}) as Record<string, unknown>
@@ -33,6 +35,19 @@ export function look(
   if (!d.available) return { ...none, text: t("indisponible") }
   switch (deviceType(d).id) {
     case "climate": {
+      // An electric heater has a mode, not an on and off nor a setpoint.
+      if (isHeater(d)) {
+        const mode = heaterMode(d)
+        const temp = num(s.room_temp)
+        const p = num(s.power)
+        return {
+          ...none,
+          text: mode && HEATER_MODE_LABEL[mode],
+          value:
+            temp !== null ? formatTemp(temp) : p !== null ? watts(p) : null,
+          tone: mode && mode !== "off" ? HEATER_MODE_TONE[mode].text : null,
+        }
+      }
       const on = s.on === true
       const temp = num(s.room_temp)
       const mode =
