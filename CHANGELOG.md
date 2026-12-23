@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.13] - 2026-12-23
+
 ### Added
 
 - Ambience: the playlist of each deck shows under it, with the titles to come: play one, move it, remove
@@ -22,6 +24,7 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Mobile app: the card of a zone no longer grows when its status text is too long.
 - Adding a module: an Airzone WebServer reached by Wi-Fi and by cable is listed once.
 - Moving in from another box: the router of the network is no longer listed among the integrations
   Breezone does not support.
