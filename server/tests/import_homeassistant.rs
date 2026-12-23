@@ -179,6 +179,10 @@ fn what_is_not_a_backup_is_refused() {
     assert!(matches!(read(&backup("homeassistant.tar", huge, false)[..], None), Err(ReadError::TooBig(name)) if name.contains("device_registry")));
 }
 
+/// One server at a time: the modules installed and the backups read are those of the process, and a
+/// test that ends removes its folder, with the modules another would still open.
+static ONE_SERVER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn serve(router: axum::Router) -> u16 {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -193,6 +197,7 @@ async fn token(http: &reqwest::Client, base: &str, path: &str, user: &str) -> St
 
 #[tokio::test]
 async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing() {
+    let _one = ONE_SERVER.lock().await;
     let dir = std::env::temp_dir().join(format!("breezone-import-ha-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
@@ -341,6 +346,7 @@ fn reachable_home(shelly: u16, hue: u16) -> Vec<u8> {
 #[cfg(feature = "wasm")]
 #[tokio::test]
 async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_room() {
+    let _one = ONE_SERVER.lock().await;
     use std::time::Duration;
     let dir = std::env::temp_dir().join(format!("breezone-import-run-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -369,16 +375,8 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     let (s, mine, _) = call("POST", "/api/sources", &admin, Some(json!({"driver": "shelly", "name": "Congélateur", "config": {"host": format!("localhost:{other}")}}))).await;
     assert_eq!(s, StatusCode::CREATED, "{mine}");
     let list = |v: &Value, source: i64| -> Vec<Value> { v.as_array().unwrap().iter().filter(|d| d["source_id"] == source).cloned().collect() };
-    // Its devices come with its first reading, some time after the answer.
-    let mut mine_before = vec![];
-    for _ in 0..300 {
-        mine_before = list(&call("GET", "/api/devices", &admin, None).await.1, mine["id"].as_i64().unwrap());
-        if !mine_before.is_empty() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    assert!(!mine_before.is_empty(), "the plug is never read");
+    let mine_before = list(&call("GET", "/api/devices", &admin, None).await.1, mine["id"].as_i64().unwrap());
+    assert!(!mine_before.is_empty());
 
     // A room of what another Breezone server shares, which has the name of one of the box.
     let db = &state.db;
