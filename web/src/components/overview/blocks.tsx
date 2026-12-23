@@ -66,6 +66,7 @@ import { RoomIcon } from "@/lib/room-icons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import { InternetBlock } from "./internet-block"
 import { ChartBlock, VentilationRoomsChart } from "./chart-block"
 import { SheddingBlock } from "@/components/shedding"
 import {
@@ -1051,6 +1052,8 @@ export function BlockView({
           tall={c.tall === true}
         />
       )
+    case "internet":
+      return <InternetBlock hours={Number(c.hours ?? 24)} />
     case "weather":
       return <WeatherBlock editing={editing} />
     case "scenes":

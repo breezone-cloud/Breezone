@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ofThisServer, useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
+import { isInternet } from "@/lib/internet"
 import { AccountCard, kindOf } from "@/components/account"
 import { AddModuleDialog } from "@/components/add-module"
 import { LibraryPanel } from "@/components/library-panel"
@@ -552,7 +553,8 @@ function DeviceRow({
           )}
         </div>
       )}
-      {!measuresEnergy && (
+      {/* The Internet connection is nowhere in the house; a room it was given can be taken back. */}
+      {!measuresEnergy && !(isInternet(device) && device.room_id === null) && (
         <RoomSelect
           deviceId={device.id}
           roomId={device.room_id}
@@ -1594,6 +1596,66 @@ const DRIVER: Record<
     writes: t("marche, mode, consigne, ventilation"),
     note: t(
       "Climatiseurs Gree et marques au même module Wi-Fi (Cooper & Hunter, Sinclair, Tosot, Ekokai…), déjà connectés au Wi-Fi avec l'appli Gree+ ou EWPE Smart. Donnez une adresse fixe à l'unité dans la box."
+    ),
+  },
+  midea: {
+    icon: AirVent,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Module Wi-Fi Midea sur le réseau local ; un compte n'est demandé qu'une fois, pour la clé des appareils récents"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t("marche, mode, consigne, température de la pièce, ventilation"),
+    writes: t("marche, mode, consigne, ventilation"),
+    note: t(
+      "Climatiseurs déjà connectés au Wi-Fi avec l'appli MSmartHome ou NetHome Plus. Pour un appareil récent, donnez l'e-mail et le mot de passe de cette appli : Breezone demande la clé de l'appareil à Midea, la garde, puis le pilote sans cloud. Donnez une adresse fixe à l'unité dans la box."
+    ),
+  },
+  mitsubishi_heavy: {
+    icon: AirVent,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Module Wi-Fi WF-RAC sur le réseau local, sans cloud"),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "marche, mode, consigne, températures de la pièce et de l'extérieur, ventilation"
+    ),
+    writes: t("marche, mode, consigne, ventilation"),
+    note: t(
+      "Climatiseurs déjà connectés au Wi-Fi avec l'appli Smart M-Air. L'appareil retient quatre clients au plus : Breezone en prend un. Donnez une adresse fixe à l'unité dans la box."
+    ),
+  },
+  dyson: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson"
+    ),
+    every: t("toutes les 20 s"),
+    reads: t(
+      "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle"
+    ),
+    writes: t(
+      "marche, vitesse, mode, oscillation, chauffage et réglages du modèle"
+    ),
+    note: t(
+      "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge."
+    ),
+  },
+  philips_air: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte"
+    ),
+    every: t("toutes les 20 s"),
+    reads: t(
+      "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle"
+    ),
+    writes: t(
+      "marche, vitesse, mode, oscillation, chauffage et réglages du modèle"
+    ),
+    note: t(
+      "Appareils déjà connectés au Wi-Fi avec l'appli Air+. Donnez une adresse fixe à l'appareil dans la box."
     ),
   },
   heatzy: {

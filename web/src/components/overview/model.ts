@@ -8,6 +8,7 @@ import type {
   TraitInfo,
 } from "@/lib/api"
 import { deviceType, typeOrder } from "@/lib/device-icons"
+import { fieldOf } from "@/lib/generic-device"
 import { lang, t } from "@/lib/i18n"
 import { TRAIT } from "@/lib/traits.generated"
 
@@ -60,6 +61,7 @@ export type BlockType =
   | "plug_vacuums"
   | "plug_fans"
   | "favorites"
+  | "internet"
 
 export type EnergyFlow = "solar" | "home" | "battery" | "grid"
 
@@ -111,6 +113,7 @@ export const BLOCK_LABEL: Record<BlockType, string> = {
   plug_vacuums: t("Aspirateurs robots"),
   plug_fans: t("Ventilateurs"),
   favorites: t("Favoris"),
+  internet: t("Débit, temps de réponse et coupures"),
 }
 
 /** Where a type of block comes from: the page it is a part of (the menu of blocks groups them). */
@@ -162,6 +165,7 @@ export const BLOCK_GROUP: Record<BlockType, string> = {
   plug_vacuums: t("Prises et télécommandes"),
   plug_fans: t("Prises et télécommandes"),
   favorites: t("Vue d'ensemble"),
+  internet: t("Connexion internet"),
 }
 
 export const FLOW_LABEL: Record<EnergyFlow, string> = {
@@ -226,6 +230,7 @@ export const DEFAULT_SIZE: Record<BlockType, DashboardSize> = {
   plug_vacuums: "full",
   plug_fans: "full",
   favorites: "full",
+  internet: "half",
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10)
@@ -326,7 +331,11 @@ export function chartFields(d: DeviceView, traits: TraitInfo[]) {
         f.history !== false &&
         !out.some((o) => o.name === f.name)
       )
-        out.push({ name: f.name, label: f.label[lang()], unit: f.unit })
+        out.push({
+          name: f.name,
+          label: f.label[lang()],
+          unit: fieldOf(f, d.state).unit,
+        })
   }
   return out
 }

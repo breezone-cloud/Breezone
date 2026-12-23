@@ -1,0 +1,64 @@
+{
+  "id": "philips_air",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Philips Air+",
+    "es": "Philips Air+",
+    "fr": "Philips Air+"
+  },
+  "description": {
+    "en": "Philips air purifiers, humidifiers, fans and heaters of the Air+ app, read and driven on the local network, without an account",
+    "es": "Purificadores de aire, humidificadores, ventiladores y calefactores Philips de la aplicación Air+, leídos y controlados en la red local, sin cuenta",
+    "fr": "Purificateurs d'air, humidificateurs, ventilateurs et chauffages Philips de l'appli Air+, lus et pilotés sur le réseau local, sans compte"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "fan@1.0",
+      "climate.zone@1.1",
+      "environment.sensor@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Purificateurs d'air Philips Séries 800 à 5000i (AC0850, AC1214, AC1715, AC2729, AC2889, AC2939, AC3033, AC3829, AC4236, AC4550…)",
+    "Humidificateurs Philips HU1509, HU1510, HU4209, HU4210, HU5710",
+    "Ventilateurs et chauffages Philips CX3120, CX3550, CX5120, AMF765, AMF870"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 5683,
+        "hello": "52020001425ab3737973036465760473796e63ff3432353234353541"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 20
+}

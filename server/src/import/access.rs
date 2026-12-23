@@ -52,6 +52,7 @@ const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "homekit", "hue", "nan
 const ACCOUNTS: &[&str] = &[
     "agenda",
     "anker_cloud",
+    "dyson_cloud",
     "ecovacs",
     "electricity_maps",
     "entsoe",

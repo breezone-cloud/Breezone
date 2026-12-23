@@ -355,6 +355,9 @@ pub async fn charted(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let devices = db::list_devices(&state.db).await?;
     let mut by_device: BTreeMap<i64, Vec<String>> = BTreeMap::new();
     for (id, field) in db::charted_fields(&state.db, since).await? {
+        if field == crate::traits::YES_NO {
+            continue;
+        }
         by_device.entry(id).or_default().push(field);
     }
     for (inst, system, zone, temp, humidity, setpoint) in db::charted_zones(&state.db, since).await? {

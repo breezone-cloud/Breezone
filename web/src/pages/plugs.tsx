@@ -28,6 +28,7 @@ import {
 } from "@/lib/plug-kinds"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
 import { fieldText, traitOf } from "@/lib/generic-device"
+import { presetLabel } from "@/lib/fan-presets"
 import { lang, t, tn } from "@/lib/i18n"
 import { minutesText, UsageIcon } from "@/lib/plug-usage"
 import { cn } from "@/lib/utils"
@@ -819,7 +820,7 @@ function FanCard({ d, room }: { d: DeviceView; room?: string }) {
     : [
         on ? t("En marche") : t("Arrêté"),
         on && speed !== null ? `${speed} %` : null,
-        on && typeof s.preset === "string" ? s.preset : null,
+        on && typeof s.preset === "string" ? presetLabel(s.preset) : null,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -886,7 +887,7 @@ function FanCard({ d, room }: { d: DeviceView; room?: string }) {
           >
             {presets.map((k) => (
               <ToggleGroupItem key={k} value={k}>
-                {k}
+                {presetLabel(k)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

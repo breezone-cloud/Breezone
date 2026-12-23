@@ -43,11 +43,18 @@ const device = (d: Partial<DeviceView>) =>
 describe("the devices to place", () => {
   it("leaves out what is not in a room", () => {
     const of = (kind: string, ...traits: string[]) =>
-      inTheHouse({ kind, traits })
+      inTheHouse({ kind, traits, source: "" })
     expect(of("gateway", "gateway@1.0")).toBe(false)
     expect(of("sensor", "generic.sensor@1.1")).toBe(false)
     expect(of("sensor", "environment.sensor@1.0")).toBe(true)
     expect(of("shutter", "cover.position@1.0")).toBe(true)
+    expect(
+      inTheHouse({
+        kind: "other",
+        traits: ["generic.button@1.0"],
+        source: "internet",
+      })
+    ).toBe(false)
   })
   it("shows nothing of another installation", () => {
     const here = { id: 1, access: "local" } as Installation

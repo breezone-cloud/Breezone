@@ -229,6 +229,10 @@ pub fn get(name: &str, version: u32) -> Option<&'static Trait> {
     catalog().iter().find(|t| t.name == name && t.version == version)
 }
 
+/// The word a generic measure says (`generic.sensor@1`): only its yes and no have a history, which
+/// `/api/devices/charted` leaves out (not a number a chart of any client can name).
+pub const YES_NO: &str = "code";
+
 /// A field worth a history: a measure, not a setting or a fixed value of the hardware.
 pub fn keeps_history(field: &str) -> bool {
     !catalog().iter().flat_map(|t| &t.state).any(|f| f.name == field && !f.history)

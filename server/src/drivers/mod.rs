@@ -640,6 +640,20 @@ fn number(v: &Value) -> Option<f64> {
     v.as_f64().or_else(|| v.as_bool().map(|b| if b { 1.0 } else { 0.0 }))
 }
 
+/// What the history keeps of a field: its number, or 1 and 0 for the « yes » and « no » of a measure
+/// (its mean is the share of the time it was so: how long the Internet was up). Settings and fixed
+/// values of the hardware have no history.
+fn recorded(field: &str, v: &Value) -> Option<f64> {
+    if field == crate::traits::YES_NO {
+        return match v.as_str()? {
+            "yes" => Some(1.0),
+            "no" => Some(0.0),
+            _ => None,
+        };
+    }
+    crate::traits::keeps_history(field).then(|| number(v)).flatten()
+}
+
 /// A device of a source, with its last known state.
 #[derive(Debug, Clone)]
 pub struct SourceDevice {
@@ -1006,11 +1020,7 @@ impl Runtime {
                         }
                         let pending = r.pending.entry(reference.clone()).or_default();
                         for (field, v) in state {
-                            // Settings and fixed values of the hardware have no history.
-                            if !crate::traits::keeps_history(field) {
-                                continue;
-                            }
-                            let Some(v) = number(v) else { continue };
+                            let Some(v) = recorded(field, v) else { continue };
                             let p = pending.entry(field.clone()).or_insert(Pending { sum: 0.0, count: 0, last: v });
                             p.sum += v;
                             p.count += 1;
@@ -2049,6 +2059,15 @@ mod tests {
         assert_eq!(times().await.len(), 13);
         assert_eq!(times().await.last(), Some(&(end + 1800)));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_yes_or_no_has_a_history() {
+        assert_eq!(recorded("code", &"yes".into()), Some(1.0));
+        assert_eq!(recorded("code", &"no".into()), Some(0.0));
+        assert_eq!(recorded("code", &"locked".into()), None);
+        assert_eq!(recorded("value", &18.5.into()), Some(18.5));
+        assert_eq!(recorded("unit", &"ms".into()), None);
     }
 
     #[test]

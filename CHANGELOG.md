@@ -6,6 +6,29 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Midea air conditioners and the brands with the same Wi-Fi module (Comfee, Inventor, Kaisai, Qlima…),
+  on the local network: on, mode, setpoint, fan and temperature of the room. Recent units ask once for
+  the account of their app, to get their key.
+- Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi module, on the local network.
+- Dyson fans, purifiers, heaters and humidifiers, on the local network, with the key of their label or of
+  the Dyson account.
+- Philips air purifiers, humidifiers, fans and heaters of the Air+ app, on the local network, without an
+  account.
+- Overview: a block for the Internet connection, with its download and upload speed, its response time
+  and its outages on one chart, over 24 hours or 7 days. Outages are recorded from this version on.
+- Adding a block: a search over all the blocks.
+
+### Changed
+
+- Internet connection: its measures no longer ask for a room.
+- Fans: the names of their modes are translated.
+
+### Fixed
+
+- Charts of a generic measure show its unit.
+
 ## [0.20.0-beta.13] - 2026-12-23
 
 ### Added

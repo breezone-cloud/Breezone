@@ -261,6 +261,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-dyson"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "sha2 0.11.1",
+]
+
+[[package]]
+name = "breezone-module-dyson-cloud"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "base64",
+ "breezone-module-sdk",
+ "cbc",
+]
+
+[[package]]
 name = "breezone-module-ecovacs"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -561,10 +580,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-midea"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "breezone-module-sdk",
+ "cbc",
+ "getrandom 0.4.3",
+ "hex",
+ "hmac 0.13.0",
+ "md-5",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-misbehave"
 version = "0.0.0"
 dependencies = [
  "wit-bindgen",
+]
+
+[[package]]
+name = "breezone-module-mitsubishi-heavy"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -659,6 +700,18 @@ name = "breezone-module-overkiz"
 version = "1.1.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-philips-air"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "breezone-module-sdk",
+ "cbc",
+ "hex",
+ "md-5",
+ "sha2 0.11.1",
 ]
 
 [[package]]

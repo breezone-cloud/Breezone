@@ -230,6 +230,7 @@ async fn accounts_are_linked_used_and_removed() {
             "anker_cloud",
             "deezer",
             "deltadore",
+            "dyson_cloud",
             "ecovacs",
             "entsoe",
             "ezviz",
@@ -260,6 +261,7 @@ async fn accounts_are_linked_used_and_removed() {
     assert!([
         "airzone",
         "deltadore",
+        "dyson_cloud",
         "ecovacs",
         "entsoe",
         "ezviz",

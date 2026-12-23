@@ -1156,6 +1156,11 @@ async fn the_shipped_modules_load() {
         ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
         ("nuki", json!({"host": "192.168.1.93"})),
         ("rainbird", json!({"host": "192.168.1.94"})),
+        // The unit is searched for at the first description, not before.
+        ("midea", json!({"host": "192.168.1.95"})),
+        ("mitsubishi_heavy", json!({"host": "192.168.1.96"})),
+        ("dyson", json!({"host": "192.168.1.97"})),
+        ("philips_air", json!({"host": "192.168.1.98"})),
         ("synology_dsm", json!({"host": "192.168.1.10", "username": "breezone"})),
         // Read at the first description, not before.
         ("agenda", json!({"url": "https://agenda.example.com/basic.ics", "timezone": "Europe/Paris"})),

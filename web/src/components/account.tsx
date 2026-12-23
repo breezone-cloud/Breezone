@@ -12,6 +12,7 @@ import {
   House,
   Loader2,
   Music,
+  Fan,
   Plug,
   Puzzle,
   RefreshCw,
@@ -384,6 +385,40 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
       "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
     ),
   },
+  dyson_cloud: {
+    title: "Dyson",
+    icon: Fan,
+    description: t(
+      "Le compte de l'appli MyDyson, une seule fois, pour la clé et le nom de vos appareils. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Dyson et connectez : Dyson envoie un code par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+      t(
+        "Ajoutez ensuite les appareils dans Modules (Dyson) : la recherche sur le réseau les trouve."
+      ),
+    ],
+    link: { url: "https://www.dyson.fr", label: "dyson.fr" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Dyson") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "country",
+        label: t("Pays du compte (FR, ES, GB… ; vide : FR)"),
+        optional: true,
+      },
+      {
+        name: "code",
+        label: t("Code reçu par e-mail (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
+    ),
+  },
   xiaomi_cloud: {
     title: "Xiaomi",
     icon: Plug,
@@ -600,7 +635,12 @@ function summary(a: AccountView): string | null {
     c.devices
   )
     return t("{n} appareil(s)", { n: c.devices.length })
-  if ((a.kind === "meross_cloud" || a.kind === "xiaomi_cloud") && c.email)
+  if (
+    (a.kind === "meross_cloud" ||
+      a.kind === "xiaomi_cloud" ||
+      a.kind === "dyson_cloud") &&
+    c.email
+  )
     return t("{email} : {n} appareil(s)", {
       email: c.email,
       n: c.devices?.length ?? 0,

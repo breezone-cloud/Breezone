@@ -13,7 +13,7 @@ const MODULES = join(SITE, "..", "modules")
 // The sections in their order on the page, with their modules. A module missing here goes to "home" and is reported, to be placed.
 const CATEGORIES = {
   bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "tasmota", "smlight", "overkiz", "energeasy_connect"],
-  climate: ["airzone", "daikin", "gree", "heatzy", "hoben", "renson", "lg_thinq"],
+  climate: ["airzone", "daikin", "gree", "midea", "mitsubishi_heavy", "dyson", "philips_air", "heatzy", "hoben", "renson", "lg_thinq"],
   energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps"],
   prices: ["edf", "rte", "linky", "entsoe", "nordpool", "octopus", "pvpc", "weather", "met", "openweathermap"],
   lights: ["hue", "lifx", "elgato", "govee", "nanoleaf", "twinkly", "wled", "wiz", "yeelight", "magichome"],
@@ -39,7 +39,7 @@ const TITLES = {
 // Modules that are not integrations of their own.
 const SKIP = new Set(["ambiance", "airzone_local"])
 // The account or the cloud twin of a module, shown on the card of that module.
-const MERGE = { anker_cloud: "anker", meross_cloud: "meross", xiaomi_cloud: "xiaomi", deltadore: "tydom" }
+const MERGE = { anker_cloud: "anker", meross_cloud: "meross", xiaomi_cloud: "xiaomi", dyson_cloud: "dyson", deltadore: "tydom" }
 // Names for the site, when the one of the manifest says how it connects rather than what it is.
 const NAMES = {
   hue: "Philips Hue",

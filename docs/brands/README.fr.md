@@ -12,10 +12,14 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 |---|---|---|
 | [Airzone](airzone.fr.md) | réseau local et compte cloud | ✅ |
 | [Daikin](daikin.fr.md) | réseau local | 🔜 |
+| [Dyson](dyson.fr.md) | réseau local | 🔜 |
 | [Gree](gree.fr.md) | réseau local | 🔜 |
 | [Heatzy](heatzy.fr.md) | compte cloud | 🔜 |
 | [Hoben · Fondis](hoben.fr.md) | réseau local | ✅ 🟡 |
+| [Midea](midea.fr.md) | réseau local | 🔜 |
+| [Mitsubishi Heavy](mitsubishi-heavy.fr.md) | réseau local | 🔜 |
 | [Netatmo · Legrand](netatmo.fr.md) | compte cloud | ✅ 🟡 🔜 |
+| [Philips Air+](philips-air.fr.md) | réseau local | 🔜 |
 | [Renson](renson.fr.md) | réseau local | ✅ |
 
 ## Énergie : solaire, batteries, compteurs

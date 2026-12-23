@@ -8,6 +8,51 @@ const en: Record<string, string> = {
     "on and off, brightness, white, colour",
   "Key Light, Key Light Air, Key Light Mini, Ring Light et Light Strip déjà connectés au Wi-Fi avec l'appli Control Center.":
     "Key Light, Key Light Air, Key Light Mini, Ring Light and Light Strip already on the Wi-Fi with the Control Center app.",
+  "Module Wi-Fi Midea sur le réseau local ; un compte n'est demandé qu'une fois, pour la clé des appareils récents":
+    "Midea Wi-Fi module on the local network; an account is asked only once, for the key of recent units",
+  "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle":
+    "on, speed, mode, oscillation, heating, air quality, temperature and humidity, depending on the model",
+  "marche, vitesse, mode, oscillation, chauffage et réglages du modèle":
+    "on, speed, mode, oscillation, heating and settings of the model",
+  "Module Wi-Fi WF-RAC sur le réseau local, sans cloud":
+    "WF-RAC Wi-Fi module on the local network, without the cloud",
+  "marche, mode, consigne, températures de la pièce et de l'extérieur, ventilation":
+    "on, mode, setpoint, room and outdoor temperatures, fan",
+  "Climatiseurs déjà connectés au Wi-Fi avec l'appli Smart M-Air. L'appareil retient quatre clients au plus : Breezone en prend un. Donnez une adresse fixe à l'unité dans la box.":
+    "Air conditioners already connected to the Wi-Fi with the Smart M-Air app. The unit remembers four clients at most: Breezone takes one. Give the unit a fixed address in your router.",
+  "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
+    "Direct connection to the machine (MQTT) on the local network, with the key of its label or of the Dyson account",
+  "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
+    "Machines already connected to the Wi-Fi with the MyDyson app. Link the Dyson account in Accounts and services, or copy the Wi-Fi name and password of the label. Vacuum cleaners are not supported.",
+  "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":
+    "Local protocol of the Air+ app (CoAP, UDP 5683), without an account",
+  "Appareils déjà connectés au Wi-Fi avec l'appli Air+. Donnez une adresse fixe à l'appareil dans la box.":
+    "Appliances already connected to the Wi-Fi with the Air+ app. Give the appliance a fixed address in your router.",
+  "Le compte de l'appli MyDyson, une seule fois, pour la clé et le nom de vos appareils. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud.":
+    "The account of the MyDyson app, once, for the key and the name of your machines. Breezone does not keep the password, then drives the machines locally, without the cloud.",
+  "Saisissez l'e-mail et le mot de passe du compte Dyson et connectez : Dyson envoie un code par e-mail.":
+    "Enter the e-mail and password of the Dyson account and connect: Dyson sends a code by e-mail.",
+  "Ajoutez ensuite les appareils dans Modules (Dyson) : la recherche sur le réseau les trouve.":
+    "Then add the machines in Modules (Dyson): the network search finds them.",
+  "E-mail du compte Dyson": "E-mail of the Dyson account",
+  "Pays du compte (FR, ES, GB… ; vide : FR)":
+    "Country of the account (FR, ES, GB…; empty: FR)",
+  "Automatique +": "Automatic +",
+  Nuit: "Night",
+  Sommeil: "Sleep",
+  "Sommeil, allergies": "Sleep, allergies",
+  Doux: "Gentle",
+  Faible: "Low",
+  Fort: "High",
+  Turbo: "Turbo",
+  Allergènes: "Allergens",
+  Bactéries: "Bacteria",
+  Pollution: "Pollution",
+  Gaz: "Gas",
+  Naturel: "Natural",
+  "Vitesse {n}": "Speed {n}",
+  "Climatiseurs déjà connectés au Wi-Fi avec l'appli MSmartHome ou NetHome Plus. Pour un appareil récent, donnez l'e-mail et le mot de passe de cette appli : Breezone demande la clé de l'appareil à Midea, la garde, puis le pilote sans cloud. Donnez une adresse fixe à l'unité dans la box.":
+    "Air conditioners already connected to the Wi-Fi with the MSmartHome or NetHome Plus app. For a recent unit, give the e-mail and password of that app: Breezone asks Midea for the key of the unit, keeps it, then drives it without the cloud. Give the unit a fixed address in your router.",
   "API locale du module Wi-Fi Gree (UDP chiffré) : sans compte":
     "Local API of the Gree Wi-Fi module (encrypted UDP): no account",
   "marche, mode, consigne, température de la pièce, ventilation":
@@ -1350,6 +1395,7 @@ const en: Record<string, string> = {
     "The key is given to the Healthbox, which keeps it: Breezone does not store it.",
   "API locale de la Healthbox : aucun compte Renson nécessaire":
     "Local API of the Healthbox: no Renson account needed",
+  "toutes les 20 s": "every 20 s",
   "toutes les 30 s": "every 30 s",
   "débit d'air de la maison et de chaque bouche, profil, boost en cours, qualité de l'air et pièce la plus en demande ; avec la clé API : humidité, CO₂, COV et température de chaque pièce":
     "air flow of the house and of each valve, profile, current boost, air quality and the room most in demand; with the API key: humidity, CO₂, VOC and temperature of each room",
@@ -4522,6 +4568,15 @@ const en: Record<string, string> = {
   Climat: "Climate",
   "Son et TV": "Sound and TV",
   "Choisir l'offre du contrat": "Choose the contract's offer",
+  "Débit, temps de réponse et coupures":
+    "Download and upload speed, response time and outages",
+  "Rechercher un bloc": "Search for a block",
+  Coupure: "Outage",
+  "Internet accessible": "Internet reachable",
+  "Temps de réponse": "Response time",
+  "Débit descendant": "Download",
+  "Débit montant": "Upload",
+  "Connexion internet": "Internet connection",
 }
 
 export default en

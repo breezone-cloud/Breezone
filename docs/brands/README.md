@@ -12,10 +12,14 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 |---|---|---|
 | [Airzone](airzone.md) | local network and cloud account | ✅ |
 | [Daikin](daikin.md) | local network | 🔜 |
+| [Dyson](dyson.md) | local network | 🔜 |
 | [Gree](gree.md) | local network | 🔜 |
 | [Heatzy](heatzy.md) | cloud account | 🔜 |
 | [Hoben · Fondis](hoben.md) | local network | ✅ 🟡 |
+| [Midea](midea.md) | local network | 🔜 |
+| [Mitsubishi Heavy](mitsubishi-heavy.md) | local network | 🔜 |
 | [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
+| [Philips Air+](philips-air.md) | local network | 🔜 |
 | [Renson](renson.md) | local network | ✅ |
 
 ## Energy: solar, batteries, meters

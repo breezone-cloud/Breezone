@@ -1,5 +1,6 @@
 import type { DeviceView, Installation, Room } from "@/lib/api"
 import { traitName } from "@/lib/device-icons"
+import { isInternet } from "@/lib/internet"
 import { goesWith } from "@/lib/selected-installation"
 
 /** « RdcCuisine », « RDC-cuisine » → rdc, cuisine: Airzone names have no spaces. */
@@ -75,7 +76,8 @@ const ROOMLESS = new Set([
 ])
 
 /** Whether a device is somewhere in the house, so that its room is worth asking. */
-export const inTheHouse = (d: Pick<DeviceView, "kind" | "traits">) =>
+export const inTheHouse = (d: Pick<DeviceView, "kind" | "traits" | "source">) =>
+  !isInternet(d) &&
   [d.kind, ...d.traits.map(traitName)].some(
     // « sensor » says nothing of what is measured: its traits do.
     (n) => n !== "sensor" && !ROOMLESS.has(n)

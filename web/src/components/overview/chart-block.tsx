@@ -44,6 +44,9 @@ type Curve = {
 
 const suffix = (unit: string) =>
   unit === "°C" ? "°" : unit === "%" ? " %" : unit ? ` ${unit}` : ""
+/** The unit beside each number of an axis; a long one (Mbit/s) does not fit, the legend tells it. */
+const axisSuffix = (unit: string) =>
+  unit.length > 4 ? "" : suffix(unit).trim()
 const show = (v: number, unit: string) =>
   `${number(v, Math.abs(v) < 10 ? 1 : 0)}${suffix(unit)}`
 
@@ -193,7 +196,7 @@ function Curves({
                   tickCount={3}
                   allowDecimals={false}
                   tickFormatter={(v: number) =>
-                    `${Math.round(v)}${suffix(unit).trim()}`
+                    `${Math.round(v)}${axisSuffix(unit)}`
                   }
                 />
               ))}
@@ -396,7 +399,7 @@ export function VentilationRoomsChart({
                 tickCount={3}
                 allowDecimals={false}
                 tickFormatter={(v: number) =>
-                  `${Math.round(v)}${suffix(unit).trim()}`
+                  `${Math.round(v)}${axisSuffix(unit)}`
                 }
               />
               <ChartTooltip

@@ -1,0 +1,82 @@
+{
+  "id": "midea",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Midea",
+    "es": "Midea",
+    "fr": "Midea"
+  },
+  "description": {
+    "en": "Midea air conditioners and the brands with the same Wi-Fi module (Comfee, Inventor, Kaisai, Qlima…), on the local network",
+    "es": "Aires acondicionados Midea y las marcas con el mismo módulo Wi-Fi (Comfee, Inventor, Kaisai, Qlima…), en la red local",
+    "fr": "Climatiseurs Midea et les marques au même module Wi-Fi (Comfee, Inventor, Kaisai, Qlima…), sur le réseau local"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1"
+    ]
+  },
+  "models": [
+    "Climatiseurs Midea (appli MSmartHome ou NetHome Plus)",
+    "Comfee, Inventor, Kaisai, Qlima et autres marques au module Wi-Fi Midea"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    },
+    {
+      "name": "email",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "E-mail of the MSmartHome or NetHome Plus account (recent units)",
+        "es": "Correo de la cuenta MSmartHome o NetHome Plus (unidades recientes)",
+        "fr": "E-mail du compte MSmartHome ou NetHome Plus (appareils récents)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password of this account",
+        "es": "Contraseña de esta cuenta",
+        "fr": "Mot de passe de ce compte"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 6445,
+        "hello": "5a5a01114800920000000000000000000000000000000000000000000000000000000000000000007f75bd6b3e4f8b762e849c6e578d6590036e9d4342a50f1f569eb8ec918e92e5"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "hosts": [
+        "mp-prod.appsmb.com",
+        "mapp.appsmb.com"
+      ]
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 30
+}

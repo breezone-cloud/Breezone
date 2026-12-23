@@ -1984,6 +1984,7 @@ export type AccountKind =
   | "deltadore"
   | "meross_cloud"
   | "xiaomi_cloud"
+  | "dyson_cloud"
   | "homeconnect"
   | "switchbot"
   | "roborock"

@@ -117,6 +117,12 @@ const MODULES: &[(&str, &str)] = &[
     // Heating, appliances
     ("netatmo", "netatmo"),
     ("gree", "gree"),
+    ("midea_ac", "midea"),
+    ("midea_ac_lan", "midea"),
+    ("mitsubishi_wf_rac", "mitsubishi_heavy"),
+    ("dyson_local", "dyson"),
+    ("dyson_cloud", "dyson_cloud"),
+    ("philips_airpurifier_coap", "philips_air"),
     ("daikin", "daikin"),
     ("renson", "renson"),
     ("heatzy", "heatzy"),
