@@ -24,7 +24,7 @@ function AuthLayout({
   children,
 }: {
   title: string
-  description: ReactNode
+  description?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -33,14 +33,11 @@ function AuthLayout({
       <Card className="w-full max-w-sm rounded-3xl border-border/60 bg-card/80 shadow-2xl backdrop-blur-xl">
         <CardHeader>
           <CardTitle className="text-xl">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
       <p className="max-w-sm text-center text-xs text-muted-foreground">
-        {t(
-          "Breezone pilote vos installations Airzone en local, sans abonnement ni cloud."
-        )}{" "}
         <a
           href={ANDROID_APP_URL}
           target="_blank"
@@ -83,10 +80,7 @@ export function LoginPage() {
     navigate(from, { replace: true })
   })
   return (
-    <AuthLayout
-      title={t("Connexion")}
-      description={t("Vous resterez connecté sur cet appareil.")}
-    >
+    <AuthLayout title={t("Connexion")}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="grid gap-2">
           <Label htmlFor="username">{t("Identifiant")}</Label>
@@ -142,10 +136,7 @@ export function SetupPage() {
     await qc.invalidateQueries({ queryKey: ["setup"] })
   })
   return (
-    <AuthLayout
-      title={t("Bienvenue 👋")}
-      description={t("Créez le compte administrateur de ce serveur Breezone.")}
-    >
+    <AuthLayout title={t("Créer le compte administrateur")}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="grid gap-2">
           <Label htmlFor="username">{t("Identifiant")}</Label>

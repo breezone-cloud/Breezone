@@ -47,9 +47,7 @@ export function ImportSources({
         <span className="min-w-0">
           <span className="block font-medium">Home Assistant</span>
           <span className="block text-sm text-muted-foreground">
-            {t(
-              "À partir d'une sauvegarde complète (.tar), qui contient aussi l'accès aux intégrations"
-            )}
+            {t("À partir d'une sauvegarde complète (.tar)")}
           </span>
         </span>
       </button>

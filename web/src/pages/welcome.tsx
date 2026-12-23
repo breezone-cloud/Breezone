@@ -1,16 +1,10 @@
 import { useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  Check,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Smartphone,
-  Sparkles,
-} from "lucide-react"
+import { Check, Loader2, Plus, RefreshCw, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 import { ANDROID_APP_URL, api, currentUser, type FoundProduct } from "@/lib/api"
+import { useAdding } from "@/lib/adding"
 import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
 import { brand } from "@/lib/brands"
@@ -47,6 +41,7 @@ function Devices() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [adding, setAdding] = useState<FoundProduct | "any" | null>(null)
+  const isAdding = useAdding()
   const scan = useQuery({
     queryKey: ["welcome-scan"],
     queryFn: async () => {
@@ -114,6 +109,10 @@ function Devices() {
                 <Badge variant="outline" className="gap-1 text-success">
                   <Check /> {t("Ajouté")}
                 </Badge>
+              ) : isAdding(p) ? (
+                <Button variant="outline" size="sm" disabled>
+                  <Loader2 className="animate-spin" /> {t("Ajout…")}
+                </Button>
               ) : p.brand === "airzone" ? (
                 <Button
                   variant="outline"
@@ -139,9 +138,7 @@ function Devices() {
       )}
       {scan.isSuccess && products.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {t(
-            "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte."
-          )}
+          {t("Aucun appareil trouvé sur ce réseau.")}
         </p>
       )}
       <button
@@ -150,7 +147,7 @@ function Devices() {
         onClick={() => setAdding("any")}
       >
         <Plus className="size-4" />
-        {t("Mon appareil n'est pas dans la liste : parcourir les modules")}
+        {t("Ajouter un autre appareil")}
       </button>
       {adding && (
         <AddModuleDialog
@@ -172,7 +169,8 @@ function Devices() {
                 }
             )
           }
-          onClose={() => setAdding(null)}
+          // One added after its dialog was closed leaves alone the dialog of another.
+          onClose={() => setAdding((now) => (now === adding ? null : now))}
         />
       )}
     </div>
@@ -186,7 +184,7 @@ function Phone() {
     <div className="flex flex-col items-start gap-4">
       <p className="text-sm text-muted-foreground">
         {t(
-          "L'appli Breezone pilote la maison depuis votre téléphone, chez vous ou à distance. Scannez le code avec l'appareil photo du téléphone : elle s'ouvre sur ce serveur, votre identifiant déjà rempli."
+          "Scannez le code avec l'appareil photo du téléphone : l'appli s'ouvre sur ce serveur."
         )}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -208,40 +206,31 @@ function Phone() {
   )
 }
 
-const HEADS = [
+/** A text only when it helps to decide: the titles speak for themselves. */
+const HEADS: (null | { title: string; text?: string })[] = [
   null,
   {
-    title: t("Vous aviez déjà une box domotique ?"),
+    title: t("Vous avez déjà une box domotique ?"),
     text: t(
-      "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps."
+      "Breezone reprend ses pièces et ses appareils, sans rien y changer."
     ),
   },
   {
     title: t("Où est la maison ?"),
-    text: t(
-      "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone."
-    ),
   },
   {
-    title: t("Trouvons vos appareils"),
-    text: t(
-      "Breezone a cherché sur votre réseau local. Ajoutez ce que vous voulez piloter, le reste pourra venir plus tard."
-    ),
+    title: t("Vos appareils"),
   },
   {
-    title: t("Rangez-les par pièce"),
-    text: t(
-      "Créez vos pièces et mettez-y vos appareils : la maison se range d'elle-même."
-    ),
+    title: t("Vos pièces"),
   },
   {
-    title: t("Breezone dans votre poche"),
-    text: t("Installez l'appli et connectez-la à ce serveur en un geste."),
+    title: t("L'appli sur votre téléphone"),
   },
   {
-    title: t("C'est prêt !"),
+    title: t("C'est prêt"),
     text: t(
-      "Votre maison vous attend. Les étapes qui restent sont rappelées dans « Premiers pas », en haut de la Vue d'ensemble."
+      "Les étapes passées restent dans « Premiers pas », sur la Vue d'ensemble."
     ),
   },
 ]
@@ -273,7 +262,7 @@ export function WelcomePage() {
   })
   return (
     <div className="fz-backdrop flex min-h-svh items-center justify-center p-4">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border/60 bg-card/90 shadow-2xl backdrop-blur-xl md:grid-cols-[240px_1fr]">
+      <div className="grid w-full max-w-5xl overflow-clip rounded-3xl border border-border/60 bg-card/90 shadow-2xl backdrop-blur-xl md:grid-cols-[240px_1fr]">
         <aside className="hidden flex-col gap-6 border-r bg-sidebar/60 p-6 md:flex">
           <Brand />
           <StepRail steps={STEPS} step={step} />
@@ -292,9 +281,11 @@ export function WelcomePage() {
             <h1 className="mt-1.5 font-heading text-2xl font-semibold tracking-tight">
               {head.title}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{head.text}</p>
+            {head.text && (
+              <p className="mt-1 text-sm text-muted-foreground">{head.text}</p>
+            )}
           </div>
-          <div className="min-h-48">
+          <div className={last ? undefined : "min-h-48"}>
             {step === 1 && (
               <ImportSources
                 onChoose={() => navigate("/import?from=welcome")}
@@ -304,14 +295,6 @@ export function WelcomePage() {
             {step === 3 && <Devices />}
             {step === 4 && <RoomsTab />}
             {step === 5 && <Phone />}
-            {last && (
-              <div className="flex items-center gap-3 rounded-2xl bg-primary/10 p-4 text-sm">
-                <Sparkles className="size-5 flex-none text-primary" />
-                {t(
-                  "Ajoutez ensuite une routine ou une automatisation : Breezone s'occupe du reste."
-                )}
-              </div>
-            )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
             <Button
@@ -334,11 +317,11 @@ export function WelcomePage() {
                   disabled={finish.isPending}
                   onClick={() => finish.mutate()}
                 >
-                  {t("Découvrir ma maison")}
+                  {t("Ouvrir Breezone")}
                 </Button>
               ) : (
                 <Button disabled={next.isPending} onClick={() => next.mutate()}>
-                  {step === 1 ? t("Je pars de zéro") : t("Continuer")}
+                  {step === 1 ? t("Passer cette étape") : t("Continuer")}
                 </Button>
               )}
             </div>

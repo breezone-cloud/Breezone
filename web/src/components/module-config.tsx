@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2, Plus, Save } from "lucide-react"
 import { toast } from "sonner"
 import { api, type DriverInfo, type SourceView } from "@/lib/api"
+import { ADD_PRODUCT, type Adding } from "@/lib/adding"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
@@ -140,14 +141,15 @@ export function AddWithConfig({
   }))
   const fields = info.config.filter((f) => f.name !== "device_id")
   const add = useMutation({
-    mutationFn: () =>
+    mutationKey: ADD_PRODUCT,
+    mutationFn: (p: Adding) =>
       api.createSource({
-        driver: info.id,
+        driver: p.driver,
         // A module whose form asks a name (one source per camera) is named by it.
         name: values.name?.trim() || name,
         config: {
           ...configOf(fields, values),
-          ...(deviceId ? { device_id: deviceId } : {}),
+          ...(p.device_id ? { device_id: p.device_id } : {}),
         },
       }),
     onSuccess: onDone,
@@ -155,7 +157,7 @@ export function AddWithConfig({
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    add.mutate()
+    add.mutate({ driver: info.id, host, device_id: deviceId })
   }
   return (
     <form

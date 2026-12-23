@@ -18,6 +18,11 @@ All notable changes are documented here. The format follows
   already written (brands, models, versions of Breezone and its modules, numbers; never a name, an
   address or an account) that you read, change and send yourself.
 
+### Changed
+
+- Rooms, in the welcome assistant and in the settings: the devices to place are grouped by type, the
+  room their name tells is suggested, and several are placed at once.
+
 ### Fixed
 
 - Moving in from another box: the Airzone WebServer comes along with its address, and the Airzone
@@ -25,7 +30,9 @@ All notable changes are documented here. The format follows
   in the former box are no longer listed as integrations.
 - The welcome assistant opens after the first account is created, even from the sign-in address.
 - The welcome assistant: “Add” opens the form of the device chosen, its address filled in, and a new
-  search no longer drops the devices already found.
+  search no longer drops the devices already found. A device being added says so, even once its form
+  is closed.
+- The welcome assistant and the sign-in page: shorter texts, without needless subtitles.
 - The search of the network misses far fewer devices: it asks them a little at a time instead of all at
   once, which home networks lose. It takes about twice as long (some 25 seconds).
 - A page left open during an update of Breezone reloads itself instead of turning black, and a screen

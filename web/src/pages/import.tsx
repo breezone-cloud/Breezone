@@ -1532,7 +1532,7 @@ export function ImportPage() {
         actions={
           <Button asChild onClick={() => void qc.invalidateQueries()}>
             <Link to={welcome ? "/bienvenue?imported=1" : "/maison"}>
-              {welcome ? t("Continuer") : t("Découvrir ma maison")}
+              {welcome ? t("Continuer") : t("Ouvrir Breezone")}
             </Link>
           </Button>
         }

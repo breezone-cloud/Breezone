@@ -61,6 +61,7 @@ import type {
   ZigbeeNetwork,
 } from "@/lib/api"
 import { api } from "@/lib/api"
+import { ADD_PRODUCT, useAdding } from "@/lib/adding"
 import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
 import { inverterCounting, isInverter } from "@/lib/solar"
 import {
@@ -2908,7 +2909,9 @@ export function AddModuleDialog({
     qc.invalidateQueries({ queryKey: ["devices"] })
     onClose()
   }
+  const isAdding = useAdding()
   const add = useMutation({
+    mutationKey: ADD_PRODUCT,
     mutationFn: (p: {
       driver: string
       name: string
@@ -2978,6 +2981,7 @@ export function AddModuleDialog({
   // A Hue bridge being added (its button to press).
   const [linking, setLinking] = useState<FoundProduct | null>(null)
   const link = useMutation({
+    mutationKey: ADD_PRODUCT,
     mutationFn: (p: FoundProduct) =>
       api.pairingStep(p.driver, "link", { host: p.host }, p.model),
     onSuccess: (s) => {
@@ -3023,6 +3027,7 @@ export function AddModuleDialog({
     start.mutate(p)
   }
   const pair = useMutation({
+    mutationKey: ADD_PRODUCT,
     mutationFn: (p: FoundProduct) =>
       api.pairingStep(
         p.driver,
@@ -3106,6 +3111,12 @@ export function AddModuleDialog({
 
   const action = (p: FoundProduct) => {
     if (p.added) return <Badge variant="secondary">{t("Déjà ajouté")}</Badge>
+    if (isAdding(p))
+      return (
+        <Button size="sm" disabled>
+          <Loader2 className="animate-spin" /> {t("Ajout…")}
+        </Button>
+      )
     if (p.install)
       return (
         <Button
@@ -3189,7 +3200,7 @@ export function AddModuleDialog({
             {product
               ? product.host
               : t(
-                  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse."
+                  "Les appareils trouvés sur votre réseau, ou par leur adresse."
                 )}
           </DialogDescription>
         </DialogHeader>

@@ -203,6 +203,7 @@ const en: Record<string, string> = {
   "Pas encore pris en charge": "Not supported yet",
   "La configuration a échoué : rapprochez-le et recommencez":
     "Setting it up failed: bring it closer and try again",
+  "Ajout…": "Adding…",
   "Ajouter des appareils Zigbee": "Add Zigbee devices",
   "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois).":
     "Put the device in pairing mode (often a long press, or switching it on and off five times).",
@@ -379,9 +380,6 @@ const en: Record<string, string> = {
   Auto: "Auto",
   "Automatique ({name})": "Automatic ({name})",
   Baisser: "Lower",
-  "Bienvenue 👋": "Welcome 👋",
-  "Breezone pilote vos installations Airzone en local, sans abonnement ni cloud.":
-    "Breezone drives your Airzone installations locally, with no subscription and no cloud.",
   Bureau: "Office",
   "C'est une installation déjà présente ici":
     "It is an installation already here",
@@ -518,8 +516,6 @@ const en: Record<string, string> = {
   Créer: "Create",
   "Créer le compte": "Create the account",
   "Créer le jeton": "Create the token",
-  "Créez le compte administrateur de ce serveur Breezone.":
-    "Create the administrator account of this Breezone server.",
   Dans: "In",
   "dans {h} h {m}": "in {h} h {m}",
   "dans {m} min": "in {m} min",
@@ -866,8 +862,6 @@ const en: Record<string, string> = {
   "Vos installations Airzone": "Your Airzone installations",
   "Vos installations et groupes restent dans Breezone.":
     "Your installations and groups stay in Breezone.",
-  "Vous resterez connecté sur cet appareil.":
-    "You will stay signed in on this device.",
   "vue {when}": "seen {when}",
   "WebServer joignable": "WebServer reachable",
   "WebServers sur le réseau de ce serveur":
@@ -1327,23 +1321,7 @@ const en: Record<string, string> = {
     "The device goes in it as soon as it is created.",
   "Salon, Chambre parents…": "Living room, Main bedroom…",
   "Nom de la pièce": "Room name",
-  "« {name} » supprimée": "“{name}” deleted",
-  "Ses objets restent, sans pièce : vous pourrez les ranger ailleurs.":
-    "Its objects stay, without a room: you can put them elsewhere.",
   "Airzone · {name}": "Airzone · {name}",
-  "Pièces de la maison": "Rooms of the house",
-  "Les mêmes pièces pour tous les modules : climatisation, lumières, volets… L'ordre est celui des pages.":
-    "The same rooms for every module: air conditioning, lights, shutters… The order is the one of the pages.",
-  "Aucune pièce pour l'instant.": "No rooms yet.",
-  "Objets des modules": "Objects of the modules",
-  "Chaque module a ses propres objets, et parfois ses propres pièces : rangez-les dans celles de la maison.":
-    "Each module has its own objects, and sometimes its own rooms: put them in the rooms of the house.",
-  "Sans pièce seulement": "Without a room only",
-  "Tous les objets ont une pièce.": "Every object has a room.",
-  "Aucun objet pour l'instant : ajoutez un module.":
-    "No objects yet: add a module.",
-  "{n} objet": "{n} object",
-  "{n} objets": "{n} objects",
   Pièces: "Rooms",
   "Monter dans la liste": "Move up the list",
   "Descendre dans la liste": "Move down the list",
@@ -1461,7 +1439,6 @@ const en: Record<string, string> = {
   Pays: "Country",
   "Pour la météo et le soleil. Ajoutez le département ou la région s'il y a plusieurs villes du même nom. Vide : celle du compte Airzone.":
     "For the weather and the sun. Add the county or region if several cities have the same name. Empty: the one of the Airzone account.",
-  "Icône de « {name} »": "Icon of “{name}”",
   "Deviner d'après le nom": "Guess from the name",
   "Injection au réseau": "Grid export",
   "Soutirage du réseau": "Grid import",
@@ -1720,14 +1697,6 @@ const en: Record<string, string> = {
   "Le navigateur n'a pas donné votre position.":
     "The browser did not give your position.",
   "Où est la maison": "Where the home is",
-  "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone.":
-    "Used for the weather, sunrise and sunset, the solar production and the presence of the iPhones.",
-  "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison.":
-    "Click the map or move the pin. The circle is the zone where an iPhone is home.",
-  "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
-    "Click the map where the home is. Without a pin, Breezone uses the centre of the city.",
-  "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur.":
-    "The map comes from OpenFreeMap, which sees the area shown. The address is looked up by a public service, then forgotten: only the city and the position stay, on your server.",
   "Utiliser ma position": "Use my position",
   "Revenir à la ville": "Back to the city",
   "N'importe qui": "Anyone",
@@ -2494,8 +2463,6 @@ const en: Record<string, string> = {
   "toutes les 30 min": "every 30 min",
   "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain":
     "power expected now, production expected today, still to come and tomorrow",
-  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse.":
-    "Breezone looks on the network for the products it can drive: Airzone WebServers, Shelly, V2C Trydan chargers, Hoymiles Wi-Fi sticks, Deye micro-inverters, Anker SOLIX plugs and meters, Philips Hue bridges, Delta Dore Tydom gateways, Renson Healthbox ventilation, HomeKit accessories (Legrand, VELUX…), ESPHome and Tasmota modules, Kasa plugs, Reolink and Hikvision cameras, and LG, Samsung and Android TV TVs. Matter and Zigbee2MQTT servers and MQTT brokers included. Tapo plugs and bulbs are added by their address.",
   Capteurs: "Sensors",
   "Personne détectée": "Person detected",
   "Véhicule détecté": "Vehicle detected",
@@ -3314,35 +3281,42 @@ const en: Record<string, string> = {
     "Address not found: place the home on the map.",
   Chercher: "Search",
   "Votre compte": "Your account",
+  "Vous avez déjà une box domotique ?": "Do you already have a smart home hub?",
+  "Breezone reprend ses pièces et ses appareils, sans rien y changer.":
+    "Breezone copies its rooms and devices, and changes nothing on it.",
+  "L'appli sur votre téléphone": "The app on your phone",
+  "Les étapes passées restent dans « Premiers pas », sur la Vue d'ensemble.":
+    "The steps you skipped stay in “First steps”, on the Overview.",
+  "Ouvrir Breezone": "Open Breezone",
+  "Passer cette étape": "Skip this step",
+  "Aucun appareil trouvé sur ce réseau.": "No device found on this network.",
+  "Ajouter un autre appareil": "Add another device",
+  "Scannez le code avec l'appareil photo du téléphone : l'appli s'ouvre sur ce serveur.":
+    "Scan the code with the phone's camera: the app opens on this server.",
+  "À partir d'une sauvegarde complète (.tar)": "From a full backup (.tar)",
+  "Ses appareils sont gardés, sans pièce.":
+    "Its devices are kept, without a room.",
+  "Tous les appareils ont une pièce.": "Every device has a room.",
+  "Les appareils trouvés sur votre réseau, ou par leur adresse.":
+    "The devices found on your network, or by their address.",
+  "Créer le compte administrateur": "Create the administrator account",
+  "À ranger · {n}": "To place · {n}",
+  "Rangés · {n}": "Placed · {n}",
+  "Accepter la pièce proposée": "Accept the suggested room",
+  "Accepter les {n} pièces proposées": "Accept the {n} suggested rooms",
+  "Tout sélectionner : {name}": "Select all: {name}",
+  "Mettre « {name} » dans « {room} »": "Put “{name}” in “{room}”",
+  "Mettre dans…": "Put in…",
+  Renommer: "Rename",
+  "Changer l'icône": "Change the icon",
   "Vos appareils": "Your devices",
   "Vos pièces": "Your rooms",
   "Votre téléphone": "Your phone",
   "C'est prêt": "All set",
   "Recherche sur votre réseau…": "Searching your network…",
   "Chercher à nouveau": "Search again",
-  "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte.":
-    "Nothing found yet: your devices may be on another network, or need an account.",
-  "Mon appareil n'est pas dans la liste : parcourir les modules":
-    "My device is not in the list: browse the modules",
-  "L'appli Breezone pilote la maison depuis votre téléphone, chez vous ou à distance. Scannez le code avec l'appareil photo du téléphone : elle s'ouvre sur ce serveur, votre identifiant déjà rempli.":
-    "The Breezone app drives the home from your phone, at home or away. Scan the code with the phone's camera: it opens on this server, your username already filled in.",
-  "Trouvons vos appareils": "Let's find your devices",
-  "Breezone a cherché sur votre réseau local. Ajoutez ce que vous voulez piloter, le reste pourra venir plus tard.":
-    "Breezone searched your local network. Add what you want to drive; the rest can come later.",
-  "Rangez-les par pièce": "Put them in rooms",
-  "Créez vos pièces et mettez-y vos appareils : la maison se range d'elle-même.":
-    "Create your rooms and put your devices in them: the home arranges itself.",
-  "Breezone dans votre poche": "Breezone in your pocket",
-  "Installez l'appli et connectez-la à ce serveur en un geste.":
-    "Install the app and connect it to this server in one go.",
-  "C'est prêt !": "All set!",
-  "Votre maison vous attend. Les étapes qui restent sont rappelées dans « Premiers pas », en haut de la Vue d'ensemble.":
-    "Your home is waiting. The steps left are listed in “First steps”, at the top of the Overview.",
   "Étape {n} sur {total}": "Step {n} of {total}",
-  "Ajoutez ensuite une routine ou une automatisation : Breezone s'occupe du reste.":
-    "Then add a routine or an automation: Breezone takes care of the rest.",
   "Terminer plus tard": "Finish later",
-  "Découvrir ma maison": "Discover my home",
   Continuer: "Continue",
   "Recherche terminée · {n} trouvé": "Search done · {n} found",
   "Recherche terminée · {n} trouvés": "Search done · {n} found",
@@ -4258,8 +4232,6 @@ const en: Record<string, string> = {
   "{n} chose à faire": "{n} thing to do",
   "{n} choses à faire": "{n} things to do",
   Bientôt: "Soon",
-  "À partir d'une sauvegarde complète (.tar), qui contient aussi l'accès aux intégrations":
-    "From a full backup (.tar), which also holds the access to the integrations",
   Source: "Source",
   Sauvegarde: "Backup",
   Rapport: "Report",
@@ -4533,11 +4505,6 @@ const en: Record<string, string> = {
   "Importer {n} appareil": "Import {n} device",
   "Importer {n} appareils": "Import {n} devices",
   "Votre ancienne box": "Your former box",
-  "Vous aviez déjà une box domotique ?":
-    "Did you already have a home automation box?",
-  "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps.":
-    "Breezone can take over your rooms, your devices and the access to your integrations. Your box is not changed: both can run at the same time.",
-  "Je pars de zéro": "I start from scratch",
   "Importer depuis une autre box domotique":
     "Import from another home automation box",
   "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":

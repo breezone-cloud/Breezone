@@ -42,7 +42,7 @@ import { UpdateTab } from "@/components/update-tab"
 import { HistoryRetention } from "@/components/history-retention"
 import { ConfigTransfer } from "@/components/config-transfer"
 import { ImportCard } from "@/components/import-card"
-import { RoomsTab } from "@/components/rooms-tab"
+import { RoomsCard } from "@/components/rooms-tab"
 import {
   UserAccessEditor,
   userAccessSummary,
@@ -1203,7 +1203,7 @@ function HomeSettings({
       ))}
     >
       {part === "general" && <HomeTab />}
-      {part === "rooms" && <RoomsTab />}
+      {part === "rooms" && <RoomsCard />}
       {part === "electricity" && <ElectricityTab />}
     </SideMenu>
   )

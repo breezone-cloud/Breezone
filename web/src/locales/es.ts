@@ -205,6 +205,7 @@ const es: Record<string, string> = {
   "Pas encore pris en charge": "Aún no compatible",
   "La configuration a échoué : rapprochez-le et recommencez":
     "La configuración falló: acérquelo y vuelva a intentarlo",
+  "Ajout…": "Añadiendo…",
   "Ajouter des appareils Zigbee": "Añadir dispositivos Zigbee",
   "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois).":
     "Ponga el dispositivo en modo de emparejamiento (a menudo una pulsación larga, o encenderlo y apagarlo cinco veces).",
@@ -383,9 +384,6 @@ const es: Record<string, string> = {
   Auto: "Auto",
   "Automatique ({name})": "Automático ({name})",
   Baisser: "Bajar",
-  "Bienvenue 👋": "Bienvenido 👋",
-  "Breezone pilote vos installations Airzone en local, sans abonnement ni cloud.":
-    "Breezone controla sus instalaciones Airzone en local, sin suscripción ni nube.",
   Bureau: "Oficina",
   "C'est une installation déjà présente ici":
     "Es una instalación que ya está aquí",
@@ -525,8 +523,6 @@ const es: Record<string, string> = {
   Créer: "Crear",
   "Créer le compte": "Crear la cuenta",
   "Créer le jeton": "Crear el token",
-  "Créez le compte administrateur de ce serveur Breezone.":
-    "Cree la cuenta de administrador de este servidor Breezone.",
   Dans: "Dentro de",
   "dans {h} h {m}": "en {h} h {m}",
   "dans {m} min": "en {m} min",
@@ -875,8 +871,6 @@ const es: Record<string, string> = {
   "Vos installations Airzone": "Sus instalaciones de Airzone",
   "Vos installations et groupes restent dans Breezone.":
     "Sus instalaciones y grupos permanecen en Breezone.",
-  "Vous resterez connecté sur cet appareil.":
-    "Seguirá conectado en este dispositivo.",
   "vue {when}": "vista {when}",
   "WebServer joignable": "WebServer accesible",
   "WebServers sur le réseau de ce serveur":
@@ -1340,23 +1334,7 @@ const es: Record<string, string> = {
     "El aparato se coloca en ella en cuanto se crea.",
   "Salon, Chambre parents…": "Salón, Dormitorio principal…",
   "Nom de la pièce": "Nombre de la estancia",
-  "« {name} » supprimée": "«{name}» eliminada",
-  "Ses objets restent, sans pièce : vous pourrez les ranger ailleurs.":
-    "Sus objetos se quedan, sin estancia: podrá colocarlos en otra.",
   "Airzone · {name}": "Airzone · {name}",
-  "Pièces de la maison": "Estancias de la casa",
-  "Les mêmes pièces pour tous les modules : climatisation, lumières, volets… L'ordre est celui des pages.":
-    "Las mismas estancias para todos los módulos: climatización, luces, persianas… El orden es el de las páginas.",
-  "Aucune pièce pour l'instant.": "Ninguna estancia por ahora.",
-  "Objets des modules": "Objetos de los módulos",
-  "Chaque module a ses propres objets, et parfois ses propres pièces : rangez-les dans celles de la maison.":
-    "Cada módulo tiene sus propios objetos, y a veces sus propias estancias: colóquelos en las de la casa.",
-  "Sans pièce seulement": "Solo sin estancia",
-  "Tous les objets ont une pièce.": "Todos los objetos tienen estancia.",
-  "Aucun objet pour l'instant : ajoutez un module.":
-    "Ningún objeto por ahora: añada un módulo.",
-  "{n} objet": "{n} objeto",
-  "{n} objets": "{n} objetos",
   Pièces: "Estancias",
   "Monter dans la liste": "Subir en la lista",
   "Descendre dans la liste": "Bajar en la lista",
@@ -1474,7 +1452,6 @@ const es: Record<string, string> = {
   Pays: "País",
   "Pour la météo et le soleil. Ajoutez le département ou la région s'il y a plusieurs villes du même nom. Vide : celle du compte Airzone.":
     "Para el tiempo y el sol. Añada la provincia o la región si varias ciudades tienen el mismo nombre. Vacío: la de la cuenta Airzone.",
-  "Icône de « {name} »": "Icono de «{name}»",
   "Deviner d'après le nom": "Adivinar por el nombre",
   "Injection au réseau": "Inyección a la red",
   "Soutirage du réseau": "Consumo de la red",
@@ -1740,14 +1717,6 @@ const es: Record<string, string> = {
   "Le navigateur n'a pas donné votre position.":
     "El navegador no dio su posición.",
   "Où est la maison": "Dónde está la casa",
-  "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone.":
-    "Sirve para el tiempo, la salida y la puesta del sol, la producción solar y la presencia de los iPhone.",
-  "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison.":
-    "Toque el mapa o mueva el marcador. El círculo es la zona en la que un iPhone está en casa.",
-  "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
-    "Toque el mapa donde está la casa. Sin marcador, Breezone usa el centro de la ciudad.",
-  "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur.":
-    "El mapa viene de OpenFreeMap, que ve la zona mostrada. La dirección la busca un servicio público y luego se olvida: solo quedan la ciudad y la posición, en su servidor.",
   "Utiliser ma position": "Usar mi posición",
   "Revenir à la ville": "Volver a la ciudad",
   "N'importe qui": "Cualquiera",
@@ -2523,8 +2492,6 @@ const es: Record<string, string> = {
   "toutes les 30 min": "cada 30 min",
   "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain":
     "potencia prevista ahora, producción prevista hoy, la que queda y mañana",
-  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse.":
-    "Breezone busca en la red los productos que sabe controlar: WebServers Airzone, Shelly, cargadores V2C Trydan, llaves Wi-Fi Hoymiles, microinversores Deye, enchufes y contadores Anker SOLIX, puentes Philips Hue, pasarelas Delta Dore Tydom, ventilación Renson Healthbox, accesorios HomeKit (Legrand, VELUX…), módulos ESPHome y Tasmota, enchufes Kasa, cámaras Reolink y Hikvision, y televisores LG, Samsung y Android TV. Incluidos los servidores Matter y Zigbee2MQTT y los brokers MQTT. Los enchufes y bombillas Tapo se añaden por su dirección.",
   Capteurs: "Sensores",
   "Personne détectée": "Persona detectada",
   "Véhicule détecté": "Vehículo detectado",
@@ -3351,35 +3318,46 @@ const es: Record<string, string> = {
     "Dirección no encontrada: coloque la casa en el mapa.",
   Chercher: "Buscar",
   "Votre compte": "Su cuenta",
+  "Vous avez déjà une box domotique ?": "¿Ya tiene una central domótica?",
+  "Breezone reprend ses pièces et ses appareils, sans rien y changer.":
+    "Breezone copia sus habitaciones y dispositivos, sin cambiar nada en ella.",
+  "L'appli sur votre téléphone": "La app en su teléfono",
+  "Les étapes passées restent dans « Premiers pas », sur la Vue d'ensemble.":
+    "Los pasos omitidos siguen en «Primeros pasos», en la Vista general.",
+  "Ouvrir Breezone": "Abrir Breezone",
+  "Passer cette étape": "Omitir este paso",
+  "Aucun appareil trouvé sur ce réseau.":
+    "Ningún dispositivo encontrado en esta red.",
+  "Ajouter un autre appareil": "Añadir otro dispositivo",
+  "Scannez le code avec l'appareil photo du téléphone : l'appli s'ouvre sur ce serveur.":
+    "Escanee el código con la cámara del teléfono: la app se abre en este servidor.",
+  "À partir d'une sauvegarde complète (.tar)":
+    "Desde una copia de seguridad completa (.tar)",
+  "Ses appareils sont gardés, sans pièce.":
+    "Sus dispositivos se conservan, sin habitación.",
+  "Tous les appareils ont une pièce.":
+    "Todos los dispositivos tienen habitación.",
+  "Les appareils trouvés sur votre réseau, ou par leur adresse.":
+    "Los dispositivos encontrados en su red, o por su dirección.",
+  "Créer le compte administrateur": "Crear la cuenta de administrador",
+  "À ranger · {n}": "Por colocar · {n}",
+  "Rangés · {n}": "Colocados · {n}",
+  "Accepter la pièce proposée": "Aceptar la habitación propuesta",
+  "Accepter les {n} pièces proposées":
+    "Aceptar las {n} habitaciones propuestas",
+  "Tout sélectionner : {name}": "Seleccionar todo: {name}",
+  "Mettre « {name} » dans « {room} »": "Poner «{name}» en «{room}»",
+  "Mettre dans…": "Poner en…",
+  Renommer: "Renombrar",
+  "Changer l'icône": "Cambiar el icono",
   "Vos appareils": "Sus aparatos",
   "Vos pièces": "Sus estancias",
   "Votre téléphone": "Su teléfono",
   "C'est prêt": "Todo listo",
   "Recherche sur votre réseau…": "Buscando en su red…",
   "Chercher à nouveau": "Buscar de nuevo",
-  "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte.":
-    "Nada encontrado por ahora: sus aparatos quizá estén en otra red, o necesiten una cuenta.",
-  "Mon appareil n'est pas dans la liste : parcourir les modules":
-    "Mi aparato no está en la lista: ver los módulos",
-  "L'appli Breezone pilote la maison depuis votre téléphone, chez vous ou à distance. Scannez le code avec l'appareil photo du téléphone : elle s'ouvre sur ce serveur, votre identifiant déjà rempli.":
-    "La app Breezone controla la casa desde su teléfono, en casa o a distancia. Escanee el código con la cámara del teléfono: se abre en este servidor, con su usuario ya rellenado.",
-  "Trouvons vos appareils": "Busquemos sus aparatos",
-  "Breezone a cherché sur votre réseau local. Ajoutez ce que vous voulez piloter, le reste pourra venir plus tard.":
-    "Breezone ha buscado en su red local. Añada lo que quiera controlar; el resto puede venir después.",
-  "Rangez-les par pièce": "Ordénelos por estancia",
-  "Créez vos pièces et mettez-y vos appareils : la maison se range d'elle-même.":
-    "Cree sus estancias y ponga en ellas sus aparatos: la casa se ordena sola.",
-  "Breezone dans votre poche": "Breezone en su bolsillo",
-  "Installez l'appli et connectez-la à ce serveur en un geste.":
-    "Instale la app y conéctela a este servidor en un gesto.",
-  "C'est prêt !": "¡Todo listo!",
-  "Votre maison vous attend. Les étapes qui restent sont rappelées dans « Premiers pas », en haut de la Vue d'ensemble.":
-    "Su casa le espera. Los pasos que quedan se recuerdan en «Primeros pasos», arriba de la Vista general.",
   "Étape {n} sur {total}": "Paso {n} de {total}",
-  "Ajoutez ensuite une routine ou une automatisation : Breezone s'occupe du reste.":
-    "Añada luego una rutina o una automatización: Breezone se encarga del resto.",
   "Terminer plus tard": "Terminar más tarde",
-  "Découvrir ma maison": "Descubrir mi casa",
   Continuer: "Continuar",
   "Recherche terminée · {n} trouvé": "Búsqueda terminada · {n} encontrado",
   "Recherche terminée · {n} trouvés": "Búsqueda terminada · {n} encontrados",
@@ -4301,8 +4279,6 @@ const es: Record<string, string> = {
   "{n} chose à faire": "{n} cosa por hacer",
   "{n} choses à faire": "{n} cosas por hacer",
   Bientôt: "Próximamente",
-  "À partir d'une sauvegarde complète (.tar), qui contient aussi l'accès aux intégrations":
-    "A partir de una copia de seguridad completa (.tar), que también contiene el acceso a las integraciones",
   Source: "Origen",
   Sauvegarde: "Copia de seguridad",
   Rapport: "Informe",
@@ -4583,10 +4559,6 @@ const es: Record<string, string> = {
   "Importer {n} appareil": "Importar {n} dispositivo",
   "Importer {n} appareils": "Importar {n} dispositivos",
   "Votre ancienne box": "Su sistema anterior",
-  "Vous aviez déjà une box domotique ?": "¿Ya tenía un sistema domótico?",
-  "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps.":
-    "Breezone puede conservar sus habitaciones, sus dispositivos y el acceso a sus integraciones. Su sistema no se modifica: ambos pueden funcionar a la vez.",
-  "Je pars de zéro": "Empiezo de cero",
   "Importer depuis une autre box domotique":
     "Importar desde otro sistema domótico",
   "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
