@@ -502,7 +502,6 @@
     <string name="plug_timer_off">Éteindre %1$s</string>
     <string name="plug_minutes">%1$d min</string>
     <string name="plug_hours">%1$d h</string>
-    <string name="plug_power">Puissance</string>
     <string name="plug_off_confirm_title">Éteindre « %1$s » ?</string>
     <string name="plug_off_confirm_text">Cette prise est réglée pour ne pas être éteinte (une box, un congélateur…).</string>
     <string name="plug_off_confirm">Éteindre</string>
@@ -1456,4 +1455,15 @@
         <item quantity="many">%1$d appareils en échec</item>
         <item quantity="other">%1$d appareils en échec</item>
     </plurals>
+
+    <!-- The detail of a device, the page of a room. -->
+    <string name="detail_outdoor">Extérieur</string>
+    <string name="detail_silent">Ne répond plus</string>
+    <string name="detail_last_reading">Dernier relevé %1$s</string>
+    <string name="detail_open_controls">Ouvrir ses commandes</string>
+    <string name="detail_measures_in">Mesures en %1$s</string>
+    <string name="detail_other_measures">Autres mesures</string>
+    <string name="detail_room_gone">Cette pièce n’est pas dans cette maison.</string>
+    <string name="detail_no_measure">Aucun appareil de cette pièce ne donne de mesure à tracer.</string>
+    <string name="detail_also_show">Afficher aussi</string>
 </resources>

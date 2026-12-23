@@ -298,6 +298,9 @@ class BreezoneApi(
     suspend fun deviceForecast(deviceId: Long): DeviceForecast = call(HttpMethod.Get, "/api/devices/$deviceId/forecast")
     suspend fun deviceHistory(deviceId: Long, hours: Int = 24, points: Int = 96): DeviceHistory =
         call(HttpMethod.Get, "/api/devices/$deviceId/history?hours=$hours&points=$points")
+    /** The outdoor temperature over the last hours: `[ts, °C]` points. */
+    suspend fun outdoorHistory(hours: Int, installationId: Long): List<List<Double>> =
+        call(HttpMethod.Get, "/api/weather/history?hours=$hours&installation_id=$installationId")
     suspend fun scenes(): List<SceneView> = call(HttpMethod.Get, "/api/scenes")
     /** The devices that keep a history, and its fields: what a chart can show. */
     suspend fun charted(): List<Charted> = call(HttpMethod.Get, "/api/devices/charted")

@@ -204,7 +204,7 @@ internal object DemoModules {
                 s = state("flow" to 41, "nominal" to 75, "level" to 55, "profile" to "health", "boost" to false, "humidity" to 51, "temperature" to 20.8, "co2" to 720, "voc" to 180, "air_quality_index" to 1)),
             dev(134, "ventilation.room", listOf(TraitIds.VENTILATION_ROOM), "renson", RENSON, getString(Res.string.demo_zone_bedroom1), BEDROOM,
                 s = state("flow" to 25, "nominal" to 50, "level" to 50, "profile" to "eco", "boost" to false, "humidity" to 47, "temperature" to 18.6, "co2" to 610, "air_quality_index" to 1)),
-            dev(141, "remote", listOf(TraitIds.BUTTON), "homekit", HOMEKIT, getString(Res.string.demo_remote), LIVING, s = state("buttons" to 4)),
+            dev(151, "remote", listOf(TraitIds.BUTTON), "homekit", HOMEKIT, getString(Res.string.demo_remote), LIVING, s = state("buttons" to 4)),
         )
         scenes = listOf(
             SceneView(HUE, "reading", getString(Res.string.demo_scene_reading), rooms[0].name, listOf(101)),
@@ -329,12 +329,31 @@ internal object DemoModules {
         )
     }
 
+    /** The traits whose measures the demonstration draws. */
+    private fun catalog(): List<CatalogTrait> {
+        fun number(name: String, unit: String, fr: String, en: String, es: String) = CatalogField(name, "number", unit, label = ModuleLabel(fr, en, es))
+        val humidity = number("humidity", "%", "Humidité", "Humidity", "Humedad")
+        val flow = number("flow", "m³/h", "Débit", "Air flow", "Caudal")
+        val power = number("power", "W", "Puissance", "Power", "Potencia")
+        val temp = number("room_temp", "°C", "Température", "Temperature", "Temperatura")
+        return listOf(
+            CatalogTrait("climate.zone", 1, listOf(temp, humidity), ui = CatalogUi("climate", "room_temp")),
+            CatalogTrait("energy.power", 1, listOf(power), ui = CatalogUi("energy", "power")),
+            CatalogTrait("ventilation.room", 1, listOf(humidity, flow), ui = CatalogUi("room-air", "flow")),
+            CatalogTrait("ventilation.unit", 1, listOf(flow), ui = CatalogUi("ventilation", "flow")),
+        )
+    }
+
     /** The fields of a device that have a history, and their value at a time. */
     private fun fields(d: DeviceView): Map<String, (Long) -> Double> = when {
         d.id == GRID -> mapOf("power" to { ts -> home(ts) - solar(ts) })
         d.id == SOLAR || d.id == INVERTER -> mapOf("power" to ::solar)
         d.id == HEATER -> mapOf("power" to { ts -> if (heaterOn(ts)) 1800.0 else 0.0 })
         d.id == CHARGER -> mapOf("power" to ::carPower)
+        d.has(TraitIds.CLIMATE_ZONE) -> mapOf(
+            "room_temp" to { ts -> r1(20.6 + (d.id % 3) * 0.4 + 0.7 * sin((hourOf(ts) - 9) / 12 * PI) + 0.1 * sin(ts / 2400.0)) },
+            "humidity" to { ts -> r1(46 + d.id % 4 + 3 * sin(ts / 9000.0)) },
+        )
         d.has(TraitIds.VENTILATION_ROOM) -> {
             val base = d.state?.get("humidity")?.jsonPrimitive?.doubleOrNull ?: 50.0
             mapOf(
@@ -413,6 +432,7 @@ internal object DemoModules {
         val parts = path.trim('/').split('/')
         return when {
             path == "/api/devices" -> FzJson.encodeToString(devices!!.toList())
+            path == "/api/traits" -> FzJson.encodeToString(catalog())
             path == "/api/rooms" -> FzJson.encodeToString(rooms)
             path == "/api/scenes" -> FzJson.encodeToString(scenes)
             path.startsWith("/api/scenes/") -> "{}"

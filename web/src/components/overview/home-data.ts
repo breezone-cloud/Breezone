@@ -123,6 +123,7 @@ export function useHomeData() {
     /** The energy is still being read: what depends on it is not judged yet. */
     energyLoading: energyHere && live.isLoading,
     loading: devices.isLoading,
+    roomsRead: rooms.data !== undefined,
     scenes: (routines.data?.length ?? 0) > 0,
   }
 }

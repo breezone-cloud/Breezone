@@ -19,6 +19,10 @@ All notable changes are documented here. The format follows
   school holidays, by French department or school zone, or by region elsewhere.
 - Telegram: the notifications of the automations, sent by a bot of your own to one person, several,
   or a group.
+- A device opens its detail from the overview: what it measures now, its curves over a day up to
+  five years, its last reading, and the way to its controls. A room has its own page, opened from
+  its title: a chart per measure with a curve per device, and its devices. On the web and in the app,
+  where the plugs, the lights and the shutters also show their history.
 - Modules can send the notifications of the automations (service contract `notify@1`), and reach the
   address the user typed for a source (`typed_hosts`).
 

@@ -71,6 +71,9 @@ const CamerasPage = lazy(() =>
 const WelcomePage = lazy(() =>
   import("@/pages/welcome").then((m) => ({ default: m.WelcomePage }))
 )
+const RoomPage = lazy(() =>
+  import("@/pages/room").then((m) => ({ default: m.RoomPage }))
+)
 const ImportPage = lazy(() =>
   import("@/pages/import").then((m) => ({ default: m.ImportPage }))
 )
@@ -100,6 +103,7 @@ function Protected() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/installations/:id" element={<DashboardPage />} />
           <Route path="/maison" element={<OverviewPage />} />
+          <Route path="/maison/pieces/:id" element={<RoomPage />} />
           <Route
             path="/climatisation"
             element={<DashboardPage view="climate" />}

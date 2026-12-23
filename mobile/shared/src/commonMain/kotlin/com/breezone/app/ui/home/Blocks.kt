@@ -136,6 +136,7 @@ class HomeNav(
     val openPage: (AppPage) -> Unit,
     val openDevice: (DeviceView) -> Unit,
     val openZone: (Zone) -> Unit,
+    val openRoom: (Long) -> Unit,
     /** The charging profiles (the charger of the charging page manages them). */
     val openChargeProfiles: (() -> Unit)? = null,
     /** The comfort profiles (Confort thermique manages them). */
@@ -589,10 +590,12 @@ private fun GroupBlock(b: DashboardBlock, ctx: HomeContext) {
         else -> pluralStringResource(Res.plurals.block_devices, list.size, list.size)
     }
     val page = kind?.page?.takeIf { it in ctx.pages }
-    DeviceGroupCard(blockTitle(b, ctx), meta, trailing = {
-        if (page != null) {
+    val roomId = b.long("room_id").takeIf { !b.has("type") }
+    val open = page?.let { { ctx.nav.openPage(it) } } ?: roomId?.let { { ctx.nav.openRoom(it) } }
+    DeviceGroupCard(blockTitle(b, ctx), meta, onTitle = open, trailing = {
+        if (open != null) {
             Spacer(Modifier.width(4.dp))
-            Icon(FzIcons.ChevronRight, null, Modifier.size(18.dp).clickable { ctx.nav.openPage(page) }, tint = Fz.colors.muted)
+            Icon(FzIcons.ChevronRight, null, Modifier.size(18.dp), tint = Fz.colors.muted)
         }
     }) {
         if (list.isEmpty()) Muted(stringResource(Res.string.block_empty))

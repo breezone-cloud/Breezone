@@ -4458,6 +4458,18 @@ const en: Record<string, string> = {
   "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
     "Take over the rooms, the devices and the access to the integrations of another box, and add them to this home. Nothing is replaced, and the former box is not changed.",
   "Dernier import le {date}": "Last import on {date}",
+  "Mesures en {unit}": "Measures in {unit}",
+  "Autres mesures": "Other measures",
+  "Ne répond plus. Dernier relevé : {date}.":
+    "No longer answers. Last reading: {date}.",
+  "Ne répond plus.": "No longer answers.",
+  "Dernier relevé {when}": "Last reading {when}",
+  "Ouvrir ses commandes": "Open its controls",
+  "Réglages de l'appareil": "Device settings",
+  "Cette pièce n'est pas dans cette maison.": "This room is not in this home.",
+  "Aucun appareil de cette pièce ne donne de mesure à tracer.":
+    "No device in this room gives a measure to draw.",
+  "Afficher aussi": "Also show",
 }
 
 export default en

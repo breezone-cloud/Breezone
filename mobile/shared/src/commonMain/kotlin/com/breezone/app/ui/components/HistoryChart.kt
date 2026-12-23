@@ -448,7 +448,7 @@ val ZoneState.labelRes
     }
 
 /** A setpoint holds until the next one: draw it as steps. */
-private val StepConnector = LineCartesianLayer.PointConnector { _, path, _, y1, x2, y2 ->
+internal val StepConnector = LineCartesianLayer.PointConnector { _, path, _, y1, x2, y2 ->
     path.lineTo(x2, y1)
     path.lineTo(x2, y2)
 }

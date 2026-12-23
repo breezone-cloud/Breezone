@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.BlockTypes
-import com.breezone.app.data.DeviceHistory
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnergyPowerState
 import com.breezone.app.data.Hub
@@ -53,10 +52,10 @@ import com.breezone.app.data.TimerInput
 import com.breezone.app.data.TraitIds
 import com.breezone.app.data.fixedBlock
 import com.breezone.app.resources.*
+import com.breezone.app.ui.home.DeviceHistorySection
 import com.breezone.app.ui.clock
 import com.breezone.app.ui.components.CommandIndicator
 import com.breezone.app.ui.components.DeviceGroupCard
-import com.breezone.app.ui.components.Sparkline
 import com.breezone.app.ui.components.groupByRoom
 import com.breezone.app.ui.home.DeviceEntry
 import com.breezone.app.ui.home.DeviceKind
@@ -332,10 +331,6 @@ fun PlugScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
         timers = hub.attempt(serverId) { timers() }.orEmpty().filter { it.deviceId == deviceId }.sortedBy { it.runAt }
     }
     val measures = d?.has(TraitIds.ENERGY_POWER) == true
-    var history by remember { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(serverId, deviceId, measures) {
-        if (measures) history = hub.attempt(serverId) { deviceHistory(deviceId, 24, 96) }
-    }
     val plan: (Long, Boolean) -> Unit = { delay, on ->
         scope.launch {
             hub.attempt(serverId) { createTimer(TimerInput(delay, relayTimer(deviceId, on))) }
@@ -417,18 +412,7 @@ fun PlugScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
                         }
                     }
                 }
-                val points = history?.series?.get("power")
-                if (measures && points != null && points.size > 1) {
-                    item(key = "power", contentType = "measure") {
-                        SectionCard {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(Res.string.plug_power), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                Text(formatPower(power(d)), fontWeight = FontWeight.SemiBold)
-                            }
-                            Sparkline(points, Fz.colors.warning, Modifier.fillMaxWidth().height(72.dp))
-                        }
-                    }
-                }
+                item(key = "history", contentType = "history") { DeviceHistorySection(serverId, d) }
                 if (admin) {
                     item(key = "settings", contentType = "settings") {
                         PlugSettings(d) { fields -> scope.launch { hub.updateDevice(serverId, d.id, fields) } }

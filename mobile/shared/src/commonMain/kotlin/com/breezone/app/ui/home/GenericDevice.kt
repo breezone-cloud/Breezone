@@ -54,6 +54,7 @@ import com.breezone.app.data.CatalogField
 import com.breezone.app.data.CatalogTrait
 import com.breezone.app.data.CatalogWidget
 import com.breezone.app.data.DeviceView
+import com.breezone.app.data.isNumber
 import com.breezone.app.data.resolvedBy
 import com.breezone.app.data.traitOf
 import com.breezone.app.resources.Res
@@ -89,7 +90,7 @@ private val SWATCHES = listOf("#ffffff", "#ffd8a8", "#ffa94d", "#ff6b6b", "#f065
 private fun hexColor(hex: String): Color? =
     hex.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
 
-private data class Piece(val trait: CatalogTrait, val widget: CatalogWidget, val field: CatalogField?)
+internal data class Piece(val trait: CatalogTrait, val widget: CatalogWidget, val field: CatalogField?)
 
 /** The pieces of a device's card from its traits' descriptors (`ui.card`); pictures and charts left to a detail. */
 private fun pieces(d: DeviceView, catalog: List<CatalogTrait>): List<Piece> = d.traits.flatMap { id ->
@@ -105,7 +106,7 @@ private fun detailPieces(trait: CatalogTrait): List<Piece> =
 
 /** A value of a field in words: an enum's label, a number and its unit. */
 @Composable
-private fun fieldText(field: CatalogField, value: JsonElement?): String? {
+internal fun fieldText(field: CatalogField, value: JsonElement?): String? {
     val p = value as? JsonPrimitive ?: return null
     return when (field.type) {
         "bool" -> p.booleanOrNull?.let { stringResource(if (it) Res.string.common_yes else Res.string.common_no) }
@@ -118,6 +119,31 @@ private fun fieldText(field: CatalogField, value: JsonElement?): String? {
     }
 }
 
+/** What sums a device up: the main field of the first of its traits that has one (`ui.primary`), in words. */
+@Composable
+internal fun primaryText(d: DeviceView, catalog: List<CatalogTrait>): String? = d.traits.firstNotNullOfOrNull { id ->
+    val t = catalog.traitOf(id) ?: return@firstNotNullOfOrNull null
+    val field = t.state.firstOrNull { it.name == t.ui?.primary }?.resolvedBy(d.state) ?: return@firstNotNullOfOrNull null
+    fieldText(field, d.state?.get(field.name))
+}
+
+/** The controls of a device for its own screen: those of its card, then those kept for the detail. */
+internal fun controlsOf(d: DeviceView, catalog: List<CatalogTrait>): List<Piece> {
+    val card = pieces(d, catalog)
+    val more = d.traits.mapNotNull(catalog::traitOf).flatMap(::detailPieces)
+        .filter { p -> p.widget.widget != "remote" && card.none { it.trait == p.trait && it.widget.field == p.widget.field && it.widget.action == p.widget.action } }
+    // A number only read is among the tiles of the device; what it does not have is left out.
+    return (card + more).filter { p ->
+        (p.widget.action != null || p.field?.isNumber != true) && p.widget.field.let { it == null || d.state?.containsKey(it) == true }
+    }
+}
+
+@Composable
+internal fun DeviceControls(d: DeviceView, controls: List<Piece>, ctx: HomeContext) {
+    val state = d.state ?: JsonObject(emptyMap())
+    controls.forEach { PieceControl(d, it, state, ctx) }
+}
+
 /**
  * A device of a kind this version of the app does not know (a module installed from a library may
  * bring one), a speaker or a TV: its name, what sums it up, and its controls as its traits describe them.
@@ -127,11 +153,7 @@ fun GenericEntry(d: DeviceView, ctx: HomeContext, detail: Boolean = false) {
     val catalog by produceState<List<CatalogTrait>?>(null, ctx.serverId, d.traits) { value = ctx.hub.catalog(ctx.serverId, d.traits) }
     val list = catalog.orEmpty()
     val state = d.state ?: JsonObject(emptyMap())
-    val primary = d.traits.firstNotNullOfOrNull { id ->
-        val t = list.traitOf(id) ?: return@firstNotNullOfOrNull null
-        val field = t.state.firstOrNull { it.name == t.ui?.primary }?.resolvedBy(state) ?: return@firstNotNullOfOrNull null
-        fieldText(field, state[field.name])
-    }
+    val primary = primaryText(d, list)
     val kind = d.deviceKind
     val active = when (kind) {
         DeviceKind.Speaker -> (state["playing"] as? JsonPrimitive)?.booleanOrNull == true
@@ -140,7 +162,7 @@ fun GenericEntry(d: DeviceView, ctx: HomeContext, detail: Boolean = false) {
     }
     Column {
         var mesh by remember { mutableStateOf(false) }
-        val onClick = if (d.has(MESH)) ({ mesh = true }) else null
+        val onClick = if (d.has(MESH)) ({ mesh = true }) else ({ ctx.nav.openDevice(d) })
         DeviceLine(kind.icon, kind.color(), active, d.name, if (!d.available) stringResource(Res.string.device_unavailable) else primary, onClick = onClick)
         if (mesh) MeshSheet(d, ctx) { mesh = false }
         // The detail leaves out what this device does not have (a fan that does not oscillate).

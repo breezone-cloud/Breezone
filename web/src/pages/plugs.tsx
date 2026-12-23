@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
@@ -145,7 +145,15 @@ export function useSwitchOne(d: DeviceView) {
 
 function PlugCard({ d, today }: { d: DeviceView; today: number | null }) {
   const one = useSwitchOne(d)
-  const [open, setOpen] = useState(false)
+  // Opened from the detail of the device: `?device=`.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get("device") === String(d.id)
+  const [opened, setOpened] = useState(false)
+  const open = opened || asked
+  const setOpen = (v: boolean) => {
+    setOpened(v)
+    if (!v && asked) setParams({}, { replace: true })
+  }
   const on = isOn(d)
   const power = powerOf(d)
   const badges = [

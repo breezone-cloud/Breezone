@@ -4507,6 +4507,19 @@ const es: Record<string, string> = {
   "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
     "Traiga las habitaciones, los dispositivos y el acceso a las integraciones de otro sistema y añádalos a esta casa. No se reemplaza nada y el sistema anterior no se modifica.",
   "Dernier import le {date}": "Última importación el {date}",
+  "Mesures en {unit}": "Medidas en {unit}",
+  "Autres mesures": "Otras medidas",
+  "Ne répond plus. Dernier relevé : {date}.":
+    "Ya no responde. Última lectura: {date}.",
+  "Ne répond plus.": "Ya no responde.",
+  "Dernier relevé {when}": "Última lectura {when}",
+  "Ouvrir ses commandes": "Abrir sus controles",
+  "Réglages de l'appareil": "Ajustes del dispositivo",
+  "Cette pièce n'est pas dans cette maison.":
+    "Esta estancia no está en esta casa.",
+  "Aucun appareil de cette pièce ne donne de mesure à tracer.":
+    "Ningún dispositivo de esta estancia da una medida que trazar.",
+  "Afficher aussi": "Mostrar también",
 }
 
 export default es

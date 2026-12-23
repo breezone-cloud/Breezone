@@ -490,7 +490,6 @@
     <string name="plug_timer_off">Apagar %1$s</string>
     <string name="plug_minutes">%1$d min</string>
     <string name="plug_hours">%1$d h</string>
-    <string name="plug_power">Potencia</string>
     <string name="plug_off_confirm_title">¿Apagar «%1$s»?</string>
     <string name="plug_off_confirm_text">Este enchufe está configurado para no apagarse (un router, un congelador…).</string>
     <string name="plug_off_confirm">Apagar</string>
@@ -1352,4 +1351,15 @@
         <item quantity="many">%1$d dispositivos con error</item>
         <item quantity="other">%1$d dispositivos con error</item>
     </plurals>
+
+    <!-- The detail of a device, the page of a room. -->
+    <string name="detail_outdoor">Exterior</string>
+    <string name="detail_silent">Ya no responde</string>
+    <string name="detail_last_reading">Última lectura %1$s</string>
+    <string name="detail_open_controls">Abrir sus mandos</string>
+    <string name="detail_measures_in">Medidas en %1$s</string>
+    <string name="detail_other_measures">Otras medidas</string>
+    <string name="detail_room_gone">Esta habitación no está en esta casa.</string>
+    <string name="detail_no_measure">Ningún aparato de esta habitación da una medida que dibujar.</string>
+    <string name="detail_also_show">Mostrar también</string>
 </resources>

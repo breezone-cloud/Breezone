@@ -492,7 +492,6 @@
     <string name="plug_timer_off">Switch off %1$s</string>
     <string name="plug_minutes">%1$d min</string>
     <string name="plug_hours">%1$d h</string>
-    <string name="plug_power">Power</string>
     <string name="plug_off_confirm_title">Switch off “%1$s”?</string>
     <string name="plug_off_confirm_text">This plug is set to stay on (a router, a freezer…).</string>
     <string name="plug_off_confirm">Switch off</string>
@@ -1436,4 +1435,15 @@
         <item quantity="many">%1$d devices failed</item>
         <item quantity="other">%1$d devices failed</item>
     </plurals>
+
+    <!-- The detail of a device, the page of a room. -->
+    <string name="detail_outdoor">Outdoors</string>
+    <string name="detail_silent">No longer answers</string>
+    <string name="detail_last_reading">Last reading %1$s</string>
+    <string name="detail_open_controls">Open its controls</string>
+    <string name="detail_measures_in">Measures in %1$s</string>
+    <string name="detail_other_measures">Other measures</string>
+    <string name="detail_room_gone">This room is not in this home.</string>
+    <string name="detail_no_measure">No device in this room gives a measure to draw.</string>
+    <string name="detail_also_show">Also show</string>
 </resources>
