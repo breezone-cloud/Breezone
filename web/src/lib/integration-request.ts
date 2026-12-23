@@ -23,10 +23,52 @@ export function requestSubject(m: ImportMissing) {
   })
 }
 
-export function requestText(m: ImportMissing, models = true) {
+/** What helps us to understand a problem and to know what people have: numbers and versions only. */
+function technical(m: ImportMissing, detail: Detail) {
+  const { rooms, devices, ...n } = m.totals
+  const of = (understood: number, total: number) =>
+    total > 0 ? `${understood}/${total}` : "0"
+  return [
+    `Breezone : ${[m.breezone, m.system].filter(Boolean).join(" · ")}`,
+    `Home Assistant : ${m.box_version ?? "?"}`,
+    [
+      `${t("Pièces")} : ${rooms}`,
+      `${t("Appareils")} : ${devices}`,
+      `${t("Scènes reprises")} : ${of(n.scenes_understood, n.scenes)}`,
+      `${t("Automatisations reprises")} : ${of(n.automations_understood, n.automations)}`,
+    ].join(" · "),
+    ...(detail.known && m.known.length > 0
+      ? [
+          "",
+          t("Intégrations gérées (module et version, appareils) :"),
+          ...m.known.map((k) => {
+            const module = k.module
+              ? `${k.module} ${k.version ?? ""}`.trim()
+              : t("réseau radio")
+            const state =
+              k.status === "reconnect" ? `, ${t("à reconnecter")}` : ""
+            return `- ${k.domain} : ${module}, ${k.devices}${state}`
+          }),
+        ]
+      : []),
+    ...(detail.modules && m.modules.length > 0
+      ? [
+          "",
+          `${t("Autres modules installés")} : ${m.modules.map((x) => `${x.id} ${x.version}`).join(", ")}`,
+        ]
+      : []),
+  ]
+}
+
+type Detail = { models: boolean; known: boolean; modules: boolean }
+const WHOLE: Detail = { models: true, known: true, modules: true }
+
+export function requestText(m: ImportMissing, detail = WHOLE) {
   const lines = m.integrations.flatMap((i) => [
     `- ${domainName(i.domain)} (${i.domain}) · ${tn(i.devices, "{n} appareil", "{n} appareils")}`,
-    ...(models && i.models.length > 0 ? [`  ${i.models.join(", ")}`] : []),
+    ...(detail.models && i.models.length > 0
+      ? [`  ${i.models.join(", ")}`]
+      : []),
   ])
   return [
     t("Bonjour,"),
@@ -35,20 +77,35 @@ export function requestText(m: ImportMissing, models = true) {
     "",
     ...lines,
     "",
-    `${t("Venu de")} : Home Assistant ${m.box_version ?? ""}`.trim(),
-    `Breezone : ${m.breezone}`,
+    t("Informations techniques, pour nous aider :"),
+    "",
+    ...technical(m, detail),
   ].join("\n")
 }
+
+/** Whether the mail program gets less than the message shown. */
+export const isShortened = (m: ImportMissing, to: string) =>
+  !requestLink(m, to).endsWith(
+    encodeURIComponent(requestText(m).replaceAll("\n", "\r\n"))
+  )
 
 export function requestLink(m: ImportMissing, to: string) {
   const link = (body: string) =>
     `mailto:${to}?subject=${encodeURIComponent(requestSubject(m))}&body=${encodeURIComponent(body.replaceAll("\n", "\r\n"))}`
-  const whole = link(requestText(m))
-  if (whole.length <= MAX_LINK) return whole
-  // Without the models, then without the last ones (those with the fewest devices).
+  // Too long: without the other modules, then the integrations supported, then the models, then the
+  // last ones asked for (those with the fewest devices).
+  const none: Detail = { models: false, known: false, modules: false }
+  for (const detail of [
+    WHOLE,
+    { ...WHOLE, modules: false },
+    { ...none, models: true },
+  ]) {
+    const whole = link(requestText(m, detail))
+    if (whole.length <= MAX_LINK) return whole
+  }
   for (let n = m.integrations.length; n > 1; n--) {
     const short = link(
-      requestText({ ...m, integrations: m.integrations.slice(0, n) }, false)
+      requestText({ ...m, integrations: m.integrations.slice(0, n) }, none)
     )
     if (short.length <= MAX_LINK) return short
   }

@@ -969,8 +969,8 @@ const en: Record<string, string> = {
   "Non pris en charge": "Not supported",
   "Ajouter un module": "Add a module",
   Réseau: "Network",
-  "Recherche sur le réseau… (quelques secondes)":
-    "Searching the network… (a few seconds)",
+  "Recherche sur le réseau… (une demi-minute environ)":
+    "Searching the network… (about half a minute)",
   "Aucun produit trouvé sur {subnet}.": "No product found on {subnet}.",
   Modules: "Modules",
   "Mettre à jour automatiquement": "Update automatically",
@@ -4461,15 +4461,29 @@ const en: Record<string, string> = {
   "Bonjour,": "Hello,",
   "Ces intégrations manquent dans Breezone :":
     "These integrations are missing in Breezone:",
-  "Venu de": "Coming from",
+  "Informations techniques, pour nous aider :":
+    "Technical information, to help us:",
+  "Scènes reprises": "Scenes taken over",
+  "Automatisations reprises": "Automations taken over",
+  "Intégrations gérées (module et version, appareils) :":
+    "Supported integrations (module and version, devices):",
+  "réseau radio": "radio network",
+  "à reconnecter": "to reconnect",
+  "Cette page n'a pas pu s'afficher": "This page could not be shown",
+  "Breezone vient peut-être d'être mis à jour. Votre maison continue de fonctionner.":
+    "Breezone may just have been updated. Your home keeps working.",
+  "Recharger la page": "Reload the page",
+  "Autres modules installés": "Other modules installed",
   Objet: "Subject",
   Message: "Message",
   "Message copié": "Message copied",
   "Demander des intégrations": "Request integrations",
   "Votre messagerie s'ouvre avec ce message. Rien ne part sans vous, et vous pouvez le modifier avant.":
     "Your mail app opens with this message. Nothing is sent without you, and you can change it first.",
-  "Seulement les marques et les modèles : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
-    "Brands and models only: no room or device name, no address, no credentials.",
+  "Seulement des marques, des modèles, des versions et des nombres : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
+    "Only brands, models, versions and numbers: no room or device name, no address, no credentials.",
+  "Ce message est long : votre messagerie en ouvre une version raccourcie. Pour tout envoyer, copiez-le.":
+    "This message is long: your mail program opens a shortened version. To send it all, copy it.",
   "Copier le message": "Copy the message",
   "Ouvrir ma messagerie": "Open my mail app",
   "{n} intégration n'est pas encore gérée":

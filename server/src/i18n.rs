@@ -7,6 +7,9 @@
 //! three versions, so each reader gets their own.
 
 mod catalog;
+mod notes;
+
+pub use notes::note;
 
 use axum::extract::Request;
 use axum::http::header::ACCEPT_LANGUAGE;

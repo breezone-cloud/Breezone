@@ -2865,9 +2865,17 @@ function AirzoneDetail({ children }: { children: ReactNode }) {
 export function AddModuleDialog({
   open,
   onClose,
+  product,
+  found,
+  onAdded,
 }: {
   open: boolean
   onClose: () => void
+  /** The product chosen elsewhere: the dialog only adds that one, without a search. */
+  product?: FoundProduct
+  /** What a search made elsewhere found: shown until another is asked for. */
+  found?: FoundProduct[]
+  onAdded?: (s: SourceView) => void
 }) {
   const qc = useQueryClient()
   const [subnet, setSubnet] = useState("")
@@ -2881,11 +2889,13 @@ export function AddModuleDialog({
     onError: (e) => toast.error(errorText(e)),
   })
   useEffect(() => {
-    if (open && !scan.data && !scan.isPending) scan.mutate()
+    if (open && !product && !found?.length && !scan.data && !scan.isPending)
+      scan.mutate()
     // Once per opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
   const added = (s: SourceView) => {
+    onAdded?.(s)
     toast.success(
       s.status.state === "online"
         ? t("« {name} » ajouté", { name: s.name })
@@ -2915,7 +2925,10 @@ export function AddModuleDialog({
     onSuccess: (s) => added(s),
     onError: (e) => toast.error(errorText(e)),
   })
-  const products = scan.data?.products ?? []
+  const [installed, setInstalled] = useState(false)
+  const products = product
+    ? [installed ? { ...product, install: undefined } : product]
+    : (scan.data?.products ?? found ?? [])
   const drivers = useDrivers()
   // What can be added by its address: the drivers whose source does not come with an account.
   const byAddress = (drivers.data ?? []).filter(
@@ -2968,6 +2981,7 @@ export function AddModuleDialog({
     mutationFn: (p: FoundProduct) =>
       api.pairingStep(p.driver, "link", { host: p.host }, p.model),
     onSuccess: (s) => {
+      onAdded?.(s)
       toast.success(t("« {name} » ajouté", { name: s.name }))
       qc.invalidateQueries({ queryKey: ["sources"] })
       qc.invalidateQueries({ queryKey: ["ui-pages"] })
@@ -3017,6 +3031,7 @@ export function AddModuleDialog({
         p.model
       ),
     onSuccess: (s) => {
+      onAdded?.(s)
       toast.success(t("« {name} » appairé", { name: s.name }))
       qc.invalidateQueries({ queryKey: ["sources"] })
       qc.invalidateQueries({ queryKey: ["ui-pages"] })
@@ -3042,10 +3057,52 @@ export function AddModuleDialog({
       )
       qc.invalidateQueries({ queryKey: ["modules"] })
       qc.invalidateQueries({ queryKey: ["drivers"] })
-      scan.mutate()
+      if (product) setInstalled(true)
+      else scan.mutate()
     },
     onError: (e) => toast.error(errorText(e)),
   })
+
+  const begin = (p: FoundProduct) => {
+    const pairing = manifestOf(p.driver)?.pairing
+    if (pairing === "button") setLinking(p)
+    else if (pairing === "code") startPairing(p)
+    else if (needsMore(p.driver))
+      setConfiguring({
+        driver: p.driver,
+        name: p.model,
+        host: p.host,
+        device_id: p.device_id,
+        mac: p.mac,
+        note: p.note,
+      })
+    else
+      add.mutate({
+        driver: p.driver,
+        name: p.model,
+        host: p.host,
+        device_id: p.device_id,
+      })
+  }
+  // Already chosen where the dialog was opened: what it asks for is shown at once.
+  const chosenOnce = useRef(false)
+  const ready =
+    open &&
+    product?.supported &&
+    (!product.install || installed) &&
+    !!manifestOf(product.driver) &&
+    !withAccount(manifestOf(product.driver)) &&
+    !!drivers.data?.some((d) => d.id === product.driver)
+  useEffect(() => {
+    if (!ready || !product || chosenOnce.current) return
+    chosenOnce.current = true
+    begin(product)
+    // Once, when its module is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+
+  // The form of the only one says it all.
+  const shown = product && (configuring || linking || pairing) ? [] : products
 
   const action = (p: FoundProduct) => {
     if (p.added) return <Badge variant="secondary">{t("Déjà ajouté")}</Badge>
@@ -3092,7 +3149,7 @@ export function AddModuleDialog({
         <Button
           size="sm"
           variant={linking?.host === p.host ? "secondary" : "default"}
-          onClick={() => setLinking(p)}
+          onClick={() => begin(p)}
         >
           <Plus /> {t("Ajouter")}
         </Button>
@@ -3102,7 +3159,7 @@ export function AddModuleDialog({
         <Button
           size="sm"
           variant={pairing?.host === p.host ? "secondary" : "default"}
-          onClick={() => startPairing(p)}
+          onClick={() => begin(p)}
         >
           <Link2 /> {t("Appairer")}
         </Button>
@@ -3112,23 +3169,7 @@ export function AddModuleDialog({
         size="sm"
         variant={configuring?.host === p.host ? "secondary" : "default"}
         disabled={add.isPending}
-        onClick={() =>
-          needsMore(p.driver)
-            ? setConfiguring({
-                driver: p.driver,
-                name: p.model,
-                host: p.host,
-                device_id: p.device_id,
-                mac: p.mac,
-                note: p.note,
-              })
-            : add.mutate({
-                driver: p.driver,
-                name: p.model,
-                host: p.host,
-                device_id: p.device_id,
-              })
-        }
+        onClick={() => begin(p)}
       >
         <Plus /> {t("Ajouter")}
       </Button>
@@ -3139,14 +3180,20 @@ export function AddModuleDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t("Ajouter un module")}</DialogTitle>
-          <DialogDescription>
-            {t(
-              "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse."
-            )}
+          <DialogTitle>
+            {product
+              ? t("Ajouter « {name} »", { name: product.model })
+              : t("Ajouter un module")}
+          </DialogTitle>
+          <DialogDescription className={product && "sr-only"}>
+            {product
+              ? product.host
+              : t(
+                  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et Hikvision, et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse."
+                )}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2">
+        <div className={cn("flex gap-2", product && "hidden")}>
           <Input
             value={subnet}
             placeholder={scan.data?.subnet ?? "192.168.1.0/24"}
@@ -3165,7 +3212,7 @@ export function AddModuleDialog({
         <div className="grid gap-2">
           {scan.isPending && (
             <p className="text-sm text-muted-foreground">
-              {t("Recherche sur le réseau… (quelques secondes)")}
+              {t("Recherche sur le réseau… (une demi-minute environ)")}
             </p>
           )}
           {scan.data && products.length === 0 && (
@@ -3175,7 +3222,7 @@ export function AddModuleDialog({
               })}
             </p>
           )}
-          {products.map((p) => (
+          {shown.map((p) => (
             <div
               key={`${p.brand}-${p.host}`}
               className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
@@ -3308,7 +3355,7 @@ export function AddModuleDialog({
             </form>
           )}
         </div>
-        <div className="grid gap-2 border-t pt-4">
+        <div className={cn("grid gap-2 border-t pt-4", product && "hidden")}>
           <Label htmlFor="module-host">
             {noAddress ? t("Ou sans adresse") : t("Ou par son adresse")}
           </Label>

@@ -13,6 +13,8 @@ import { toast } from "sonner"
 import { ANDROID_APP_URL, api, currentUser, type FoundProduct } from "@/lib/api"
 import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
+import { brand } from "@/lib/brands"
+import { domainName } from "@/lib/integration-request"
 import { Brand } from "@/components/brand"
 import { HomeTab, type SavePlace } from "@/components/home-tab"
 import { AddModuleDialog } from "@/components/modules-tab"
@@ -33,17 +35,30 @@ const STEPS = [
   { label: t("C'est prêt") },
 ]
 
+/** Its brand, else the id of its module made readable. */
 const brandName = (p: FoundProduct) =>
-  p.brand.slice(0, 1).toUpperCase() + p.brand.slice(1)
+  brand(p.brand) === p.brand ? domainName(p.brand) : brand(p.brand)
+
+const sameProduct = (a: FoundProduct, b: FoundProduct) =>
+  a.driver === b.driver && a.host === b.host
 
 /** What the search found on the local network; each is added by the dialog of the modules. */
 function Devices() {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<FoundProduct | "any" | null>(null)
   const scan = useQuery({
     queryKey: ["welcome-scan"],
-    queryFn: () => api.scanProducts(),
+    queryFn: async () => {
+      const now = await api.scanProducts()
+      // Hardware does not answer every search: one found before stays.
+      const before =
+        qc.getQueryData<typeof now>(["welcome-scan"])?.products ?? []
+      const missed = before.filter(
+        (b) => !now.products.some((p) => sameProduct(p, b))
+      )
+      return { ...now, products: [...now.products, ...missed] }
+    },
     staleTime: Infinity,
     retry: false,
   })
@@ -113,7 +128,7 @@ function Devices() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setAdding(true)}
+                  onClick={() => setAdding(p)}
                 >
                   {t("Ajouter")}
                 </Button>
@@ -132,18 +147,34 @@ function Devices() {
       <button
         type="button"
         className="flex items-center gap-2 self-start text-sm text-primary hover:underline"
-        onClick={() => setAdding(true)}
+        onClick={() => setAdding("any")}
       >
         <Plus className="size-4" />
         {t("Mon appareil n'est pas dans la liste : parcourir les modules")}
       </button>
-      <AddModuleDialog
-        open={adding}
-        onClose={() => {
-          setAdding(false)
-          void again()
-        }}
-      />
+      {adding && (
+        <AddModuleDialog
+          open
+          product={adding === "any" ? undefined : adding}
+          found={products}
+          onAdded={(s) =>
+            qc.setQueryData<typeof scan.data>(
+              ["welcome-scan"],
+              (d) =>
+                d && {
+                  ...d,
+                  products: d.products.map((p) =>
+                    p.driver === s.driver &&
+                    (p.host === s.config.host || p === adding)
+                      ? { ...p, added: true }
+                      : p
+                  ),
+                }
+            )
+          }
+          onClose={() => setAdding(null)}
+        />
+      )}
     </div>
   )
 }

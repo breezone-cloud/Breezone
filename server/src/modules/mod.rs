@@ -330,7 +330,7 @@ fn found_product(m: &'static Manifest, host: &str, port: u16, said: &serde_json:
         mac: text("mac"),
         device_id: text("device_id"),
         firmware: text("firmware"),
-        note: text("note"),
+        note: text("note").map(|n| crate::i18n::note(&n)),
         supported: said["supported"].as_bool().unwrap_or(true),
         flags: said["flags"].as_u64().and_then(|f| u32::try_from(f).ok()).unwrap_or(0),
         install: None,

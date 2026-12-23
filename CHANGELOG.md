@@ -15,7 +15,8 @@ All notable changes are documented here. The format follows
   Those that cannot be translated are listed with the reason, and those whose devices are not there yet
   are made when they arrive.
 - Moving in from another box: ask for the integrations Breezone does not support yet, by an e-mail
-  already written (brands and models only) that you read, change and send yourself.
+  already written (brands, models, versions of Breezone and its modules, numbers; never a name, an
+  address or an account) that you read, change and send yourself.
 
 ### Fixed
 
@@ -23,6 +24,13 @@ All notable changes are documented here. The format follows
   account to connect again is always listed with what is left to do. The devices found and dismissed
   in the former box are no longer listed as integrations.
 - The welcome assistant opens after the first account is created, even from the sign-in address.
+- The welcome assistant: “Add” opens the form of the device chosen, its address filled in, and a new
+  search no longer drops the devices already found.
+- The search of the network misses far fewer devices: it asks them a little at a time instead of all at
+  once, which home networks lose. It takes about twice as long (some 25 seconds).
+- A page left open during an update of Breezone reloads itself instead of turning black, and a screen
+  that breaks says so.
+- What the search says of the products found (what to prepare to add them) follows your language.
 - ESPHome 1.0.2: the nodes built with a recent ESPHome (2026) no longer name their entities to
   Breezone, which mixed them up: each has its own device again, and its switches obey.
 

@@ -49,7 +49,26 @@ export const containerOf = (kind: RadioKind) =>
 export type ImportMissing = {
   box_version: string | null
   breezone: string
+  system: string
   integrations: { domain: string; devices: number; models: string[] }[]
+  /** Those Breezone knows; no module: a radio network. */
+  known: {
+    domain: string
+    module: string | null
+    version: string | null
+    devices: number
+    status: "ready" | "install" | "reconnect" | "radio" | "unsupported"
+  }[]
+  /** The other modules installed here. */
+  modules: { id: string; version: string }[]
+  totals: {
+    rooms: number
+    devices: number
+    scenes: number
+    scenes_understood: number
+    automations: number
+    automations_understood: number
+  }
 }
 
 export type ImportReport = {

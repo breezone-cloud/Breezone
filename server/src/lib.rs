@@ -304,6 +304,11 @@ fn strip_base_path(uri: &Uri, base_path: &str) -> Option<Uri> {
 /// works under a sub-path of a reverse proxy (`https://nas.local/breezone/`): its scripts, styles
 /// and calls to the API are relative to it.
 async fn spa_index(index: std::path::PathBuf, base_path: String, uri: Uri) -> Response {
+    // A file of the previous version, asked for by a page open since before an update: the page of
+    // the app in its place would only break it. Not found, it reloads itself.
+    if uri.path().starts_with("/assets/") {
+        return (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]).into_response();
+    }
     match tokio::fs::read_to_string(&index).await {
         Ok(html) => {
             let mut res = Html(with_base_href(&html, &base_href(&base_path, uri.path()))).into_response();

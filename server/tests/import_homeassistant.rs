@@ -259,6 +259,17 @@ async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing(
     // To ask us for: the model, never the title of the integration nor the name of its device.
     assert_eq!(report["missing"]["integrations"], json!([{"domain": "made_up_brand", "devices": 1, "models": ["Acme M1"]}]));
     assert_eq!(report["missing"]["box_version"], "2026.12.1");
+    // With what we make figures of: numbers and versions, nothing of the home itself.
+    let known = report["missing"]["known"].as_array().unwrap();
+    let k = |domain: &str| known.iter().find(|k| k["domain"] == domain).cloned().unwrap();
+    assert_eq!((k("hue")["module"].clone(), k("hue")["devices"].clone()), (json!("hue"), json!(2)));
+    assert_eq!((k("zigbee2mqtt")["devices"].clone(), k("mqtt")["devices"].clone(), k("zha")["status"].clone()), (json!(1), json!(0), json!("radio")));
+    assert!(known.iter().all(|k| k["domain"] != "made_up_brand" && k["domain"] != "sun"), "{known:?}");
+    assert_eq!((report["missing"]["totals"]["rooms"].clone(), report["missing"]["totals"]["devices"].clone()), (json!(3), json!(6)));
+    let told = report["missing"].to_string();
+    for private in ["192.0.2", "Salon", "Pont Hue", "Maison d'essai", "Une marque"] {
+        assert!(!told.contains(private), "{private} in {told}");
+    }
     assert_eq!(report["left"], json!({"history": true, "addons": ["Mosquitto broker"]}));
 
     // The report again, for its admin only; then forgotten.
@@ -533,6 +544,8 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     assert_eq!((done["routines"].clone(), done["automations"].clone(), done["pending"].clone()), (json!(2), json!(2), json!(["Bouton pressé"])), "{done}");
     assert_eq!((notes(&done, "scenes"), notes(&done, "automations")), (vec!["Vide".into(), "Nuit".into()], vec!["Avec un modèle".into()]), "{done}");
     assert_eq!(task(&done, "automations").unwrap()["names"], json!(["Lumière au coucher", "Le soir"]));
+    let hue_version = breezone_server::modules::manifest("hue").unwrap().version.clone();
+    assert_eq!(done["missing"]["known"].as_array().unwrap().iter().find(|k| k["domain"] == "hue").unwrap()["version"], json!(hue_version));
     assert_eq!(done["missing"]["integrations"], json!([]), "all of them have a module or a radio network");
     let id_of = |name: &str| lamps.iter().find(|d| d["name"] == name).unwrap()["id"].clone();
     let (salon_lamp, chambre_lamp) = (id_of("Lampe du salon"), id_of("Lampe de la chambre"));

@@ -256,6 +256,8 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
             silent.push(format!("Airzone ({})", i.name));
         }
     }
+    let mut missing = m.missing;
+    missing.refresh();
     let mut tasks = m.tasks;
     if tasks.iter().any(|t| t.kind == Kind::Account && !t.done) {
         // Connected since: done by itself.
@@ -280,7 +282,7 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
         already: m.already,
         devices: Devices { expected: m.expected, found, placed: m.placed },
         silent,
-        missing: m.missing,
+        missing,
         routines: m.made.routines,
         automations: m.made.automations,
         pending: m.drafts.into_iter().map(|d| d.name).collect(),

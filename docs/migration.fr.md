@@ -102,7 +102,8 @@ Rien n'est encore importé : le rapport dit ce que Breezone peut reprendre.
 | **Non géré** | Breezone n'a pas encore de module pour elle |
 
 **Il manque une intégration ?** « Demander ces intégrations » prépare un e-mail avec les marques et les
-modèles, sans nom de pièce, adresse ni identifiant. Vous le relisez et vous l'envoyez vous-même. Les
+modèles, les versions de Breezone et de ses modules, et quelques nombres (pièces, appareils,
+automatisations), sans nom de pièce, adresse ni identifiant. Vous le relisez et vous l'envoyez vous-même. Les
 plus demandées passent en premier.
 
 ![Le message préparé pour demander une intégration](images/migration/fr/3-request.webp)

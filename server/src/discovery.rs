@@ -87,17 +87,83 @@ const SCAN_PARALLEL: usize = 128;
 /// asking many addresses at once floods the address resolution (ARP) of the network, and a real
 /// device then takes several hundred milliseconds to answer (measured: a Shelly missed at 800 ms,
 /// found at 1.5 s; the former 400 ms missed devices).
-const CONNECT_WITHIN: Duration = Duration::from_millis(1500);
+const CONNECT_WITHIN: Duration = Duration::from_secs(2);
 
-/// The ports of `ports` open at `host`, and whether something answers there at all (a port
-/// open or refused).
-async fn open_ports(host: &str, ports: &[u16]) -> (Vec<u16>, bool) {
-    let checked = futures_util::future::join_all(ports.iter().map(|p| reach(host, *p))).await;
-    let alive = checked.iter().any(|r| *r != Reach::Silent);
-    (ports.iter().zip(checked).filter(|(_, r)| *r == Reach::Open).map(|(p, _)| *p).collect(), alive)
+/// Connections started one after the other, never in a burst: thousands at once are lost by home
+/// networks, with those of the searches that follow (measured on a real one: 5 to 20 of 31 open
+/// ports seen by bursts, 24 to 33 of 33 in most searches when spread).
+struct Pace {
+    every: Duration,
+    next: tokio::sync::Mutex<tokio::time::Instant>,
 }
 
-#[derive(PartialEq)]
+impl Pace {
+    fn new(per_second: usize) -> Self {
+        Self { every: Duration::from_secs(1) / u32::try_from(per_second).unwrap_or(u32::MAX), next: tokio::sync::Mutex::new(tokio::time::Instant::now()) }
+    }
+
+    async fn turn(&self) {
+        let at = {
+            let mut next = self.next.lock().await;
+            let at = (*next).max(tokio::time::Instant::now());
+            *next = at + self.every;
+            at
+        };
+        tokio::time::sleep_until(at).await;
+    }
+}
+
+/// What each address answers on each port, `per_second` asked, more on a network so large that it
+/// would take over ten seconds.
+async fn ask(asked: Vec<(Ipv4Addr, u16)>, per_second: usize) -> Vec<(Ipv4Addr, u16, Reach)> {
+    let pace = Pace::new(per_second.max(asked.len() / 10));
+    futures_util::future::join_all(asked.into_iter().map(|(ip, port)| {
+        let pace = &pace;
+        async move {
+            pace.turn().await;
+            (ip, port, reach(&ip.to_string(), port).await)
+        }
+    }))
+    .await
+}
+
+/// A small packet to each address, so that the system knows how to reach those that are there: it
+/// drops most of the connections started before that.
+async fn wake(hosts: &[Ipv4Addr]) {
+    let Ok(socket) = tokio::net::UdpSocket::bind("0.0.0.0:0").await else { return };
+    for _ in 0..2 {
+        for few in hosts.chunks(32) {
+            for ip in few {
+                // The discard port: nothing is expected.
+                let _ = socket.try_send_to(&[0], SocketAddr::from((*ip, 9)));
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    }
+}
+
+/// The addresses where something answers (a port open or refused), with their open ports. Those
+/// that answer on `first` are asked for every port, then the silent ones get a second chance.
+async fn listening(hosts: &[Ipv4Addr], first: &[u16], ports: &[u16]) -> std::collections::BTreeMap<Ipv4Addr, Vec<u16>> {
+    let mut there: std::collections::BTreeMap<Ipv4Addr, Vec<u16>> = Default::default();
+    let mut take = |answers: Vec<(Ipv4Addr, u16, Reach)>| {
+        for (ip, port, r) in answers.into_iter().filter(|(.., r)| *r != Reach::Silent) {
+            let open = there.entry(ip).or_default();
+            if r == Reach::Open && !open.contains(&port) {
+                open.push(port);
+            }
+        }
+        there.clone()
+    };
+    let every = |hosts: Vec<Ipv4Addr>| ports.iter().flat_map(|p| hosts.iter().map(|h| (*h, *p)).collect::<Vec<_>>()).collect::<Vec<_>>();
+    wake(hosts).await;
+    let known = take(ask(first.iter().flat_map(|p| hosts.iter().map(|h| (*h, *p))).collect(), 400).await);
+    let known = take(ask(every(known.keys().copied().collect()), 400).await);
+    take(ask(every(hosts.iter().filter(|h| !known.contains_key(h)).copied().collect()), 1000).await)
+}
+
+#[derive(Clone, Copy, PartialEq)]
 enum Reach {
     Open,
     Refused,
@@ -151,7 +217,7 @@ pub struct Product {
     pub device_id: Option<String>,
     pub firmware: Option<String>,
     /// Profile, number of zones, why it is not supported…
-    pub note: Option<String>,
+    pub note: Option<crate::i18n::Text>,
     /// Breezone can drive it.
     pub supported: bool,
     /// HomeKit feature flags (1: Apple authentication), for pairing.
@@ -322,19 +388,22 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
     let mut ports: Vec<u16> =
         crate::modules::manifests().flat_map(|m| m.discovery.tcp.iter().copied()).chain(candidates.iter().flat_map(|c| c.hints.iter().map(|h| h.port))).collect();
     let candidates = Arc::new(candidates.to_vec());
+    ports.push(airzone_port);
     ports.sort_unstable();
     ports.dedup();
-    let ports = Arc::new(ports);
+    let mut first = vec![80, 443, airzone_port];
+    first.dedup();
+    let there = listening(&listened, &first, &ports).await;
+    let alive: Vec<Ipv4Addr> = there.keys().copied().collect();
     let limit = Arc::new(Semaphore::new(SCAN_PARALLEL));
-    let mut tasks = Vec::with_capacity(hosts.len());
-    for host in hosts.into_iter().filter(|h| !quiet.contains(h)) {
+    let mut tasks = vec![];
+    for (host, open) in there.into_iter().filter(|(_, open)| !open.is_empty()) {
         let limit = Arc::clone(&limit);
-        let ports = Arc::clone(&ports);
         let candidates = Arc::clone(&candidates);
         tasks.push(tokio::spawn(async move {
             let _permit = limit.acquire().await.ok()?;
             let host = host.to_string();
-            let (airzone, (open, alive)) = tokio::join!(probe(&host, airzone_port), open_ports(&host, &ports));
+            let airzone = if open.contains(&airzone_port) { probe(&host, airzone_port).await } else { None };
             // Each module with a port open here is asked.
             let installed = crate::modules::identify_at(&host, &open).await;
             let mut found = vec![];
@@ -354,7 +423,7 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
                     mac: a.mac,
                     device_id: None,
                     firmware: a.firmware,
-                    note,
+                    note: note.map(|n| crate::i18n::note(&n)),
                     supported: true,
                     flags: 0,
                     install: None,
@@ -384,15 +453,13 @@ pub async fn scan_products(subnet: &str, airzone_port: u16, quiet: &[std::net::I
                     }
                 }
             }
-            Some((found, alive.then_some(host)))
+            Some(found)
         }));
     }
     let mut found = vec![];
-    let mut alive: Vec<Ipv4Addr> = vec![];
     for t in tasks {
-        if let Ok(Some((f, host))) = t.await {
+        if let Ok(Some(f)) = t.await {
             found.extend(f);
-            alive.extend(host.and_then(|h| h.parse::<Ipv4Addr>().ok()));
         }
     }
     // Then the services announced by mDNS and the UDP hellos (hardware that answers only UDP): to
@@ -464,7 +531,7 @@ fn announced_products(announced: &[crate::mdns::Service], candidates: &[Candidat
             mac: None,
             device_id: None,
             firmware: None,
-            note: Some(s.name.clone()),
+            note: Some(crate::i18n::Text::plain(s.name.clone())),
             supported: true,
             flags: 0,
             install: Some(c.install.clone()),

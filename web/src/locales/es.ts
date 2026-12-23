@@ -978,8 +978,8 @@ const es: Record<string, string> = {
   "Non pris en charge": "No compatible",
   "Ajouter un module": "Añadir un módulo",
   Réseau: "Red",
-  "Recherche sur le réseau… (quelques secondes)":
-    "Buscando en la red… (unos segundos)",
+  "Recherche sur le réseau… (une demi-minute environ)":
+    "Buscando en la red… (alrededor de medio minuto)",
   "Aucun produit trouvé sur {subnet}.":
     "Ningún producto encontrado en {subnet}.",
   Modules: "Módulos",
@@ -4511,15 +4511,29 @@ const es: Record<string, string> = {
   "Bonjour,": "Hola:",
   "Ces intégrations manquent dans Breezone :":
     "Estas integraciones faltan en Breezone:",
-  "Venu de": "Procedente de",
+  "Informations techniques, pour nous aider :":
+    "Información técnica, para ayudarnos:",
+  "Scènes reprises": "Escenas importadas",
+  "Automatisations reprises": "Automatizaciones importadas",
+  "Intégrations gérées (module et version, appareils) :":
+    "Integraciones compatibles (módulo y versión, dispositivos):",
+  "réseau radio": "red de radio",
+  "à reconnecter": "por reconectar",
+  "Cette page n'a pas pu s'afficher": "No se pudo mostrar esta página",
+  "Breezone vient peut-être d'être mis à jour. Votre maison continue de fonctionner.":
+    "Puede que Breezone se acabe de actualizar. Su casa sigue funcionando.",
+  "Recharger la page": "Recargar la página",
+  "Autres modules installés": "Otros módulos instalados",
   Objet: "Asunto",
   Message: "Mensaje",
   "Message copié": "Mensaje copiado",
   "Demander des intégrations": "Solicitar integraciones",
   "Votre messagerie s'ouvre avec ce message. Rien ne part sans vous, et vous pouvez le modifier avant.":
     "Su correo se abre con este mensaje. Nada se envía sin usted, y puede modificarlo antes.",
-  "Seulement les marques et les modèles : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
-    "Solo marcas y modelos: ni nombres de habitaciones o dispositivos, ni direcciones, ni credenciales.",
+  "Seulement des marques, des modèles, des versions et des nombres : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
+    "Solo marcas, modelos, versiones y números: ni nombres de habitaciones o dispositivos, ni direcciones, ni credenciales.",
+  "Ce message est long : votre messagerie en ouvre une version raccourcie. Pour tout envoyer, copiez-le.":
+    "Este mensaje es largo: su programa de correo abre una versión abreviada. Para enviarlo todo, cópielo.",
   "Copier le message": "Copiar el mensaje",
   "Ouvrir ma messagerie": "Abrir mi correo",
   "{n} intégration n'est pas encore gérée":

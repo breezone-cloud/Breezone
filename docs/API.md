@@ -1124,9 +1124,12 @@ activer. `pending` : celles dont les appareils ne sont pas encore là, créées 
 Une tâche `account` se coche seule quand le compte est connecté. L'import gardé ne
 contient aucun secret.
 
-`missing:{box_version, breezone, integrations:[{domain, devices, models}]}`, dans le rapport et dans l'import : les
-intégrations sans module, pour les demander. Marques et modèles seulement (5 au plus par intégration), jamais un
-nom, une adresse ni un titre ; rien n'est envoyé par Breezone.
+`missing:{box_version, breezone, system, integrations:[{domain, devices, models}], known:[{domain, module, version, devices,
+status}], modules:[{id, version}], totals:{rooms, devices, scenes, scenes_understood, automations, automations_understood}}`,
+dans le rapport et dans l'import : les intégrations sans module, pour les demander, avec ce qui aide à comprendre la maison
+(`known` : les intégrations gérées, `module` à `null` pour un réseau radio ; `modules` : les autres modules installés ; les
+versions sont celles du moment). Marques, modèles (5 au plus par intégration), versions et nombres seulement, jamais un nom,
+une adresse ni un titre ; rien n'est envoyé par Breezone.
 
 `containers:{zigbee, zwave, matter, thread}`, dans le rapport et dans l'import (d'après les tâches non cochées) : l'état
 des conteneurs radio de Breezone que cette maison demande, `null` pour ceux dont elle n'a pas l'usage.

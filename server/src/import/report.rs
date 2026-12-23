@@ -57,7 +57,7 @@ pub struct Counts {
     pub taken: usize,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     /// Its module is installed and its access is in the backup: nothing to ask.
@@ -126,14 +126,96 @@ pub struct Left {
     pub addons: Vec<String>,
 }
 
-/// What Breezone has no module for, as its user may ask us for it: brands and models only, never a
-/// name, an address or an account (the title of an integration is often one).
+/// What Breezone has no module for, as its user may ask us for it, with what helps to understand
+/// their home: brands, models, versions and numbers only, never a name, an address or an account
+/// (the title of an integration is often one).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Missing {
     /// The version of the box, and that of this server.
     pub box_version: Option<String>,
     pub breezone: String,
+    /// "linux aarch64"
+    #[serde(default)]
+    pub system: String,
     pub integrations: Vec<MissingIntegration>,
+    /// The integrations Breezone knows.
+    #[serde(default)]
+    pub known: Vec<KnownIntegration>,
+    /// The other modules installed here.
+    #[serde(default)]
+    pub modules: Vec<ModuleVersion>,
+    #[serde(default)]
+    pub totals: Totals,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KnownIntegration {
+    pub domain: String,
+    /// `None`: a radio network.
+    pub module: Option<String>,
+    /// That of the module; `None` when it is not installed, or is Breezone itself (Airzone).
+    pub version: Option<String>,
+    pub devices: usize,
+    /// When the backup was read.
+    pub status: Status,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModuleVersion {
+    pub id: String,
+    pub version: String,
+}
+
+/// What the box had, and what Breezone understood of it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Totals {
+    pub rooms: usize,
+    pub devices: usize,
+    pub scenes: usize,
+    pub scenes_understood: usize,
+    pub automations: usize,
+    pub automations_understood: usize,
+}
+
+impl Missing {
+    /// The versions as they are now: the import installs modules, and Breezone may be updated since.
+    pub fn refresh(&mut self) {
+        self.breezone = env!("CARGO_PKG_VERSION").into();
+        self.system = format!("{} {}", std::env::consts::OS, std::env::consts::ARCH);
+        for k in &mut self.known {
+            k.version = k.module.as_deref().and_then(crate::modules::manifest).map(|m| m.version.clone());
+        }
+        self.modules = crate::modules::manifests()
+            .filter(|m| !self.known.iter().any(|k| k.module.as_deref() == Some(m.id.as_str())))
+            .map(|m| ModuleVersion { id: m.id.clone(), version: m.version.clone() })
+            .collect();
+        self.modules.sort_by(|a, b| a.id.cmp(&b.id));
+    }
+}
+
+/// The integrations Breezone knows, by domain, those with the most devices first.
+fn known(home: &Home) -> Vec<KnownIntegration> {
+    let mut out: Vec<KnownIntegration> = vec![];
+    for i in &home.integrations {
+        let fate = mapping::fate(&i.kind);
+        if matches!(fate, None | Some(Fate::Ignored)) {
+            continue;
+        }
+        // The devices of Zigbee2MQTT count for its network, below.
+        let devices = home.devices.iter().filter(|d| d.integration.as_ref() == Some(&i.id) && !mapping::is_zigbee2mqtt(&d.identifiers)).count();
+        if let Some(k) = out.iter_mut().find(|k| k.domain == i.kind) {
+            k.devices += devices;
+            continue;
+        }
+        let Outcome { status, module, .. } = outcome(fate, home, i);
+        out.push(KnownIntegration { domain: i.kind.clone(), module, version: None, devices, status });
+    }
+    let zigbee = home.devices.iter().filter(|d| mapping::is_zigbee2mqtt(&d.identifiers)).count();
+    if zigbee > 0 {
+        out.push(KnownIntegration { domain: mapping::ZIGBEE2MQTT.into(), module: None, version: None, devices: zigbee, status: Status::Radio });
+    }
+    out.sort_by(|a, b| b.devices.cmp(&a.devices).then_with(|| a.domain.cmp(&b.domain)));
+    out
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -167,7 +249,17 @@ pub fn missing(home: &Home) -> Missing {
         }
     }
     integrations.sort_by(|a, b| b.devices.cmp(&a.devices).then_with(|| a.domain.cmp(&b.domain)));
-    Missing { box_version: home.version.clone(), breezone: env!("CARGO_PKG_VERSION").into(), integrations }
+    let totals = Totals {
+        rooms: home.rooms.len(),
+        devices: home.devices.len(),
+        scenes: home.scenes.len(),
+        scenes_understood: home.scenes.iter().filter(|s| !s.steps.is_empty()).count(),
+        automations: home.automations.len(),
+        automations_understood: home.automations.iter().filter(|a| a.rule.is_ok()).count(),
+    };
+    let mut out = Missing { box_version: home.version.clone(), integrations, known: known(home), totals, ..Default::default() };
+    out.refresh();
+    out
 }
 
 struct Outcome {

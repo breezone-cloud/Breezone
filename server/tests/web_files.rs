@@ -46,12 +46,12 @@ async fn the_web_ui_is_sent_compressed_once_and_kept_by_the_browser() {
     let r = http.get(format!("{base}/assets/index-abc123.js")).send().await.unwrap();
     assert!(r.headers().get(CONTENT_ENCODING).is_none());
     assert_eq!(r.text().await.unwrap(), script);
-    // The page is always asked again (it names the files of the version installed), and an unknown
-    // file is that page, never kept.
+    // The page is always asked again (it names the files of the version installed); a file
+    // of a former version is not found, never kept.
     let r = http.get(format!("{base}/maison")).send().await.unwrap();
     assert_eq!(r.headers()[CACHE_CONTROL], "no-cache");
     let r = http.get(format!("{base}/assets/index-old.js")).send().await.unwrap();
-    assert_eq!(r.headers()[CACHE_CONTROL], "no-cache");
+    assert_eq!((r.status().as_u16(), r.headers()[CACHE_CONTROL].to_str().unwrap()), (404, "no-store"));
 
     // The answers of the API are compressed when they are worth it.
     let setup = http.post(format!("{base}/api/setup")).json(&json!({"username": "admin", "password": "motdepasse1"})).send().await.unwrap();

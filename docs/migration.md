@@ -101,7 +101,8 @@ Nothing is imported yet: the report says what Breezone can take over.
 | **Not supported** | Breezone has no module for it yet |
 
 **An integration is missing?** “Request these integrations” writes an e-mail with the brands and the
-models, without any room name, address or credentials. You read it and send it yourself. The most
+models, the versions of Breezone and its modules, and a few numbers (rooms, devices, automations),
+without any room name, address or credentials. You read it and send it yourself. The most
 requested come first.
 
 ![The message ready to ask for an integration](images/migration/en/3-request.webp)

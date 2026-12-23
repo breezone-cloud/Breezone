@@ -343,7 +343,7 @@ async fn an_installed_module_runs_its_sources() {
     // (Other tests of this file may have installed the shipped Tasmota, which knows it too.)
     let found = breezone_server::modules::identify_at(&host, &[80]).await;
     let mine: Vec<_> = found.iter().filter(|p| p.driver == "tasmotawasm").map(|p| (p.model.clone(), p.note.clone())).collect();
-    assert_eq!(mine, [("Tasmota".to_string(), Some("« Salon »".to_string()))]);
+    assert_eq!(mine, [("Tasmota".to_string(), Some(breezone_server::i18n::note("« Salon »")))]);
 
     // Its log says what went wrong: an address its permissions refuse.
     let (code, _) = call("POST", "/api/sources", Some(json!({"driver": "tasmotawasm", "name": "Dehors", "config": {"host": "1.1.1.1"}})), t()).await;

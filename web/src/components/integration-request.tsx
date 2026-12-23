@@ -5,6 +5,7 @@ import type { ImportMissing } from "@/lib/import-home"
 import { t } from "@/lib/i18n"
 import {
   REQUESTS_TO,
+  isShortened,
   requestLink,
   requestSubject,
   requestText,
@@ -73,9 +74,16 @@ export function IntegrationRequest({
           />
           <p className="text-xs text-muted-foreground">
             {t(
-              "Seulement les marques et les modèles : ni nom de pièce ou d'appareil, ni adresse, ni identifiant."
+              "Seulement des marques, des modèles, des versions et des nombres : ni nom de pièce ou d'appareil, ni adresse, ni identifiant."
             )}
           </p>
+          {isShortened(missing, REQUESTS_TO) && (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Ce message est long : votre messagerie en ouvre une version raccourcie. Pour tout envoyer, copiez-le."
+              )}
+            </p>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => void copy()}>
               <Copy /> {t("Copier le message")}

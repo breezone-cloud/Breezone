@@ -25,6 +25,9 @@ pub enum Radio {
     Matter,
 }
 
+/// A network of its own, whose devices come through another integration.
+pub const ZIGBEE2MQTT: &str = "zigbee2mqtt";
+
 const MODULES: &[(&str, &str)] = &[
     // Weather, energy, services
     ("met", "met"),
