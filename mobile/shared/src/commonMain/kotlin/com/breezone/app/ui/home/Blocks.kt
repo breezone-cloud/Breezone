@@ -107,6 +107,7 @@ import com.breezone.app.ui.screens.PlugButtonsCard
 import com.breezone.app.ui.screens.FavoritesCard
 import com.breezone.app.ui.screens.PlugRemotesCard
 import com.breezone.app.ui.screens.PlugFansCard
+import com.breezone.app.ui.screens.PlugTvsCard
 import com.breezone.app.ui.screens.PlugVacuumsCard
 import com.breezone.app.ui.screens.PlugRoomCard
 import com.breezone.app.ui.screens.PlugSummaryCard
@@ -226,6 +227,7 @@ enum class BlockKind(
     PlugRoom(BlockTypes.PLUG_ROOM, Res.string.block_plug_room, FzIcons.Power, BlockSize.Full, BlockChoice.Room),
     PlugButtons(BlockTypes.PLUG_BUTTONS, Res.string.block_plug_buttons, FzIcons.Gamepad2, BlockSize.Full),
     PlugRemotes(BlockTypes.PLUG_REMOTES, Res.string.block_plug_remotes, FzIcons.Gamepad2, BlockSize.Full),
+    PlugTvs(BlockTypes.PLUG_TVS, Res.string.block_plug_tvs, FzIcons.Tv, BlockSize.Full),
     PlugVacuums(BlockTypes.PLUG_VACUUMS, Res.string.block_plug_vacuums, FzIcons.Gamepad2, BlockSize.Full),
     PlugFans(BlockTypes.PLUG_FANS, Res.string.block_plug_fans, FzIcons.Fan, BlockSize.Full),
     VentilationValves(BlockTypes.VENTILATION_VALVES, Res.string.block_ventilation_valves, FzIcons.Fan, BlockSize.Full),
@@ -247,6 +249,7 @@ enum class BlockKind(
         PlugSummary, PlugRoom -> ctx.server.modules.any { isPlug(it) }
         PlugButtons -> ctx.server.withTrait(TraitIds.BUTTON).any { isButton(it) }
         PlugRemotes -> ctx.server.withTrait(TraitIds.REMOTE_CODES).isNotEmpty()
+        PlugTvs -> ctx.server.withTrait(TraitIds.MEDIA_TV).isNotEmpty()
         PlugVacuums -> ctx.server.withTrait(TraitIds.VACUUM).isNotEmpty()
         PlugFans -> ctx.server.withTrait(TraitIds.FAN).isNotEmpty()
         VentilationValves -> ctx.server.withTrait(TraitIds.VENTILATION_ROOM).isNotEmpty() && AppPage.Ventilation in ctx.pages
@@ -369,6 +372,7 @@ fun BlockContent(b: DashboardBlock, ctx: HomeContext, editing: Boolean) {
         BlockKind.PlugRoom -> PlugRoomCard(ctx, b.long("room_id"))
         BlockKind.PlugButtons -> PlugButtonsCard(ctx)
         BlockKind.PlugRemotes -> PlugRemotesCard(ctx)
+        BlockKind.PlugTvs -> PlugTvsCard(ctx)
         BlockKind.PlugVacuums -> PlugVacuumsCard(ctx)
         BlockKind.PlugFans -> PlugFansCard(ctx)
         BlockKind.VentilationValves -> ValvesCard(ctx.server) { id -> openDevice(ctx, id) }

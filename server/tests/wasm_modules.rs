@@ -749,6 +749,24 @@ async fn a_module_that_comes_with_breezone_is_installed_with_it() {
 
     assert!(commands.lock().unwrap().iter().any(|c| c == "Status 0"));
 
+    // One that refuses the password is not kept, and says so in the language of the reader; one
+    // that is off is, to be read later.
+    let locked = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let locked_host = locked.local_addr().unwrap().to_string();
+    let refuses = axum::Router::new().fallback(|| async { axum::http::StatusCode::UNAUTHORIZED });
+    tokio::spawn(async move { axum::serve(locked, refuses).await.unwrap() });
+    for (lang, said) in [("fr", "Tasmota : mot de passe refusé"), ("en", "Tasmota: password refused")] {
+        let given = json!({"driver": "tasmota", "name": "Garage", "config": {"host": locked_host, "password": "faux"}});
+        let resp = http.post(format!("{base}/api/sources")).bearer_auth(&token).header("Accept-Language", lang).json(&given).send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 422);
+        let v: Value = resp.json().await.unwrap();
+        assert_eq!((v["error"].as_str(), v["code"].as_str()), (Some(said), Some("refused")));
+    }
+    let (_, sources) = call("GET", "/api/sources", None).await;
+    assert_eq!(sources.as_array().unwrap().len(), 1, "nothing is left of the one refused: {sources}");
+    let (code, off) = call("POST", "/api/sources", Some(json!({"driver": "tasmota", "name": "Cave", "config": {"host": "127.0.0.1:9", "password": "x"}}))).await;
+    assert_eq!((code, off["status"]["state"].clone()), (201, json!("offline")), "{off}");
+
     // Part of Breezone: not removed, even once no source uses it.
     let (code, _) = call("DELETE", &format!("/api/sources/{}", s["id"]), None).await;
     assert_eq!(code, 204);

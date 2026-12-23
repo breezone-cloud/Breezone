@@ -1401,7 +1401,7 @@ export const KIND_META: KindMeta[] = [
   { id: "sensor", icon: "gauge", page: null, label: { fr: "Capteurs", en: "Sensors", es: "Sensores" } },
   { id: "camera", icon: "cctv", page: "cameras", label: { fr: "Caméras", en: "Cameras", es: "Cámaras" } },
   { id: "speaker", icon: "speaker", page: null, label: { fr: "Enceintes", en: "Speakers", es: "Altavoces" } },
-  { id: "tv", icon: "tv", page: null, label: { fr: "Téléviseurs", en: "TVs", es: "Televisores" } },
+  { id: "tv", icon: "tv", page: "plugs", label: { fr: "Téléviseurs", en: "TVs", es: "Televisores" } },
   { id: "remote", icon: "gamepad", page: "plugs", label: { fr: "Télécommandes", en: "Remotes", es: "Mandos" } },
   { id: "other", icon: "box", page: null, label: { fr: "Autres", en: "Others", es: "Otros" } },
 ]
@@ -1462,7 +1462,7 @@ export const PAGE_TRAITS: Record<string, string[]> = {
   lights: ["light", "light.show"],
   shutters: ["cover.position"],
   ventilation: ["ventilation.unit", "ventilation.room"],
-  plugs: ["switch.relay", "button", "remote.codes"],
+  plugs: ["switch.relay", "media.tv", "button", "remote.codes"],
   solar: ["solar.inverter", "solar.panel", "solar.forecast"],
   energy: ["energy.battery", "energy.meter", "energy.power"],
   cameras: ["camera"],

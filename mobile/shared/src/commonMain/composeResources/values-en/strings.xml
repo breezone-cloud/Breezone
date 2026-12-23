@@ -507,6 +507,8 @@
     <string name="block_plug_remotes_hint">Remotes and their learned buttons</string>
     <string name="block_plug_fans">Fans</string>
     <string name="block_plug_fans_hint">Fans and air purifiers: on, speed, modes</string>
+    <string name="block_plug_tvs">TVs</string>
+    <string name="block_plug_tvs_hint">TVs and boxes: remote, volume, app</string>
     <string name="block_plug_vacuums">Robot vacuums</string>
     <string name="block_plug_vacuums_hint">Robot vacuums: state, start, dock</string>
     <plurals name="plugs_on_of">

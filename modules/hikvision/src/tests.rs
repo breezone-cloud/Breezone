@@ -221,3 +221,32 @@ fn found_on_the_network() {
     assert_eq!(Hikvision::identify("192.168.1.64", None).unwrap().model, "Hikvision");
     assert!(Hikvision::identify("192.168.1.1", None).is_none() && Hikvision::identify("192.168.1.2", None).is_none());
 }
+
+#[test]
+fn an_account_without_the_right_is_told_what_to_give() {
+    testing::reset();
+    testing::set_now(T0);
+    testing::answer("GET", "192.168.1.66/ISAPI/System/deviceInfo", 403, b"".to_vec());
+    let said = open("192.168.1.66", "pw").describe().unwrap_err().to_string();
+    assert!(said.contains("Donnez-lui ce droit"), "{said}");
+}
+
+/// As a DS-7604NI-K1/4P answers (firmware 4.75).
+#[test]
+fn a_recorder_without_inputs_of_its_own_gives_its_ip_cameras() {
+    testing::reset();
+    testing::set_now(T0);
+    let host = "192.168.1.67";
+    testing::answer(
+        "GET",
+        &format!("{host}/ISAPI/System/deviceInfo"),
+        200,
+        b"<DeviceInfo><deviceName>NVR</deviceName><model>DS-7604NI-K1/4P</model><deviceType>NVR</deviceType></DeviceInfo>".to_vec(),
+    );
+    let missing = b"<ResponseStatus><statusCode>4</statusCode><statusString>Invalid Operation</statusString><subStatusCode>notSupport</subStatusCode></ResponseStatus>";
+    testing::answer("GET", &format!("{host}/ISAPI/System/Video/inputs/channels"), 403, missing.to_vec());
+    let cameras = b"<InputProxyChannelList><InputProxyChannel><id>1</id><name>Cour</name></InputProxyChannel><InputProxyChannel><id>2</id><name>Garage</name></InputProxyChannel></InputProxyChannelList>";
+    testing::answer("GET", &format!("{host}/ISAPI/ContentMgmt/InputProxy/channels"), 200, cameras.to_vec());
+    let names: Vec<String> = open(host, "pw").describe().unwrap().devices.into_iter().map(|d| d.name).collect();
+    assert_eq!(names, ["Cour", "Garage"]);
+}

@@ -23,6 +23,7 @@ import {
   isCodeRemote,
   isFan,
   isPlug,
+  isTv,
   isVacuum,
 } from "@/lib/plug-kinds"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
@@ -39,6 +40,7 @@ import { PlugSheet } from "@/components/plug-sheet"
 import { RoomTitle } from "@/components/room-title"
 import { CardGrid } from "@/components/card-grid"
 import { FitText } from "@/components/fit-text"
+import { GenericControls } from "@/components/generic-controls"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,7 +61,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 /** What the page shows: everything, or one kind of device. */
 export type PlugFilter =
-  "all" | "plugs" | "buttons" | "remotes" | "vacuums" | "fans"
+  "all" | "plugs" | "buttons" | "remotes" | "tvs" | "vacuums" | "fans"
 
 const FilterContext = createContext<PlugFilter>("all")
 
@@ -598,6 +600,45 @@ export function PlugRemotesBlock() {
   )
 }
 
+/** The TVs and the boxes plugged into one, each with its remote. */
+export function PlugTvsBlock() {
+  const { devices, rooms } = useOverview()
+  if (!useShown("tvs")) return null
+  const tvs = devices.filter(isTv)
+  if (!tvs.length) return null
+  return (
+    <section className="grid gap-3">
+      <h2 className="font-heading text-lg font-semibold">{t("Téléviseurs")}</h2>
+      <CardGrid>
+        {tvs.map((d) => (
+          <Card
+            key={d.id}
+            className={cn("rounded-3xl", !d.available && "opacity-60")}
+          >
+            <CardContent className="grid grid-cols-1 gap-3">
+              <div className="min-w-0">
+                <FitText className="font-medium">{d.name}</FitText>
+                <div className="truncate text-xs text-muted-foreground">
+                  {[rooms.find((r) => r.id === d.room_id)?.name, brand(d)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              </div>
+              {d.available ? (
+                <GenericControls d={d} />
+              ) : (
+                <div className="text-sm text-muted-foreground">
+                  {t("Injoignable")}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </CardGrid>
+    </section>
+  )
+}
+
 /** One robot vacuum: its state, start or pause, back to its dock, its suction power. */
 function VacuumCard({ d, room }: { d: DeviceView; room?: string }) {
   const qc = useQueryClient()
@@ -931,6 +972,7 @@ export function PlugsPage() {
   const plugs = devices.filter(isPlug)
   const buttons = devices.filter(isButton)
   const remotes = devices.filter(isCodeRemote)
+  const tvs = devices.filter(isTv)
   const vacuums = devices.filter(isVacuum)
   const fans = devices.filter(isFan)
   const lit = plugs.filter(offable)
@@ -947,6 +989,7 @@ export function PlugsPage() {
     !plugs.length &&
     !buttons.length &&
     !remotes.length &&
+    !tvs.length &&
     !vacuums.length &&
     !fans.length
   )
@@ -981,6 +1024,7 @@ export function PlugsPage() {
     ["plugs", t("Prises"), plugs.length],
     ["buttons", t("Boutons"), buttons.length],
     ["remotes", t("Télécommandes"), remotes.length],
+    ["tvs", t("Téléviseurs"), tvs.length],
     ["vacuums", t("Aspirateurs"), vacuums.length],
     ["fans", t("Ventilateurs"), fans.length],
   ]
@@ -999,6 +1043,9 @@ export function PlugsPage() {
               : null,
             remotes.length
               ? tn(remotes.length, "{n} télécommande", "{n} télécommandes")
+              : null,
+            tvs.length
+              ? tn(tvs.length, "{n} téléviseur", "{n} téléviseurs")
               : null,
             vacuums.length
               ? tn(vacuums.length, "{n} aspirateur", "{n} aspirateurs")

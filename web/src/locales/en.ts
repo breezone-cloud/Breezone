@@ -1067,8 +1067,6 @@ const en: Record<string, string> = {
   "Réseau électrique": "Grid",
   Recharge: "Charging",
   "{value} cette session": "{value} this session",
-  "Ou par son adresse": "Or by its address",
-  Produit: "Product",
   Disponible: "Available",
   "Câble branché": "Cable plugged in",
   "En charge": "Charging",
@@ -1230,7 +1228,6 @@ const en: Record<string, string> = {
   "Module Airzone": "Airzone module",
   "Appairé ailleurs": "Paired elsewhere",
   Appairer: "Pair",
-  "Appairer « {name} » avec Breezone": "Pair “{name}” with Breezone",
   "Saisissez le code HomeKit à 8 chiffres : celui qui vient de s'afficher sur l'écran de l'appareil s'il en a un, sinon celui imprimé sur l'appareil ou sa notice. Rien ne change dans l'application du fabricant : vos équipements restent configurés comme aujourd'hui.":
     "Type the 8-digit HomeKit code: the one just shown on the device's screen if it has one, else the one printed on the device or its manual. Nothing changes in the manufacturer's app: your equipment stays set up as it is.",
   "Démarrage de l'appairage…": "Starting the pairing…",
@@ -1993,9 +1990,6 @@ const en: Record<string, string> = {
   "Autoconsommation / autonomie": "Self-consumption / autonomy",
   "de la production utilisée sur place / de la consommation couverte":
     "of the production used on site / of the consumption covered",
-  "Les noms, les groupes et les programmations de vos installations Airzone. La climatisation, elle, se pilote toujours en local.":
-    "The names, groups and schedules of your Airzone installations. The climate itself is always driven locally.",
-  "Gérer dans Modules › Airzone": "Manage in Modules › Airzone",
   "La couleur officielle des jours Tempo, publiée par RTE, pour les prix et les automatismes. Sans compte, Breezone lit un relais public.":
     "The official colour of the Tempo days, published by RTE, for the prices and automations. Without an account, Breezone reads a public relay.",
   "Créez un compte gratuit sur data.rte-france.com.":
@@ -2075,8 +2069,8 @@ const en: Record<string, string> = {
   Direct: "Live",
   "L'image de chaque caméra et sonnette, et leur dernier événement ; le direct pour celles qui ont un flux.":
     "The picture of each camera and doorbell, and their last event; the live view for those with a stream.",
-  "Aucune caméra : ajoutez une caméra générique ou Reolink dans Réglages › Modules, ou connectez un compte EZVIZ dans Réglages › Comptes et services.":
-    "No camera: add a generic or Reolink camera in Settings › Modules, or connect an EZVIZ account in Settings › Accounts and services.",
+  "Aucune caméra : ajoutez-en une dans Réglages › Modules.":
+    "No camera: add one in Settings › Modules.",
   "Caméras génériques": "Generic cameras",
   caméra: "camera",
   Flux: "Stream",
@@ -2129,7 +2123,6 @@ const en: Record<string, string> = {
     "The days read by Linky only have the whole home: their consumption counts in “Other uses”.",
   "Réseau, en relève": "Grid, as backup",
   "Changer les identifiants": "Change the credentials",
-  Synchroniser: "Synchronise",
   "Retirer le compte {name} ?": "Remove the {name} account?",
   "Breezone oublie ses identifiants. Ce qu'il a déjà lu reste ; ce qui en dépend s'arrête.":
     "Breezone forgets its credentials. What it already read stays; what depends on it stops.",
@@ -2142,7 +2135,6 @@ const en: Record<string, string> = {
   "Relevé par Enedis, le lendemain.": "Read by Enedis, the next day.",
   "Consommation Linky": "Linky consumption",
   "90 jours": "90 days",
-  "Comptes et services": "Accounts and services",
   "Surplus solaire : chauffer ou rafraîchir la maison":
     "Solar surplus: heat or cool the home",
   "Plutôt que de rendre le surplus au réseau, chauffer les pièces choisies quand il fait froid dehors, ou les rafraîchir quand il fait chaud, jusqu'à la température voulue ; tout remettre comme avant quand le surplus s'arrête.":
@@ -2160,8 +2152,8 @@ const en: Record<string, string> = {
   "Créer les {n} automatismes": "Create the {n} automations",
   "Créer l'automatisme": "Create the automation",
   "Retour aux recettes": "Back to the recipes",
-  "Cloud de Netatmo, par le compte lié (Réglages › Comptes et services) : en complément du local":
-    "Netatmo's cloud, through the linked account (Settings › Accounts and services): on top of the local",
+  "Cloud de Netatmo, par le compte lié : en complément du local":
+    "Netatmo's cloud, through the linked account: on top of the local",
   "toutes les minutes (le cloud limite les appels)":
     "every minute (the cloud limits the calls)",
   "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
@@ -2171,7 +2163,6 @@ const en: Record<string, string> = {
   "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus.":
     "A device already there locally (same name and type, through HomeKit) is not added a second time: it stays driven locally, and goes through the cloud only for what the local cannot do (stopping a Legrand shutter midway) or when the local does not answer.",
   Compte: "Account",
-  "Réglages › Comptes et services": "Settings › Accounts and services",
   "Rapprochement avec vos appareils": "Matching with your devices",
   "Un appareil déjà présent en local n'est pas ajouté une seconde fois : reliez-le à son appareil local (il reste piloté en local, le cloud ne sert qu'à ce que le local ne sait pas faire), ou ignorez-le. {n} relié(s) sur {total}.":
     "A device already there locally is not added a second time: link it to its local device (it stays driven locally, the cloud only does what the local cannot), or ignore it. {n} linked out of {total}.",
@@ -2193,8 +2184,6 @@ const en: Record<string, string> = {
   "Le module les voit toujours, Breezone les laisse de côté. Rétablis, ils reviennent sans leur ancien historique.":
     "The module still sees them, Breezone leaves them out. Brought back, they return without their former history.",
   Rétablir: "Bring back",
-  "Désactivé : plus de synchronisation avec Airzone Cloud.":
-    "Off: no more sync with Airzone Cloud.",
   "Désactivé : les couleurs Tempo viennent du relais public.":
     "Off: the Tempo colours come from the public relay.",
   "Désactivé : plus de relevés Enedis ; ceux déjà lus restent.":
@@ -2207,11 +2196,6 @@ const en: Record<string, string> = {
     "Off: no more weather nor outdoor temperature; the automations that depend on them wait.",
   Actif: "On",
   "Activer {name}": "Turn on {name}",
-  "Un compte ou un service relie Breezone à internet, toujours en plus de ce qu'il lit en local : rien n'en dépend pour piloter la maison. Chacun se désactive sans être oublié ; les identifiants restent chiffrés sur ce serveur.":
-    "An account or a service links Breezone to the internet, always in addition to what it reads locally: nothing depends on it to drive the home. Each can be turned off without being forgotten; credentials stay encrypted on this server.",
-  "Rechercher un compte ou un service": "Search an account or a service",
-  "Aucun compte ni service ne correspond à « {query} ».":
-    "No account or service matches “{query}”.",
   "Vos caméras et sonnettes EZVIZ : leur dernier événement et son image, et les coups de sonnette pour les automatismes. Le même compte que l'application EZVIZ, sans clé développeur.":
     "Your EZVIZ cameras and doorbells: their last event and its picture, and the rings for the automations. The same account as the EZVIZ app, no developer key.",
   "Conseil : créez un second compte EZVIZ et partagez-lui vos appareils depuis l'application ; Breezone n'a pas le mot de passe de votre compte principal.":
@@ -2306,7 +2290,6 @@ const en: Record<string, string> = {
   Playlist: "Playlist",
   "Replier la playlist": "Fold the playlist",
   "Aucun favori.": "No favourite.",
-  "Ou sans adresse": "Or without an address",
   "Aucun matériel nécessaire : la table joue sur cet appareil (le navigateur) ou sur les enceintes des autres modules (Sonos…)":
     "No hardware needed: the table plays on this device (the browser) or on the speakers of the other modules (Sonos…)",
   "toutes les 3 s": "every 3 s",
@@ -2335,8 +2318,8 @@ const en: Record<string, string> = {
     "One source for the whole Sonos household: the surrounds, the sub and the second speaker of a stereo pair belong to their room. Separate or attach them from the devices above; the name given to a device becomes that of its Sonos room. Favourites are managed in the Sonos app.",
   "en ligne": "online",
   "hors ligne": "offline",
-  "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ":
-    "EZVIZ's cloud, through the linked account (Settings › Accounts and services), as the EZVIZ app does",
+  "Cloud d'EZVIZ, par le compte lié, comme l'application EZVIZ":
+    "EZVIZ's cloud, through the linked account, as the EZVIZ app does",
   "toutes les 8 s (pour les coups de sonnette)": "every 8 s (for the rings)",
   "caméras et sonnettes : en ligne, dernier événement (mouvement, personne, appel) et son image":
     "cameras and doorbells: online, last event (motion, person, call) and its picture",
@@ -2500,11 +2483,10 @@ const en: Record<string, string> = {
     "Off: no production forecast; the automations that depend on it wait.",
   "{kwp} kWc · inclinaison {dec}° · orientation {az}°":
     "{kwp} kWp · tilt {dec}° · orientation {az}°",
-  "Service en ligne Forecast.Solar, réglé dans Réglages › Comptes et services : la prévision de production selon la météo":
-    "Forecast.Solar online service, set in Settings › Accounts and services: the production forecast from the weather",
-  "Ses panneaux (puissance, inclinaison, orientation) se règlent dans Comptes et services ; la prévision est faite pour la ville de l'installation.":
-    "Its panels (power, tilt, orientation) are set in Accounts and services; the forecast is made for the city of the installation.",
-  "Compte ou service": "Account or service",
+  "Service en ligne Forecast.Solar : la prévision de production selon la météo":
+    "Forecast.Solar online service: the production forecast from the weather",
+  "Ses panneaux (puissance, inclinaison, orientation) se règlent ici ; la prévision est faite pour la ville de l'installation.":
+    "Its panels (power, tilt, orientation) are set here; the forecast is made for the city of the installation.",
   "À 20 h, si la production prévue demain dépasse 10 kWh, prévenir pour y décaler lessives et recharges.":
     "At 8 pm, if tomorrow's expected production is above 10 kWh, notify to move laundry and charging to it.",
   "aujourd'hui": "today",
@@ -2516,8 +2498,8 @@ const en: Record<string, string> = {
   Prévue: "Expected",
   "Production, prévision et consommation toutes les 15 minutes":
     "Production, forecast and consumption every 15 minutes",
-  "Réglez Forecast.Solar dans Réglages › Comptes et services pour voir la production attendue.":
-    "Set up Forecast.Solar in Settings › Accounts and services to see the expected production.",
+  "Ajoutez Forecast.Solar dans Réglages › Modules pour voir la production attendue.":
+    "Add Forecast.Solar in Settings › Modules to see the expected production.",
   "Reste à produire": "Still to produce",
   "Selon la météo, l'orientation et la puissance des panneaux":
     "From the weather, the orientation and the power of the panels",
@@ -2651,11 +2633,7 @@ const en: Record<string, string> = {
     "Scan this QR code with the phone's camera to open Breezone on the server {server} with the username {name}.",
   "Partage impossible": "Sharing failed",
   "Connecter un téléphone pour {name}": "Connect a phone for {name}",
-  "Scannez ce QR code avec l'appareil photo du téléphone : l'application Breezone s'ouvre avec le serveur et l'identifiant remplis. Il ne reste qu'à saisir le mot de passe, qui n'est pas dans le QR code.":
-    "Scan this QR code with the phone's camera: the Breezone app opens with the server and the username filled in. Only the password is left to type; it is not in the QR code.",
   "Adresse du serveur": "Server address",
-  "L'adresse que le téléphone joint : celle du réseau local à la maison, ou l'adresse publique pour l'utiliser de partout.":
-    "The address the phone reaches: the one on the home network, or the public address to use it from anywhere.",
   "Cette adresse ne marche que sur cet ordinateur : mettez celle que le téléphone joint (par exemple http://192.168.1.20:8427).":
     "This address only works on this computer: put the one the phone reaches (for example http://192.168.1.20:8427).",
   "QR code de connexion": "Sign-in QR code",
@@ -2791,8 +2769,8 @@ const en: Record<string, string> = {
   "Désactivé : le module Anker SOLIX (cloud) s'arrête, la SolarBank n'est plus lue.":
     "Off: the Anker SOLIX (cloud) module stops, the SolarBank is no longer read.",
   "{email} : {n} SolarBank": "{email}: {n} SolarBank",
-  "Cloud d'Anker, par le compte lié (Réglages › Comptes et services) : la SolarBank n'a pas d'accès local":
-    "Anker's cloud, through the linked account (Settings › Accounts and services): the SolarBank has no local access",
+  "Cloud d'Anker, par le compte lié : la SolarBank n'a pas d'accès local":
+    "Anker's cloud, through the linked account: the SolarBank has no local access",
   "toutes les minutes": "every minute",
   "Service MyHoben, par l'identifiant du poêle (menu Wi-Fi) : le poêle n'a pas d'accès local":
     "MyHoben service, with the stove's identifier (Wi-Fi menu): the stove has no local access",
@@ -2814,8 +2792,8 @@ const en: Record<string, string> = {
     "opening, closing and stopping of the shutters, on, off and brightness of the lights",
   "WebSocket local de la passerelle Tydom (adresse MAC et mot de passe de la passerelle) : le cloud Delta Dore ne sert qu'à donner ce mot de passe, s'il n'est pas saisi":
     "Local WebSocket of the Tydom gateway (MAC address and password of the gateway): the Delta Dore cloud only gives that password, when it is not typed",
-  "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore (Réglages › Comptes et services), qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite.":
-    "The password is the gateway's, not the Delta Dore account's. It is often on no label: leave it empty and connect the Delta Dore account (Settings › Accounts and services), which gives it. The other devices (alarm, heating, sensors…) show in the diagnostic of the module, to be supported next.",
+  "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore, qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite.":
+    "The password is the gateway's, not the Delta Dore account's. It is often on no label: leave it empty and connect the Delta Dore account, which gives it. The other devices (alarm, heating, sensors…) show in the diagnostic of the module, to be supported next.",
   "Le compte de l'application Tydom, seulement pour le mot de passe de vos passerelles Tydom : Delta Dore le garde, il n'est sur aucune étiquette. Breezone le reçoit une fois, le garde chiffré, puis pilote les passerelles en local, sans le cloud.":
     "The account of the Tydom app, only for the password of your Tydom gateways: Delta Dore keeps it, it is on no label. Breezone gets it once, keeps it encrypted, then drives the gateways locally, without the cloud.",
   "Connectez ici le compte de l'application Tydom (e-mail et mot de passe).":
@@ -3291,14 +3269,10 @@ const en: Record<string, string> = {
   "Passer cette étape": "Skip this step",
   "Aucun appareil trouvé sur ce réseau.": "No device found on this network.",
   "Ajouter un autre appareil": "Add another device",
-  "Scannez le code avec l'appareil photo du téléphone : l'appli s'ouvre sur ce serveur.":
-    "Scan the code with the phone's camera: the app opens on this server.",
   "À partir d'une sauvegarde complète (.tar)": "From a full backup (.tar)",
   "Ses appareils sont gardés, sans pièce.":
     "Its devices are kept, without a room.",
   "Tous les appareils ont une pièce.": "Every device has a room.",
-  "Les appareils trouvés sur votre réseau, ou par leur adresse.":
-    "The devices found on your network, or by their address.",
   "Créer le compte administrateur": "Create the administrator account",
   "À ranger · {n}": "To place · {n}",
   "Rangés · {n}": "Placed · {n}",
@@ -3309,6 +3283,11 @@ const en: Record<string, string> = {
   "Mettre dans…": "Put in…",
   Renommer: "Rename",
   "Changer l'icône": "Change the icon",
+  "Adresse publique (facultatif)": "Public address (optional)",
+  "Sans elle, l'appli ne marche qu'à la maison.":
+    "Without it, the app only works at home.",
+  "Installez l'appli, puis scannez le code avec l'appareil photo du téléphone.":
+    "Install the app, then scan the code with the phone's camera.",
   "Vos appareils": "Your devices",
   "Vos pièces": "Your rooms",
   "Votre téléphone": "Your phone",
@@ -3607,8 +3586,8 @@ const en: Record<string, string> = {
   "Code de validation (s'il est demandé)": "Verification code (if asked)",
   "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne.":
     "Off: the devices keep the key already learnt; a device added later asks for its own.",
-  "HTTP local des appareils Meross, avec la clé du compte Meross (Réglages › Comptes et services) ou saisie ici : le cloud ne sert qu'à donner cette clé":
-    "Local HTTP of the Meross devices, with the key of the Meross account (Settings › Accounts and services) or entered here: the cloud only gives this key",
+  "HTTP local des appareils Meross, avec la clé du compte Meross ou saisie ici : le cloud ne sert qu'à donner cette clé":
+    "Local HTTP of the Meross devices, with the key of the Meross account or entered here: the cloud only gives this key",
   "marche et arrêt de chaque prise, puissance, tension et intensité des prises qui les mesurent, état, intensité, blanc et couleur des lumières, position des volets, porte de garage ouverte ou fermée":
     "on and off of each outlet, power, voltage and current of the plugs that measure them, state, brightness, white and colour of the lights, position of the shutters, garage door open or closed",
   "marche et arrêt, intensité, blanc et couleur, position et arrêt des volets, ouverture et fermeture de la porte de garage":
@@ -3676,8 +3655,8 @@ const en: Record<string, string> = {
     "Code received by e-mail (when asked)",
   "Désactivé : les appareils gardent le jeton déjà appris ; un appareil ajouté ensuite demande le sien.":
     "Off: the devices keep the token already learnt; a device added later asks for its own.",
-  "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi (Réglages › Comptes et services) ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois":
-    "Local miIO protocol (UDP 54321), encrypted with the token of the Xiaomi account (Settings › Accounts and services) or entered here; the description of each model comes from miot-spec.org, once",
+  "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois":
+    "Local miIO protocol (UDP 54321), encrypted with the token of the Xiaomi account or entered here; the description of each model comes from miot-spec.org, once",
   "marche et arrêt, puissance des prises qui la mesurent, intensité, blanc et couleur des lumières, vitesse, mode et oscillation des ventilateurs et purificateurs, position des rideaux, température, humidité, CO₂ et PM2,5":
     "on and off, power of the plugs that measure it, brightness, white and colour of the lights, speed, mode and oscillation of the fans and purifiers, position of the curtains, temperature, humidity, CO₂ and PM2.5",
   "marche et arrêt, intensité, blanc et couleur, vitesse, mode et oscillation, position et arrêt des rideaux":
@@ -3697,8 +3676,8 @@ const en: Record<string, string> = {
   "Désactivé : le module Home Connect s'arrête, les appareils gardent leur dernier état.":
     "Off: the Home Connect module stops, the devices keep their last state.",
   "{n} appareil(s)": "{n} device(s)",
-  "API officielle de Home Connect, avec l'application du compte (Réglages › Comptes et services) ; les changements arrivent en direct par son flux d'événements":
-    "Official API of Home Connect, with the application of the account (Settings › Accounts and services); changes come live through its stream of events",
+  "API officielle de Home Connect, avec l'application du compte ; les changements arrivent en direct par son flux d'événements":
+    "Official API of Home Connect, with the application of the account; changes come live through its stream of events",
   "état et temps restant du programme, porte, marche et arrêt, température du four, programme en cours, fin de programme":
     "state and time left of the program, door, on and off, oven temperature, running program, end of program",
   "marche et arrêt, programme à lancer, arrêt du programme":
@@ -3717,8 +3696,8 @@ const en: Record<string, string> = {
   "Clé secrète": "Secret key",
   "Désactivé : le module SwitchBot s'arrête, les appareils gardent leur dernier état.":
     "Off: the SwitchBot module stops, the devices keep their last state.",
-  "API officielle de SwitchBot, avec le jeton et la clé secrète du compte (Réglages › Comptes et services)":
-    "Official SwitchBot API, with the token and secret key of the account (Settings › Accounts and services)",
+  "API officielle de SwitchBot, avec le jeton et la clé secrète du compte":
+    "Official SwitchBot API, with the token and secret key of the account",
   "toutes les minutes, moins souvent au-delà de 5 appareils":
     "every minute, less often beyond 5 devices",
   "marche et arrêt et puissance des prises, position des rideaux et stores, température, humidité et CO₂, ouverture, mouvement, fuite d'eau, lumières, serrures":
@@ -3740,8 +3719,8 @@ const en: Record<string, string> = {
     "Code received by e-mail (leave empty the first time)",
   "Désactivé : le module Roborock s'arrête, les aspirateurs gardent leur dernier état.":
     "Off: the Roborock module stops, the vacuums keep their last state.",
-  "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois (Réglages › Comptes et services) ; les robots s'annoncent sur le port UDP 58866":
-    "Local network (TCP 58867), with the key the Roborock account gives once (Settings › Accounts and services); the robots announce themselves on UDP port 58866",
+  "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois ; les robots s'annoncent sur le port UDP 58866":
+    "Local network (TCP 58867), with the key the Roborock account gives once; the robots announce themselves on UDP port 58866",
   "état, batterie, puissance d'aspiration, erreur, surface et durée du dernier nettoyage":
     "state, battery, suction power, error, area and time of the last cleaning",
   "lancer, mettre en pause, arrêter, renvoyer à la base, localiser, puissance d'aspiration":
@@ -3768,8 +3747,8 @@ const en: Record<string, string> = {
     "Country of the account (two-letter code, FR by default)",
   "Désactivé : le module Ecovacs s'arrête, les aspirateurs gardent leur dernier état.":
     "Disabled: the Ecovacs module stops, the vacuums keep their last state.",
-  "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home (Réglages › Comptes et services)":
-    "Ecovacs cloud, with the account of the Ecovacs Home app (Settings › Accounts and services)",
+  "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home":
+    "Ecovacs cloud, with the account of the Ecovacs Home app",
   "état, batterie, puissance d'aspiration, erreur, surface et durée du nettoyage":
     "state, battery, suction power, error, area and time of the cleaning",
   "Aspirateurs Deebot de l'appli Ecovacs Home (T8 à T30, X1 à X8, N8 à N30, OZMO, Ultra…). Les tondeuses GOAT, les plus anciens Deebot et le nettoyage pièce par pièce viendront plus tard.":
@@ -3841,8 +3820,8 @@ const en: Record<string, string> = {
     "on and off of the relays; mode of the pilot-wire heaters",
   "Des relais câblés sur le fil pilote de radiateurs avec des diodes deviennent des radiateurs (case « fil pilote » de la source) : les relais 1 et 2 pilotent un radiateur, le premier pour l'alternance négative (Hors-gel), le second pour la positive (Arrêt). Un relais seul donne Confort et Hors-gel.":
     "Relays wired to the pilot wire of heaters through diodes become heaters (« pilot wire » box of the source): relays 1 and 2 drive one heater, the first for the negative half-wave (Frost guard), the second for the positive one (Off). A lone relay gives Comfort and Frost guard.",
-  "Cloud de Heatzy, avec le compte de l'appli Heatzy (Réglages › Comptes et services)":
-    "Heatzy cloud, with the account of the Heatzy app (Settings › Accounts and services)",
+  "Cloud de Heatzy, avec le compte de l'appli Heatzy":
+    "Heatzy cloud, with the account of the Heatzy app",
   "mode de chaque radiateur, planning, température de la pièce":
     "mode of each heater, schedule, room temperature",
   "mode (Confort, Éco, Hors-gel, Arrêt…) et retour au planning":
@@ -4507,8 +4486,11 @@ const en: Record<string, string> = {
   "Votre ancienne box": "Your former box",
   "Importer depuis une autre box domotique":
     "Import from another home automation box",
-  "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
-    "Take over the rooms, the devices and the access to the integrations of another box, and add them to this home. Nothing is replaced, and the former box is not changed.",
+  "S'ajoute à cette maison, sans rien remplacer.":
+    "Added to this home, without replacing anything.",
+  "{n} téléviseur": "{n} TV",
+  "{n} téléviseurs": "{n} TVs",
+  "Importer depuis une autre box": "Import from another box",
   "Dernier import le {date}": "Last import on {date}",
   "Mesures en {unit}": "Measures in {unit}",
   "Autres mesures": "Other measures",
@@ -4522,6 +4504,26 @@ const en: Record<string, string> = {
   "Aucun appareil de cette pièce ne donne de mesure à tracer.":
     "No device in this room gives a measure to draw.",
   "Afficher aussi": "Also show",
+  "Connecter le compte {name}": "Connect the {name} account",
+  "Modèles compatibles": "Compatible models",
+  "Les appareils trouvés sur votre réseau, ou par leur marque.":
+    "The devices found on your network, or by their brand.",
+  "Rechercher une marque ou un appareil": "Search for a brand or a device",
+  Catégories: "Categories",
+  "Trouvés sur votre réseau": "Found on your network",
+  "Masquer les appareils déjà ajoutés": "Hide the devices already added",
+  "Afficher les appareils déjà ajoutés ({n})":
+    "Show the devices already added ({n})",
+  "Tous les modules": "All modules",
+  "Aucun module.": "No module.",
+  "Ses appareils disparaissent de Breezone, avec leurs réglages, et son compte est oublié. Le matériel n'est pas modifié.":
+    "Its devices disappear from Breezone, with their settings, and its account is forgotten. The hardware is not changed.",
+  "Compte {name}": "{name} account",
+  Service: "Service",
+  Services: "Services",
+  Climat: "Climate",
+  "Son et TV": "Sound and TV",
+  "Choisir l'offre du contrat": "Choose the contract's offer",
 }
 
 export default en

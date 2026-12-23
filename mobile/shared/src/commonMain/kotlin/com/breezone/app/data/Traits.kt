@@ -1607,7 +1607,7 @@ val PAGE_TRAITS = mapOf(
     "lights" to listOf("light", "light.show"),
     "shutters" to listOf("cover.position"),
     "ventilation" to listOf("ventilation.unit", "ventilation.room"),
-    "plugs" to listOf("switch.relay", "button", "remote.codes"),
+    "plugs" to listOf("switch.relay", "media.tv", "button", "remote.codes"),
     "solar" to listOf("solar.inverter", "solar.panel", "solar.forecast"),
     "energy" to listOf("energy.battery", "energy.meter", "energy.power"),
     "cameras" to listOf("camera"),

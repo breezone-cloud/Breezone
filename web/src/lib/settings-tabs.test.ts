@@ -34,7 +34,6 @@ const ADMINISTRATION = [
   "servers",
   "users",
   "modules",
-  "accounts",
   "home",
 ]
 

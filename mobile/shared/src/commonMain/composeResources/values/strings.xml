@@ -517,6 +517,8 @@
     <string name="block_plug_remotes_hint">Les télécommandes et leurs boutons appris</string>
     <string name="block_plug_fans">Ventilateurs</string>
     <string name="block_plug_fans_hint">Les ventilateurs et purificateurs : marche, vitesse, modes</string>
+    <string name="block_plug_tvs">Téléviseurs</string>
+    <string name="block_plug_tvs_hint">Les téléviseurs et boîtiers : télécommande, volume, application</string>
     <string name="block_plug_vacuums">Aspirateurs robots</string>
     <string name="block_plug_vacuums_hint">Les aspirateurs robots : état, lancer, base</string>
     <plurals name="plugs_on_of">

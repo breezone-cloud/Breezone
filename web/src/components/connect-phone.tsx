@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { api } from "@/lib/api"
 import { appOrigin } from "@/lib/base"
 import { t } from "@/lib/i18n"
+import { localOnly, phoneAddress } from "@/lib/server-address"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,16 +25,6 @@ export function connectLink(server: string, username: string) {
   return `breezone://connect?url=${encodeURIComponent(url)}&username=${encodeURIComponent(username)}`
 }
 
-/** An address only this computer reaches. */
-function localOnly(server: string) {
-  try {
-    const host = new URL(server).hostname
-    return host === "localhost" || host.startsWith("127.") || host === "[::1]"
-  } catch {
-    return true
-  }
-}
-
 /**
  * The QR code that opens the app on this server with the user filled in: scanned with the
  * phone's camera, or shared as an image or a link.
@@ -48,12 +39,25 @@ export function ConnectPhoneDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const identity = useQuery({
-    queryKey: ["node-identity"],
+    queryKey: ["identity"],
     queryFn: api.identity,
     enabled: open,
   })
+  const media = useQuery({
+    queryKey: ["media-settings"],
+    queryFn: api.mediaSettings,
+    enabled: open,
+  })
   const [edited, setEdited] = useState<string | null>(null)
-  const server = edited ?? identity.data?.public_url ?? appOrigin()
+  const server =
+    edited ??
+    phoneAddress(
+      {
+        public_url: identity.data?.public_url,
+        lan_url: media.data?.lan_url,
+      },
+      appOrigin()
+    )
   const valid = /^https?:\/\/[^/\s]+/.test(server.trim())
   const link = connectLink(server, username)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -110,7 +114,7 @@ export function ConnectPhoneDialog({
           </DialogTitle>
           <DialogDescription>
             {t(
-              "Scannez ce QR code avec l'appareil photo du téléphone : l'application Breezone s'ouvre avec le serveur et l'identifiant remplis. Il ne reste qu'à saisir le mot de passe, qui n'est pas dans le QR code."
+              "Installez l'appli, puis scannez le code avec l'appareil photo du téléphone."
             )}
           </DialogDescription>
         </DialogHeader>
@@ -122,11 +126,6 @@ export function ConnectPhoneDialog({
             onChange={(e) => setEdited(e.target.value)}
             placeholder="https://breezone.example.org"
           />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "L'adresse que le téléphone joint : celle du réseau local à la maison, ou l'adresse publique pour l'utiliser de partout."
-            )}
-          </p>
         </div>
         {valid && localOnly(server) && (
           <Alert>

@@ -1422,6 +1422,10 @@ export type ModuleManifest = {
   /** The hardware it drives, as its makers name it ("Shelly Pro 3EM"). */
   models?: string[]
   roles: ("driver" | "account" | "service")[]
+  /** What it needs: `accounts`, those of its maker it can use (`meross_cloud`). */
+  requires?: { accounts?: string[] }
+  /** Used by Breezone itself: never listed. */
+  internal?: boolean
   /** The traits (`media.catalog@1.0`) and services it gives. */
   provides?: { traits?: string[]; services?: string[] }
   /** The fields of its form (a source's, or its account's): passwords kept encrypted. */

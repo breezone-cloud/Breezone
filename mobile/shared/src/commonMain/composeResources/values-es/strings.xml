@@ -505,6 +505,8 @@
     <string name="block_plug_remotes_hint">Los mandos y sus botones aprendidos</string>
     <string name="block_plug_fans">Ventiladores</string>
     <string name="block_plug_fans_hint">Los ventiladores y purificadores: encendido, velocidad, modos</string>
+    <string name="block_plug_tvs">Televisores</string>
+    <string name="block_plug_tvs_hint">Los televisores y reproductores: mando, volumen, aplicación</string>
     <string name="block_plug_vacuums">Robots aspiradores</string>
     <string name="block_plug_vacuums_hint">Los robots aspiradores: estado, iniciar, base</string>
     <plurals name="plugs_on_of">

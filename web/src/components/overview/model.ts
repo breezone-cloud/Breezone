@@ -56,6 +56,7 @@ export type BlockType =
   | "plug_room"
   | "plug_buttons"
   | "plug_remotes"
+  | "plug_tvs"
   | "plug_vacuums"
   | "plug_fans"
   | "favorites"
@@ -106,6 +107,7 @@ export const BLOCK_LABEL: Record<BlockType, string> = {
   plug_room: t("Prises d'une pièce"),
   plug_buttons: t("Boutons sans fil"),
   plug_remotes: t("Télécommandes à codes"),
+  plug_tvs: t("Téléviseurs"),
   plug_vacuums: t("Aspirateurs robots"),
   plug_fans: t("Ventilateurs"),
   favorites: t("Favoris"),
@@ -156,6 +158,7 @@ export const BLOCK_GROUP: Record<BlockType, string> = {
   plug_room: t("Prises et télécommandes"),
   plug_buttons: t("Prises et télécommandes"),
   plug_remotes: t("Prises et télécommandes"),
+  plug_tvs: t("Prises et télécommandes"),
   plug_vacuums: t("Prises et télécommandes"),
   plug_fans: t("Prises et télécommandes"),
   favorites: t("Vue d'ensemble"),
@@ -219,6 +222,7 @@ export const DEFAULT_SIZE: Record<BlockType, DashboardSize> = {
   plug_room: "full",
   plug_buttons: "full",
   plug_remotes: "full",
+  plug_tvs: "full",
   plug_vacuums: "full",
   plug_fans: "full",
   favorites: "full",
@@ -457,6 +461,7 @@ export function plugsLayout(
     ),
     fixed("buttons", "plug_buttons"),
     fixed("remotes", "plug_remotes"),
+    fixed("tvs", "plug_tvs"),
     fixed("vacuums", "plug_vacuums"),
     fixed("fans", "plug_fans"),
   ]

@@ -20,8 +20,23 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
+- Settings › Modules now holds the accounts and services too: each account is in the page of its module,
+  and the online services (weather, Linky, Telegram…) have their own group in the menu. The former tab
+  "Accounts and services" is gone; its links lead to Modules.
+- Adding a module: the modules are shown in a grid with the logo of their brand, with a search (brand or
+  model) and categories, those of the library included. The form of the module chosen opens in the same
+  window, and accounts are connected there. The devices already added are folded.
+- Adding a module: when the device refuses the password, the key or the rights given, the form stays
+  open and says why, and nothing is kept. A device that is off or out of reach is still added. The
+  most common refusals of the modules are told in your language.
+- Plugs and remotes: a section for the TVs and the boxes plugged into one, with their remote (web and
+  phone app).
+- Settings › Modules has a link to import from another box.
 - Rooms, in the welcome assistant and in the settings: the devices to place are grouped by type, the
   room their name tells is suggested, and several are placed at once.
+- The welcome assistant asks for the public address of the server, for the app away from home. Without
+  one, the code to connect a phone gives the address of the local network when Breezone is open on the
+  server itself.
 
 ### Fixed
 
@@ -32,6 +47,11 @@ All notable changes are documented here. The format follows
 - The welcome assistant: “Add” opens the form of the device chosen, its address filled in, and a new
   search no longer drops the devices already found. A device being added says so, even once its form
   is closed.
+- The search of the network finds the remote service of Android TV and Google TV boxes, and offers it
+  next to Google Cast for a box that has both (a Chromecast with Google TV).
+- Hikvision: the recorders without camera inputs of their own (DS-7604NI-K1/4P) are read; they were
+  taken for an account without rights.
+- Hikvision: when the account lacks the right to read the camera, the message says what to do.
 - The welcome assistant and the sign-in page: shorter texts, without needless subtitles.
 - The search of the network misses far fewer devices: it asks them a little at a time instead of all at
   once, which home networks lose. It takes about twice as long (some 25 seconds).

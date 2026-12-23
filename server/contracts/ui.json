@@ -16,7 +16,7 @@
     { "id": "sensor", "icon": "gauge", "label": { "fr": "Capteurs", "en": "Sensors", "es": "Sensores" } },
     { "id": "camera", "icon": "cctv", "page": "cameras", "label": { "fr": "Caméras", "en": "Cameras", "es": "Cámaras" } },
     { "id": "speaker", "icon": "speaker", "label": { "fr": "Enceintes", "en": "Speakers", "es": "Altavoces" } },
-    { "id": "tv", "icon": "tv", "label": { "fr": "Téléviseurs", "en": "TVs", "es": "Televisores" } },
+    { "id": "tv", "icon": "tv", "page": "plugs", "label": { "fr": "Téléviseurs", "en": "TVs", "es": "Televisores" } },
     { "id": "remote", "icon": "gamepad", "page": "plugs", "label": { "fr": "Télécommandes", "en": "Remotes", "es": "Mandos" } },
     { "id": "other", "icon": "box", "label": { "fr": "Autres", "en": "Others", "es": "Otros" } }
   ],

@@ -9,7 +9,7 @@
 
 ## How to add it
 
-In Telegram, write `/newbot` to @BotFather: it gives the token of your bot. Open your bot and send it a message. Install the module, then connect it in **Settings › Accounts and services** with the token.
+In Telegram, write `/newbot` to @BotFather: it gives the token of your bot. Open your bot and send it a message. Install the module, then connect it in **Settings › Modules** with the token.
 
 ## 🔜 Coming
 

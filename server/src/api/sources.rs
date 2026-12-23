@@ -151,10 +151,20 @@ async fn polled(state: &AppState, id: i64) -> ApiResult<SourceView> {
 
 pub(super) async fn create(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<SourceInput>) -> ApiResult<(StatusCode, Json<SourceView>)> {
     if crate::accounts::comes_with_account(&input.driver) {
-        return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Comptes et services)"));
+        return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Modules)"));
     }
+    let signs_in = crate::modules::manifest(&input.driver).is_some_and(|m| m.config.iter().any(|f| f.kind == "password"));
     let id = add(&state, input, None).await?;
-    Ok((StatusCode::CREATED, Json(polled(&state, id).await?)))
+    let source = polled(&state, id).await?;
+    // It answered and refuses the password, the key or the rights given: nothing is kept, so that
+    // the form says why and is sent again. Off or out of reach, it is kept and read later.
+    if signs_in && source.status.state == "error" {
+        db::delete_source(&state.db, id).await?;
+        state.drivers.reload().await?;
+        let why = source.status.last_error.unwrap_or_else(|| crate::text!("l'appareil refuse", "the device refuses", "el dispositivo rechaza"));
+        return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, why).with_detail("code", "refused"));
+    }
+    Ok((StatusCode::CREATED, Json(source)))
 }
 
 /// Checks a source and keeps it (not read yet: see `polled`). `paired`: what its pairing gave, for
@@ -318,6 +328,7 @@ async fn candidates(state: &AppState) -> Vec<crate::discovery::Candidate> {
                 hints: m.discovery.http.clone(),
                 mdns: m.discovery.mdns.clone(),
                 udp: m.discovery.udp.clone(),
+                traits: crate::discovery::trait_names(m),
                 install: crate::discovery::Install { repository: repo.id, repository_name: repo.name.clone(), official: repo.official, version: m.version.clone() },
             });
         }

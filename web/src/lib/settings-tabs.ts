@@ -36,7 +36,6 @@ export function settingsTabs(
           { id: "servers", label: t("Serveurs") },
           { id: "users", label: t("Utilisateurs") },
           { id: "modules", label: t("Modules") },
-          { id: "accounts", label: t("Comptes et services") },
           { id: "home", label: t("Maison") },
         ]
       : []),

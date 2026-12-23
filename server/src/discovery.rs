@@ -246,6 +246,8 @@ pub struct Candidate {
     pub hints: Vec<crate::modules::manifest::HttpHint>,
     pub mdns: Vec<crate::modules::manifest::MdnsHint>,
     pub udp: Vec<crate::modules::manifest::UdpHint>,
+    /// The traits it gives its devices, without their version.
+    pub traits: Vec<String>,
     pub install: Install,
 }
 
@@ -511,17 +513,38 @@ fn parse_arp(text: &str) -> std::collections::HashMap<String, String> {
         .collect()
 }
 
+/// Whether two modules give each other's hardware what it lacks: what plays on a box plugged into
+/// a TV, and the remote of that box. Both are proposed at the same address.
+fn complete(a: &[String], b: &[String]) -> bool {
+    let has = |traits: &[String], t: &str| traits.iter().any(|x| x == t);
+    let player = |traits: &[String]| has(traits, "media.player") && !has(traits, "media.tv");
+    has(a, "media.tv") && player(b) || player(a) && has(b, "media.tv")
+}
+
+/// The traits a module gives its devices, without their version.
+pub fn trait_names(m: &crate::modules::manifest::Manifest) -> Vec<String> {
+    m.provides.traits.iter().filter_map(|t| t.split('@').next()).map(str::to_string).collect()
+}
+
+/// The traits of a module, installed or of the library.
+fn traits_of(driver: &str, candidates: &[Candidate]) -> Vec<String> {
+    match candidates.iter().find(|c| c.id == driver) {
+        Some(c) => c.traits.clone(),
+        None => crate::modules::manifest(driver).map(trait_names).unwrap_or_default(),
+    }
+}
+
 /// The products of the modules of the library that announced themselves by mDNS, at addresses
-/// where nothing else was found (one per address, the first module whose hint matches).
+/// where nothing else was found, or only what they complete (the first module whose hint matches).
 fn announced_products(announced: &[crate::mdns::Service], candidates: &[Candidate], found: &[Product]) -> Vec<Product> {
     let same = |a: &str, b: &str| a.trim_end_matches(".local").eq_ignore_ascii_case(b.trim_end_matches(".local"));
     let mut out: Vec<Product> = vec![];
     for s in announced {
         let ip = s.ip.to_string();
-        if found.iter().chain(out.iter()).any(|p| ip_of(&p.host) == ip) {
+        let Some(c) = candidates.iter().find(|c| c.mdns.iter().any(|h| same(&h.service, &s.service) && crate::mdns::txt_matches(s, &h.txt))) else { continue };
+        if found.iter().chain(out.iter()).any(|p| ip_of(&p.host) == ip && (p.driver == c.id || !complete(&c.traits, &traits_of(p.driver, candidates)))) {
             continue;
         }
-        let Some(c) = candidates.iter().find(|c| c.mdns.iter().any(|h| same(&h.service, &s.service) && crate::mdns::txt_matches(s, &h.txt))) else { continue };
         out.push(Product {
             brand: c.id,
             driver: c.id,
@@ -638,6 +661,7 @@ mod tests {
             hints: vec![],
             mdns: vec![MdnsHint { service: "_hue._tcp".into(), txt: [("md".to_string(), "BSB002".to_string())].into() }],
             udp: vec![],
+            traits: vec![],
             install,
         };
         let service = |ip: [u8; 4], service: &str, md: &str| crate::mdns::Service {
@@ -654,6 +678,26 @@ mod tests {
         assert_eq!(found[0].install.as_ref().map(|i| i.version.as_str()), Some("1.0.0"));
         // An address where something was found already is left alone.
         assert!(announced_products(&announced, &[hue], &found).is_empty());
+    }
+
+    /// A box that casts and has a remote: a module for each, and not a third one for the rest.
+    #[test]
+    fn a_player_and_its_remote_are_both_proposed() {
+        use crate::modules::manifest::MdnsHint;
+        let module = |id: &'static str, service: &str, traits: &[&str]| Candidate {
+            id,
+            name: id.into(),
+            hints: vec![],
+            mdns: vec![MdnsHint { service: service.into(), txt: Default::default() }],
+            udp: vec![],
+            traits: traits.iter().map(|t| t.to_string()).collect(),
+            install: Install { repository: 1, repository_name: "Breezone".into(), official: true, version: "1.0.0".into() },
+        };
+        let known = [module("x.player", "_play._tcp", &["media.player"]), module("x.remote", "_remote._tcp", &["media.tv"]), module("x.other", "_other._tcp", &["light"])];
+        let said = |service: &str| crate::mdns::Service { service: service.into(), name: "Salon".into(), ip: [192, 168, 1, 20].into(), port: 1, txt: Default::default() };
+        let announced = [said("_play._tcp"), said("_other._tcp"), said("_remote._tcp"), said("_remote._tcp")];
+        let drivers: Vec<&str> = announced_products(&announced, &known, &[]).iter().map(|p| p.driver).collect();
+        assert_eq!(drivers, ["x.player", "x.remote"]);
     }
 
     #[tokio::test]
@@ -681,6 +725,7 @@ mod tests {
             hints: vec![],
             mdns: vec![],
             udp: vec![crate::modules::manifest::UdpHint { port, hello: "68656c6c6f".into() }],
+            traits: vec![],
             install,
         };
         let found = heard_products(&heard, std::slice::from_ref(&c), &[]);

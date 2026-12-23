@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2, Plus, Save } from "lucide-react"
 import { toast } from "sonner"
@@ -6,6 +6,7 @@ import { api, type DriverInfo, type SourceView } from "@/lib/api"
 import { ADD_PRODUCT, type Adding } from "@/lib/adding"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -122,6 +123,7 @@ export function AddWithConfig({
   deviceId,
   mac,
   note,
+  plain,
   onDone,
   onCancel,
 }: {
@@ -132,8 +134,10 @@ export function AddWithConfig({
   /** The MAC the scan found, for a module that asks for it (a Tydom). */
   mac?: string | null
   note?: string | null
+  /** Alone on its page: without a frame, a title nor a way to cancel. */
+  plain?: boolean
   onDone: (s: SourceView) => void
-  onCancel: () => void
+  onCancel?: () => void
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => ({
     ...(host ? { host } : {}),
@@ -153,20 +157,35 @@ export function AddWithConfig({
         },
       }),
     onSuccess: onDone,
-    onError: (e) => toast.error(errorText(e)),
+    // Said in the form; once it is closed, only a message can tell it.
+    onError: (e) => {
+      if (!open.current) toast.error(errorText(e))
+    },
   })
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     add.mutate({ driver: info.id, host, device_id: deviceId })
   }
   return (
     <form
-      className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3"
+      className={cn(
+        "grid gap-3",
+        !plain && "rounded-2xl border border-primary/40 bg-primary/5 p-3"
+      )}
       onSubmit={submit}
     >
-      <div className="text-sm font-medium">
-        {t("Ajouter « {name} »", { name })}
-      </div>
+      {!plain && (
+        <div className="text-sm font-medium">
+          {t("Ajouter « {name} »", { name })}
+        </div>
+      )}
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <Fields
         id="add"
@@ -174,6 +193,11 @@ export function AddWithConfig({
         values={values}
         onChange={(k, v) => setValues((o) => ({ ...o, [k]: v }))}
       />
+      {add.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorText(add.error)}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
@@ -182,9 +206,11 @@ export function AddWithConfig({
           {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
           {t("Ajouter")}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          {t("Annuler")}
-        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t("Annuler")}
+          </Button>
+        )}
       </div>
     </form>
   )

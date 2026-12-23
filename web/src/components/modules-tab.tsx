@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ofThisServer, useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
+import { AccountCard, kindOf } from "@/components/account"
+import { AddModuleDialog } from "@/components/add-module"
 import { LibraryPanel } from "@/components/library-panel"
 import { BrandTile } from "@/components/brand-tile"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -23,7 +25,6 @@ import {
   KeyRound,
   Lightbulb,
   Home,
-  Link2,
   House,
   Loader2,
   Check,
@@ -37,6 +38,7 @@ import {
   Trash2,
   Undo2,
   Library,
+  PackageOpen,
   Pencil,
   Zap,
   Tv,
@@ -53,15 +55,14 @@ import {
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
 import type {
+  AccountView,
   DeviceView,
-  FoundProduct,
   ModuleManifest,
   Room,
   SourceView,
   ZigbeeNetwork,
 } from "@/lib/api"
 import { api } from "@/lib/api"
-import { ADD_PRODUCT, useAdding } from "@/lib/adding"
 import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
 import { inverterCounting, isInverter } from "@/lib/solar"
 import {
@@ -77,27 +78,23 @@ import { cameraEvent, forecastText, sensorText } from "@/lib/sensors"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { lang, t } from "@/lib/i18n"
+import { inUse, onlyPrices, withAccount } from "@/lib/module-catalog"
+import { useContractModules } from "@/components/electricity/hooks"
+import { useManifests } from "@/lib/use-manifests"
 import { traitOf } from "@/lib/generic-device"
 import { deviceType } from "@/lib/device-icons"
 import { GenericControls } from "@/components/generic-controls"
 import { Confirm } from "@/components/confirm"
-import { MqttBrokerCard, ZWaveSetupCard } from "@/components/mqtt-broker"
 import { AdapterCard, RadiosCard } from "@/components/radio-adapter"
 import {
   ZigbeeCoordinatorCard,
   ZigbeePairCard,
-  ZigbeeSetupCard,
   hostOf,
 } from "@/components/zigbee-setup"
 import { AddNetworkDevice, NetworkView } from "@/components/network-view"
 import { holdsThread, ThreadCard } from "@/components/thread-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  AddWithConfig,
-  ModuleSettingsCard,
-  extraFields,
-  useDrivers,
-} from "@/components/module-config"
+import { ModuleSettingsCard } from "@/components/module-config"
 import { brand } from "@/lib/brands"
 import { HardwareSchedulesCard } from "@/components/hardware-schedules"
 import { SettingsBlock } from "@/components/module-blocks"
@@ -114,15 +111,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -143,49 +132,8 @@ const STATE_LABEL: Record<SourceView["status"]["state"], string> = {
   unknown: t("En attente"),
 }
 
-/** The manifests of the modules of this server, by id. */
-function useManifests() {
-  const modules = useQuery({
-    queryKey: ["modules"],
-    queryFn: api.modules,
-    staleTime: 60_000,
-  })
-  return (id: string | undefined): ModuleManifest | undefined =>
-    modules.data?.find((m) => m.id === id)?.manifest
-}
-
-/** A module whose source comes with its linked account (never added by hand). */
-const withAccount = (m: ModuleManifest | undefined) =>
-  !!m && m.roles.includes("driver") && m.roles.includes("account")
-
-/** A module found by mDNS only: its hardware listens on a port of its own (HomeKit). */
-const ownPort = (m: ModuleManifest | undefined) =>
-  !!m?.discovery?.mdns?.length && !m.discovery.tcp?.length
-
 const has = (m: ModuleManifest | undefined, call: string) =>
   !!m?.optional_calls?.includes(call)
-
-/** A product typed by its address, as if the search had found it (a Hue bridge, a HomeKit accessory). */
-/** The characters of a typed code that count: digits, or hexadecimal ones. */
-const codeChars = (code: string, alphabet: "digits" | "hex") =>
-  code.replace(alphabet === "hex" ? /[^0-9a-f]/gi : /\D/g, "")
-
-function typed(driver: string, label: string, host: string): FoundProduct {
-  return {
-    brand: driver,
-    driver,
-    model: label,
-    host,
-    port: Number(host.split(":")[1] ?? 80),
-    mac: null,
-    device_id: null,
-    firmware: null,
-    note: null,
-    supported: true,
-    flags: 0,
-    added: false,
-  }
-}
 
 /** A light's state in a few words: "allumée · 50 %". */
 function d_light(s: Record<string, unknown>) {
@@ -994,7 +942,7 @@ const DRIVER: Record<
     icon: Cloud,
     tone: "bg-cool/15 text-cool",
     connection: t(
-      "Cloud de Netatmo, par le compte lié (Réglages › Comptes et services) : en complément du local"
+      "Cloud de Netatmo, par le compte lié : en complément du local"
     ),
     every: t("toutes les minutes (le cloud limite les appels)"),
     reads: t(
@@ -1009,7 +957,7 @@ const DRIVER: Record<
     icon: BatteryMedium,
     tone: "bg-warning/15 text-warning",
     connection: t(
-      "Cloud d'Anker, par le compte lié (Réglages › Comptes et services) : la SolarBank n'a pas d'accès local"
+      "Cloud d'Anker, par le compte lié : la SolarBank n'a pas d'accès local"
     ),
     every: t("toutes les minutes"),
     reads: t(
@@ -1024,7 +972,7 @@ const DRIVER: Record<
     icon: Cctv,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ"
+      "Cloud d'EZVIZ, par le compte lié, comme l'application EZVIZ"
     ),
     every: t("toutes les 8 s (pour les coups de sonnette)"),
     reads: t(
@@ -1258,7 +1206,7 @@ const DRIVER: Record<
     icon: WashingMachine,
     tone: "bg-cool/15 text-cool",
     connection: t(
-      "API officielle de Home Connect, avec l'application du compte (Réglages › Comptes et services) ; les changements arrivent en direct par son flux d'événements"
+      "API officielle de Home Connect, avec l'application du compte ; les changements arrivent en direct par son flux d'événements"
     ),
     every: t("en direct"),
     reads: t(
@@ -1651,9 +1599,7 @@ const DRIVER: Record<
   heatzy: {
     icon: Flame,
     tone: "bg-warning/15 text-warning",
-    connection: t(
-      "Cloud de Heatzy, avec le compte de l'appli Heatzy (Réglages › Comptes et services)"
-    ),
+    connection: t("Cloud de Heatzy, avec le compte de l'appli Heatzy"),
     every: t("toutes les minutes"),
     reads: t("mode de chaque radiateur, planning, température de la pièce"),
     writes: t("mode (Confort, Éco, Hors-gel, Arrêt…) et retour au planning"),
@@ -1664,9 +1610,7 @@ const DRIVER: Record<
   ecovacs: {
     icon: Plug,
     tone: "bg-primary/15 text-primary",
-    connection: t(
-      "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home (Réglages › Comptes et services)"
-    ),
+    connection: t("Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home"),
     every: t("toutes les 30 s"),
     reads: t(
       "état, batterie, puissance d'aspiration, erreur, surface et durée du nettoyage"
@@ -1682,7 +1626,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois (Réglages › Comptes et services) ; les robots s'annoncent sur le port UDP 58866"
+      "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois ; les robots s'annoncent sur le port UDP 58866"
     ),
     every: t("toutes les 15 s"),
     reads: t(
@@ -1699,7 +1643,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "API officielle de SwitchBot, avec le jeton et la clé secrète du compte (Réglages › Comptes et services)"
+      "API officielle de SwitchBot, avec le jeton et la clé secrète du compte"
     ),
     every: t("toutes les minutes, moins souvent au-delà de 5 appareils"),
     reads: t(
@@ -1716,7 +1660,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "HTTP local des appareils Meross, avec la clé du compte Meross (Réglages › Comptes et services) ou saisie ici : le cloud ne sert qu'à donner cette clé"
+      "HTTP local des appareils Meross, avec la clé du compte Meross ou saisie ici : le cloud ne sert qu'à donner cette clé"
     ),
     every: t("toutes les 10 s"),
     reads: t(
@@ -1733,7 +1677,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi (Réglages › Comptes et services) ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois"
+      "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois"
     ),
     every: t("toutes les 15 s"),
     reads: t(
@@ -1833,7 +1777,7 @@ const DRIVER: Record<
       "ouverture, fermeture et arrêt des volets, marche, arrêt et intensité des lumières"
     ),
     note: t(
-      "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore (Réglages › Comptes et services), qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite."
+      "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore, qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite."
     ),
   },
   tplink: {
@@ -2013,7 +1957,7 @@ const DRIVER: Record<
     icon: CloudSun,
     tone: "bg-warning/15 text-warning",
     connection: t(
-      "Service en ligne Forecast.Solar, réglé dans Réglages › Comptes et services : la prévision de production selon la météo"
+      "Service en ligne Forecast.Solar : la prévision de production selon la météo"
     ),
     every: t("toutes les 30 min"),
     reads: t(
@@ -2021,7 +1965,7 @@ const DRIVER: Record<
     ),
     writes: t("rien : lecture seule"),
     note: t(
-      "Ses panneaux (puissance, inclinaison, orientation) se règlent dans Comptes et services ; la prévision est faite pour la ville de l'installation."
+      "Ses panneaux (puissance, inclinaison, orientation) se règlent ici ; la prévision est faite pour la ville de l'installation."
     ),
   },
 }
@@ -2365,12 +2309,14 @@ function SourceDetail({
   devices,
   all,
   rooms,
+  accounts,
   onSearch,
 }: {
   source: SourceView
   devices: DeviceView[]
   all: DeviceView[]
   rooms: Room[]
+  accounts: AccountView[]
   onSearch: () => void
 }) {
   const manifestOf = useManifests()
@@ -2425,9 +2371,19 @@ function SourceDetail({
     onError: (e) => toast.error(errorText(e)),
   })
   const remove = useMutation({
-    mutationFn: () => api.deleteSource(source.id),
+    mutationFn: async () => {
+      // Its account first: connected, it would bring the module back.
+      if (own?.connected) {
+        await api.deleteAccount(own.kind)
+        // Some take their source with them.
+        const left = await api.sources()
+        if (!left.some((x) => x.id === source.id)) return
+      }
+      await api.deleteSource(source.id)
+    },
     onSuccess: () => {
       toast.success(t("« {name} » retiré", { name: source.name }))
+      qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["sources"] })
       qc.invalidateQueries({ queryKey: ["ui-pages"] })
       qc.invalidateQueries({ queryKey: ["devices"] })
@@ -2473,10 +2429,14 @@ function SourceDetail({
   )(source)
   const lostCoordinator = useLostCoordinator(source)
   const status = shown(source.status, zigbeeStarting)
-  // Reached through its maker's cloud, by a linked account: no address of its own.
-  // Set in Settings › Accounts and services: a linked account, or an online service.
   const manifest = manifestOf(source.driver)
+  // Reached by a linked account or an online service: no address of its own.
   const cloud = withAccount(manifest)
+  const own = cloud ? accounts.find((a) => a.kind === source.driver) : undefined
+  // The accounts of its maker that this local module can use.
+  const helpers = accounts.filter((a) =>
+    manifest?.requires?.accounts?.includes(a.kind)
+  )
   const charger = devices.find((x) => x.traits.includes("ev.charger@1"))
   const mesh = devices.find((x) => x.traits.includes("network.mesh@1"))
   // Zigbee devices are added from the bridge's page, and from that of the adapter it uses.
@@ -2564,7 +2524,7 @@ function SourceDetail({
     : []
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
-    cloud || (manifest?.config ?? []).some((f) => f.name === "host")
+    !cloud && (manifest?.config ?? []).some((f) => f.name === "host")
   // The hardware's own settings page, when it has one (an SLZB, a Shelly…).
   const webUi =
     manifest?.web_ui && host && /^[\w.:[\]-]+$/.test(host)
@@ -2600,9 +2560,15 @@ function SourceDetail({
         actions={
           <Confirm
             title={t("Retirer « {name} » ?", { name: source.name })}
-            description={t(
-              "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié."
-            )}
+            description={
+              own
+                ? t(
+                    "Ses appareils disparaissent de Breezone, avec leurs réglages, et son compte est oublié. Le matériel n'est pas modifié."
+                  )
+                : t(
+                    "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié."
+                  )
+            }
             onConfirm={() => remove.mutate()}
           >
             <Button variant="outline" className="text-destructive">
@@ -2623,17 +2589,11 @@ function SourceDetail({
           <div className="grid gap-1.5">
             {addressed && (
               <span className="text-xs text-muted-foreground">
-                {cloud ? t("Compte ou service") : t("Adresse IP ou nom")}
+                {t("Adresse IP ou nom")}
               </span>
             )}
             <div className="flex flex-wrap gap-2">
-              {!addressed ? null : cloud ? (
-                <Button asChild variant="outline" className="flex-1">
-                  <Link to="/settings?tab=accounts">
-                    <Cloud /> {t("Réglages › Comptes et services")}
-                  </Link>
-                </Button>
-              ) : (
+              {addressed && (
                 <>
                   <span className="tabular min-w-40 flex-1 rounded-2xl bg-muted/60 px-3 py-2 font-mono text-sm text-primary">
                     {host || "–"}
@@ -2719,6 +2679,14 @@ function SourceDetail({
           )}
         </CardContent>
       </Card>
+      {own && <AccountCard a={own} title={t("Compte")} removable={false} />}
+      {helpers.map((a) => (
+        <AccountCard
+          key={a.kind}
+          a={a}
+          title={t("Compte {name}", { name: kindOf(a, undefined).title })}
+        />
+      ))}
       <RealtimeCard devices={devices} />
       {charger && <CurrentOwner charger={charger} />}
       {manifest?.cloud && <TwinsCard sourceId={source.id} />}
@@ -2859,603 +2827,6 @@ function AirzoneDetail({ children }: { children: ReactNode }) {
       />
       <div>{children}</div>
     </>
-  )
-}
-
-/** Finds the supported products on the network; a Shelly is added in one click. */
-export function AddModuleDialog({
-  open,
-  onClose,
-  product,
-  found,
-  onAdded,
-}: {
-  open: boolean
-  onClose: () => void
-  /** The product chosen elsewhere: the dialog only adds that one, without a search. */
-  product?: FoundProduct
-  /** What a search made elsewhere found: shown until another is asked for. */
-  found?: FoundProduct[]
-  onAdded?: (s: SourceView) => void
-}) {
-  const qc = useQueryClient()
-  const [subnet, setSubnet] = useState("")
-  const [host, setHost] = useState("")
-  const manifestOf = useManifests()
-  const existing = useQuery({ queryKey: ["sources"], queryFn: api.sources })
-  const [, setParams] = useSearchParams()
-  const [chosen, setDriver] = useState("")
-  const scan = useMutation({
-    mutationFn: () => api.scanProducts(subnet.trim() || undefined),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  useEffect(() => {
-    if (open && !product && !found?.length && !scan.data && !scan.isPending)
-      scan.mutate()
-    // Once per opening.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
-  const added = (s: SourceView) => {
-    onAdded?.(s)
-    toast.success(
-      s.status.state === "online"
-        ? t("« {name} » ajouté", { name: s.name })
-        : t("« {name} » ajouté, mais ne répond pas pour l'instant", {
-            name: s.name,
-          })
-    )
-    qc.invalidateQueries({ queryKey: ["sources"] })
-    qc.invalidateQueries({ queryKey: ["ui-pages"] })
-    qc.invalidateQueries({ queryKey: ["devices"] })
-    onClose()
-  }
-  const isAdding = useAdding()
-  const add = useMutation({
-    mutationKey: ADD_PRODUCT,
-    mutationFn: (p: {
-      driver: string
-      name: string
-      host: string
-      device_id?: string | null
-    }) =>
-      api.createSource({
-        driver: p.driver,
-        name: p.name,
-        config: p.device_id
-          ? { host: p.host, device_id: p.device_id }
-          : { host: p.host },
-      }),
-    onSuccess: (s) => added(s),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const [installed, setInstalled] = useState(false)
-  const products = product
-    ? [installed ? { ...product, install: undefined } : product]
-    : (scan.data?.products ?? found ?? [])
-  const drivers = useDrivers()
-  // What can be added by its address: the drivers whose source does not come with an account.
-  const byAddress = (drivers.data ?? []).filter(
-    (d) => !withAccount(manifestOf(d.id))
-  )
-  const driver = chosen || byAddress[0]?.id || ""
-  // The Matter server of the installation does not listen on the local network: no scan finds it.
-  const address =
-    host.trim() || (driver === "matter" ? "host.docker.internal" : "")
-  // A module whose driver asks more than its address (credentials, a key, its panels).
-  const [configuring, setConfiguring] = useState<{
-    driver: string
-    name: string
-    host?: string
-    device_id?: string | null
-    mac?: string | null
-    note?: string | null
-  } | null>(null)
-  const needsMore = (driver: string) =>
-    extraFields(drivers.data?.find((d) => d.id === driver)).length > 0
-  // A module that reaches no hardware of its own (a table of ambience): added without an address.
-  const noAddress = !(
-    drivers.data?.find((d) => d.id === driver)?.config ?? []
-  ).some((f) => f.name === "host")
-  const addPlain = useMutation({
-    mutationFn: (p: { driver: string; name: string }) =>
-      api.createSource({ driver: p.driver, name: p.name, config: {} }),
-    onSuccess: (s) => added(s),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const configuringInfo = drivers.data?.find(
-    (d) => d.id === configuring?.driver
-  )
-  // A HomeKit accessory being paired, and the code typed.
-  const [pairing, setPairing] = useState<FoundProduct | null>(null)
-  // Closing the dialog gives up the pairing started: the accessory is free again.
-  const pairingHost = pairing?.host
-  const pairingDriver = pairing?.driver ?? ""
-  useEffect(() => {
-    if (!pairingHost) return
-    return () => {
-      api
-        .pairingStep<void>(pairingDriver, "cancel", { host: pairingHost })
-        .catch(() => {})
-    }
-  }, [pairingHost, pairingDriver])
-  // A Hue bridge being added (its button to press).
-  const [linking, setLinking] = useState<FoundProduct | null>(null)
-  const link = useMutation({
-    mutationKey: ADD_PRODUCT,
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep(p.driver, "link", { host: p.host }, p.model),
-    onSuccess: (s) => {
-      onAdded?.(s)
-      toast.success(t("« {name} » ajouté", { name: s.name }))
-      qc.invalidateQueries({ queryKey: ["sources"] })
-      qc.invalidateQueries({ queryKey: ["ui-pages"] })
-      qc.invalidateQueries({ queryKey: ["devices"] })
-      setLinking(null)
-      onClose()
-    },
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const [code, setCode] = useState("")
-  // The code the module asks for: HomeKit's 8 digits unless its manifest says otherwise.
-  const pairingCode = pairing
-    ? manifestOf(pairing.driver)?.pairing_code
-    : undefined
-  const codeShape = {
-    length: pairingCode?.length ?? 8,
-    alphabet: pairingCode?.alphabet ?? "digits",
-    placeholder: pairingCode
-      ? (pairingCode.alphabet === "hex" ? "A1B2C3D4E5F6" : "1234567890").slice(
-          0,
-          pairingCode.length
-        )
-      : "123-45-678",
-  }
-  const start = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep<void>(p.driver, "start", {
-        host: p.host,
-        flags: p.flags,
-      }),
-    onError: (e) => {
-      toast.error(errorText(e))
-      setPairing(null)
-    },
-  })
-  const startPairing = (p: FoundProduct) => {
-    setPairing(p)
-    setCode("")
-    start.mutate(p)
-  }
-  const pair = useMutation({
-    mutationKey: ADD_PRODUCT,
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep(
-        p.driver,
-        "finish",
-        { host: p.host, code, flags: p.flags },
-        p.model
-      ),
-    onSuccess: (s) => {
-      onAdded?.(s)
-      toast.success(t("« {name} » appairé", { name: s.name }))
-      qc.invalidateQueries({ queryKey: ["sources"] })
-      qc.invalidateQueries({ queryKey: ["ui-pages"] })
-      qc.invalidateQueries({ queryKey: ["devices"] })
-      setPairing(null)
-      onClose()
-    },
-    onError: (e, p) => {
-      toast.error(errorText(e))
-      // The accessory ends the pairing on a wrong code: a new one starts (and shows a new code).
-      startPairing(p)
-    },
-  })
-
-  // Its module comes from the library: installed first, then the search runs again and offers to
-  // add it as the other products.
-  const installing = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.installModule(p.driver, p.install?.repository),
-    onSuccess: (m) => {
-      toast.success(
-        t("Module {name} installé", { name: m.manifest.name[lang()] })
-      )
-      qc.invalidateQueries({ queryKey: ["modules"] })
-      qc.invalidateQueries({ queryKey: ["drivers"] })
-      if (product) setInstalled(true)
-      else scan.mutate()
-    },
-    onError: (e) => toast.error(errorText(e)),
-  })
-
-  const begin = (p: FoundProduct) => {
-    const pairing = manifestOf(p.driver)?.pairing
-    if (pairing === "button") setLinking(p)
-    else if (pairing === "code") startPairing(p)
-    else if (needsMore(p.driver))
-      setConfiguring({
-        driver: p.driver,
-        name: p.model,
-        host: p.host,
-        device_id: p.device_id,
-        mac: p.mac,
-        note: p.note,
-      })
-    else
-      add.mutate({
-        driver: p.driver,
-        name: p.model,
-        host: p.host,
-        device_id: p.device_id,
-      })
-  }
-  // Already chosen where the dialog was opened: what it asks for is shown at once.
-  const chosenOnce = useRef(false)
-  const ready =
-    open &&
-    product?.supported &&
-    (!product.install || installed) &&
-    !!manifestOf(product.driver) &&
-    !withAccount(manifestOf(product.driver)) &&
-    !!drivers.data?.some((d) => d.id === product.driver)
-  useEffect(() => {
-    if (!ready || !product || chosenOnce.current) return
-    chosenOnce.current = true
-    begin(product)
-    // Once, when its module is known.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready])
-
-  // The form of the only one says it all.
-  const shown = product && (configuring || linking || pairing) ? [] : products
-
-  const action = (p: FoundProduct) => {
-    if (p.added) return <Badge variant="secondary">{t("Déjà ajouté")}</Badge>
-    if (isAdding(p))
-      return (
-        <Button size="sm" disabled>
-          <Loader2 className="animate-spin" /> {t("Ajout…")}
-        </Button>
-      )
-    if (p.install)
-      return (
-        <Button
-          size="sm"
-          disabled={installing.isPending}
-          onClick={() => installing.mutate(p)}
-        >
-          {installing.isPending ? (
-            <Loader2 className="animate-spin" />
-          ) : (
-            <Download />
-          )}
-          {p.install.official
-            ? t("Installer le module")
-            : t("Installer (non officiel · {name})", {
-                name: p.install.repository_name,
-              })}
-        </Button>
-      )
-    if (p.brand === "airzone")
-      return (
-        <span className="text-xs text-muted-foreground">
-          {t("Module Airzone")}
-        </span>
-      )
-    // Hardware read through a linked account (an Ecometer): added with the account.
-    if (withAccount(manifestOf(p.driver)))
-      return (
-        <Button asChild size="sm" variant="outline">
-          <Link to="/settings?tab=accounts" onClick={onClose}>
-            <Cloud /> {t("Comptes et services")}
-          </Link>
-        </Button>
-      )
-    if (manifestOf(p.driver)?.pairing === "code" && !p.supported)
-      return <Badge variant="outline">{t("Appairé ailleurs")}</Badge>
-    if (!p.supported)
-      return <Badge variant="outline">{t("Non pris en charge")}</Badge>
-    if (manifestOf(p.driver)?.pairing === "button")
-      return (
-        <Button
-          size="sm"
-          variant={linking?.host === p.host ? "secondary" : "default"}
-          onClick={() => begin(p)}
-        >
-          <Plus /> {t("Ajouter")}
-        </Button>
-      )
-    if (manifestOf(p.driver)?.pairing === "code")
-      return (
-        <Button
-          size="sm"
-          variant={pairing?.host === p.host ? "secondary" : "default"}
-          onClick={() => begin(p)}
-        >
-          <Link2 /> {t("Appairer")}
-        </Button>
-      )
-    return (
-      <Button
-        size="sm"
-        variant={configuring?.host === p.host ? "secondary" : "default"}
-        disabled={add.isPending}
-        onClick={() => begin(p)}
-      >
-        <Plus /> {t("Ajouter")}
-      </Button>
-    )
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {product
-              ? t("Ajouter « {name} »", { name: product.model })
-              : t("Ajouter un module")}
-          </DialogTitle>
-          <DialogDescription className={product && "sr-only"}>
-            {product
-              ? product.host
-              : t(
-                  "Les appareils trouvés sur votre réseau, ou par leur adresse."
-                )}
-          </DialogDescription>
-        </DialogHeader>
-        <div className={cn("flex gap-2", product && "hidden")}>
-          <Input
-            value={subnet}
-            placeholder={scan.data?.subnet ?? "192.168.1.0/24"}
-            aria-label={t("Réseau")}
-            onChange={(e) => setSubnet(e.target.value)}
-          />
-          <Button
-            variant="outline"
-            onClick={() => scan.mutate()}
-            disabled={scan.isPending}
-          >
-            {scan.isPending ? <Loader2 className="animate-spin" /> : <Search />}
-            {t("Rechercher")}
-          </Button>
-        </div>
-        <div className="grid gap-2">
-          {scan.isPending && (
-            <p className="text-sm text-muted-foreground">
-              {t("Recherche sur le réseau… (une demi-minute environ)")}
-            </p>
-          )}
-          {scan.data && products.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("Aucun produit trouvé sur {subnet}.", {
-                subnet: scan.data.subnet,
-              })}
-            </p>
-          )}
-          {shown.map((p) => (
-            <div
-              key={`${p.brand}-${p.host}`}
-              className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{p.model}</div>
-                <div className="text-xs text-muted-foreground">
-                  {[p.host, p.note].filter(Boolean).join(" · ")}
-                </div>
-              </div>
-              {action(p)}
-            </div>
-          ))}
-          {driver === "zigbee2mqtt" && <ZigbeeSetupCard onDone={added} />}
-          {driver === "mqtt" && <MqttBrokerCard onDone={added} />}
-          {driver === "mqtt" && <ZWaveSetupCard onDone={added} />}
-          {configuring && configuringInfo && (
-            <AddWithConfig
-              key={`${configuring.driver}-${configuring.host ?? ""}`}
-              info={configuringInfo}
-              name={configuring.name}
-              host={configuring.host}
-              deviceId={configuring.device_id}
-              mac={configuring.mac}
-              note={configuring.note}
-              onCancel={() => setConfiguring(null)}
-              onDone={(s) => {
-                add.reset()
-                setConfiguring(null)
-                added(s)
-              }}
-            />
-          )}
-          {linking && (
-            <div className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
-              <div className="text-sm font-medium">
-                {t("Ajouter « {name} »", { name: linking.model })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {linking.driver === "hue"
-                  ? t(
-                      "Appuyez sur le bouton rond, au centre du pont Hue, puis cliquez sur « Ajouter » dans les 30 secondes. Vos lampes, pièces et scènes restent comme dans l'application Hue."
-                    )
-                  : t(
-                      "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
-                    )}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={link.isPending}
-                  onClick={() => link.mutate(linking)}
-                >
-                  {link.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Plus />
-                  )}
-                  {t("Ajouter")}
-                </Button>
-                <Button variant="ghost" onClick={() => setLinking(null)}>
-                  {t("Annuler")}
-                </Button>
-              </div>
-            </div>
-          )}
-          {pairing && (
-            <form
-              className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3"
-              onSubmit={(e) => {
-                e.preventDefault()
-                pair.mutate(pairing)
-              }}
-            >
-              <div className="text-sm font-medium">
-                {t("Appairer « {name} » avec Breezone", {
-                  name: pairing.model,
-                })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {pairingCode?.help
-                  ? pairingCode.help[lang()]
-                  : t(
-                      "Saisissez le code HomeKit à 8 chiffres : celui qui vient de s'afficher sur l'écran de l'appareil s'il en a un, sinon celui imprimé sur l'appareil ou sa notice. Rien ne change dans l'application du fabricant : vos équipements restent configurés comme aujourd'hui."
-                    )}
-              </p>
-              {start.isPending ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  {t("Démarrage de l'appairage…")}
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    value={code}
-                    autoFocus
-                    inputMode={
-                      codeShape.alphabet === "hex" ? "text" : "numeric"
-                    }
-                    autoComplete="off"
-                    placeholder={codeShape.placeholder}
-                    aria-label={t("Code d'appairage")}
-                    className="w-40 font-mono uppercase"
-                    onChange={(e) => setCode(e.target.value)}
-                  />
-                  <Button
-                    type="submit"
-                    disabled={
-                      pair.isPending ||
-                      !start.isSuccess ||
-                      codeChars(code, codeShape.alphabet).length !==
-                        codeShape.length
-                    }
-                  >
-                    {pair.isPending ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Link2 />
-                    )}
-                    {t("Appairer")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setPairing(null)}
-                  >
-                    {t("Annuler")}
-                  </Button>
-                </div>
-              )}
-            </form>
-          )}
-        </div>
-        <div className={cn("grid gap-2 border-t pt-4", product && "hidden")}>
-          <Label htmlFor="module-host">
-            {noAddress ? t("Ou sans adresse") : t("Ou par son adresse")}
-          </Label>
-          {ownPort(manifestOf(driver)) && (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "Avec son port HomeKit : l'adresse IP, deux-points, puis le port (souvent dans l'application du fabricant, ou trouvé par la recherche)."
-              )}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Select value={driver} onValueChange={setDriver}>
-              <SelectTrigger className="w-40" aria-label={t("Produit")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {byAddress.map((d) => (
-                  <SelectItem key={d.id} value={d.id}>
-                    {d.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!noAddress && (
-              <Input
-                id="module-host"
-                value={host || (driver === "matter" ? address : "")}
-                placeholder={
-                  ownPort(manifestOf(driver))
-                    ? "192.168.1.30:5001"
-                    : "192.168.1.40"
-                }
-                onChange={(e) => setHost(e.target.value)}
-              />
-            )}
-            <Button
-              variant="outline"
-              disabled={
-                noAddress
-                  ? addPlain.isPending
-                  : !address ||
-                    add.isPending ||
-                    // A HomeKit accessory listens on a port of its own.
-                    (ownPort(manifestOf(driver)) && !/:\d+$/.test(address))
-              }
-              onClick={() => {
-                const label =
-                  byAddress.find((d) => d.id === driver)?.label ?? driver
-                const pairing = manifestOf(driver)?.pairing
-                // One more of a module shown as a list (a camera): added in its page.
-                if (
-                  driver in GROUPS &&
-                  (existing.data ?? []).some((x) => x.driver === driver)
-                ) {
-                  setParams((p) => {
-                    const next = new URLSearchParams(p)
-                    next.set("tab", "modules")
-                    next.set("module", groupId(driver))
-                    next.set("add", "1")
-                    return next
-                  })
-                  onClose()
-                  return
-                }
-                if (noAddress) {
-                  if (needsMore(driver)) setConfiguring({ driver, name: label })
-                  else addPlain.mutate({ driver, name: label })
-                  return
-                }
-                // The bridge's button, or the accessory's code, as when found by the search.
-                if (pairing === "button")
-                  setLinking(typed(driver, label, address))
-                else if (pairing === "code")
-                  startPairing(typed(driver, label, address))
-                else if (needsMore(driver))
-                  setConfiguring({
-                    driver,
-                    name: label,
-                    host: address,
-                  })
-                else add.mutate({ driver, name: label, host: address })
-              }}
-            >
-              <Plus /> {t("Ajouter")}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -3776,6 +3147,78 @@ function TwinsCard({ sourceId }: { sourceId: number }) {
 }
 
 /** Settings › Modules: the list of modules (Airzone first), and the detail of the one chosen. */
+/** An account or a service that no module's source shows: the weather, Linky, Telegram… */
+function AccountPage({ a }: { a: AccountView }) {
+  const qc = useQueryClient()
+  const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
+  const kind = kindOf(a, modules.data)
+  const remove = useMutation({
+    // A service that asks nothing has nothing to forget: it is switched off.
+    mutationFn: async () => {
+      if (a.service) await api.setAccountEnabled(a.kind, false)
+      else await api.deleteAccount(a.kind)
+    },
+    onSuccess: () => {
+      toast.success(t("« {name} » retiré", { name: kind.title }))
+      for (const key of ["accounts", "weather", "linky", "ui-pages"])
+        qc.invalidateQueries({ queryKey: [key] })
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  return (
+    <>
+      <ModuleHead
+        icon={<kind.icon className="size-5" />}
+        tone="bg-primary/15 text-primary"
+        brand={a.kind}
+        name={kind.title}
+        sub={kind.link?.label ?? ""}
+        actions={
+          <Confirm
+            title={t("Retirer « {name} » ?", { name: kind.title })}
+            description={
+              a.service
+                ? kind.off
+                : t(
+                    "Breezone oublie ses identifiants. Ce qu'il a déjà lu reste ; ce qui en dépend s'arrête."
+                  )
+            }
+            onConfirm={() => remove.mutate()}
+          >
+            <Button variant="outline" className="text-destructive">
+              <Trash2 /> {t("Retirer")}
+            </Button>
+          </Confirm>
+        }
+      />
+      <AccountCard
+        a={a}
+        title={a.service ? t("Service") : t("Compte")}
+        description={kind.description}
+        removable={false}
+      />
+    </>
+  )
+}
+
+const accountDot = (a: AccountView) =>
+  !a.enabled
+    ? "bg-muted-foreground"
+    : a.state === "error" || a.state === "expired"
+      ? "bg-destructive"
+      : a.state === "pending"
+        ? "bg-warning"
+        : "bg-success"
+
+/** The title of a group of the menu; on a phone, the menu is a row without titles. */
+function MenuTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="hidden px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground md:block">
+      {children}
+    </div>
+  )
+}
+
 export function ModulesTab({
   airzone,
   initial,
@@ -3785,8 +3228,17 @@ export function ModulesTab({
   /** Module shown first ("airzone" or a source id). */
   initial?: string
 }) {
-  const [adding, setAdding] = useState(false)
   const [params, setParams] = useSearchParams()
+  // Opened by the menu, or by a link that names the module or the family to add.
+  const adding = params.get("new")
+  const setAdding = (what: string | null) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set("tab", "modules")
+      if (what) next.set("new", what)
+      else next.delete("new")
+      return next
+    })
   const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
   const devices = useQuery({
     queryKey: ["devices"],
@@ -3795,6 +3247,9 @@ export function ModulesTab({
   })
   const rooms = useChosenRooms()
   const status = useQuery({ queryKey: ["status"], queryFn: api.status })
+  const accounts = useQuery({ queryKey: ["accounts"], queryFn: api.accounts })
+  const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
+  const prices = useContractModules()
   const manifestOf = useManifests()
   const zigbeeStarting = useZigbeeStarting(
     (sources.data ?? []).some(
@@ -3808,12 +3263,32 @@ export function ModulesTab({
   const wanted = params.get("module") ?? initial ?? "airzone"
   // The sources of a module shown together (the generic cameras) are one entry.
   const grouped = (s: SourceView) => s.driver in GROUPS
-  const linked = list.find((s) => String(s.id) === wanted)
+  // A source by its id, or by its module (a link that knows no source).
+  const linked = list.find(
+    (s) => String(s.id) === wanted || s.driver === wanted
+  )
   const group =
     Object.keys(GROUPS).find((g) => wanted === groupId(g)) ??
     (linked && grouped(linked) ? linked.driver : undefined)
   const selected = group ? undefined : linked
   const browsing = wanted === "library"
+  // Those in use that no source of a module shows.
+  const alone = (accounts.data ?? []).filter(
+    (a) =>
+      a.kind !== "airzone" &&
+      inUse(a) &&
+      !list.some(
+        (s) =>
+          s.driver === a.kind ||
+          manifestOf(s.driver)?.requires?.accounts?.includes(a.kind)
+      )
+  )
+  const listed = alone.filter(
+    (a) => !onlyPrices(manifestOf(a.kind)) || prices.has(a.kind)
+  )
+  const isService = (a: AccountView) =>
+    !!manifestOf(a.kind)?.roles.includes("service")
+  const account = linked ? undefined : alone.find((a) => a.kind === wanted)
   const members = group ? list.filter((s) => s.driver === group) : []
   const choose = (id: string) =>
     setParams((p) => {
@@ -3821,8 +3296,25 @@ export function ModulesTab({
       next.set("tab", "modules")
       next.set("module", id)
       next.delete("airzone")
+      next.delete("new")
       return next
     })
+  const accountItem = (a: AccountView) => {
+    const kind = kindOf(a, modules.data)
+    return item(
+      a.kind,
+      account?.kind === a.kind,
+      <BrandTile
+        id={a.kind}
+        className="-mx-0.5 size-5 rounded-md"
+        logoClassName="size-3.5"
+        tone="text-primary"
+        fallback={<kind.icon className="size-4" />}
+      />,
+      kind.title,
+      accountDot(a)
+    )
+  }
   // This module's installations: those reached through another server are that server's.
   const installations = (status.data ?? []).filter((i) => !i.node)
   const airzoneOnline =
@@ -3866,9 +3358,10 @@ export function ModulesTab({
               t("Bibliothèque"),
               null
             )}
+            <MenuTitle>{t("Appareils")}</MenuTitle>
             {item(
               "airzone",
-              !selected && !group,
+              !selected && !group && !browsing && !account,
               <BrandTile
                 id="airzone"
                 className="-mx-0.5 size-5 rounded-md"
@@ -3921,13 +3414,23 @@ export function ModulesTab({
                 dotOf(s)
               )
             })}
+            {listed.filter((a) => !isService(a)).map(accountItem)}
+            {listed.some(isService) && <MenuTitle>{t("Services")}</MenuTitle>}
+            {listed.filter(isService).map(accountItem)}
             <button
               type="button"
-              onClick={() => setAdding(true)}
+              onClick={() => setAdding("1")}
               className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 md:w-full"
             >
               <Plus className="size-4" /> {t("Ajouter un module")}
             </button>
+            <Link
+              to="/import"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted/50 md:w-full"
+            >
+              <PackageOpen className="size-4" />
+              {t("Importer depuis une autre box")}
+            </Link>
           </>
         }
       >
@@ -3970,13 +3473,21 @@ export function ModulesTab({
             devices={all.filter((d) => d.source_id === selected.id)}
             all={all.filter((d) => ofThisServer(d, status.data ?? []))}
             rooms={rooms ?? []}
-            onSearch={() => setAdding(true)}
+            accounts={accounts.data ?? []}
+            onSearch={() => setAdding("1")}
           />
+        ) : account ? (
+          <AccountPage key={account.kind} a={account} />
         ) : (
           <AirzoneDetail>{airzone}</AirzoneDetail>
         )}
       </SideMenu>
-      <AddModuleDialog open={adding} onClose={() => setAdding(false)} />
+      <AddModuleDialog
+        open={!!adding}
+        initial={adding ?? undefined}
+        onClose={() => setAdding(null)}
+        onShow={choose}
+      />
     </>
   )
 }

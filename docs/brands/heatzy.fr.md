@@ -9,7 +9,7 @@
 
 ## Comment l'ajouter
 
-Installer le module, puis ajouter votre compte dans **Réglages › Comptes et services**. Les appareils du compte apparaissent ensuite.
+Installer le module, puis ajouter votre compte dans **Réglages › Modules**. Les appareils du compte apparaissent ensuite.
 
 ## 🔜 À venir
 

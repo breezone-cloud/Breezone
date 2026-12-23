@@ -5198,7 +5198,7 @@ export function MusicLibrary({
         {/* No music service yet: where to link one. */}
         {!catalogs.length && currentUser()?.role === "admin" && (
           <Link
-            to="/settings?tab=accounts"
+            to="/settings?tab=modules&new=media"
             className="text-xs font-medium text-primary hover:underline"
           >
             {t("Relier Spotify, Deezer ou Plex")}

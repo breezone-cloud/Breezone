@@ -219,6 +219,7 @@ function available(home: Home): BlockType[] {
       return home.devices.some(isPlug)
     if (b === "plug_buttons") return home.devices.some(isButton)
     if (b === "plug_remotes") return has("remote.codes@1")
+    if (b === "plug_tvs") return has("media.tv@1")
     if (b === "plug_vacuums") return has("vacuum@1")
     if (b === "plug_fans") return has("fan@1")
     if (b === "favorites") return home.devices.some((d) => d.favorite)

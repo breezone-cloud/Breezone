@@ -27,9 +27,7 @@ export function ImportCard() {
       <CardHeader>
         <CardTitle>{t("Importer depuis une autre box domotique")}</CardTitle>
         <CardDescription>
-          {t(
-            "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée."
-          )}
+          {t("S'ajoute à cette maison, sans rien remplacer.")}
         </CardDescription>
       </CardHeader>
       {last && (

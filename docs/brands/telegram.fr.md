@@ -9,7 +9,7 @@
 
 ## Comment l'ajouter
 
-Dans Telegram, écrire `/newbot` à @BotFather : il donne le jeton de votre bot. Ouvrir votre bot et lui envoyer un message. Installer le module, puis le connecter dans **Réglages › Comptes et services** avec ce jeton.
+Dans Telegram, écrire `/newbot` à @BotFather : il donne le jeton de votre bot. Ouvrir votre bot et lui envoyer un message. Installer le module, puis le connecter dans **Réglages › Modules** avec ce jeton.
 
 ## 🔜 À venir
 

@@ -50,9 +50,7 @@ export function CamerasPage() {
         <Skeleton className="h-64 rounded-3xl" />
       ) : all.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {t(
-            "Aucune caméra : ajoutez une caméra générique ou Reolink dans Réglages › Modules, ou connectez un compte EZVIZ dans Réglages › Comptes et services."
-          )}
+          {t("Aucune caméra : ajoutez-en une dans Réglages › Modules.")}
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

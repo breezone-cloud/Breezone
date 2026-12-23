@@ -7,8 +7,10 @@
 //! three versions, so each reader gets their own.
 
 mod catalog;
+mod faults;
 mod notes;
 
+pub use faults::fault;
 pub use notes::note;
 
 use axum::extract::Request;

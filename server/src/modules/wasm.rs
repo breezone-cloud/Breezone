@@ -1091,19 +1091,6 @@ fn watch_mdns(permissions: &Permissions, service: &str, id: u32, messages: tokio
     Ok(Subscription { out, task: task.abort_handle(), peer: None })
 }
 
-/// The group of mDNS (224.0.0.251:5353), shared with the system's responder.
-fn mdns_group() -> std::io::Result<tokio::net::UdpSocket> {
-    use socket2::{Domain, Protocol, Socket, Type};
-    let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
-    socket.set_reuse_address(true)?;
-    #[cfg(unix)]
-    socket.set_reuse_port(true)?;
-    socket.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, 5353)).into())?;
-    socket.join_multicast_v4(&Ipv4Addr::new(224, 0, 0, 251), &Ipv4Addr::UNSPECIFIED)?;
-    socket.set_nonblocking(true)?;
-    tokio::net::UdpSocket::from_std(socket.into())
-}
-
 /// An instance as the modules get it.
 fn mdns_instance(s: &crate::mdns::Service) -> Arc<Vec<u8>> {
     Arc::new(serde_json::json!({"name": s.name, "ip": s.ip.to_string(), "port": s.port, "txt": s.txt}).to_string().into_bytes())
@@ -1121,7 +1108,7 @@ fn mdns_watcher(service: &str) -> tokio::sync::broadcast::Receiver<Arc<Vec<u8>>>
     drop(map);
     let service = service.to_string();
     tokio::spawn(async move {
-        let group = match mdns_group() {
+        let group = match crate::mdns::group() {
             Ok(s) => Some(s),
             Err(e) => {
                 tracing::info!("mdns: the group is not heard ({e}): {service} asked every {} s", MDNS_ASK_DEAF.as_secs());

@@ -78,7 +78,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AccountsTab } from "@/components/accounts-tab"
 import { useLogout } from "@/lib/use-logout"
 import {
   Select,
@@ -1233,13 +1232,15 @@ export function SettingsPage() {
     !status.isPending && serverSettingsApply(chosen, status.data ?? [])
   const manage = admin && applies
   const tabs = settingsTabs(admin, applies)
-  // Nodes and shares are one tab now: the old links lead to it.
+  // Nodes and shares are one tab now, accounts and modules too: the old links lead there.
   const asked =
     params.get("tab") === "nodes" || params.get("tab") === "shares"
       ? "servers"
-      : homePart(params.get("tab"))
-        ? "home"
-        : params.get("tab")
+      : params.get("tab") === "accounts"
+        ? "modules"
+        : homePart(params.get("tab"))
+          ? "home"
+          : params.get("tab")
   const tab =
     airzone && manage
       ? "modules"
@@ -1279,11 +1280,6 @@ export function SettingsPage() {
                 />
               }
             />
-          </TabsContent>
-        )}
-        {manage && (
-          <TabsContent value="accounts">
-            <AccountsTab />
           </TabsContent>
         )}
         {manage && (

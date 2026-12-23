@@ -322,7 +322,8 @@ pub struct SourceStatus {
     /// "online" | "offline" | "error" | "unknown" | "disabled"
     pub state: &'static str,
     pub last_seen: Option<i64>,
-    pub last_error: Option<String>,
+    /// In the language of the reader, for what the modules most often say.
+    pub last_error: Option<crate::i18n::Text>,
     pub model: Option<String>,
     pub firmware: Option<String>,
 }
@@ -872,7 +873,8 @@ impl Runtime {
                         }
                         Err(e) => (None, Some(e)),
                     };
-                    let status = SourceStatus { state: if error.is_some() { "error" } else { "unknown" }, last_error: error, ..Default::default() };
+                    let status =
+                        SourceStatus { state: if error.is_some() { "error" } else { "unknown" }, last_error: error.as_deref().map(crate::i18n::fault), ..Default::default() };
                     Running {
                         source,
                         driver,
@@ -1015,7 +1017,7 @@ impl Runtime {
                     if !(recent && r.status.state == "online" && matches!(e, DriverError::Unreachable(_))) {
                         r.status.state = if matches!(e, DriverError::Unreachable(_)) { "offline" } else { "error" };
                     }
-                    r.status.last_error = Some(e.to_string());
+                    r.status.last_error = Some(crate::i18n::fault(&e.to_string()));
                 }
             }
         }

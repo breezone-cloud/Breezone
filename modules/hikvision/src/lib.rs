@@ -118,7 +118,11 @@ impl Hikvision {
         let a = self.get(path)?;
         match a.status {
             200 => Ok(String::from_utf8_lossy(&a.body).into_owned()),
-            403 => Err(Error::Invalid("Hikvision : ce compte n'a pas le droit de lire cette caméra".into())),
+            // Also what a recorder answers for a page it does not have, to its administrator too.
+            403 if text(&String::from_utf8_lossy(&a.body), "subStatusCode").is_some_and(|s| s.eq_ignore_ascii_case("notSupport")) => {
+                Err(Error::Unsupported(format!("Hikvision: {path} is not supported")))
+            }
+            403 => Err(Error::Invalid("Hikvision : ce compte n'a pas le droit de lire les paramètres de la caméra. Donnez-lui ce droit dans les réglages de la caméra (Utilisateurs), ou utilisez son compte administrateur.".into())),
             s => Err(Error::Unsupported(format!("Hikvision: HTTP {s} for {path}"))),
         }
     }

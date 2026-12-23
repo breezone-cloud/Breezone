@@ -9,7 +9,7 @@
 
 ## How to add it
 
-Install the module, then add your account in **Settings › Accounts and services**. The devices of the account then appear.
+Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
 ## ✅ Validated
 

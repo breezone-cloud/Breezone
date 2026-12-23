@@ -86,6 +86,7 @@ enum class PlugFilter(val label: StringResource) {
     Plugs(Res.string.plugs_filter_plugs),
     Buttons(Res.string.plugs_filter_buttons),
     Remotes(Res.string.plugs_filter_remotes),
+    Tvs(Res.string.block_plug_tvs),
     Vacuums(Res.string.plugs_filter_vacuums),
     Fans(Res.string.plugs_filter_fans),
 }
@@ -104,7 +105,9 @@ fun isVacuum(d: DeviceView) = d.has(TraitIds.VACUUM)
 
 fun isFan(d: DeviceView) = d.has(TraitIds.FAN)
 
-fun isPlugsDevice(d: DeviceView) = isPlug(d) || isButton(d) || isCodeRemote(d) || isVacuum(d) || isFan(d)
+fun isTv(d: DeviceView) = d.has(TraitIds.MEDIA_TV)
+
+fun isPlugsDevice(d: DeviceView) = isPlug(d) || isButton(d) || isCodeRemote(d) || isTv(d) || isVacuum(d) || isFan(d)
 
 fun isOn(d: DeviceView) = d.available && d.stateAs(SwitchRelayState.serializer())?.on == true
 
@@ -180,6 +183,17 @@ internal fun PlugRemotesCard(ctx: HomeContext) {
     }
 }
 
+/** The TVs and the boxes plugged into one: their remote, as their trait describes it. */
+@Composable
+internal fun PlugTvsCard(ctx: HomeContext) {
+    if (!shows(PlugFilter.Tvs)) return
+    val list = ctx.server.withTrait(TraitIds.MEDIA_TV)
+    if (list.isEmpty()) return
+    DeviceGroupCard(stringResource(Res.string.block_plug_tvs), list.size.toString()) {
+        list.forEach { GenericEntry(it, ctx) }
+    }
+}
+
 /** The robot vacuums, for now on this page: their state and controls, as their trait describes them. */
 @Composable
 internal fun PlugVacuumsCard(ctx: HomeContext) {
@@ -227,6 +241,7 @@ fun PlugsScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (
                     }
                     if (all.any { isButton(it) && !isCodeRemote(it) }) add(fixedBlock("buttons", BlockTypes.PLUG_BUTTONS))
                     if (all.any(::isCodeRemote)) add(fixedBlock("remotes", BlockTypes.PLUG_REMOTES))
+                    if (all.any(::isTv)) add(fixedBlock("tvs", BlockTypes.PLUG_TVS))
                     if (all.any(::isVacuum)) add(fixedBlock("vacuums", BlockTypes.PLUG_VACUUMS))
                     if (all.any(::isFan)) add(fixedBlock("fans", BlockTypes.PLUG_FANS))
                 }

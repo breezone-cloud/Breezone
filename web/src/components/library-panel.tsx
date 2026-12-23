@@ -12,15 +12,11 @@ import {
   Upload,
 } from "lucide-react"
 import { toast } from "sonner"
-import type {
-  LibraryModule,
-  ModuleManifest,
-  ModuleRepository,
-  ModuleView,
-} from "@/lib/api"
+import type { LibraryModule, ModuleRepository, ModuleView } from "@/lib/api"
 import { api } from "@/lib/api"
 import { errorText } from "@/lib/format"
 import { lang, t } from "@/lib/i18n"
+import { matches, plain } from "@/lib/module-catalog"
 import { BrandTile } from "@/components/brand-tile"
 import { Confirm } from "@/components/confirm"
 import { Badge } from "@/components/ui/badge"
@@ -77,26 +73,6 @@ function ModuleTile({ id }: { id: string }) {
  * The library of modules: those that work with this server first, installed or not; then the
  * modules installed from a package, with their version, to go back or remove them.
  */
-/** Lower case, without accents: « Météo » is found by « meteo ». */
-const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-
-/** Whether a module answers every word searched: its name, what it is, the hardware it drives. */
-function matches(m: ModuleManifest, words: string[]) {
-  const text = plain(
-    [
-      m.id,
-      ...Object.values(m.name),
-      ...Object.values(m.description ?? {}),
-      ...(m.models ?? []),
-    ].join(" ")
-  )
-  return words.every((w) => text.includes(w))
-}
-
 export function LibraryPanel() {
   const qc = useQueryClient()
   const library = useQuery({

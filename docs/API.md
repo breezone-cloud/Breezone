@@ -430,7 +430,7 @@ Une **source** est un matériel lu par un **pilote** (ADR 0013) : par exemple un
 | GET 👑 | `/api/modules/next?version=` | Avant une mise à jour : pour chaque module installé, s'il fonctionne avec cette version (son `host.json`, publié avec la release) et, sinon, la version de la bibliothèque qui le remplacera au redémarrage : `[{id, version, fits, reasons, replacement}]` |
 | GET 👑 | `/api/modules/{id}/log` | Journal du module, les 200 dernières lignes : `[{at, level (debug·info·warn·error), message}]` — ce qu'il dit, ses arrêts (panique, délai, mémoire), les adresses que ses permissions refusent, une mise à jour annulée |
 | GET 👑 | `/api/sources` | `[{id, driver, name, config, enabled, created_at, status:{state, last_seen, last_error, model, firmware}, devices}]` (`state` : `online`, `offline`, `error`, `disabled`, `unknown`) |
-| POST 👑 | `/api/sources` | `{driver, name, config, enabled?}` : configuration vérifiée, source lue aussitôt → 201 |
+| POST 👑 | `/api/sources` | `{driver, name, config, enabled?}` : configuration vérifiée, source lue aussitôt → 201 ; matériel éteint ou injoignable : ajoutée quand même (`status.state` : `offline`) ; module à mot de passe dont le matériel refuse l'accès : 422 `code: refused`, la raison dans `error`, rien n'est gardé |
 | PUT 👑 · DELETE 👑 | `/api/sources/{id}` | Modifier (le pilote ne change pas) ; supprimer, avec ses appareils |
 
 Les champs `password` d'un pilote (mot de passe d'une caméra Reolink, compte TP-Link, clé d'API
@@ -689,7 +689,7 @@ sans pièce) ou `{type}` (un type d'appareil), avec `hidden` (appareils masqués
 `mobile_plugs`, `mobile_ventilation`, `mobile_climate`, les pages de l'app, que chacun arrange dans l'app à part de
 celles du web. Les pages du web ajoutent `light_room` `{room_id}` (les lumières d'une pièce, `null` :
 sans pièce), `shutter_room` `{room_id}`, `favorites` (les prises en favori, avec leur interrupteur ; aussi sur l'accueil de l'app), `plug_summary`, `plug_room` `{room_id}`, `plug_buttons`,
-`plug_remotes`, `plug_vacuums`, `plug_fans` (la page Prises et télécommandes), `ventilation_valves`, `solar_kpis`, `climate_zones`
+`plug_remotes`, `plug_tvs`, `plug_vacuums`, `plug_fans` (la page Prises et télécommandes), `ventilation_valves`, `solar_kpis`, `climate_zones`
 `{group}` (un groupe de zones de l'installation, `null` : sans groupe), `climate_devices` `{source}`
 (les chauffages d'un module, un poêle Hoben ; l'app les montre tous sans `source`) et `light_scenes` `{wide?}`
 (les scènes sur plusieurs pièces seulement) ; l'app, `charger_page` `{device_id?}` (la borne de sa

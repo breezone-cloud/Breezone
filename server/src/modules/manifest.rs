@@ -66,7 +66,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub finds_phones: bool,
     /// A service the core uses by itself (the protocol of the Airzone WebServer): never switched
-    /// off, not listed in Settings › Accounts and services.
+    /// off, never listed in Settings › Modules.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
     /// The calls of the interface it answers beyond the required ones.

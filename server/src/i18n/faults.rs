@@ -1,0 +1,150 @@
+//! What the modules say when their hardware refuses them (a wrong password, a right missing).
+//! Modules write it in French or in English: it is translated here. What is not known stays as
+//! it is.
+
+use super::Text;
+
+const FIXED: &[(&str, &str, &str)] = &[
+    (
+        "Hikvision : la caméra refuse l'utilisateur ou le mot de passe (après plusieurs essais, elle bloque le compte une demi-heure)",
+        "Hikvision: the camera refuses the user or the password (after several attempts, it locks the account for half an hour)",
+        "Hikvision: la cámara rechaza el usuario o la contraseña (tras varios intentos, bloquea la cuenta media hora)",
+    ),
+    (
+        "Hikvision : ce compte n'a pas le droit de lire les paramètres de la caméra. Donnez-lui ce droit dans les réglages de la caméra (Utilisateurs), ou utilisez son compte administrateur.",
+        "Hikvision: this account may not read the settings of the camera. Give it this right in the settings of the camera (Users), or use its administrator account.",
+        "Hikvision: esta cuenta no puede leer los parámetros de la cámara. Dele este permiso en los ajustes de la cámara (Usuarios) o use su cuenta de administrador.",
+    ),
+    ("Hikvision : activez l'authentification Digest de la caméra", "Hikvision: turn on the Digest authentication of the camera", "Hikvision: active la autenticación Digest de la cámara"),
+    ("Hikvision : le mot de passe de la caméra est requis", "Hikvision: the password of the camera is required", "Hikvision: se necesita la contraseña de la cámara"),
+    ("Reolink : le mot de passe de la caméra est requis", "Reolink: the password of the camera is required", "Reolink: se necesita la contraseña de la cámara"),
+    ("la caméra demande un nom d'utilisateur et un mot de passe", "the camera asks for a user name and a password", "la cámara pide un nombre de usuario y una contraseña"),
+    ("la caméra refuse le nom d'utilisateur ou le mot de passe", "the camera refuses the user name or the password", "la cámara rechaza el nombre de usuario o la contraseña"),
+    (
+        "ONVIF : la caméra refuse l'utilisateur ou le mot de passe (certaines demandent un compte ONVIF à part, à créer dans leurs réglages)",
+        "ONVIF: the camera refuses the user or the password (some want an ONVIF account of its own, to create in their settings)",
+        "ONVIF: la cámara rechaza el usuario o la contraseña (algunas piden una cuenta ONVIF aparte, que se crea en sus ajustes)",
+    ),
+    ("Synology : utilisateur ou mot de passe refusé", "Synology: user or password refused", "Synology: usuario o contraseña rechazados"),
+    ("Synology : ce compte n'a pas le droit de se connecter", "Synology: this account may not sign in", "Synology: esta cuenta no puede iniciar sesión"),
+    ("Tasmota : mot de passe refusé", "Tasmota: password refused", "Tasmota: contraseña rechazada"),
+    ("ESPHome : mot de passe de l'API refusé", "ESPHome: password of the API refused", "ESPHome: contraseña de la API rechazada"),
+    ("ESPHome : la clé de chiffrement est refusée", "ESPHome: the encryption key is refused", "ESPHome: la clave de cifrado es rechazada"),
+    ("ESPHome : l'appareil demande le chiffrement : donnez sa clé d'API", "ESPHome: the device wants encryption: give its API key", "ESPHome: el dispositivo pide cifrado: indique su clave de API"),
+    ("ESPHome : l'appareil n'est pas chiffré : retirez la clé", "ESPHome: the device is not encrypted: remove the key", "ESPHome: el dispositivo no está cifrado: quite la clave"),
+    (
+        "l'adaptateur SMLIGHT refuse l'utilisateur ou le mot de passe : ce sont ceux de son interface web",
+        "the SMLIGHT adapter refuses the user or the password: they are those of its web interface",
+        "el adaptador SMLIGHT rechaza el usuario o la contraseña: son los de su interfaz web",
+    ),
+    (
+        "Rain Bird : le programmateur refuse le mot de passe (après plusieurs essais, il se bloque 15 minutes)",
+        "Rain Bird: the controller refuses the password (after several attempts, it locks for 15 minutes)",
+        "Rain Bird: el programador rechaza la contraseña (tras varios intentos, se bloquea 15 minutos)",
+    ),
+    (
+        "la console UniFi refuse la clé d'API : créez-en une dans UniFi OS › Paramètres › Control Plane › Intégrations",
+        "the UniFi console refuses the API key: create one in UniFi OS › Settings › Control Plane › Integrations",
+        "la consola UniFi rechaza la clave de API: cree una en UniFi OS › Ajustes › Control Plane › Integraciones",
+    ),
+    (
+        "TP-Link : l'e-mail et le mot de passe du compte TP-Link ne correspondent pas à l'appareil",
+        "TP-Link: the e-mail and the password of the TP-Link account do not match the device",
+        "TP-Link: el correo y la contraseña de la cuenta TP-Link no corresponden al dispositivo",
+    ),
+    (
+        "la passerelle refuse l'adresse MAC ou le mot de passe",
+        "the gateway refuses the MAC address or the password",
+        "la pasarela rechaza la dirección MAC o la contraseña",
+    ),
+    ("le compte Somfy refuse l'e-mail ou le mot de passe", "the Somfy account refuses the e-mail or the password", "la cuenta Somfy rechaza el correo o la contraseña"),
+    (
+        "la box refuse le jeton de l'API locale : générez-en un autre dans l'app de la box",
+        "the box refuses the token of the local API: make another one in the app of the box",
+        "la caja rechaza el token de la API local: genere otro en la aplicación de la caja",
+    ),
+    ("aucune box sur ce compte Somfy (vérifiez la région)", "no box on this Somfy account (check the region)", "ninguna caja en esta cuenta Somfy (compruebe la región)"),
+    (
+        "la box n'accepte pas de jeton local : activez le mode développeur de la TaHoma sur somfy.com",
+        "the box takes no local token: turn on the developer mode of the TaHoma on somfy.com",
+        "la caja no acepta un token local: active el modo desarrollador de la TaHoma en somfy.com",
+    ),
+    ("le logger refuse son mot de passe (page web)", "the logger refuses its password (web page)", "el registrador rechaza su contraseña (página web)"),
+    (
+        "cette passerelle demande un jeton : donnez l'e-mail et le mot de passe du compte Enlighten, ou collez un jeton",
+        "this gateway wants a token: give the e-mail and password of the Enlighten account, or paste a token",
+        "esta pasarela pide un token: indique el correo y la contraseña de la cuenta Enlighten, o pegue un token",
+    ),
+    (
+        "Enlighten n'ouvre pas de session : désactivez la double authentification, ou collez un jeton",
+        "Enlighten gives no session: turn off two-factor authentication, or paste a token",
+        "Enlighten no abre sesión: desactive la verificación en dos pasos, o pegue un token",
+    ),
+    ("la passerelle refuse le jeton collé : collez-en un autre", "the gateway refuses the pasted token: paste a new one", "la pasarela rechaza el token pegado: pegue otro"),
+    ("le mot de passe de la FRITZ!Box est requis", "the password of the FRITZ!Box is required", "se necesita la contraseña de la FRITZ!Box"),
+    ("le broker refuse l'utilisateur ou le mot de passe", "the broker refused the user or the password", "el broker rechaza el usuario o la contraseña"),
+    ("le serveur NUT demande un utilisateur et un mot de passe", "the NUT server wants a user and a password", "el servidor NUT pide un usuario y una contraseña"),
+    ("le serveur NUT refuse cet utilisateur ou ce mot de passe", "the NUT server refuses this user or password", "el servidor NUT rechaza este usuario o esta contraseña"),
+];
+
+/// Around what the hardware answered, a name: the French words before and after it, then the others.
+const AROUND: &[[(&str, &str); 3]] = &[
+    [("Reolink : identifiants refusés (", ")"), ("Reolink: user or password refused (", ")"), ("Reolink: usuario o contraseña rechazados (", ")")],
+    [("Enlighten refuse l'e-mail ou le mot de passe (", ")"), ("Enlighten refuses the e-mail or the password (", ")"), ("Enlighten rechaza el correo o la contraseña (", ")")],
+    [
+        ("la FRITZ!Box refuse l'utilisateur `", "` ou son mot de passe"),
+        ("the FRITZ!Box refuses the user `", "` or its password"),
+        ("la FRITZ!Box rechaza el usuario `", "` o su contraseña"),
+    ],
+    [
+        ("l'utilisateur `", "` n'a pas le droit Smart Home sur la FRITZ!Box"),
+        ("the user `", "` does not have the Smart Home right on the FRITZ!Box"),
+        ("el usuario `", "` no tiene el permiso Smart Home en la FRITZ!Box"),
+    ],
+    [("Delta Dore refuse l'e-mail ou le mot de passe (", ")"), ("Delta Dore refuses the e-mail or the password (", ")"), ("Delta Dore rechaza el correo o la contraseña (", ")")],
+];
+
+/// An error of a module, in every language.
+pub fn fault(s: &str) -> Text {
+    if let Some((fr, en, es)) = FIXED.iter().find(|(fr, en, _)| *fr == s || *en == s) {
+        return Text { fr: (*fr).into(), en: (*en).into(), es: (*es).into() };
+    }
+    let around = AROUND.iter().find_map(|words| {
+        let kept = words[..2].iter().find_map(|(before, after)| s.strip_prefix(before)?.strip_suffix(after))?;
+        let [fr, en, es] = words.map(|(before, after)| format!("{before}{kept}{after}"));
+        Some(Text { fr, en, es })
+    });
+    around.unwrap_or_else(|| Text::plain(s))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_is_told_in_every_language_whatever_the_module_wrote() {
+        assert_eq!(fault("Tasmota : mot de passe refusé").en, "Tasmota: password refused");
+        assert_eq!(fault("the broker refused the user or the password").fr, "le broker refuse l'utilisateur ou le mot de passe");
+        assert_eq!(fault("Reolink : identifiants refusés (login failed)").es, "Reolink: usuario o contraseña rechazados (login failed)");
+        assert_eq!(fault("the FRITZ!Box refuses the user `camille` or its password").fr, "la FRITZ!Box refuse l'utilisateur `camille` ou son mot de passe");
+        assert_eq!(fault("made up"), Text::plain("made up"));
+    }
+
+    /// A module whose words changed must be translated again here.
+    #[test]
+    fn each_message_is_one_a_module_says() {
+        let modules = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../modules");
+        let mut code = String::new();
+        for dir in std::fs::read_dir(modules).unwrap().flatten() {
+            for file in std::fs::read_dir(dir.path().join("src")).into_iter().flatten().flatten() {
+                code.push_str(&std::fs::read_to_string(file.path()).unwrap_or_default());
+            }
+        }
+        for (fr, en, _) in FIXED {
+            assert!(code.contains(&format!("\"{fr}\"")) || code.contains(&format!("\"{en}\"")), "no module says « {fr} »");
+        }
+        for [fr, en, _] in AROUND {
+            assert!([fr, en].iter().any(|(before, _)| code.contains(&format!("\"{before}{{"))), "no module says « {}… »", fr.0);
+        }
+    }
+}

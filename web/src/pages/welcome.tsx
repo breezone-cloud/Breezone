@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { type RefObject, useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Loader2, Plus, RefreshCw, Smartphone } from "lucide-react"
@@ -7,17 +7,20 @@ import { ANDROID_APP_URL, api, currentUser, type FoundProduct } from "@/lib/api"
 import { useAdding } from "@/lib/adding"
 import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
+import { fullAddress } from "@/lib/server-address"
 import { brand } from "@/lib/brands"
 import { domainName } from "@/lib/integration-request"
 import { Brand } from "@/components/brand"
 import { HomeTab, type SavePlace } from "@/components/home-tab"
-import { AddModuleDialog } from "@/components/modules-tab"
+import { AddModuleDialog } from "@/components/add-module"
 import { ImportSources } from "@/components/import-source"
 import { StepRail } from "@/components/step-rail"
 import { RoomsTab } from "@/components/rooms-tab"
 import { ConnectPhoneDialog } from "@/components/connect-phone"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 const STEPS = [
   { label: t("Votre compte") },
@@ -177,19 +180,66 @@ function Devices() {
   )
 }
 
-function Phone() {
+/** The app needs to know where the server is: its public address is asked here, and kept. */
+function Phone({ saveRef }: { saveRef: RefObject<SavePlace | null> }) {
+  const qc = useQueryClient()
   const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState<string>()
   const username = currentUser()?.username ?? ""
+  const identity = useQuery({ queryKey: ["identity"], queryFn: api.identity })
+  const saved = identity.data?.public_url ?? ""
+  const save = useMutation({
+    mutationFn: async () => {
+      if (typed === undefined || !identity.data) return
+      const url = fullAddress(typed)
+      if (url !== saved)
+        qc.setQueryData(
+          ["identity"],
+          await api.saveIdentity(identity.data.name, url || null)
+        )
+      setTyped(undefined)
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  useEffect(() => {
+    saveRef.current = () => save.mutateAsync()
+    return () => {
+      saveRef.current = null
+    }
+  })
   return (
-    <div className="flex flex-col items-start gap-4">
-      <p className="text-sm text-muted-foreground">
-        {t(
-          "Scannez le code avec l'appareil photo du téléphone : l'appli s'ouvre sur ce serveur."
-        )}
-      </p>
+    <form
+      className="flex max-w-md flex-col items-start gap-5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!save.isPending)
+          save.mutate(undefined, { onSuccess: () => setOpen(true) })
+      }}
+    >
+      <div className="grid w-full gap-2">
+        <Label htmlFor="public-url">{t("Adresse publique (facultatif)")}</Label>
+        <Input
+          id="public-url"
+          value={typed ?? saved}
+          disabled={!identity.data}
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="https://breezone.mondomaine.fr"
+          onChange={(e) => setTyped(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("Sans elle, l'appli ne marche qu'à la maison.")}
+        </p>
+      </div>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setOpen(true)}>
-          <Smartphone /> {t("Afficher le code")}
+        <Button type="submit" disabled={!identity.data || save.isPending}>
+          {save.isPending ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <Smartphone />
+          )}
+          {t("Afficher le code")}
         </Button>
         <Button variant="outline" asChild>
           <a href={ANDROID_APP_URL} target="_blank" rel="noopener">
@@ -202,7 +252,7 @@ function Phone() {
         open={open}
         onOpenChange={setOpen}
       />
-    </div>
+    </form>
   )
 }
 
@@ -294,7 +344,7 @@ export function WelcomePage() {
             {step === 2 && <HomeTab saveRef={savePlace} />}
             {step === 3 && <Devices />}
             {step === 4 && <RoomsTab />}
-            {step === 5 && <Phone />}
+            {step === 5 && <Phone saveRef={savePlace} />}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
             <Button
