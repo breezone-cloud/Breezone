@@ -369,8 +369,16 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     let (s, mine, _) = call("POST", "/api/sources", &admin, Some(json!({"driver": "shelly", "name": "Congélateur", "config": {"host": format!("localhost:{other}")}}))).await;
     assert_eq!(s, StatusCode::CREATED, "{mine}");
     let list = |v: &Value, source: i64| -> Vec<Value> { v.as_array().unwrap().iter().filter(|d| d["source_id"] == source).cloned().collect() };
-    let mine_before = list(&call("GET", "/api/devices", &admin, None).await.1, mine["id"].as_i64().unwrap());
-    assert!(!mine_before.is_empty());
+    // Its devices come with its first reading, some time after the answer.
+    let mut mine_before = vec![];
+    for _ in 0..300 {
+        mine_before = list(&call("GET", "/api/devices", &admin, None).await.1, mine["id"].as_i64().unwrap());
+        if !mine_before.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(!mine_before.is_empty(), "the plug is never read");
 
     // A room of what another Breezone server shares, which has the name of one of the box.
     let db = &state.db;
