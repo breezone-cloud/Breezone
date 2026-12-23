@@ -52,7 +52,8 @@
           "name": { "type": "string" },
           "type": { "enum": ["string", "integer", "number", "bool", "password"] },
           "optional": { "type": "boolean" },
-          "label": { "$ref": "#/$defs/label" }
+          "label": { "$ref": "#/$defs/label" },
+          "choices": { "type": "array", "description": "The values offered, instead of a free one; the first is the one it has when not given.", "items": { "type": "object", "required": ["value", "label"], "additionalProperties": false, "properties": { "value": {}, "label": { "$ref": "#/$defs/label" } } } }
         }
       }
     },

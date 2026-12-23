@@ -1,6 +1,6 @@
 {
   "id": "internet",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "name": {
     "en": "Internet connection",
     "es": "Conexión a internet",
@@ -32,10 +32,52 @@
       "type": "integer",
       "optional": true,
       "label": {
-        "en": "Measure the speed every how many hours (on demand only otherwise)",
-        "es": "Medir la velocidad cada cuántas horas (solo a petición si no)",
-        "fr": "Mesurer le débit toutes les combien d'heures (à la demande seulement sinon)"
-      }
+        "en": "Speed measurement",
+        "es": "Medición de la velocidad",
+        "fr": "Mesure du débit"
+      },
+      "choices": [
+        {
+          "value": 0,
+          "label": {
+            "en": "On demand only",
+            "es": "Solo a petición",
+            "fr": "À la demande seulement"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Every 3 hours",
+            "es": "Cada 3 horas",
+            "fr": "Toutes les 3 heures"
+          }
+        },
+        {
+          "value": 6,
+          "label": {
+            "en": "Every 6 hours",
+            "es": "Cada 6 horas",
+            "fr": "Toutes les 6 heures"
+          }
+        },
+        {
+          "value": 12,
+          "label": {
+            "en": "Every 12 hours",
+            "es": "Cada 12 horas",
+            "fr": "Toutes les 12 heures"
+          }
+        },
+        {
+          "value": 24,
+          "label": {
+            "en": "Once a day",
+            "es": "Una vez al día",
+            "fr": "Une fois par jour"
+          }
+        }
+      ]
     }
   ],
   "permissions": {

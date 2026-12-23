@@ -271,6 +271,16 @@ pub struct ConfigField {
     /// Where to find what it asks, shown under the field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub help: Option<crate::i18n::Text>,
+    /// The values offered, instead of a free one; the first is the one it has when not given.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Choice>,
+}
+
+/// A value offered for a field.
+#[derive(Debug, Clone, Serialize)]
+pub struct Choice {
+    pub value: &'static Value,
+    pub label: crate::i18n::Text,
 }
 
 /// A driver this server has (`GET /api/drivers`), from its module's manifest.
@@ -301,6 +311,11 @@ impl DriverInfo {
                     optional: f.optional,
                     label: crate::i18n::Text { fr: f.label.fr.clone(), en: f.label.en.clone(), es: f.label.es.clone() },
                     help: f.help.as_ref().map(|h| crate::i18n::Text { fr: h.fr.clone(), en: h.en.clone(), es: h.es.clone() }),
+                    choices: f
+                        .choices
+                        .iter()
+                        .map(|c| Choice { value: &c.value, label: crate::i18n::Text { fr: c.label.fr.clone(), en: c.label.en.clone(), es: c.label.es.clone() } })
+                        .collect(),
                 })
                 .collect(),
         }

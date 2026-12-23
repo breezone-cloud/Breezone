@@ -47,8 +47,11 @@ async fn view(state: &AppState, s: db::Source) -> SourceView {
 pub(super) async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<SourceView>>> {
     let mut out = vec![];
     // The sources holding what other nodes share are set in Settings › Servers; the browsers that
-    // play come and go by themselves.
-    for s in db::list_sources(&state.db).await?.into_iter().filter(|s| s.driver != crate::node_devices::NODE_DRIVER && s.driver != crate::web_players::PLAYER_DRIVER) {
+    // play come and go by themselves; the phones that tell who is home are set with their owner,
+    // in Settings › Users.
+    let phones: Vec<i64> = db::presence_phones(&state.db).await?.into_iter().filter_map(|p| p.source_id).collect();
+    let elsewhere = |s: &db::Source| s.driver == crate::node_devices::NODE_DRIVER || s.driver == crate::web_players::PLAYER_DRIVER || phones.contains(&s.id);
+    for s in db::list_sources(&state.db).await?.into_iter().filter(|s| !elsewhere(s)) {
         out.push(view(&state, s).await);
     }
     Ok(Json(out))
@@ -368,7 +371,23 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
             FoundProduct { product: p, added }
         })
         .collect();
-    Ok(Json(serde_json::json!({ "subnet": subnet, "duration_ms": started.elapsed().as_millis() as u64, "products": found })))
+    Ok(Json(serde_json::json!({ "subnet": subnet, "duration_ms": started.elapsed().as_millis() as u64, "products": once(found) })))
+}
+
+/// A WebServer reached at two addresses (Wi-Fi and cable) is told once: the one already added, else
+/// the first. Only by the MAC it gives itself: behind a repeater, the network gives the same one to
+/// several devices.
+fn once(found: Vec<FoundProduct>) -> Vec<FoundProduct> {
+    let mac = |f: &FoundProduct| f.product.mac.as_deref().filter(|_| f.product.driver == "airzone").map(crate::cloud::normalize_mac);
+    let mut out: Vec<FoundProduct> = vec![];
+    for f in found {
+        match out.iter_mut().find(|o| mac(o).is_some() && mac(o) == mac(&f)) {
+            Some(kept) if f.added && !kept.added => *kept = f,
+            Some(_) => {}
+            None => out.push(f),
+        }
+    }
+    out
 }
 
 #[derive(Debug, Serialize)]
@@ -598,6 +617,35 @@ pub(super) async fn set_twin(State(state): State<AppState>, _admin: AdminUser, P
 
 #[cfg(test)]
 mod tests {
+    use super::{once, FoundProduct};
+
+    #[test]
+    fn a_webserver_at_two_addresses_is_told_once() {
+        let at = |driver: &'static str, host: &str, mac: Option<&str>, added: bool| FoundProduct {
+            product: crate::discovery::Product {
+                brand: driver,
+                driver,
+                model: String::new(),
+                host: host.into(),
+                port: 1,
+                mac: mac.map(String::from),
+                device_id: None,
+                firmware: None,
+                note: None,
+                supported: true,
+                flags: 0,
+                install: None,
+            },
+            added,
+        };
+        let hosts = |l: Vec<FoundProduct>| once(l).into_iter().map(|f| f.product.host).collect::<Vec<_>>();
+        let (one, other) = (Some("AA:BB:CC:00:00:01"), Some("aabbcc000002"));
+        assert_eq!(hosts(vec![at("airzone", "a", one, false), at("airzone", "b", other, false), at("airzone", "c", Some("aabbcc000001"), false)]), ["a", "b"]);
+        assert_eq!(hosts(vec![at("airzone", "a", one, false), at("airzone", "c", one, true)]), ["c"], "the one already added is kept");
+        assert_eq!(hosts(vec![at("airzone", "a", None, false), at("airzone", "b", None, false)]), ["a", "b"], "nothing tells they are the same");
+        assert_eq!(hosts(vec![at("shelly", "a", one, false), at("shelly", "b", one, false)]), ["a", "b"], "behind a repeater");
+    }
+
     #[test]
     fn the_form_of_a_module_keeps_the_choices_made_on_its_devices() {
         let kept = super::with_choices(r#"{"host":"10.0.0.2"}"#, r#"{"host":"10.0.0.1","ignored":["gas"]}"#);

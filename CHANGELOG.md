@@ -6,6 +6,29 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Ambience: the playlist of each deck shows under it, with the titles to come: play one, move it, remove
+  it, or fold the list.
+- Ambience: shuffle, on a deck (played in the browser or by a speaker that can) and to play a whole
+  playlist or album of the library in a random order.
+
+### Changed
+
+- The phones that tell who is home are no longer listed in Settings › Modules: they are set with their
+  account, in Settings › Users.
+- Internet connection: how often the speed is measured is chosen in a list.
+- Deezer: the form says which link to give, and that no e-mail or password is needed.
+
+### Fixed
+
+- Adding a module: an Airzone WebServer reached by Wi-Fi and by cable is listed once.
+- Moving in from another box: the router of the network is no longer listed among the integrations
+  Breezone does not support.
+- Ambience: shuffle is no longer refused on a deck played by a browser or a phone.
+- Presence by the network works on the servers that do not allow the ping (Breezone on the network of
+  the host, on some NAS): the devices are then asked by a connection.
+
 ## [0.20.0-beta.12] - 2026-12-23
 
 ### Added

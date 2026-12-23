@@ -232,11 +232,6 @@ function BackupStep({
           </li>
           <li>{t("Ouvrez la sauvegarde et choisissez « Télécharger ».")}</li>
         </ol>
-        <p className="border-t pt-3 text-xs text-muted-foreground">
-          {t(
-            "Le fichier est lu sur ce serveur au fil de l'envoi, puis oublié : il n'est pas conservé. Seuls les accès des intégrations que vous importez sont gardés."
-          )}
-        </p>
       </div>
     </div>
   )
@@ -1580,9 +1575,6 @@ export function ImportPage() {
       <Shell
         step={1}
         title={t("Envoyez la sauvegarde de Home Assistant")}
-        text={t(
-          "Elle contient les adresses et les accès des intégrations, que Home Assistant ne donne pas autrement."
-        )}
         onBack={welcome ? undefined : () => setStep(0)}
         back={welcome ? back : undefined}
         actions={
@@ -1706,12 +1698,16 @@ function Shell({
             <Brand />
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">
-              {t("Importer depuis une autre box domotique")}
-              {step < STEPS.length &&
-                ` · ${t("étape {n} sur {total}", { n: step + 1, total: STEPS.length })}`}
-            </div>
-            <h1 className="mt-1.5 font-heading text-2xl font-semibold tracking-tight">
+            {/* Beside it, the list of the steps tells it on a wide screen. */}
+            {step < STEPS.length && (
+              <div className="mb-1.5 text-xs text-muted-foreground first-letter:uppercase md:hidden">
+                {t("étape {n} sur {total}", {
+                  n: step + 1,
+                  total: STEPS.length,
+                })}
+              </div>
+            )}
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">
               {title}
             </h1>
             {text && (

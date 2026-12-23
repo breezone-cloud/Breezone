@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-deezer"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 edition.workspace = true
 description = "The music of Deezer: its charts, a search and the public playlists and favourites of a profile, played on the Sonos speakers of the home"
 

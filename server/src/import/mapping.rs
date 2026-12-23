@@ -135,7 +135,7 @@ const MODULES: &[(&str, &str)] = &[
     ("tesla_wall_connector", "tesla_wall_connector"),
 ];
 
-/// The box's own tools, its hardware, its phones: nothing to take over.
+/// The box's own tools, its hardware, its phones, the router of the network: nothing to take over.
 const IGNORED: &[&str] = &[
     "backup",
     "bluetooth",
@@ -155,6 +155,7 @@ const IGNORED: &[&str] = &[
     "shopping_list",
     "sun",
     "thread",
+    "upnp",
     "usb",
 ];
 
@@ -208,6 +209,7 @@ mod tests {
         }
         assert_eq!(fate("zha"), Some(Fate::Radio(Radio::Zha)));
         assert_eq!(fate("hue"), Some(Fate::Module("hue")));
+        assert_eq!(fate("upnp"), Some(Fate::Ignored), "the router");
         assert_eq!(fate("ring"), None);
     }
 }

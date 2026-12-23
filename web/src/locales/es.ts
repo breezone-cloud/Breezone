@@ -2967,6 +2967,8 @@ const es: Record<string, string> = {
     "¿Vaciar la lista del plato {letter}?",
   "Tous ses titres sont retirés, celui qui joue aussi. Les fichiers restent dans la bibliothèque.":
     "Se quitan todos sus títulos, también el que suena. Los archivos se quedan en la biblioteca.",
+  "Lecture aléatoire": "Reproducción aleatoria",
+  "Lecture aléatoire sur {letter}": "Reproducción aleatoria en {letter}",
   "Vider la playlist": "Vaciar la lista",
   "Glissez des titres de la bibliothèque ici, ou déposez des fichiers audio ou vidéo sur la platine.":
     "Arrastre títulos de la biblioteca aquí, o suelte archivos de audio o vídeo en el plato.",
@@ -4283,8 +4285,6 @@ const es: Record<string, string> = {
     "«Hacer copia ahora» y luego una copia completa.",
   "Ouvrez la sauvegarde et choisissez « Télécharger ».":
     "Abra la copia y elija «Descargar».",
-  "Le fichier est lu sur ce serveur au fil de l'envoi, puis oublié : il n'est pas conservé. Seuls les accès des intégrations que vous importez sont gardés.":
-    "El archivo se lee en este servidor a medida que se envía y luego se olvida: no se conserva. Solo se guardan los accesos de las integraciones que importa.",
   "Envoyée, lecture en cours…": "Enviada, leyendo…",
   "{sent} sur {total}": "{sent} de {total}",
   "Envoi de la sauvegarde": "Envío de la copia de seguridad",
@@ -4412,8 +4412,6 @@ const es: Record<string, string> = {
     "Mantenga esta página abierta durante el envío.",
   "Envoyez la sauvegarde de Home Assistant":
     "Envíe la copia de seguridad de Home Assistant",
-  "Elle contient les adresses et les accès des intégrations, que Home Assistant ne donne pas autrement.":
-    "Contiene las direcciones y los accesos de las integraciones, que Home Assistant no da de otro modo.",
   Analyser: "Analizar",
   "Voici ce que Breezone peut reprendre":
     "Esto es lo que Breezone puede conservar",

@@ -17,6 +17,13 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 type Field = DriverInfo["config"][number]
 
@@ -56,6 +63,36 @@ function missing(fields: Field[], values: Record<string, string>) {
   )
 }
 
+/** A field with a few values: a list. One set otherwise before stays offered. */
+function ChoiceField({
+  id,
+  choices,
+  value,
+  onChange,
+}: {
+  id: string
+  choices: NonNullable<Field["choices"]>
+  value: string
+  onChange: (value: string) => void
+}) {
+  const known = choices.some((c) => String(c.value) === value)
+  return (
+    <Select value={value || String(choices[0].value)} onValueChange={onChange}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {value && !known && <SelectItem value={value}>{value}</SelectItem>}
+        {choices.map((c) => (
+          <SelectItem key={c.value} value={String(c.value)}>
+            {c.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function Fields({
   fields,
   values,
@@ -78,27 +115,36 @@ function Fields({
           // Bottom-aligned: a label on two lines does not push its field below its neighbour's.
           <div key={f.name} className="grid content-end gap-1.5">
             <Label htmlFor={`${id}-${f.name}`}>{f.label}</Label>
-            <Input
-              id={`${id}-${f.name}`}
-              type={f.type === "password" ? "password" : "text"}
-              inputMode={
-                f.type === "number"
-                  ? "decimal"
-                  : f.type === "integer"
-                    ? "numeric"
-                    : undefined
-              }
-              autoComplete={f.type === "password" ? "new-password" : "off"}
-              value={values[f.name] ?? ""}
-              placeholder={
-                f.type === "password" && keptSecrets
-                  ? t("inchangé")
-                  : f.optional
-                    ? t("facultatif")
-                    : undefined
-              }
-              onChange={(e) => onChange(f.name, e.target.value)}
-            />
+            {f.choices?.length ? (
+              <ChoiceField
+                id={`${id}-${f.name}`}
+                choices={f.choices}
+                value={values[f.name] ?? ""}
+                onChange={(v) => onChange(f.name, v)}
+              />
+            ) : (
+              <Input
+                id={`${id}-${f.name}`}
+                type={f.type === "password" ? "password" : "text"}
+                inputMode={
+                  f.type === "number"
+                    ? "decimal"
+                    : f.type === "integer"
+                      ? "numeric"
+                      : undefined
+                }
+                autoComplete={f.type === "password" ? "new-password" : "off"}
+                value={values[f.name] ?? ""}
+                placeholder={
+                  f.type === "password" && keptSecrets
+                    ? t("inchangé")
+                    : f.optional
+                      ? t("facultatif")
+                      : undefined
+                }
+                onChange={(e) => onChange(f.name, e.target.value)}
+              />
+            )}
           </div>
         ))}
       </div>

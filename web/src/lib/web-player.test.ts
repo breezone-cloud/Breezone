@@ -44,6 +44,7 @@ describe("the playlist of a stream", () => {
       queue: [song("x")],
       track: 1,
       start: 1,
+      shuffle: false,
     })
     expect(edit(p, "queue_url", song("x"), true)).toMatchObject({ track: 2 })
     expect(edit(p, "queue_url", song("x"), false)).toMatchObject({
@@ -68,6 +69,48 @@ describe("the playlist of a stream", () => {
       stop: true,
     })
     expect(edit(p, "play_track", { track: 9 }, true)).toBeNull()
+  })
+})
+
+describe("a playlist shuffled", () => {
+  const all = ["a", "b", "c", "d", "e", "f"]
+  const names = (p: { queue: { title: string }[] }) =>
+    p.queue.map((s) => s.title)
+  const on = (track: number | null) =>
+    edit({ queue: all.map(song), track }, "play_mode", { shuffle: true }, true)!
+
+  it("mixes only the titles to come, and puts them back in their places", () => {
+    const p = on(2)
+    expect(names(p).slice(0, 2)).toEqual(["a", "b"])
+    expect(names(p).toSorted()).toEqual(all)
+    const later = edit(p, "play_track", { track: 5 }, true)!
+    const playing = names(later)[4]
+    const back = edit(
+      { ...later, shuffle: true },
+      "play_mode",
+      { shuffle: false },
+      true
+    )!
+    expect(back.queue).toEqual(all.map(song))
+    expect(names(back)[back.track! - 1]).toBe(playing)
+  })
+
+  it("takes a title added among those to come, last once in order again", () => {
+    for (let k = 0; k < 20; k++) {
+      const p = { ...edit(on(3), "queue_url", song("x"), true)!, shuffle: true }
+      expect(p.track).toBe(3)
+      expect(names(p).indexOf("x")).toBeGreaterThanOrEqual(3)
+      const back = edit(p, "play_mode", { shuffle: false }, true)!
+      expect(names(back)).toEqual([...all, "x"])
+    }
+  })
+
+  it("stays on for a new playlist, not for a scenario", () => {
+    const p = on(1)
+    expect(edit(p, "play_url", song("x"), true)?.shuffle).toBeUndefined()
+    expect(
+      edit(p, "play_url", { ...song("x"), rate: 100 }, true)
+    ).toMatchObject({ shuffle: false })
   })
 })
 

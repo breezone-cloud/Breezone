@@ -29,13 +29,7 @@ const office = installation(2, 7)
 const all = [home, office]
 const ids = (admin: boolean, applies: boolean) =>
   settingsTabs(admin, applies).map((x) => x.id)
-const ADMINISTRATION = [
-  "breezone",
-  "servers",
-  "users",
-  "modules",
-  "home",
-]
+const ADMINISTRATION = ["breezone", "servers", "users", "modules", "home"]
 
 describe("the settings of this server", () => {
   it("belong to its own installations", () => {

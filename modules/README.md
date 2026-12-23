@@ -126,6 +126,8 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
 - Devices whose entities come one by one (a bridge announcing each value the first time it
   reports): `"describe_each_read": true` in the manifest makes Breezone describe the source again
   after each read, so a device gains the traits of its late entities. `modules/mqtt/` uses it.
+- A field of `config` with a few sensible values: `"choices": [{"value": 0, "label": {…}}, …]` offers
+  them in a list, the first being the one it has when not given. `modules/internet/` uses it.
 - A module that looks for a phone on the home network: `"finds_phones": true` lets Breezone add a source
   of it for each phone that tells whether its owner is home, with the configuration `name`, `host` and
   `away_after` (minutes); it gives a device `sensor.presence`. `modules/network_presence/` is an example.

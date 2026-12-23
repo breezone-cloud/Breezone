@@ -75,20 +75,33 @@ fn is_echo(data: &[u8], token: &[u8; 16]) -> bool {
 }
 
 /// A socket that sends echo requests: the one any program may open (`ping_group_range`), else a
-/// raw one (root in a container).
-fn icmp_socket() -> Result<tokio::net::UdpSocket, String> {
+/// raw one (root in a container). None when this server may open neither.
+fn icmp_socket() -> Result<Option<tokio::net::UdpSocket>, String> {
     use socket2::{Domain, Protocol, Socket, Type};
     let open = |kind| Socket::new(Domain::IPV4, kind, Some(Protocol::ICMPV4));
-    let socket = open(Type::DGRAM).or_else(|_| open(Type::RAW)).map_err(|e| format!("ping: not allowed on this server ({e})"))?;
+    let Ok(socket) = open(Type::DGRAM).or_else(|_| open(Type::RAW)) else { return Ok(None) };
     socket.set_nonblocking(true).map_err(|e| e.to_string())?;
-    tokio::net::UdpSocket::from_std(socket.into()).map_err(|e| e.to_string())
+    tokio::net::UdpSocket::from_std(socket.into()).map(Some).map_err(|e| e.to_string())
+}
+
+/// The port knocked at: a phone has nothing there and says so, a service of the Internet opens it.
+const KNOCKED: u16 = 443;
+
+/// Without the right to ping (a container on the network of a host that keeps it to its
+/// administrator, as some NAS do), a connection tells as much: opened or refused, somebody is there.
+async fn knock(ip: Ipv4Addr, port: u16, timeout: Duration) -> Option<f32> {
+    let start = Instant::now();
+    let there = match tokio::time::timeout(timeout, tokio::net::TcpStream::connect((ip, port))).await {
+        Ok(Ok(_)) => true,
+        Ok(Err(e)) => matches!(e.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::ConnectionReset),
+        Err(_) => false,
+    };
+    there.then(|| start.elapsed().as_secs_f32() * 1000.0)
 }
 
 /// Asks all these addresses at once, each twice within `timeout` (a lost packet is not an absence).
 /// An address that is `None` (a name nobody knows now) is silent.
 pub async fn ping(targets: &[Option<Ipv4Addr>], timeout: Duration) -> Result<Vec<Pong>, String> {
-    static SEQUENCE: AtomicU16 = AtomicU16::new(0);
-    let socket = icmp_socket()?;
     let table = tokio::fs::read_to_string("/proc/net/arp").await.unwrap_or_default();
     let known = neighbours(&table);
     let asked_before: Vec<bool> = {
@@ -105,23 +118,39 @@ pub async fn ping(targets: &[Option<Ipv4Addr>], timeout: Duration) -> Result<Vec
         before
     };
     let mut out: Vec<Pong> = targets.iter().zip(asked_before).map(|(t, before)| Pong { ms: None, present: before && t.is_some_and(|ip| known.contains(&ip)) }).collect();
+    if !echo(targets, &mut out, timeout).await? {
+        static TOLD: std::sync::Once = std::sync::Once::new();
+        TOLD.call_once(|| tracing::info!("ping is not allowed on this server: the addresses are asked by a connection instead"));
+        let knocks = futures_util::future::join_all(targets.iter().map(|t| async move { knock((*t)?, KNOCKED, timeout).await })).await;
+        for (p, ms) in out.iter_mut().zip(knocks).filter(|(p, ms)| p.ms.is_none() && ms.is_some()) {
+            *p = Pong { ms, present: true };
+        }
+    }
+    Ok(out)
+}
+
+/// Notes the addresses that send an echo; false when this server may not ask for one.
+async fn echo(targets: &[Option<Ipv4Addr>], out: &mut [Pong], timeout: Duration) -> Result<bool, String> {
+    static SEQUENCE: AtomicU16 = AtomicU16::new(0);
+    let Some(socket) = icmp_socket()? else { return Ok(false) };
     let token: [u8; 16] = rand::random();
     let mut buf = [0u8; 2048];
     let end = tokio::time::Instant::now() + timeout;
-    let mut refused = None;
+    let mut refused = false;
     for half in [end - timeout / 2, end] {
-        let waiting: Vec<Ipv4Addr> = targets.iter().zip(&out).filter(|(_, p)| p.ms.is_none()).filter_map(|(t, _)| *t).collect();
+        let waiting: Vec<Ipv4Addr> = targets.iter().zip(&*out).filter(|(_, p)| p.ms.is_none()).filter_map(|(t, _)| *t).collect();
         let packet = request(SEQUENCE.fetch_add(1, Ordering::Relaxed), &token);
         let sent = Instant::now();
         for ip in &waiting {
             // No route to it now (the network is down): it is silent. Refused by the system: told.
             if let Err(e) = socket.send_to(&packet, SocketAddr::V4(SocketAddrV4::new(*ip, 0))).await {
-                if e.kind() == std::io::ErrorKind::PermissionDenied {
-                    refused = Some(e.to_string());
-                }
+                refused |= e.kind() == std::io::ErrorKind::PermissionDenied;
             }
         }
-        while targets.iter().zip(&out).any(|(t, p)| t.is_some() && p.ms.is_none()) {
+        if refused {
+            return Ok(false);
+        }
+        while targets.iter().zip(&*out).any(|(t, p)| t.is_some() && p.ms.is_none()) {
             let Ok(got) = tokio::time::timeout_at(half, socket.recv_from(&mut buf)).await else { break };
             let Ok((n, SocketAddr::V4(from))) = got else { continue };
             if !is_echo(&buf[..n], &token) {
@@ -133,10 +162,7 @@ pub async fn ping(targets: &[Option<Ipv4Addr>], timeout: Duration) -> Result<Vec
             }
         }
     }
-    match refused {
-        Some(e) if out.iter().all(|p| !p.present) => Err(format!("ping: not allowed on this server ({e})")),
-        _ => Ok(out),
-    }
+    Ok(true)
 }
 
 /// The first IPv4 address of a list.
@@ -259,10 +285,21 @@ mod tests {
 
     #[tokio::test]
     async fn the_machine_itself_answers_and_an_unknown_name_is_silent() {
-        // A sandbox may refuse the socket: nothing to check there.
-        let Ok(got) = ping(&[Some(Ipv4Addr::LOCALHOST), None], Duration::from_millis(600)).await else { return };
+        let got = ping(&[Some(Ipv4Addr::LOCALHOST), None], Duration::from_millis(600)).await.unwrap();
         assert!(got[0].present && got[0].ms.is_some_and(|ms| ms < 600.0));
         assert_eq!(got[1], Pong::default());
+    }
+
+    #[tokio::test]
+    async fn a_connection_opened_or_refused_tells_somebody_is_there() {
+        let wait = Duration::from_millis(500);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert!(knock(Ipv4Addr::LOCALHOST, port, wait).await.is_some());
+        drop(listener);
+        assert!(knock(Ipv4Addr::LOCALHOST, port, wait).await.is_some(), "refused: there all the same");
+        // An address kept for documentation: nobody has it.
+        assert_eq!(knock(Ipv4Addr::new(192, 0, 2, 1), port, wait).await, None);
     }
 
     #[tokio::test]

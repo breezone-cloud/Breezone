@@ -2934,6 +2934,8 @@ const en: Record<string, string> = {
     "Empty the playlist of deck {letter}?",
   "Tous ses titres sont retirés, celui qui joue aussi. Les fichiers restent dans la bibliothèque.":
     "All its titles are removed, the one playing too. The files stay in the library.",
+  "Lecture aléatoire": "Shuffle",
+  "Lecture aléatoire sur {letter}": "Shuffle on {letter}",
   "Vider la playlist": "Empty the playlist",
   "Glissez des titres de la bibliothèque ici, ou déposez des fichiers audio ou vidéo sur la platine.":
     "Drag titles of the library here, or drop audio or video files on the deck.",
@@ -4236,8 +4238,6 @@ const en: Record<string, string> = {
     "“Back up now”, then a full backup.",
   "Ouvrez la sauvegarde et choisissez « Télécharger ».":
     "Open the backup and choose “Download”.",
-  "Le fichier est lu sur ce serveur au fil de l'envoi, puis oublié : il n'est pas conservé. Seuls les accès des intégrations que vous importez sont gardés.":
-    "The file is read on this server as it is sent, then forgotten: it is not kept. Only the access of the integrations you import is.",
   "Envoyée, lecture en cours…": "Sent, being read…",
   "{sent} sur {total}": "{sent} of {total}",
   "Envoi de la sauvegarde": "Sending the backup",
@@ -4359,8 +4359,6 @@ const en: Record<string, string> = {
   "Gardez cette page ouverte le temps de l'envoi.":
     "Keep this page open while the file is sent.",
   "Envoyez la sauvegarde de Home Assistant": "Send the Home Assistant backup",
-  "Elle contient les adresses et les accès des intégrations, que Home Assistant ne donne pas autrement.":
-    "It holds the addresses and the access of the integrations, which Home Assistant gives no other way.",
   Analyser: "Analyse",
   "Voici ce que Breezone peut reprendre": "Here is what Breezone can take over",
   "Maison « {name} » de Home Assistant {version}.":

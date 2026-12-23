@@ -76,6 +76,17 @@ export const withAccount = (m: ModuleManifest | undefined) =>
 export const onlyAccount = (m: ModuleManifest | undefined) =>
   !!m && m.roles.length > 0 && m.roles.every((r) => r === "account")
 
+/** The hardware to tell of a module: nothing for an account whose only « model » is its own name. */
+export function modelsToTell(m: ModuleManifest): string[] {
+  const models = m.models ?? []
+  const repeated =
+    m.roles.includes("account") &&
+    models.length === 1 &&
+    models[0].startsWith(m.name.fr) &&
+    !/\d/.test(models[0])
+  return repeated ? [] : models
+}
+
 /**
  * A list of electricity prices that asks nothing: on by default for the choice of the contract, it
  * is only of use to the home whose contract is one of its offers.

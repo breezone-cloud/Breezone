@@ -6,7 +6,13 @@ import type {
   ModuleView,
   SourceView,
 } from "@/lib/api"
-import { catalog, familiesOf, onlyAccount, search } from "@/lib/module-catalog"
+import {
+  catalog,
+  familiesOf,
+  modelsToTell,
+  onlyAccount,
+  search,
+} from "@/lib/module-catalog"
 
 const manifest = (
   id: string,
@@ -70,6 +76,20 @@ describe("the families of a module", () => {
   })
   it("leave hardware of no family in the others", () => {
     expect(familiesOf(vacuum)).toEqual(["other"])
+  })
+})
+
+describe("the models told", () => {
+  const told = (roles: ModuleManifest["roles"], ...models: string[]) =>
+    modelsToTell(manifest("Plex", roles, { models }))
+
+  it("leave out an account that only repeats its name", () => {
+    expect(told(["account", "driver"], "Plex Media Server")).toEqual([])
+  })
+  it("keep the hardware of an account, and that of a local module", () => {
+    expect(told(["account", "driver"], "Plex S5 à S8")).toHaveLength(1)
+    expect(told(["account", "driver"], "Plex A", "Plex B")).toHaveLength(2)
+    expect(told(["driver"], "Plex")).toHaveLength(1)
   })
 })
 

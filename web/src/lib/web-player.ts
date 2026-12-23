@@ -18,12 +18,21 @@ import { appUrl } from "@/lib/base"
 import { lang } from "@/lib/i18n"
 import scratchWorklet from "@/lib/scratch-worklet.js?url&no-inline"
 
-export type Song = { url: string; title: string; artist?: string; art?: string }
+export type Song = {
+  url: string
+  title: string
+  artist?: string
+  art?: string
+  /** Its place in the playlist before it was shuffled, to put it back there. */
+  rank?: number
+}
 
 export type StreamView = {
   queue: Song[]
   /** The title playing or paused, from 1; null when none. */
   track: number | null
+  /** The titles to come are in a random order (`queue` is always the order played). */
+  shuffle: boolean
   playing: boolean
   /** Seconds, while a title is loaded. */
   position: number | null
@@ -57,6 +66,7 @@ const EMPTY: StreamView = {
   queue: [],
   track: null,
   playing: false,
+  shuffle: false,
   position: null,
   duration: null,
   error: null,
@@ -70,7 +80,14 @@ const EMPTY: StreamView = {
 
 type Kept = Pick<
   StreamView,
-  "queue" | "track" | "volume" | "rate" | "keepPitch" | "bass" | "treble"
+  | "queue"
+  | "track"
+  | "shuffle"
+  | "volume"
+  | "rate"
+  | "keepPitch"
+  | "bass"
+  | "treble"
 >
 
 const within = (v: unknown, min: number, max: number, or: number) =>
@@ -96,6 +113,7 @@ function stored(stream: number): Kept {
     return {
       queue,
       track,
+      shuffle: v.shuffle === true,
       volume: within(v.volume, 0, 100, EMPTY.volume),
       rate: within(v.rate, RATE_MIN, RATE_MAX, 1),
       keepPitch: v.keepPitch !== false,
@@ -112,6 +130,7 @@ function keep(stream: number, v: StreamView) {
     const kept: Kept = {
       queue: v.queue,
       track: v.track,
+      shuffle: v.shuffle,
       volume: v.volume,
       rate: v.rate,
       keepPitch: v.keepPitch,
@@ -159,10 +178,49 @@ function playerName(): string {
 /* ---------- The playlist of a stream: what each command does to it ---------- */
 
 /** A playlist and the title in it, as commands change them (the player follows). */
-export type Playlist = { queue: Song[]; track: number | null }
+export type Playlist = {
+  queue: Song[]
+  track: number | null
+  shuffle?: boolean
+}
 
 /** Where a command leaves the playlist, and the title to start (from 1), if any. */
 export type Change = Playlist & { start?: number; stop?: boolean }
+
+/** The same items in a random order. */
+export function shuffled<T>(items: T[], random = Math.random): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** The titles after the one playing in a random order, or all of them back in their places. */
+function reorder(p: Playlist, shuffle: boolean): Change {
+  if (shuffle === !!p.shuffle) return { ...p, shuffle }
+  const current = p.track ? p.queue[p.track - 1] : null
+  if (shuffle) {
+    const ranked = p.queue.map((s, rank) => ({ ...s, rank }))
+    const done = p.track ?? 0
+    return {
+      queue: [...ranked.slice(0, done), ...shuffled(ranked.slice(done))],
+      track: p.track,
+      shuffle,
+    }
+  }
+  const order = [...p.queue].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+  return {
+    queue: order.map((s) => {
+      const plain = { ...s }
+      delete plain.rank
+      return plain
+    }),
+    track: current ? order.indexOf(current) + 1 : null,
+    shuffle,
+  }
+}
 
 export function edit(
   p: Playlist,
@@ -186,11 +244,28 @@ export function edit(
   switch (action) {
     case "play_url": {
       const s = song()
-      return s ? { queue: [s], track: 1, start: 1 } : null
+      if (!s) return null
+      // A step of a scenario (it alone gives a speed): its titles keep their order.
+      if (p.shuffle && typeof params.rate !== "number")
+        return { queue: [{ ...s, rank: 0 }], track: 1, start: 1 }
+      return { queue: [s], track: 1, start: 1, shuffle: false }
     }
     case "queue_url": {
       const s = song()
       if (!s) return null
+      if (p.shuffle) {
+        // Anywhere among the titles to come; next when nothing plays, as it starts.
+        const done = p.track ?? p.queue.length
+        const at = playing
+          ? done + Math.floor(Math.random() * (p.queue.length - done + 1))
+          : done
+        const rank = Math.max(-1, ...p.queue.map((x) => x.rank ?? 0)) + 1
+        const queue = [...p.queue]
+        queue.splice(at, 0, { ...s, rank })
+        return playing
+          ? { queue, track: p.track }
+          : { queue, track: at + 1, start: at + 1 }
+      }
       const queue = [...p.queue, s]
       // Played at once when nothing plays.
       return playing
@@ -202,7 +277,12 @@ export function edit(
       if (!s) return null
       const at = Math.min(Math.max(1, n("position")), p.queue.length + 1)
       const queue = [...p.queue]
-      queue.splice(at - 1, 0, s)
+      // Shuffled, its place is after the title it is put behind.
+      queue.splice(
+        at - 1,
+        0,
+        p.shuffle ? { ...s, rank: queue[at - 2]?.rank ?? -1 } : s
+      )
       const track = p.track && p.track >= at ? p.track + 1 : p.track
       return playing ? { queue, track } : { queue, track: at, start: at }
     }
@@ -239,6 +319,10 @@ export function edit(
       }
       return { queue, track: current }
     }
+    case "play_mode":
+      return typeof params.shuffle === "boolean"
+        ? reorder(p, params.shuffle)
+        : null
     case "clear_queue":
       return { queue: [], track: null, stop: true }
     default:
@@ -729,8 +813,12 @@ export function command(action: string, params: Record<string, unknown>) {
   const i = typeof params.stream === "number" ? params.stream : 0
   if (i < 0 || i >= STREAMS) return
   const p = player(i)
-  // Any command but the volume cancels a title waiting for its point.
-  if (action !== "set" || params.playing !== undefined) uncue(p)
+  // Any command but the volume and the shuffle cancels a title waiting for its point.
+  if (
+    action !== "play_mode" &&
+    (action !== "set" || params.playing !== undefined)
+  )
+    uncue(p)
   if (typeof params.rate === "number") {
     p.view = {
       ...p.view,
@@ -782,7 +870,7 @@ export function command(action: string, params: Record<string, unknown>) {
       return
   }
   const change = edit(
-    { queue: v.queue, track: v.track },
+    { queue: v.queue, track: v.track, shuffle: v.shuffle },
     action,
     params,
     v.playing
@@ -795,6 +883,7 @@ export function command(action: string, params: Record<string, unknown>) {
   update(i, {
     queue: change.queue,
     track: change.track,
+    shuffle: change.shuffle ?? v.shuffle,
     ...(change.stop ? { position: null, duration: null } : {}),
   })
   if (!change.start) return
@@ -848,6 +937,7 @@ function streamState(p: Player) {
     queue: v.queue.map((s) => s.title),
     queue_kinds: v.queue.map((s) => (isVideo(s.url) ? "video" : "audio")),
     track: v.track,
+    shuffle: v.shuffle,
     track_position: v.position !== null ? Math.floor(v.position) : null,
     track_duration: v.duration !== null ? Math.round(v.duration) : null,
     track_position_ms: loadedNow

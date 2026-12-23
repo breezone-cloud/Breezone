@@ -263,6 +263,16 @@ pub struct ConfigField {
     /// Where to find what it asks (a token in the maker's app), shown under the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub help: Option<Label>,
+    /// The values offered, instead of a free one; the first is the one it has when not given.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Choice>,
+}
+
+/// A value offered for a field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Choice {
+    pub value: serde_json::Value,
+    pub label: Label,
 }
 
 /// How a source is added (docs/roadmap/modules.md § 4.6).

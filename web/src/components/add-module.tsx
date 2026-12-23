@@ -39,6 +39,7 @@ import {
   MODULE_FAMILIES,
   catalog,
   inUse,
+  modelsToTell,
   onlyPrices,
   search,
   withAccount,
@@ -803,7 +804,7 @@ export function AddModuleDialog({
     const description = account
       ? kindOf(account, modules.data).description
       : e.manifest.description?.[lang()]
-    const models = e.manifest.models ?? []
+    const models = modelsToTell(e.manifest)
     return (
       <div className="grid gap-4">
         {description && (

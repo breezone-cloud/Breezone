@@ -1104,6 +1104,8 @@ export type DriverInfo = {
     label: string
     /** Where to find what it asks (a token in the maker's app). */
     help?: string
+    /** The values offered; the first is the one it has when not given. */
+    choices?: { value: string | number; label: string }[]
   }[]
 }
 

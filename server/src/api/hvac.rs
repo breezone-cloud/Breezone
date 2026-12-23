@@ -451,7 +451,37 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
     }
     .ok_or_else(|| ApiError::bad_request("indiquez le réseau à analyser, par exemple 192.168.1.0/24"))?;
     let found = discovery::scan(Some(&subnet), state.cfg.scan_port).await.map_err(ApiError::bad_request)?;
-    Ok(Json(json!({ "subnet": subnet, "found": found })))
+    let known: Vec<String> = db::list_installations(&state.db).await?.into_iter().map(|i| i.host).collect();
+    Ok(Json(json!({ "subnet": subnet, "found": once(found, &known) })))
+}
+
+/// A WebServer reached at two addresses (Wi-Fi and cable) is told once: at the address already
+/// added, else the first.
+fn once(found: Vec<discovery::Found>, known: &[String]) -> Vec<discovery::Found> {
+    let mac = |f: &discovery::Found| f.mac.as_deref().map(cloud::normalize_mac);
+    let mut out: Vec<discovery::Found> = vec![];
+    for f in found {
+        match out.iter_mut().find(|o| mac(o).is_some() && mac(o) == mac(&f)) {
+            Some(kept) if known.contains(&f.host) && !known.contains(&kept.host) => *kept = f,
+            Some(_) => {}
+            None => out.push(f),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod scan_tests {
+    use super::{discovery::Found, once};
+
+    #[test]
+    fn a_webserver_at_two_addresses_is_told_once() {
+        let at = |host: &str, mac: Option<&str>| Found { host: host.into(), port: 3000, mac: mac.map(String::from), ws_type: None, firmware: None, zones: None };
+        let found = || vec![at("a", Some("AA:01")), at("b", Some("AA:02")), at("c", Some("aa01")), at("d", None), at("e", None)];
+        let hosts = |known: &[String]| once(found(), known).into_iter().map(|f| f.host).collect::<Vec<_>>();
+        assert_eq!(hosts(&[]), ["a", "b", "d", "e"]);
+        assert_eq!(hosts(&["c".into()]), ["c", "b", "d", "e"]);
+    }
 }
 
 /// Default subnet scanned to find WebServers (and the server's own guess).
