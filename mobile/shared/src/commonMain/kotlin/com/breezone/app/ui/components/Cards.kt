@@ -272,9 +272,19 @@ fun ZoneCard(
                             color = tone,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     } else {
-                        Text(stringResource(Res.string.zone_off), color = Fz.colors.muted, fontSize = 11.sp)
+                        Text(
+                            stringResource(Res.string.zone_off),
+                            color = Fz.colors.muted,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
                     zone.airQuality?.level?.let { level ->
                         Icon(
