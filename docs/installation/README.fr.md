@@ -43,7 +43,9 @@ Quels appareils marchent, marque par marque : [docs/brands](../brands/README.fr.
    Airzone (facultatif). Chaque appareil trouvé a un bouton pour l'ajouter ; certains demandent un
    code, un appui sur un bouton de l'appareil, ou le compte de son application : la
    [page de sa marque](../brands/README.fr.md) dit lequel.
-4. **Application mobile** : installez Breezone depuis [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
+4. **Vous avez déjà une autre box domotique ?** L'étape « Votre ancienne box » reprend ses pièces, ses
+   appareils, ses scènes et ses automatisations simples : voir [le guide](../migration.fr.md).
+5. **Application mobile** : installez Breezone depuis [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
    ou l'[App Store](https://apps.apple.com/app/id6837482814), donnez-lui la même adresse et
    connectez-vous. Ou, dans l'interface web, *Réglages › Appareils connectés › Connecter un
    téléphone* affiche un QR code qui ouvre l'application avec le serveur et l'identifiant remplis.

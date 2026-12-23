@@ -70,6 +70,8 @@ is probably supported and what is coming. A common device is missing? Open an is
 - **Several sites without VPN**: see [Linking two sites](docs/federation.md) (in French).
 - **Users and devices**: administrators and users; each user only sees the installations given to
   them, read-only or with control; sessions revocable per device.
+- **Moving in from another home automation box**: rooms, devices, scenes and simple automations taken
+  over from its backup, see [the step-by-step guide](docs/migration.md).
 - **Backup and moving**: export and import of the configuration (without secrets or history).
 
 ## Screenshots

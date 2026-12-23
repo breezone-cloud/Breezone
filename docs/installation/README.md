@@ -42,7 +42,9 @@ Which devices work, brand by brand: [docs/brands](../brands/README.md).
 3. Breezone then offers to **search for devices** on the network, and to import an Airzone account
    (optional). Each device found has a button to add it; some ask for a code, a button press on the
    device, or the account of its app: the [page of its brand](../brands/README.md) says which.
-4. **Mobile app**: install Breezone from [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
+4. **Already have another home automation box?** The step “Your former box” takes over its rooms, its
+   devices, its scenes and its simple automations: see [the guide](../migration.md).
+5. **Mobile app**: install Breezone from [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
    or the [App Store](https://apps.apple.com/app/id6837482814), then give it the same address and
    sign in. Or, in the web UI, *Settings › Connected devices › Connect a phone* shows a QR code that
    opens the app with the server and the user filled in.

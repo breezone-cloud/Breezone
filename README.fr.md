@@ -75,6 +75,8 @@ Ouvrez une issue.
 - **Utilisateurs et appareils** : administrateurs et utilisateurs ; chaque utilisateur ne voit que les
   installations qu'on lui donne, en lecture seule ou avec le pilotage ; sessions révocables par
   appareil.
+- **Venir d'une autre box domotique** : pièces, appareils, scènes et automatisations simples repris de
+  sa sauvegarde, voir [le guide pas à pas](docs/migration.fr.md).
 - **Sauvegarde et déménagement** : export et import de la configuration (sans les secrets ni
   l'historique).
 
