@@ -37,6 +37,8 @@ import { useHomeData } from "@/components/overview/home-data"
 import { plugsLayout } from "@/components/overview/model"
 import { PlugSheet } from "@/components/plug-sheet"
 import { RoomTitle } from "@/components/room-title"
+import { CardGrid } from "@/components/card-grid"
+import { FitText } from "@/components/fit-text"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -174,9 +176,9 @@ function PlugCard({ d, today }: { d: DeviceView; today: number | null }) {
         )}
         onClick={() => setOpen(true)}
       >
-        <CardContent className="grid gap-2 px-4">
+        <CardContent className="grid grid-cols-1 gap-2 px-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <span
                 className={cn(
                   "grid size-9 shrink-0 place-items-center rounded-xl",
@@ -187,16 +189,16 @@ function PlugCard({ d, today }: { d: DeviceView; today: number | null }) {
               >
                 <UsageIcon of={d} className="size-4" />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <button
                   type="button"
-                  className="block max-w-full truncate text-left font-medium hover:underline"
+                  className="block w-full text-left font-medium hover:underline"
                   onClick={(e) => {
                     e.stopPropagation()
                     setOpen(true)
                   }}
                 >
-                  {d.name}
+                  <FitText as="span">{d.name}</FitText>
                 </button>
                 <div className="truncate text-xs text-muted-foreground">
                   {brand(d)}
@@ -268,10 +270,12 @@ export function FavoritesBlock() {
       <CardHeader>
         <CardTitle>{t("Favoris")}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {favorites.map((d) => (
-          <FavoriteRow key={d.id} d={d} />
-        ))}
+      <CardContent>
+        <CardGrid className="gap-2">
+          {favorites.map((d) => (
+            <FavoriteRow key={d.id} d={d} />
+          ))}
+        </CardGrid>
       </CardContent>
     </Card>
   )
@@ -292,7 +296,7 @@ function FavoriteRow({ d }: { d: DeviceView }) {
         <UsageIcon of={d} className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{d.name}</div>
+        <FitText className="text-sm font-medium">{d.name}</FitText>
         <div className="text-xs text-muted-foreground">
           {!d.available
             ? t("Indisponible")
@@ -333,9 +337,7 @@ export function PlugSummaryBlock() {
     <div className="rounded-2xl bg-muted/50 px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="tabular truncate text-xl font-semibold">{value}</div>
-      {sub && (
-        <div className="truncate text-xs text-muted-foreground">{sub}</div>
-      )}
+      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </div>
   )
   return (
@@ -393,7 +395,7 @@ export function PlugRoomBlock({ room }: { room: number | null }) {
   const drivable = plugs.filter(offable)
   return (
     <section className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-10.5 flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <RoomTitle room={rooms.find((r) => r.id === room) ?? null} />
           <span className="text-sm text-muted-foreground">
@@ -418,11 +420,11 @@ export function PlugRoomBlock({ room }: { room: number | null }) {
           <Power /> {t("Tout éteindre dans la pièce")}
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {plugs.map((d) => (
           <PlugCard key={d.id} d={d} today={today(d)} />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -458,7 +460,7 @@ export function PlugButtonsBlock() {
           </Link>
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {buttons.map((d) => {
           const s = stateOf(d)
           const count = typeof s.buttons === "number" ? s.buttons : null
@@ -480,10 +482,10 @@ export function PlugButtonsBlock() {
                 !d.available && "opacity-60"
               )}
             >
-              <CardContent className="grid gap-1.5 px-4">
+              <CardContent className="grid grid-cols-1 gap-1.5 px-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{d.name}</div>
+                  <div className="min-w-0 flex-1">
+                    <FitText className="font-medium">{d.name}</FitText>
                     <div className="truncate text-xs text-muted-foreground">
                       {[roomName(d), brand(d)].filter(Boolean).join(" · ")}
                     </div>
@@ -511,7 +513,7 @@ export function PlugButtonsBlock() {
             </Card>
           )
         })}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -533,10 +535,10 @@ function CodeRemoteCard({ d, room }: { d: DeviceView; room?: string }) {
     <Card
       className={cn("gap-3 rounded-3xl py-4", !d.available && "opacity-60")}
     >
-      <CardContent className="grid gap-3 px-4">
+      <CardContent className="grid grid-cols-1 gap-3 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="truncate font-medium">{d.name}</div>
+          <div className="min-w-0 flex-1">
+            <FitText className="font-medium">{d.name}</FitText>
             <div className="truncate text-xs text-muted-foreground">
               {[room, brand(d)].filter(Boolean).join(" · ")}
             </div>
@@ -583,7 +585,7 @@ export function PlugRemotesBlock() {
           )}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {remotes.map((d) => (
           <CodeRemoteCard
             key={d.id}
@@ -591,7 +593,7 @@ export function PlugRemotesBlock() {
             room={rooms.find((r) => r.id === d.room_id)?.name}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -634,10 +636,10 @@ function VacuumCard({ d, room }: { d: DeviceView; room?: string }) {
     <Card
       className={cn("gap-3 rounded-3xl py-4", !d.available && "opacity-60")}
     >
-      <CardContent className="grid gap-3 px-4">
+      <CardContent className="grid grid-cols-1 gap-3 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="truncate font-medium">{d.name}</div>
+          <div className="min-w-0 flex-1">
+            <FitText className="font-medium">{d.name}</FitText>
             <div className="truncate text-xs text-muted-foreground">
               {[room, brand(d)].filter(Boolean).join(" · ")}
             </div>
@@ -732,7 +734,7 @@ export function PlugVacuumsBlock() {
           )}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {vacuums.map((d) => (
           <VacuumCard
             key={d.id}
@@ -740,7 +742,7 @@ export function PlugVacuumsBlock() {
             room={rooms.find((r) => r.id === d.room_id)?.name}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -784,9 +786,9 @@ function FanCard({ d, room }: { d: DeviceView; room?: string }) {
     <Card
       className={cn("gap-3 rounded-3xl py-4", !d.available && "opacity-60")}
     >
-      <CardContent className="grid gap-3 px-4">
+      <CardContent className="grid grid-cols-1 gap-3 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span
               className={cn(
                 "grid size-9 shrink-0 place-items-center rounded-xl",
@@ -802,8 +804,8 @@ function FanCard({ d, room }: { d: DeviceView; room?: string }) {
                 )}
               />
             </span>
-            <div className="min-w-0">
-              <div className="truncate font-medium">{d.name}</div>
+            <div className="min-w-0 flex-1">
+              <FitText className="font-medium">{d.name}</FitText>
               <div className="truncate text-xs text-muted-foreground">
                 {[room, brand(d)].filter(Boolean).join(" · ")}
               </div>
@@ -850,7 +852,7 @@ function FanCard({ d, room }: { d: DeviceView; room?: string }) {
         )}
         {(typeof s.oscillating === "boolean" ||
           typeof s.direction === "string") && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-h-10.5 flex-wrap items-center justify-between gap-2">
             {typeof s.oscillating === "boolean" && (
               <label className="flex items-center gap-2 text-sm">
                 <Switch
@@ -901,7 +903,7 @@ export function PlugFansBlock() {
           {t("Ventilateurs et purificateurs · marche, vitesse, modes")}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {fans.map((d) => (
           <FanCard
             key={d.id}
@@ -909,7 +911,7 @@ export function PlugFansBlock() {
             room={rooms.find((r) => r.id === d.room_id)?.name}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }

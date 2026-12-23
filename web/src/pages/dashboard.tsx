@@ -62,6 +62,7 @@ import { ComfortMenu } from "@/components/comfort-plan"
 import { WeatherCard } from "@/components/weather-card"
 import { ConnectionDot } from "@/components/connection-badge"
 import { ZoneCard } from "@/components/zone-card"
+import { CardGrid } from "@/components/card-grid"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -325,7 +326,7 @@ function ZoneGroup({
   const power = useGroupPower()
   const on = zones.filter((z) => z.on).length
   return (
-    <section className="mb-8">
+    <section className="mb-8 flex flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">{name ?? t("Zones")}</h2>
@@ -366,7 +367,7 @@ function ZoneGroup({
           </div>
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid fill className="gap-4">
         {zones.map((z) => (
           <ZoneCard
             key={`${z.system_id}-${z.zone_id}`}
@@ -375,7 +376,7 @@ function ZoneGroup({
             trend={trends.get(`${z.system_id}-${z.zone_id}`)}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -430,14 +431,14 @@ export function ClimateDevicesBlock({ source }: { source: string }) {
     ),
   ]
   return (
-    <section className="mb-8">
+    <section className="mb-8 flex flex-col">
       <div className="mb-3 flex items-baseline gap-3">
         <h2 className="text-lg font-semibold">{climateGroupName(source)}</h2>
         <span className="text-sm text-muted-foreground">
           {[...where, brand(source)].join(" · ")}
         </span>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid fill className="gap-4">
         {climate.map((d) => (
           <ClimateDeviceCard
             key={d.id}
@@ -447,7 +448,7 @@ export function ClimateDevicesBlock({ source }: { source: string }) {
             )}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -463,7 +464,7 @@ export function HeatersBlock() {
     .map((d) => stateNumber(d, "power"))
     .filter((p): p is number => p !== null)
   return (
-    <section className="mb-8">
+    <section className="mb-8 flex flex-col">
       <SheddingBanner heaters={heaters} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
@@ -494,11 +495,11 @@ export function HeatersBlock() {
           </div>
         )}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid fill className="gap-4">
         {list.map((r) => (
-          <HeaterRoomCard key={r.key} room={r} devices={devices} />
+          <HeaterRoomCard key={r.key} room={r} devices={devices} curve />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }

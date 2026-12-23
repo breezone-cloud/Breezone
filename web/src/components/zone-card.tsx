@@ -21,6 +21,7 @@ import {
 } from "@/lib/format"
 import { useZoneControl } from "@/hooks/use-zone-control"
 import { cn } from "@/lib/utils"
+import { FitText } from "@/components/fit-text"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { CommandIndicator } from "@/components/command-indicator"
@@ -76,7 +77,7 @@ export function ZoneCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-3xl border bg-card p-5 transition-all",
+        "group @container relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card p-5 transition-all",
         zone.on && "shadow-xl ring-1",
         zone.on && tone.ring
       )}
@@ -92,10 +93,12 @@ export function ZoneCard({
       <div className="relative flex items-start justify-between gap-3">
         <Link
           to={`/zones/${zone.installation_id}/${zone.system_id}/${zone.zone_id}`}
-          className="min-w-0"
+          className="min-w-0 flex-1"
         >
           <div className="flex items-center gap-1.5">
-            <h3 className="truncate text-base font-semibold">{zone.name}</h3>
+            <FitText as="h3" className="text-base font-semibold">
+              {zone.name}
+            </FitText>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -166,12 +169,12 @@ export function ZoneCard({
 
       <div
         className={cn(
-          "relative flex items-end justify-between",
-          trend && trend.length > 1 ? "mt-3" : "mt-5"
+          "relative mt-auto flex flex-wrap items-end justify-between gap-2",
+          trend && trend.length > 1 ? "pt-3" : "pt-5"
         )}
       >
         <div>
-          <div className="tabular text-5xl leading-none font-semibold tracking-tight">
+          <div className="tabular text-4xl leading-none font-semibold tracking-tight @3xs:text-5xl">
             {formatTemp(zone.room_temp)}
           </div>
           {zone.humidity !== null && (
@@ -182,7 +185,7 @@ export function ZoneCard({
         </div>
         <div
           className={cn(
-            "flex items-center gap-1 rounded-2xl bg-muted/60 p-1",
+            "ml-auto flex items-center gap-1 rounded-2xl bg-muted/60 p-1",
             !zone.on && "opacity-60"
           )}
         >

@@ -26,6 +26,24 @@ All notable changes are documented here. The format follows
 - Modules can send the notifications of the automations (service contract `notify@1`), and reach the
   address the user typed for a source (`typed_hosts`).
 
+### Changed
+
+- The card of a heated room looks like the card of a climate zone: a switch turns its heaters off and
+  back on in the mode they had, and the other modes stay at the bottom of the card.
+- On the overview, the cards of a row share the same height, and the heaters are as tall as the lights
+  beside them.
+- A heater added alone to the overview has the card of a zone, with its modes. For both, the curve of
+  the temperature is an option of the block. In the list of the blocks to add, the devices are sorted
+  by type, the heaters right after the zones.
+
+### Fixed
+
+- The cards of the lights, shutters, plugs, zones and heaters are no longer cut in a narrow block of
+  the overview: their columns follow the width of the block, a long name gets smaller then goes on
+  two lines, and every mode of a heater can be reached.
+- The scrollbars of the web interface take the colours of the theme (the one of the menu was white in
+  the dark theme).
+
 ### Security
 
 - The logs of the modules no longer show the path of the Internet addresses they ask, which may hold

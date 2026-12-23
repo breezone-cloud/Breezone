@@ -60,11 +60,32 @@ export function heaterRooms(
   return [...byRoom, ...alone]
 }
 
+/** One heater as a card of its own; its link still opens the page of its room. */
+export function heaterAlone(d: DeviceView, rooms: Room[]): HeaterRoom {
+  const room = rooms.find((r) => r.id === d.room_id) ?? null
+  return {
+    key: room ? `r${room.id}` : `d${d.id}`,
+    name: d.name,
+    room,
+    heaters: [d],
+  }
+}
+
 /** The modes every heater of the list takes: only those are offered for all of them at once. */
 export function commonModes(heaters: DeviceView[]): HeaterMode[] {
   return HEATER_MODES.filter((m) =>
     heaters.every((d) => heaterModes(d).includes(m))
   )
+}
+
+/** The mode of heaters switched on again: the one they had, else comfort, else the warmest they take. */
+export function modeWhenOn(
+  allowed: HeaterMode[],
+  before?: HeaterMode
+): HeaterMode | undefined {
+  if (before && before !== "off" && allowed.includes(before)) return before
+  if (allowed.includes("comfort")) return "comfort"
+  return allowed.find((m) => m !== "schedule" && m !== "off")
 }
 
 /** The mode of the heaters when they share one, none when they differ. */
@@ -77,6 +98,22 @@ export function sharedMode(heaters: DeviceView[]): HeaterMode | null {
 const mean = (values: (number | null)[]) => {
   const v = values.filter((x): x is number => x !== null)
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+}
+
+/** Where the curve of the room comes from: the first heater that reads it, else a sensor of the room. */
+export function temperatureReader(
+  room: HeaterRoom,
+  devices: DeviceView[]
+): { device: DeviceView; field: string } | null {
+  const heater = room.heaters.find((d) => stateNumber(d, "room_temp") !== null)
+  if (heater) return { device: heater, field: "room_temp" }
+  const sensor = devices.find(
+    (d) =>
+      room.room !== null &&
+      d.room_id === room.room.id &&
+      stateNumber(d, "temperature") !== null
+  )
+  return sensor ? { device: sensor, field: "temperature" } : null
 }
 
 /** What the room reads: the temperature of its heaters, else of a sensor; the humidity of a sensor. */

@@ -3,10 +3,13 @@ import type { DeviceView, Installation, Room } from "@/lib/api"
 import {
   commonModes,
   heaterModes,
+  heaterAlone,
   heaterRooms,
   modeSpans,
+  modeWhenOn,
   roomReadings,
   sharedMode,
+  temperatureReader,
 } from "@/lib/heaters"
 import { goesWith } from "@/lib/selected-installation"
 
@@ -54,6 +57,31 @@ const salon = room(1, "Salon", 2)
 const chambre = room(2, "Chambre", 1)
 
 describe("the heaters by room", () => {
+  it("draws the temperature of the heater, else of a sensor of its room only", () => {
+    const reads = device(1, "climate.heater", 1, { room_temp: 20 })
+    const blind = device(2, "climate.heater", 1, { mode: "eco" })
+    const sensor = device(3, "environment.sensor", 1, { temperature: 21 })
+    const other = device(4, "environment.sensor", 2, { temperature: 18 })
+    const all = [other, reads, blind, sensor]
+    const of = (d: DeviceView) => {
+      const r = temperatureReader(heaterAlone(d, [salon, chambre]), all)
+      return r && [r.device.id, r.field]
+    }
+    expect(of(reads)).toEqual([1, "room_temp"])
+    expect(of(blind)).toEqual([3, "temperature"])
+    expect(of({ ...blind, room_id: null })).toBeNull()
+  })
+
+  it("one heater alone keeps its name and leads to its room", () => {
+    const d = device(3, "climate.heater", 1, { mode: "comfort" })
+    expect(heaterAlone(d, [salon, chambre])).toMatchObject({
+      key: "r1",
+      name: "Appareil 3",
+      heaters: [d],
+    })
+    expect(heaterAlone({ ...d, room_id: null }, [salon]).key).toBe("d3")
+  })
+
   it("follow the order of the rooms, a heater in no room comes last on its own", () => {
     const list = heaterRooms(
       [
@@ -141,5 +169,20 @@ describe("the band of the modes", () => {
       ["frost", 80, 20],
     ])
     expect(modeSpans([{ since: 0, until: 9, mode: "eco" }], 5, 5)).toEqual([])
+  })
+})
+
+describe("modeWhenOn", () => {
+  it("takes back the mode the heaters had", () => {
+    expect(modeWhenOn(["comfort", "eco", "off"], "eco")).toBe("eco")
+  })
+  it("takes comfort when the mode is not known, or no longer taken", () => {
+    expect(modeWhenOn(["comfort", "eco", "off"])).toBe("comfort")
+    expect(modeWhenOn(["comfort", "eco", "off"], "frost")).toBe("comfort")
+    expect(modeWhenOn(["comfort", "eco", "off"], "off")).toBe("comfort")
+  })
+  it("takes the warmest mode without comfort, none when there is only off", () => {
+    expect(modeWhenOn(["schedule", "eco", "frost", "off"])).toBe("eco")
+    expect(modeWhenOn(["off"])).toBeUndefined()
   })
 })

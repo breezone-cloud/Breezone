@@ -6,6 +6,7 @@ import { api, type DeviceView } from "@/lib/api"
 import { brand } from "@/lib/brands"
 import { MODE_TONE, errorText, formatTemp, stateNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { FitText } from "@/components/fit-text"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -92,7 +93,7 @@ export function ClimateDeviceCard({
   return (
     <div
       className={cn(
-        "relative h-full overflow-hidden rounded-3xl border bg-card p-5 transition-all",
+        "@container relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card p-5 transition-all",
         on && "shadow-xl ring-1",
         on && tone.ring
       )}
@@ -106,8 +107,10 @@ export function ClimateDeviceCard({
         />
       )}
       <div className="relative flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold">{device.name}</h3>
+        <div className="min-w-0 flex-1">
+          <FitText as="h3" className="text-base font-semibold">
+            {device.name}
+          </FitText>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             {!device.available ? (
               <span>{t("indisponible")}</span>
@@ -164,17 +167,17 @@ export function ClimateDeviceCard({
 
       <div
         className={cn(
-          "relative flex items-end justify-between gap-3",
-          trend.length > 1 ? "mt-3" : "mt-5"
+          "relative mt-auto flex flex-wrap items-end justify-between gap-2",
+          trend.length > 1 ? "pt-3" : "pt-5"
         )}
       >
-        <div className="tabular text-5xl leading-none font-semibold tracking-tight">
+        <div className="tabular text-4xl leading-none font-semibold tracking-tight @3xs:text-5xl">
           {formatTemp(stateNumber(device, "room_temp"))}
         </div>
         {setpoint !== null && (
           <div
             className={cn(
-              "flex items-center gap-1 rounded-2xl bg-muted/60 p-1",
+              "ml-auto flex items-center gap-1 rounded-2xl bg-muted/60 p-1",
               !on && "opacity-60"
             )}
           >

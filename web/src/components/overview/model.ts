@@ -520,6 +520,10 @@ export function climateLayout(
   ]
 }
 
+/** Those whose card keeps its commands beside its curve: only the room temperature is drawn there. */
+export const drawsRoomTemp = (d: DeviceView) =>
+  zoneOf(d) !== undefined || d.kind === "climate.heater"
+
 /** The heating or cooling devices of the modules (not the zones of Airzone). */
 export const isModuleClimate = (d: DeviceView) =>
   d.kind === "climate.zone" && d.source !== "airzone"

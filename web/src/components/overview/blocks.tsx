@@ -9,6 +9,7 @@ import type {
   EnergyDay,
   EnergyLive,
   Routine,
+  Zone,
 } from "@/lib/api"
 import { api, isComfortAction, isDeviceAction } from "@/lib/api"
 import { GenericControls } from "@/components/generic-controls"
@@ -55,6 +56,8 @@ import {
   HeatersBlock,
 } from "@/pages/dashboard"
 import { ClimateDeviceCard } from "@/components/climate-device-card"
+import { HeaterRoomCard } from "@/components/heaters"
+import { heaterAlone, isHeater } from "@/lib/heaters"
 import { SolarPanels } from "@/components/solar-panels"
 import { ZoneHistory } from "@/components/zone-history"
 import { AirQualityCard } from "@/components/air-quality"
@@ -92,6 +95,7 @@ import { look, TYPE_PAGE } from "./device-look"
 import type { EnergyFlow, GroupConfig } from "./model"
 import {
   chartSeries,
+  drawsRoomTemp,
   FLOW_LABEL,
   groupDevices,
   isModuleClimate,
@@ -350,9 +354,34 @@ function MeasureTile({ d, curve }: { d: DeviceView; curve: string }) {
   )
 }
 
+/** The card of a zone, with the curve of its temperature when the block asks for it (`id`). */
+function ZoneBlock({
+  zone,
+  id,
+  readOnly,
+}: {
+  zone: Zone
+  id?: number
+  readOnly: boolean
+}) {
+  const history = useQuery({
+    queryKey: ["device-history", id, 24],
+    queryFn: () => api.deviceHistory(id ?? 0, 24, 96),
+    enabled: id !== undefined,
+    refetchInterval: 5 * 60_000,
+  })
+  return (
+    <ZoneCard
+      zone={zone}
+      readOnly={readOnly}
+      trend={id !== undefined ? history.data?.series.room_temp : undefined}
+    />
+  )
+}
+
 /** A device driven from the overview: the card of its own page, or its line with its switch. */
 function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
-  const { devices, installation } = useOverview()
+  const { devices, installation, rooms } = useOverview()
   const qc = useQueryClient()
   const d = devices.find((x) => x.id === id)
   const toggleTrait =
@@ -378,6 +407,7 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
       </Card>
     )
   const noop = () => {}
+  const withCurve = drawsRoomTemp(d) && curve === "room_temp"
   switch (deviceType(d).id) {
     case "shutter":
     case "window":
@@ -419,6 +449,14 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
     case "camera":
       return <CameraCard device={d} />
     case "climate": {
+      if (isHeater(d))
+        return (
+          <HeaterRoomCard
+            room={heaterAlone(d, rooms)}
+            devices={devices}
+            curve={withCurve}
+          />
+        )
       const ref = d.reference as { system_id?: number; zone_id?: number }
       const zone = installation?.zones.find(
         (z) => z.system_id === ref.system_id && z.zone_id === ref.zone_id
@@ -426,7 +464,11 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
       if (zone)
         return (
           <div className="h-full *:h-full">
-            <ZoneCard zone={zone} readOnly={!d.can_control} />
+            <ZoneBlock
+              zone={zone}
+              id={withCurve ? d.id : undefined}
+              readOnly={!d.can_control}
+            />
           </div>
         )
       if (isModuleClimate(d))

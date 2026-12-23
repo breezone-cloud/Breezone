@@ -53,6 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { heaterAlone, isHeater, temperatureReader } from "@/lib/heaters"
 import type { BlockType, EnergyFlow } from "./model"
 import { BlockView } from "./blocks"
 import { VENTILATION_FIELDS } from "./chart-block"
@@ -63,6 +64,7 @@ import {
   chartFields,
   chartSeries,
   FLOW_LABEL,
+  drawsRoomTemp,
   isModuleClimate,
   measuredFlows,
   OUTDOOR,
@@ -179,6 +181,17 @@ function chartedFields(d: DeviceView, home: Home) {
     home.charted.find((c) => c.device_id === d.id)?.fields ?? []
   )
   return chartFields(d, home.traits).filter((f) => has.has(f.name))
+}
+
+/** The curve a zone or a heater may show; a heater may take it from a sensor of its room. */
+function roomTempField(d: DeviceView, home: Home) {
+  const reader = isHeater(d)
+    ? temperatureReader(heaterAlone(d, home.rooms), home.devices)
+    : { device: d, field: "room_temp" }
+  const kept = home.charted.find((c) => c.device_id === reader?.device.id)
+  return reader && kept?.fields.includes(reader.field)
+    ? [{ name: "room_temp", label: t("Température") }]
+    : []
 }
 
 /** The blocks worth adding: those with something to show in this home. */
@@ -437,7 +450,12 @@ function Settings({
     }
     case "device": {
       const chosen = home.devices.find((d) => d.id === c.device_id)
-      const fields = chosen ? chartedFields(chosen, home) : []
+      const beside = !!chosen && drawsRoomTemp(chosen)
+      const fields = !chosen
+        ? []
+        : beside
+          ? roomTempField(chosen, home)
+          : chartedFields(chosen, home)
       return (
         <>
           <Field label={t("Appareil")}>
@@ -460,7 +478,12 @@ function Settings({
                 value={typeof c.curve === "string" ? c.curve : "none"}
                 onChange={(v) => set({ curve: v === "none" ? undefined : v })}
                 choices={[
-                  { value: "none", label: t("Sans courbe : ses commandes") },
+                  {
+                    value: "none",
+                    label: beside
+                      ? t("Sans courbe")
+                      : t("Sans courbe : ses commandes"),
+                  },
                   ...fields.map((f) => ({ value: f.name, label: f.label })),
                 ]}
               />
@@ -1003,9 +1026,10 @@ function catalog(home: Home): Entry[] {
       }
       case "device":
         // A remote too: its buttons are pressed from the block.
-        for (const d of home.devices.filter(
-          (x) => shown(x) || deviceType(x).id === "remote"
-        ))
+        // By type: the heaters come with the zones, not at the end with their module.
+        for (const d of home.devices
+          .filter((x) => shown(x) || deviceType(x).id === "remote")
+          .sort((a, b) => typeOrder(deviceType(a)) - typeOrder(deviceType(b))))
           add(
             t("Appareils"),
             `device:${d.id}`,

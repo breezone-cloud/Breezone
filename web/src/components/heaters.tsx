@@ -19,16 +19,20 @@ import {
   commonModes,
   heaterModes,
   isMode,
+  modeWhenOn,
   roomReadings,
   sharedMode,
+  temperatureReader,
   type HeaterMode,
   type HeaterRoom,
 } from "@/lib/heaters"
 import { roomHold, useHolds } from "@/lib/shedding"
-import { errorText, formatTemp, stateNumber } from "@/lib/format"
+import { errorText, formatTemp } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "@/components/sparkline"
+import { FitText } from "@/components/fit-text"
+import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Tooltip,
@@ -169,7 +173,11 @@ export function HeaterModeToggle({
       value={value ?? ""}
       onValueChange={(v) => isMode(v) && v !== value && onChange(v)}
       aria-label={label}
-      className={cn("rounded-2xl border bg-card/60 p-1", className)}
+      className={cn(
+        "rounded-2xl border bg-card/60 p-1",
+        compact && "gap-1",
+        className
+      )}
     >
       {modes.map((m) => {
         const Icon = HEATER_MODE_ICON[m]
@@ -222,43 +230,47 @@ export function HeaterStatus({ heaters }: { heaters: DeviceView[] }) {
 export const heaterRoomPath = (key: string) =>
   `/climatisation/radiateurs/${key}`
 
+/** The mode the heaters of each card had when switched off here, to take it back. */
+const lastModes = new Map<string, HeaterMode>()
+
 /** A room heated by electric heaters: the card of a zone, its modes in place of the setpoint. */
 export function HeaterRoomCard({
   room,
   devices,
+  curve = false,
 }: {
   room: HeaterRoom
   /** Every device of the page: the sensors of the room give its humidity. */
   devices: DeviceView[]
+  /** Shows the temperature of the last 24 h, as the zones of a group do. */
+  curve?: boolean
 }) {
   const setModes = useHeaterModes()
   const mode = sharedMode(room.heaters)
+  // By heaters: one of them alone and its whole room are two cards.
+  const cardKey = room.heaters.map((d) => d.id).join(",")
   const tone = mode && mode !== "off" ? HEATER_MODE_TONE[mode] : null
   // Held (load shedding, an open window): the colour says what it does, the toggle what was chosen.
   const hold = roomHold(room.heaters, useHolds())
   const { temp, humidity } = roomReadings(room, devices)
+  const allowed = commonModes(room.heaters)
+  const chosen = hold ? hold.chosen : mode
+  const on = chosen !== "off"
   const canDrive = room.heaters.some((d) => d.can_control && d.available)
-  // The curve of the first heater that reads the room, else of a sensor of the room.
-  const heater = room.heaters.find((d) => stateNumber(d, "room_temp") !== null)
-  const sensor = room.room
-    ? devices.find(
-        (d) =>
-          d.room_id === room.room?.id && stateNumber(d, "temperature") !== null
-      )
-    : undefined
-  const reader = heater ?? sensor
+  const reader = temperatureReader(room, devices)
   const history = useQuery({
-    queryKey: ["device-history", reader?.id, 24],
-    queryFn: () => api.deviceHistory(reader?.id ?? 0, 24, 96),
-    enabled: !!reader,
+    queryKey: ["device-history", reader?.device.id, 24],
+    queryFn: () => api.deviceHistory(reader?.device.id ?? 0, 24, 96),
+    enabled: curve && !!reader,
     refetchInterval: 5 * 60_000,
   })
-  const trend = history.data?.series[heater ? "room_temp" : "temperature"] ?? []
+  const trend =
+    curve && reader ? (history.data?.series[reader.field] ?? []) : []
 
   return (
     <div
       className={cn(
-        "relative h-full overflow-hidden rounded-3xl border bg-card p-5 transition-all",
+        "group @container relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card p-5 transition-all",
         tone && "shadow-xl ring-1",
         tone?.ring
       )}
@@ -271,19 +283,36 @@ export function HeaterRoomCard({
           )}
         />
       )}
-      <div className="relative min-w-0">
-        <Link
-          to={heaterRoomPath(room.key)}
-          className="inline-flex max-w-full items-center gap-1 hover:underline"
-        >
-          <h3 className="truncate text-base font-semibold">{room.name}</h3>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-        </Link>
-        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <HeaterStatus heaters={room.heaters} />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <Link to={heaterRoomPath(room.key)} className="block">
+            <div className="flex items-center gap-1.5">
+              <FitText as="h3" className="text-base font-semibold">
+                {room.name}
+              </FitText>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <HeaterStatus heaters={room.heaters} />
+            </div>
+          </Link>
+          {hold && (
+            <HoldFlag reason={hold.reason} mode={mode} className="mt-1.5" />
+          )}
         </div>
-        {hold && (
-          <HoldFlag reason={hold.reason} mode={mode} className="mt-1.5" />
+        {allowed.includes("off") && (
+          <Switch
+            checked={on}
+            disabled={!canDrive || setModes.isPending}
+            onCheckedChange={(v) => {
+              if (!v && chosen) lastModes.set(cardKey, chosen)
+              const next = v
+                ? modeWhenOn(allowed, lastModes.get(cardKey))
+                : "off"
+              if (next) setModes.mutate({ heaters: room.heaters, mode: next })
+            }}
+            aria-label={on ? t("Éteindre") : t("Allumer")}
+          />
         )}
       </div>
 
@@ -304,27 +333,29 @@ export function HeaterRoomCard({
 
       <div
         className={cn(
-          "relative flex items-end justify-between gap-3",
-          trend.length > 1 ? "mt-3" : "mt-5"
+          "relative mt-auto flex flex-wrap items-end justify-between gap-2",
+          trend.length > 1 ? "pt-3" : "pt-5"
         )}
       >
         <div>
-          <div className="tabular text-5xl leading-none font-semibold tracking-tight">
+          <div className="tabular text-4xl leading-none font-semibold tracking-tight @3xs:text-5xl">
             {formatTemp(temp)}
           </div>
           {humidity !== null && (
-            <div className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <div className="mt-2 inline-flex items-center gap-1 text-sm text-muted-foreground">
               <Droplet className="size-3.5" /> {Math.round(humidity)} %
             </div>
           )}
         </div>
         <HeaterModeToggle
-          value={hold ? hold.chosen : mode}
-          allowed={commonModes(room.heaters)}
+          value={chosen}
+          // Off is the switch, as on the card of a zone.
+          modes={MAIN_HEATER_MODES.filter((m) => m !== "off")}
+          allowed={allowed}
           disabled={!canDrive || setModes.isPending}
           onChange={(m) => setModes.mutate({ heaters: room.heaters, mode: m })}
           label={t("Mode de {name}", { name: room.name })}
-          className="border-0 bg-muted/60"
+          className={cn("ml-auto border-0 bg-muted/60", !on && "opacity-60")}
           compact
         />
       </div>
