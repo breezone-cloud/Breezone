@@ -360,12 +360,30 @@ pub enum Kind {
     Sensor { class: String, unit: String },
 }
 
+impl Kind {
+    /// What the references of its devices start with.
+    fn prefix(&self) -> &'static str {
+        match self {
+            Kind::Switch => "switch",
+            Kind::Light { .. } => "light",
+            Kind::Cover { .. } => "cover",
+            Kind::Sensor { .. } => "power",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entity {
     pub key: u32,
     pub object_id: String,
     pub name: String,
     pub kind: Kind,
+}
+
+/// The id a node gave its entities until ESPHome 2026, from their name: recent ones leave it out, and
+/// every client works it out the same way.
+fn id_of(name: &str) -> String {
+    name.chars().map(|c| c.to_ascii_lowercase()).map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
 }
 
 /// An entity from its `ListEntities…Response`, when Breezone shows it.
@@ -608,6 +626,10 @@ impl EspHome {
                 }
             }
         }
+        // Without a name of its own, an entity has that of its node.
+        for e in entities.iter_mut().filter(|e| e.object_id.is_empty()) {
+            e.object_id = id_of(if e.name.is_empty() { &node.name } else { &e.name });
+        }
         node.entities = entities;
         *self.node.borrow_mut() = node;
         link.send(20, &[])?;
@@ -724,7 +746,7 @@ impl Driver for EspHome {
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
         self.connect()?;
         let (kind, object_id) = reference.split_once('/').ok_or_else(|| Error::Unsupported(format!("{reference}: nothing to drive")))?;
-        let entity = self.node.borrow().entities.iter().find(|e| e.object_id == object_id && reference.starts_with(kind)).cloned();
+        let entity = self.node.borrow().entities.iter().find(|e| e.object_id == object_id && e.kind.prefix() == kind).cloned();
         let entity = entity.ok_or_else(|| Error::Unsupported(format!("{reference}: unknown")))?;
         match (&entity.kind, trait_name, action) {
             (Kind::Switch, "switch.relay", "set") => {
@@ -909,6 +931,36 @@ mod tests {
         let answer = breezone_module_sdk::host::receive(1, 100).unwrap();
         node.on_message(1, &answer).unwrap();
         assert_eq!(node.read().unwrap().into_iter().find(|(r, _)| r == "switch/relay").unwrap().1["on"], true);
+    }
+
+    /// ESPHome 2026: no id for the entities any more, only their key and name.
+    #[test]
+    fn a_node_that_gives_no_ids_keeps_one_reference_per_entity() {
+        testing::reset();
+        testing::answer_sent(|_, data| {
+            let mut buf = data.to_vec();
+            let mut out = vec![];
+            while let Ok(Some(Frame::Plain(kind, _))) = take_frame(&mut buf) {
+                match kind {
+                    1 => out.push(plain(2, Msg::default().varint(1, 1).varint(2, 14))),
+                    9 => out.push(plain(10, Msg::default().string(2, "station").string(13, "Station Nord"))),
+                    11 => {
+                        out.push(plain(16, Msg::default().fixed32(2, 1).string(3, "Pompe d'été").string(6, "W").string(9, "power")));
+                        out.push(plain(17, Msg::default().fixed32(2, 2).string(3, "Pompe d'été")));
+                        out.push(plain(17, Msg::default().fixed32(2, 3)));
+                        out.push(plain(19, Msg::default()));
+                    }
+                    _ => {}
+                }
+            }
+            out
+        });
+        let node: EspHome = testing::open(json!({"host": "192.168.1.64"}), None);
+        let d = node.describe().unwrap();
+        assert_eq!(d.devices.iter().map(|x| x.reference.as_str()).collect::<Vec<_>>(), ["power/pompe_d__t_", "switch/pompe_d__t_", "switch/station_nord"]);
+        // The switch is driven, not the sensor of the same name.
+        node.act("switch/pompe_d__t_", "switch.relay", "set", &Map::from_iter([("on".to_string(), json!(true))])).unwrap();
+        assert!(node.act("switch/unknown", "switch.relay", "set", &Map::new()).is_err());
     }
 
     #[test]
