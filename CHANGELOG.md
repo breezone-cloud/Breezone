@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.12] - 2026-12-23
+
 ### Added
 
 - Moving in from another box: the report and the list of what is left to do say when a radio container
