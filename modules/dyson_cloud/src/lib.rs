@@ -121,7 +121,7 @@ impl Service for Account {
         let ask = || -> Result<()> {
             let challenge = send_code(email, &country)?;
             // The password goes with the code: it is kept until then only.
-            host::account_update(&json!({"code": null, "token": null, "challenge": challenge, "email_used": email}))?;
+            host::account_update(&json!({"code": null, "token": null, "challenge": challenge, "email_used": email, "resume": true}))?;
             Err(Error::Invalid(SENT.into()))
         };
         let token = match (text("code"), text("challenge"), text("token")) {

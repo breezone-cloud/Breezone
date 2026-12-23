@@ -156,6 +156,7 @@ pub(super) async fn delete(State(state): State<AppState>, AdminUser(user): Admin
             accounts::forecast_solar::forget(&state).await?;
         }
         crate::db::delete_account(&state.db, &kind).await?;
+        accounts::forget_attempt(&kind);
     }
     log(&state, &user.username, &kind, false).await;
     Ok(StatusCode::NO_CONTENT)

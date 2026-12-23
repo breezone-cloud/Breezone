@@ -543,8 +543,8 @@ async fn a_service_module_answers_its_contract() {
     let _serial = SERIAL.lock().await;
     let permissions = Permissions { accounts: vec!["misbehave".into()], ..local() };
     let module = Arc::new(WasmModule::load("misbehave", &wasm("misbehave"), permissions, None).unwrap());
-    module.check_account(r#"{"token": "red"}"#).await.unwrap();
-    assert!(matches!(module.check_account(r#"{"token": "wrong"}"#).await, Err(DriverError::Invalid(m)) if m == "refused"));
+    module.check_account(r#"{"token": "red"}"#).await.0.unwrap();
+    assert!(matches!(module.check_account(r#"{"token": "wrong"}"#).await.0, Err(DriverError::Invalid(m)) if m == "refused"));
     let colors = module.query("tariff.day_color@1", "colors", &json!({"from": "2026-11-22", "until": "2026-11-22"})).await.unwrap();
     // Its colour depends on the account kept by whichever server another test started last.
     assert_eq!(colors[0]["day"], "2026-11-22", "{colors}");
@@ -580,16 +580,18 @@ async fn an_oauth_access_is_renewed_by_the_host() {
     let permissions = Permissions { accounts: vec!["misbehave".into()], oauth_token_url: Some(format!("http://{addr}/token")), ..local() };
     let module = Arc::new(WasmModule::load("misbehave", &wasm("misbehave"), permissions, None).unwrap());
 
-    let kept: Value = serde_json::from_str(&module.check_account(r#"{"client_id": "id", "client_secret": "s", "refresh_token": "old"}"#).await.unwrap()).unwrap();
+    let (checked, kept) = module.check_account(r#"{"client_id": "id", "client_secret": "s", "refresh_token": "old"}"#).await;
+    checked.unwrap();
+    let kept: Value = serde_json::from_str(&kept).unwrap();
     assert_eq!((kept["access_token"].clone(), kept["refresh_token"].clone()), (json!("fresh"), json!("new")), "{kept}");
     assert!(kept["expires_at"].as_i64().unwrap() > breezone_server::db::now() + 10_000);
     assert!(asked.lock().unwrap()[0].contains("grant_type=refresh_token") && asked.lock().unwrap()[0].contains("client_id=id"));
     // Still valid: not renewed.
     let valid = json!({"refresh_token": "new", "access_token": "fresh", "expires_at": breezone_server::db::now() + 3600}).to_string();
-    module.check_account(&valid).await.unwrap();
+    module.check_account(&valid).await.0.unwrap();
     assert_eq!(asked.lock().unwrap().len(), 1);
     // A refresh token the service refuses: the check fails.
-    assert!(module.check_account(r#"{"refresh_token": "revoked"}"#).await.is_err());
+    assert!(module.check_account(r#"{"refresh_token": "revoked"}"#).await.0.is_err());
 }
 
 /// The ESPHome module (lot L8): an encrypted node on a real connection, its handshake and listing

@@ -21,6 +21,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Netatmo · Legrand](netatmo.fr.md) | compte cloud | ✅ 🟡 🔜 |
 | [Philips Air+](philips-air.fr.md) | réseau local | 🔜 |
 | [Renson](renson.fr.md) | réseau local | ✅ |
+| [tado°](tado.fr.md) | compte cloud | 🔜 |
 
 ## Énergie : solaire, batteries, compteurs
 

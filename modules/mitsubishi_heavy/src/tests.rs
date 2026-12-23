@@ -136,13 +136,14 @@ fn a_unit_is_read_without_taking_a_place() {
     let f = unit("https", Fake { stat: COOLING.into(), mcu: "131", ..Fake::default() });
     let m = open();
     let d = m.describe().unwrap();
-    assert_eq!((d.identity.as_deref(), d.firmware.as_deref(), d.devices.len()), (Some("mitsubishi-heavy-0a1b2c3d4e5f"), Some("10"), 2));
+    assert_eq!((d.identity.as_deref(), d.firmware.as_deref(), d.devices.len()), (Some("0a1b2c3d4e5f"), Some("10"), 2));
     let states = testing::check(&m, MANIFEST);
-    assert_eq!(states["unit"], params(json!({"on": true, "mode": "cooling", "setpoint": 26.0, "room_temp": 24.0, "demand": false})));
+    assert_eq!(states["unit"], params(json!({"on": true, "mode": "cooling", "setpoint": 26.0, "room_temp": 24.0, "demand": false, "speed": 0})));
     assert_eq!(states["outside"], params(json!({"temperature": 30.0})));
     assert!(f.borrow().clients.is_empty());
     let found = MitsubishiHeavy::identify(HOST, None).unwrap();
-    assert_eq!(found.device_id.as_deref(), Some("0a1b2c3d4e5f"));
+    // The same as its identity: a unit already added is not offered again.
+    assert_eq!(found.device_id, d.identity);
 }
 
 #[test]
@@ -160,6 +161,8 @@ fn the_first_order_takes_a_place_and_the_removal_gives_it_back() {
     assert_eq!((u.on, u.mode, u.setpoint, u.fan), (false, Mode::Heat, 41, Some(2)));
     act(json!({"on": true, "setpoint": 12.0})).unwrap();
     assert_eq!(state::read(&f.borrow().stat).unwrap().setpoint, 36);
+    act(json!({"speed": 0})).unwrap();
+    assert_eq!(state::read(&f.borrow().stat).unwrap().fan, Some(0), "automatic");
     assert!(act(json!({"mode": "aux_heating"})).is_err());
     assert!(act(json!({})).is_err());
     assert_eq!(f.borrow().clients, ["phone", "breezone-0a1b2c3d4e5f"]);

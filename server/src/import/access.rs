@@ -69,6 +69,7 @@ const ACCOUNTS: &[&str] = &[
     "roborock",
     "sonoff",
     "switchbot",
+    "tado",
     "telegram",
     "tuya",
 ];

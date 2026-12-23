@@ -665,7 +665,8 @@ pub mod host {
 
     /// Keeps fields in the module's own account (a session; `Null` removes one). While the
     /// account is checked, it may change what was typed (a password kept as a hash); once kept,
-    /// never the fields of its form.
+    /// never the fields of its form. A check that fails because the service has just sent a code
+    /// adds `"resume": true`: the fields it kept come back with the next connection.
     pub fn account_update(fields: &serde_json::Value) -> Result<()> {
         imp::account_update(&fields.to_string()).map_err(Error::Invalid)
     }

@@ -126,6 +126,7 @@ const MODULES: &[(&str, &str)] = &[
     ("daikin", "daikin"),
     ("renson", "renson"),
     ("heatzy", "heatzy"),
+    ("tado", "tado"),
     ("home_connect", "homeconnect"),
     ("lg_thinq", "lg_thinq"),
     ("smartthinq_sensors", "lg_thinq"),

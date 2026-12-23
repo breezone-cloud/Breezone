@@ -13,7 +13,7 @@ const MODULES = join(SITE, "..", "modules")
 // The sections in their order on the page, with their modules. A module missing here goes to "home" and is reported, to be placed.
 const CATEGORIES = {
   bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "tasmota", "smlight", "overkiz", "energeasy_connect"],
-  climate: ["airzone", "daikin", "gree", "midea", "mitsubishi_heavy", "dyson", "philips_air", "heatzy", "hoben", "renson", "lg_thinq"],
+  climate: ["airzone", "daikin", "gree", "midea", "mitsubishi_heavy", "dyson", "philips_air", "tado", "heatzy", "hoben", "renson", "lg_thinq"],
   energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps"],
   prices: ["edf", "rte", "linky", "entsoe", "nordpool", "octopus", "pvpc", "weather", "met", "openweathermap"],
   lights: ["hue", "lifx", "elgato", "govee", "nanoleaf", "twinkly", "wled", "wiz", "yeelight", "magichome"],

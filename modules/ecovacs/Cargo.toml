@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-ecovacs"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition.workspace = true
 description = "Ecovacs Deebot robot vacuums, through the account of the Ecovacs Home app"
 

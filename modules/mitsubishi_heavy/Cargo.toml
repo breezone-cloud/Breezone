@@ -1,5 +1,5 @@
 [package]
-name = "breezone-module-mitsubishi-heavy"
+name = "breezone-module-mitsubishi_heavy"
 version = "1.0.0-beta.1"
 edition.workspace = true
 description = "Mitsubishi Heavy Industries air conditioners with a WF-RAC Wi-Fi module, on the local network"

@@ -251,6 +251,7 @@ async fn accounts_are_linked_used_and_removed() {
             "rte",
             "spotify",
             "switchbot",
+            "tado",
             "edf",
             "telegram",
             "xiaomi_cloud"
@@ -273,6 +274,7 @@ async fn accounts_are_linked_used_and_removed() {
         "roborock",
         "rte",
         "switchbot",
+        "tado",
         "xiaomi_cloud"
     ]
     .iter()
@@ -564,6 +566,127 @@ async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
     assert!(!v.to_string().contains("plex-token"), "the token is not shown: {v}");
     let (_, sources) = c.call(reqwest::Method::GET, "/api/sources", None).await;
     assert_eq!(plex_sources(&sources), 1, "its source comes with it: {sources}");
+}
+
+/// The server alone, its administrator signed in.
+async fn started(name: &str) -> Client {
+    let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+    let port = serve(breezone_server::app(state)).await;
+    let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
+    let (_, v) = c.call(reqwest::Method::POST, "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+    c.token = Some(v["access_token"].as_str().unwrap().into());
+    c
+}
+
+/// Dyson: a new challenge at each code e-mailed, and only the last one goes with `123456`.
+fn dyson(sent: Arc<Mutex<u32>>) -> Router {
+    let last = Arc::clone(&sent);
+    Router::new()
+        .route("/v1/provisioningservice/application/Android/version", get(|| async { Json(json!("5.0")) }))
+        .route("/v3/userregistration/email/userstatus", post(|| async { Json(json!({"accountStatus": "ACTIVE"})) }))
+        .route(
+            "/v3/userregistration/email/auth",
+            post(move || async move {
+                let mut n = sent.lock().unwrap();
+                *n += 1;
+                Json(json!({"challengeId": format!("challenge-{n}")}))
+            }),
+        )
+        .route(
+            "/v3/userregistration/email/verify",
+            post(move |Json(b): Json<Value>| async move {
+                let challenge = format!("challenge-{}", last.lock().unwrap());
+                if b == json!({"email": "a@example.com", "password": "secret", "challengeId": challenge, "otpCode": "123456"}) {
+                    (Code::OK, Json(json!({"token": "dyson-token"})))
+                } else {
+                    (Code::BAD_REQUEST, Json(json!({"Message": "Unable to authenticate user."})))
+                }
+            }),
+        )
+        .route("/v2/provisioningservice/manifest", get(|| async { Json(json!([])) }))
+}
+
+#[tokio::test]
+async fn an_account_with_an_emailed_code_is_linked_in_two_steps() {
+    let _serial = SERIAL.lock().await;
+    let sent = Arc::new(Mutex::new(0));
+    breezone_server::modules::wasm::redirect_for_tests("appapi.cp.dyson.com", &format!("127.0.0.1:{}", serve(dyson(Arc::clone(&sent))).await));
+    let c = started("dyson").await;
+    let connect = |code: &'static str| c.call(reqwest::Method::PUT, "/api/accounts/dyson_cloud", Some(json!({"email": "a@example.com", "password": "secret", "code": code})));
+
+    let (s, v) = connect("").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    assert!(!v.to_string().contains("challenge"), "{v}");
+    let (s, v) = connect("000000").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone()), (StatusCode::OK, json!("ok")), "{v}");
+    assert_eq!(*sent.lock().unwrap(), 1, "one e-mail only, a mistyped code included");
+
+    // Nothing is left of the attempt: another account starts from the beginning.
+    c.call(reqwest::Method::DELETE, "/api/accounts/dyson_cloud", None).await;
+    assert_eq!(connect("123456").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(*sent.lock().unwrap(), 2);
+    // Removed while it waits: the attempt goes too.
+    c.call(reqwest::Method::DELETE, "/api/accounts/dyson_cloud", None).await;
+    assert_eq!(connect("123456").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(*sent.lock().unwrap(), 3);
+}
+
+/// tado°: each refresh token serves once, the access it gives has already expired; `busy`, it
+/// refuses to say whose account it is.
+fn tado(busy: Arc<Mutex<bool>>) -> Router {
+    let valid = Arc::new(Mutex::new(0));
+    Router::new()
+        .route("/oauth2/device_authorize", post(|| async { Json(json!({"device_code": "D", "user_code": "AB12", "verification_uri": "https://login.tado.com/oauth2/device"})) }))
+        .route(
+            "/oauth2/token",
+            post(move |Form(f): Form<HashMap<String, String>>| async move {
+                let mut n = valid.lock().unwrap();
+                if f.get("refresh_token").is_some_and(|r| *r != format!("refresh-{n}")) {
+                    return (Code::BAD_REQUEST, Json(json!({"error": "invalid_grant"})));
+                }
+                *n += 1;
+                (Code::OK, Json(json!({"access_token": "access", "refresh_token": format!("refresh-{n}"), "expires_in": 0})))
+            }),
+        )
+        .route(
+            "/api/v2/me",
+            get(move || async move {
+                if *busy.lock().unwrap() {
+                    return (Code::TOO_MANY_REQUESTS, Json(Value::Null));
+                }
+                (Code::OK, Json(json!({"homes": [{"id": 7, "name": "Maison"}]})))
+            }),
+        )
+        .route("/api/v2/homes/7", get(|| async { Json(json!({"generation": "PRE_LINE_X"})) }))
+}
+
+#[tokio::test]
+async fn a_failed_test_keeps_the_access_it_renewed() {
+    let _serial = SERIAL.lock().await;
+    let busy = Arc::new(Mutex::new(false));
+    let to = format!("127.0.0.1:{}", serve(tado(Arc::clone(&busy))).await);
+    for host in ["login.tado.com", "my.tado.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("tado").await;
+    let (s, v) = c.call(reqwest::Method::PUT, "/api/accounts/tado", Some(json!({}))).await;
+    assert_eq!((s, v["state"].clone()), (StatusCode::OK, json!("pending")), "{v}");
+    let test = || c.call(reqwest::Method::POST, "/api/accounts/tado/test", None);
+    let (_, v) = test().await;
+    assert_eq!(v["state"], "ok", "{v}");
+    *busy.lock().unwrap() = true;
+    for _ in 0..2 {
+        let (_, v) = test().await;
+        assert_eq!(v["state"], "error", "{v}");
+        assert!(!v.to_string().contains("refresh-"), "{v}");
+    }
+    *busy.lock().unwrap() = false;
+    let (_, v) = test().await;
+    assert_eq!(v["state"], "ok", "still linked: {v}");
 }
 
 /// A Telegram bot: who wrote to it, and what it was asked to send.

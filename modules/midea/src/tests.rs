@@ -216,10 +216,12 @@ fn drives(m: &Midea) {
     let read = |m: &Midea| m.read().unwrap().remove(0).1;
     let st = &testing::check(m, MANIFEST)["unit"];
     assert_eq!((&st["on"], &st["mode"], &st["setpoint"], &st["room_temp"]), (&json!(true), &json!("cooling"), &json!(21.0), &json!(21.0)));
-    assert!(!st.contains_key("speed"), "automatic");
+    assert_eq!(st["speed"], json!(0), "automatic");
     m.act("unit", "climate.zone", "set", &params(json!({"mode": "heating", "setpoint": 19.5, "speed": 50}))).unwrap();
     let st = read(m);
     assert_eq!((&st["on"], &st["mode"], &st["setpoint"], &st["speed"]), (&json!(true), &json!("heating"), &json!(19.5), &json!(60)));
+    m.act("unit", "climate.zone", "set", &params(json!({"speed": 0}))).unwrap();
+    assert_eq!(read(m)["speed"], json!(0), "automatic again");
     m.act("unit", "climate.zone", "set", &params(json!({"on": false}))).unwrap();
     let st = read(m);
     assert_eq!((&st["on"], &st["mode"], &st["setpoint"]), (&json!(false), &json!("stop"), &json!(19.5)));

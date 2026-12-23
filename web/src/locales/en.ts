@@ -51,6 +51,24 @@ const en: Record<string, string> = {
   Gaz: "Gas",
   Naturel: "Natural",
   "Vitesse {n}": "Speed {n}",
+  "Compte tado° (cloud), relié par un code":
+    "tado° account (cloud), linked with a code",
+  "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°":
+    "about every 25 min; every minute with a tado° subscription",
+  "marche, mode, consigne, température et humidité des pièces, demande de chauffage, eau chaude, présence":
+    "on, mode, setpoint, temperature and humidity of the rooms, heating demand, hot water, presence",
+  "marche, mode, consigne, ventilation des climatiseurs, eau chaude, mode absent, retour aux plannings":
+    "on, mode, setpoint, fan of the air conditioners, hot water, away mode, back to the schedules",
+  "Sans abonnement, tado° accepte 100 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici dure ce que vous avez choisi dans l'appli tado° pour chaque pièce. En local, un tado° V3+ s'ajoute aussi par HomeKit et un tado° X par Matter.":
+    "Without a subscription, tado° takes 100 requests a day: Breezone spreads its readings and keeps some for your orders. A change made here lasts as chosen in the tado° app for each room. Locally, a tado° V3+ can also be added through HomeKit and a tado° X through Matter.",
+  "Le compte tado°, relié par un code sur le site de tado° : Breezone ne voit pas votre mot de passe.":
+    "The tado° account, linked with a code on the site of tado°: Breezone does not see your password.",
+  "Connectez : Breezone affiche un code, à confirmer sur le site de tado° dans les 5 minutes.":
+    "Connect: Breezone shows a code, to confirm on the site of tado° within 5 minutes.",
+  "Les pièces apparaissent ensuite toutes seules.":
+    "The rooms then appear by themselves.",
+  "Désactivé : Breezone ne lit plus les pièces tado°, qui suivent leurs plannings.":
+    "Off: Breezone no longer reads the tado° rooms, which follow their schedules.",
   "Climatiseurs déjà connectés au Wi-Fi avec l'appli MSmartHome ou NetHome Plus. Pour un appareil récent, donnez l'e-mail et le mot de passe de cette appli : Breezone demande la clé de l'appareil à Midea, la garde, puis le pilote sans cloud. Donnez une adresse fixe à l'unité dans la box.":
     "Air conditioners already connected to the Wi-Fi with the MSmartHome or NetHome Plus app. For a recent unit, give the e-mail and password of that app: Breezone asks Midea for the key of the unit, keeps it, then drives it without the cloud. Give the unit a fixed address in your router.",
   "API locale du module Wi-Fi Gree (UDP chiffré) : sans compte":

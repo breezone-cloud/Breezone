@@ -1985,6 +1985,7 @@ export type AccountKind =
   | "meross_cloud"
   | "xiaomi_cloud"
   | "dyson_cloud"
+  | "tado"
   | "homeconnect"
   | "switchbot"
   | "roborock"

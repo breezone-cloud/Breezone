@@ -103,11 +103,22 @@ fn label(wifi: &str, password: &str) -> Option<Key> {
 }
 
 impl Dyson {
+    /// The key that opened this machine the last time, the account being there or not.
+    fn kept(&self) -> Option<Key> {
+        let v: Value = serde_json::from_slice(&host::store_get("key")?).ok()?;
+        let text = |k: &str| v[k].as_str().map(str::to_string);
+        let key = Key { serial: text("serial")?, kind: text("type")?, password: text("key")?, name: text("name") };
+        // Another machine may have been chosen for this source.
+        self.serial.as_ref().is_none_or(|s| *s == key.serial).then_some(key)
+    }
+
     fn keys(&self) -> Result<Vec<Key>> {
         if let Some(k) = &self.label {
             return Ok(vec![k.clone()]);
         }
-        let account = host::account("dyson_cloud").map_err(|_| Error::Invalid(NO_KEY.into()))?;
+        let kept = self.kept();
+        // Switched off or removed: the key already learned is enough.
+        let account = host::account("dyson_cloud").unwrap_or(Value::Null);
         let mut keys: Vec<Key> = account["devices"]
             .as_object()
             .into_iter()
@@ -118,9 +129,11 @@ impl Dyson {
             })
             .collect();
         // The one of this address, when the search or a former connection told it.
-        let known = self.serial.clone().or_else(|| host::store_get("serial").and_then(|s| String::from_utf8(s).ok()));
+        let known = self.serial.clone().or_else(|| kept.as_ref().map(|k| k.serial.clone()));
         if let Some(k) = keys.iter().find(|k| known.as_deref() == Some(k.serial.as_str())) {
             keys = vec![k.clone()];
+        } else if let Some(k) = kept {
+            keys.insert(0, k);
         }
         if keys.is_empty() {
             return Err(Error::Invalid(NO_KEY.into()));
@@ -146,7 +159,8 @@ impl Dyson {
         for key in self.keys()? {
             if let Some(link) = self.open_with(&key)? {
                 if self.label.is_none() {
-                    host::store_set("serial", Some(key.serial.as_bytes()));
+                    let kept = json!({"serial": key.serial, "type": key.kind, "key": key.password, "name": key.name});
+                    host::store_set("key", Some(kept.to_string().as_bytes()));
                 }
                 return Ok(link);
             }

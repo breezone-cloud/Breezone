@@ -21,6 +21,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
 | [Philips Air+](philips-air.md) | local network | 🔜 |
 | [Renson](renson.md) | local network | ✅ |
+| [tado°](tado.md) | cloud account | 🔜 |
 
 ## Energy: solar, batteries, meters
 

@@ -221,6 +221,14 @@ fn the_account_gives_the_key() {
     assert_eq!(testing::subscribed().len(), 2);
     open(json!({"host": "192.168.1.71"})).describe().unwrap();
     assert_eq!(testing::subscribed().len(), 3);
+    // The account switched off or removed, or without this machine: the key learned is enough.
+    let another = "AB1-EU-XYZ9999Z";
+    for left in [Value::Null, json!({"devices": {}})] {
+        testing::account("dyson_cloud", &left);
+        assert_eq!(open(json!({"host": "192.168.1.71", "device_id": "AB1-EU-XYZ0000A"})).describe().unwrap().devices[0].name, "Salon");
+        open(json!({"host": "192.168.1.71"})).describe().unwrap();
+        assert!(open(json!({"host": "192.168.1.71", "device_id": another})).describe().is_err(), "the key of another machine");
+    }
     testing::account("dyson_cloud", &account("BBBB"));
     assert!(matches!(open(json!({"host": "192.168.1.71", "device_id": "AB1-EU-XYZ0000A"})).describe(), Err(Error::Invalid(m)) if m == REFUSED));
     let found = Dyson::identify("192.168.1.71", Some(&json!({"name": "438K_AB1-EU-XYZ0000A"}))).unwrap();

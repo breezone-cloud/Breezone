@@ -264,8 +264,10 @@ impl Driver for Midea {
         if let Some(t) = s.room {
             st.insert("room_temp".into(), json!(t));
         }
-        if (1..=100).contains(&s.fan) {
-            st.insert("speed".into(), json!(s.fan));
+        match s.fan {
+            v @ 1..=100 => _ = st.insert("speed".into(), json!(v)),
+            state::AUTO_FAN => _ = st.insert("speed".into(), json!(0)),
+            _ => {}
         }
         st.insert("demand".into(), json!(s.on));
         Ok(vec![("unit".into(), st)])
@@ -291,7 +293,7 @@ impl Driver for Midea {
         }
         if let Some(v) = params.get("speed").and_then(Value::as_f64) {
             // Its five speeds: every unit takes them, not all the values between.
-            s.fan = ((v / 20.0).ceil().clamp(1.0, 5.0) * 20.0) as u8;
+            s.fan = if v <= 0.0 { state::AUTO_FAN } else { ((v / 20.0).ceil().clamp(1.0, 5.0) * 20.0) as u8 };
         }
         if s == before && params.is_empty() {
             return Err(Error::Invalid("nothing to change".into()));

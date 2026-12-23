@@ -74,6 +74,7 @@ export const BRAND: Record<string, string> = {
   dyson: "Dyson",
   dyson_cloud: "Dyson",
   philips_air: "Philips",
+  tado: "tado°",
   elgato: "Elgato",
   plex: "Plex",
   spotify: "Spotify",

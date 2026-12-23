@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.14] - 2026-12-23
+
 ### Added
 
 - Midea air conditioners and the brands with the same Wi-Fi module (Comfee, Inventor, Kaisai, Qlima…),
@@ -16,6 +18,9 @@ All notable changes are documented here. The format follows
   the Dyson account.
 - Philips air purifiers, humidifiers, fans and heaters of the Air+ app, on the local network, without an
   account.
+- tado° (V3+ and X), through the tado° account linked with a code: rooms, hot water, air conditioners, away
+  mode and back to the schedules. The readings keep within the 100 requests a day of an account without a
+  subscription.
 - Overview: a block for the Internet connection, with its download and upload speed, its response time
   and its outages on one chart, over 24 hours or 7 days. Outages are recorded from this version on.
 - Adding a block: a search over all the blocks.
@@ -28,6 +33,9 @@ All notable changes are documented here. The format follows
 ### Fixed
 
 - Charts of a generic measure show its unit.
+- Ecovacs: the code received by e-mail is accepted when the account is connected; each attempt asked for
+  another one.
+- Accounts: testing one while its service is out of reach or too busy no longer loses its link.
 
 ## [0.20.0-beta.13] - 2026-12-23
 

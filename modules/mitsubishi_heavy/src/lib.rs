@@ -223,7 +223,7 @@ impl Driver for MitsubishiHeavy {
         if told.unit.outside.is_some() {
             devices.push(device("outside", "environment.sensor", &["environment.sensor@1"], "Climatiseur Mitsubishi Heavy · extérieur"));
         }
-        Ok(Described { model: "Mitsubishi Heavy WF-RAC".into(), firmware: told.firmware, identity: Some(format!("mitsubishi-heavy-{}", who.id.to_lowercase())), devices })
+        Ok(Described { model: "Mitsubishi Heavy WF-RAC".into(), firmware: told.firmware, identity: Some(who.id.to_lowercase()), devices })
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
@@ -235,7 +235,7 @@ impl Driver for MitsubishiHeavy {
         if let Some(t) = u.room {
             st.insert("room_temp".into(), json!(t));
         }
-        if let Some(f) = u.fan.filter(|f| *f > 0) {
+        if let Some(f) = u.fan {
             st.insert("speed".into(), json!(f * 25));
         }
         st.insert("demand".into(), json!(u.on && u.compressor));
@@ -273,7 +273,8 @@ impl Driver for MitsubishiHeavy {
             u.setpoint = halves(t, u.mode);
         }
         if let Some(v) = params.get("speed").and_then(Value::as_f64) {
-            u.fan = Some((v / 25.0).ceil().clamp(1.0, 4.0) as u8);
+            // 0 is automatic, for Breezone as for the unit.
+            u.fan = Some((v / 25.0).ceil().clamp(0.0, 4.0) as u8);
         }
         self.order(told.recent, &u)?;
         host::changed();

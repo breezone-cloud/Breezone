@@ -44,6 +44,7 @@ fn the_code_then_the_keys() {
     testing::account("dyson_cloud", &json!({"email": "user@example.com", "password": "secret"}));
     assert!(matches!(Account::check(), Err(Error::Invalid(m)) if m == SENT));
     let mut a = kept();
+    assert_eq!(a["resume"], true, "the challenge goes with the code");
     a["code"] = json!("000000");
     testing::account("dyson_cloud", &a);
     assert!(matches!(Account::check(), Err(Error::Invalid(m)) if m == REFUSED));

@@ -8,6 +8,7 @@ import {
   CloudSun,
   ExternalLink,
   FileUp,
+  Flame,
   Gauge,
   House,
   Loader2,
@@ -417,6 +418,24 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     ],
     off: t(
       "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
+    ),
+  },
+  tado: {
+    title: "tado°",
+    icon: Flame,
+    description: t(
+      "Le compte tado°, relié par un code sur le site de tado° : Breezone ne voit pas votre mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez : Breezone affiche un code, à confirmer sur le site de tado° dans les 5 minutes."
+      ),
+      t("Les pièces apparaissent ensuite toutes seules."),
+    ],
+    link: { url: "https://www.tado.com", label: "tado.com" },
+    fields: [],
+    off: t(
+      "Désactivé : Breezone ne lit plus les pièces tado°, qui suivent leurs plannings."
     ),
   },
   xiaomi_cloud: {

@@ -270,7 +270,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "breezone-module-dyson-cloud"
+name = "breezone-module-dyson_cloud"
 version = "1.0.0-beta.1"
 dependencies = [
  "aes 0.9.4",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-ecovacs"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "aes-gcm",
  "base64",
@@ -601,7 +601,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "breezone-module-mitsubishi-heavy"
+name = "breezone-module-mitsubishi_heavy"
 version = "1.0.0-beta.1"
 dependencies = [
  "base64",
@@ -703,7 +703,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "breezone-module-philips-air"
+name = "breezone-module-philips_air"
 version = "1.0.0-beta.1"
 dependencies = [
  "aes 0.9.4",
@@ -871,6 +871,13 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-synology_dsm"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-tado"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",

@@ -631,21 +631,12 @@ impl breezone::module::host::Host for HostState {
                 return Err("this module is not an account".into());
             }
             let update: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&fields).map_err(|e| e.to_string())?;
-            let merge = |fields: &mut serde_json::Map<String, serde_json::Value>| {
-                for (k, v) in &update {
-                    if v.is_null() {
-                        fields.remove(k);
-                    } else {
-                        fields.insert(k.clone(), v.clone());
-                    }
-                }
-            };
             // While it is checked: what it keeps of what was typed (a password made a hash…).
             {
                 let mut checked = self.ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(text) = checked.as_ref() {
                     let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text).unwrap_or_default();
-                    merge(&mut fields);
+                    merge(&mut fields, &update);
                     *checked = Some(serde_json::Value::Object(fields).to_string());
                     return Ok(());
                 }
@@ -654,15 +645,8 @@ impl breezone::module::host::Host for HostState {
             if let Some(k) = update.keys().find(|k| self.permissions.account_fields.contains(k)) {
                 return Err(format!("{k}: a field of the account's form, changed only by the user"));
             }
-            let lock = oauth_lock(&kind);
-            let _one = lock.lock().await;
             let (db, key) = context().ok_or("no account here")?;
-            let row = crate::db::account(&db, &kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
-            let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(&key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
-            let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&secret).map_err(|e| e.to_string())?;
-            merge(&mut fields);
-            let config: serde_json::Value = serde_json::from_str(&row.config).unwrap_or_default();
-            crate::accounts::save_in(&db, &key, &kind, &config, &serde_json::Value::Object(fields), row.expires_at).await.map_err(|e| e.message.en)
+            update_account(&db, &key, &kind, &update).await
         }
         .await;
         self.waited += started.elapsed();
@@ -1276,6 +1260,30 @@ fn oauth_lock(kind: &str) -> Arc<tokio::sync::Mutex<()>> {
     Arc::clone(LOCKS.lock().unwrap_or_else(|e| e.into_inner()).entry(kind.to_string()).or_default())
 }
 
+/// Writes `update` over `fields`; a null removes its field.
+fn merge(fields: &mut serde_json::Map<String, serde_json::Value>, update: &serde_json::Map<String, serde_json::Value>) {
+    for (k, v) in update {
+        if v.is_null() {
+            fields.remove(k);
+        } else {
+            fields.insert(k.clone(), v.clone());
+        }
+    }
+}
+
+/// Changes some of the secret fields of an account already kept.
+pub(crate) async fn update_account(db: &crate::db::Db, key: &crate::crypto::Key, kind: &str, update: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
+    let lock = oauth_lock(kind);
+    let _one = lock.lock().await;
+    let row = crate::db::account(db, kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
+    let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
+    let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&secret).map_err(|e| e.to_string())?;
+    merge(&mut fields, update);
+    let expires = update.get("expires_at").and_then(|v| v.as_i64()).or(row.expires_at);
+    let config: serde_json::Value = serde_json::from_str(&row.config).unwrap_or_default();
+    crate::accounts::save_in(db, key, kind, &config, &serde_json::Value::Object(fields), expires).await.map_err(|e| e.message.en)
+}
+
 /// Trades the refresh token of an account for a new access (and a new refresh token when the
 /// service gives one), at an address the module may reach.
 async fn renew_oauth(permissions: &Permissions, token_url: &str, fields: &mut serde_json::Map<String, serde_json::Value>, now: i64) -> Result<(), String> {
@@ -1818,19 +1826,23 @@ impl WasmModule {
         tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_driver().call_probe(&mut store, host)).await.ok()?.ok()?
     }
 
-    /// Checks the module's own account (`fields`: those of its form, as JSON) before it is kept;
-    /// the fields to keep (an OAuth access renewed during the check comes with them).
-    pub async fn check_account(&self, fields: &str) -> Result<String, DriverError> {
+    /// Checks the module's own account (`fields`: those of its form, as JSON) before it is kept:
+    /// how it went, and the fields to keep. Those matter when it fails too: an OAuth access renewed
+    /// during the check has already replaced the former one.
+    pub async fn check_account(&self, fields: &str) -> (Result<(), DriverError>, String) {
         let ctx = self.one_shot();
         *ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(fields.to_string());
-        let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
-        tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_check(&mut store))
-            .await
-            .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
-            .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?
-            .map_err(from_wit)?;
+        let checked = async {
+            let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
+            tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_check(&mut store))
+                .await
+                .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
+                .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?
+                .map_err(from_wit)
+        }
+        .await;
         let kept = ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        Ok(kept.unwrap_or_else(|| fields.to_string()))
+        (checked, kept.unwrap_or_else(|| fields.to_string()))
     }
 
     /// A query of a service contract (`contract`: "tariff.day_color@1"), in an instance of its own;

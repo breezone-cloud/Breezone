@@ -1658,6 +1658,23 @@ const DRIVER: Record<
       "Appareils déjà connectés au Wi-Fi avec l'appli Air+. Donnez une adresse fixe à l'appareil dans la box."
     ),
   },
+  tado: {
+    icon: Flame,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Compte tado° (cloud), relié par un code"),
+    every: t(
+      "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°"
+    ),
+    reads: t(
+      "marche, mode, consigne, température et humidité des pièces, demande de chauffage, eau chaude, présence"
+    ),
+    writes: t(
+      "marche, mode, consigne, ventilation des climatiseurs, eau chaude, mode absent, retour aux plannings"
+    ),
+    note: t(
+      "Sans abonnement, tado° accepte 100 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici dure ce que vous avez choisi dans l'appli tado° pour chaque pièce. En local, un tado° V3+ s'ajoute aussi par HomeKit et un tado° X par Matter."
+    ),
+  },
   heatzy: {
     icon: Flame,
     tone: "bg-warning/15 text-warning",
