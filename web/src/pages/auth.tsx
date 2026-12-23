@@ -137,8 +137,9 @@ export function SetupPage() {
     if (password !== confirm)
       throw new Error(t("Les mots de passe ne correspondent pas"))
     await api.setup(username, password)
-    await qc.invalidateQueries({ queryKey: ["setup"] })
+    // First: from /login, the routes of a set up server would send to the home page.
     navigate("/bienvenue", { replace: true })
+    await qc.invalidateQueries({ queryKey: ["setup"] })
   })
   return (
     <AuthLayout

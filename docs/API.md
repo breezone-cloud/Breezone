@@ -1111,7 +1111,7 @@ outils de la box (`sun`, `backup`…) et celles sans module ni appareil ne sont 
 L'import : `{source, home, started_at, finished_at, running, interrupted, rooms:{created, merged},
 modules:[id installés], integrations:{total, done}, already, devices:{expected, found, placed}, silent:[nom],
 routines, automations, pending:[nom], tasks:[{key, kind, title, module, devices, names, notes:[{name, reason}], error, done}], missing, containers}`. `interrupted` : le serveur s'est
-arrêté avant la fin, ce qui est ajouté reste. `silent` : les sources ajoutées qui n'ont pas encore
+arrêté avant la fin, ce qui est ajouté reste. `silent` : les sources ajoutées et le WebServer Airzone qui n'ont pas encore
 répondu ; leurs appareils sont rangés dans leur pièce dès qu'elles répondent, pendant 7 jours. `kind`
 ∈ `account | pair | address` (comme `need`) `| module` (module impossible à installer) `| refused`
 (accès refusé par le module, voir `error`) `| zigbee2mqtt | zha | zwave_js | matter | scenes |

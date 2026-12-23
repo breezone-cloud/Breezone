@@ -110,10 +110,17 @@ pub(super) async fn create_installation(
     AdminUser(admin): AdminUser,
     Json(req): Json<InstallationInput>,
 ) -> ApiResult<(StatusCode, Json<InstallationView>)> {
-    let (name, host) = validate_installation(&req, false)?;
-    validate_place(&req)?;
+    let id = add_webserver(&state, &req, &admin.username).await?;
+    let view = state.hub.installation(id).await.ok_or_else(|| ApiError::internal("installation not loaded"))?;
+    Ok((StatusCode::CREATED, Json(Access::of(&state.db, &admin).await?.apply(view))))
+}
+
+/// Adds an Airzone WebServer (see `db::add_webserver`), reads it once, and gives its installation.
+pub(super) async fn add_webserver(state: &AppState, req: &InstallationInput, who: &str) -> ApiResult<i64> {
+    let (name, host) = validate_installation(req, false)?;
+    validate_place(req)?;
     let inst = db::add_webserver(&state.db, &name, &host, req.port, req.enabled).await?;
-    save_place(&state, inst.id, &req, None).await?;
+    save_place(state, inst.id, req, None).await?;
     if let Some(record) = req.record_demand {
         db::set_installation_record_demand(&state.db, inst.id, record).await?;
     }
@@ -124,18 +131,17 @@ pub(super) async fn create_installation(
             "system",
             "info",
             Some(inst.id),
-            Some(&admin.username),
+            Some(who),
             crate::text!("Installation « {0} » ajoutée ({1}:{2})", "Installation “{0}” added ({1}:{2})", "Instalación «{0}» añadida ({1}:{2})", name, host, req.port),
             None,
         )
         .await;
     state.hub.poll_one(inst.id).await;
     // Same WebServer as an installation of the Airzone account: link them (no duplicate).
-    if let Err(e) = cloud::auto_link(&state, inst.id, &admin.username).await {
+    if let Err(e) = cloud::auto_link(state, inst.id, who).await {
         tracing::warn!("cannot link to Airzone Cloud: {}", e.message.en);
     }
-    let view = state.hub.installation(inst.id).await.ok_or_else(|| ApiError::internal("installation not loaded"))?;
-    Ok((StatusCode::CREATED, Json(Access::of(&state.db, &admin).await?.apply(view))))
+    Ok(inst.id)
 }
 
 pub(super) async fn update_installation(

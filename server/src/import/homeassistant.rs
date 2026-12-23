@@ -279,6 +279,8 @@ struct HaEntry {
     subentries: Value,
     #[serde(default)]
     disabled_by: Option<String>,
+    #[serde(default)]
+    source: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -394,7 +396,8 @@ fn read_config(plain: Box<dyn BufRead + '_>, home: &mut Home, raw: &mut Raw) -> 
                     .data
                     .entries
                     .into_iter()
-                    .filter(|e| e.disabled_by.is_none())
+                    // "ignore": found on the network and dismissed by the user, never set up.
+                    .filter(|e| e.disabled_by.is_none() && e.source.as_deref() != Some("ignore"))
                     .map(|e| Integration {
                         host: host_of(&e.data),
                         settings: Secret::new(serde_json::json!({"data": e.data, "options": e.options, "subentries": e.subentries}).to_string()),

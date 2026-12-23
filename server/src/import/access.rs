@@ -177,6 +177,12 @@ fn wipe(v: &mut Value) {
     }
 }
 
+/// Where the Airzone WebServer of an integration is: its host and its port.
+pub fn webserver(i: &Integration) -> Option<(String, i64)> {
+    let k = Kept(serde_json::from_str(i.settings.expose()).unwrap_or(Value::Null));
+    Some((k.host()?, k.port().map_or(3000, |p| p as i64)))
+}
+
 /// Fields of a form, those absent left out.
 fn form(fields: &[(&str, Option<String>)]) -> Fields {
     Fields(fields.iter().filter_map(|(k, v)| Some(((*k).to_string(), Value::String(v.clone()?)))).collect())

@@ -16,6 +16,7 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::hvac::InstallationInput;
 use super::radio_state::{self, Containers};
 use super::sources::SourceInput;
 use crate::accounts;
@@ -70,6 +71,9 @@ struct Moved {
     expected: usize,
     placed: usize,
     sources: Vec<i64>,
+    /// The installations whose Airzone WebServer was added.
+    #[serde(default)]
+    webservers: Vec<i64>,
     tasks: Vec<Task>,
     waiting: Vec<Waiting>,
     /// The scenes and the automations whose devices are not all there yet.
@@ -215,8 +219,8 @@ pub(super) struct View {
     integrations: Progress,
     already: usize,
     devices: Devices,
-    /// The sources added that have not answered yet, by name: their devices are put in their rooms
-    /// as soon as they do.
+    /// The sources and the WebServers added that have not answered yet, by name: the devices of the
+    /// sources are put in their rooms as soon as they do.
     silent: Vec<String>,
     missing: Missing,
     routines: usize,
@@ -245,6 +249,11 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
     for s in db::list_sources(&state.db).await?.into_iter().filter(|s| mine.contains(&s.id) && s.enabled) {
         if state.drivers.status(s.id).await.is_none_or(|st| st.state != "online") {
             silent.push(s.name);
+        }
+    }
+    for id in &m.webservers {
+        if let Some(i) = state.hub.installation(*id).await.filter(|i| i.airzone && i.enabled && i.connection.state != "online") {
+            silent.push(format!("Airzone ({})", i.name));
         }
     }
     let mut tasks = m.tasks;
@@ -407,6 +416,27 @@ async fn import(state: &AppState, who: &str, session: Session, input: RunInput) 
         .collect();
 
     let mut tasks: Vec<Task> = vec![];
+    for i in home.integrations.iter().filter(|i| wanted.contains(i.id.as_str())) {
+        let mut added = None;
+        let mut already = false;
+        match mapping::fate(&i.kind) {
+            Some(Fate::Webserver) => match webserver(state, who, home, i).await {
+                Ok(Webserver::Added(id)) => added = Some(id),
+                Ok(Webserver::Here) => already = true,
+                // Told with what is left.
+                Ok(Webserver::Unknown) => {}
+                Err(e) => tasks.push(refused(home, i, crate::cloud::ACCOUNT, &e)),
+            },
+            Some(Fate::AirzoneAccount) => {}
+            _ => continue,
+        }
+        change(state, |m| {
+            m.webservers.extend(added);
+            m.already += usize::from(already);
+            m.integrations.done += 1;
+        })
+        .await?;
+    }
     // Those not chosen whose access does not carry over are still told, without their module.
     let refused = install(state, who, chosen.iter().map(|(_, m)| *m).collect()).await?;
     let mut added = vec![];
@@ -545,6 +575,32 @@ fn count(home: &Home, i: &Integration) -> usize {
     access::devices_of(home, &i.id).count()
 }
 
+fn refused(home: &Home, i: &Integration, module: &str, e: &ApiError) -> Task {
+    Task { title: title(i), module: Some(module.into()), devices: count(home, i), error: Some(label(e)), ..Task::new(format!("integration:{}", i.id), Kind::Refused) }
+}
+
+enum Webserver {
+    Added(i64),
+    /// This server already drives it.
+    Here,
+    /// The box did not keep its address.
+    Unknown,
+}
+
+/// The Airzone WebServer of an integration: in the home of this server that has none, which keeps
+/// its name, else as another installation, named as the box named its home.
+async fn webserver(state: &AppState, who: &str, home: &Home, i: &Integration) -> ApiResult<Webserver> {
+    let Some((host, port)) = access::webserver(i) else { return Ok(Webserver::Unknown) };
+    let ours: Vec<_> = db::list_installations(&state.db).await?.into_iter().filter(db::Installation::is_local).collect();
+    if ours.iter().any(|o| o.port == port && access::bare_host(&o.host) == access::bare_host(&host)) {
+        return Ok(Webserver::Here);
+    }
+    let named = home.name.as_deref().map(short).filter(|n| !n.is_empty() && ours.iter().all(db::Installation::has_airzone));
+    let name = named.unwrap_or_else(|| db::HOME_NAME.into());
+    let input = InstallationInput { name, host, port, enabled: true, record_demand: None, location: None, country: None };
+    Ok(Webserver::Added(super::hvac::add_webserver(state, &input, who).await?))
+}
+
 fn reconnect(home: &Home, i: &Integration, module: &str) -> Task {
     let kind = match access::need(module) {
         Need::Account => Kind::Account,
@@ -572,13 +628,7 @@ async fn take(state: &AppState, who: &str, home: &Home, i: &Integration, module:
     };
     let waiting = |source_id: i64, device: Option<&str>| Waiting { source_id, wanted: wanted(device), seen: vec![], since: chrono::Utc::now().timestamp(), ours: false };
     let ours = |source_id: i64, device: Option<&str>| Waiting { ours: true, ..waiting(source_id, device) };
-    let refused = |e: &ApiError| Task {
-        title: title(i),
-        module: Some(module.into()),
-        devices: count(home, i),
-        error: Some(label(e)),
-        ..Task::new(format!("integration:{}", i.id), Kind::Refused)
-    };
+    let refused = |e: &ApiError| refused(home, i, module, e);
     let mut taken = Taken::default();
     if m.has(Role::Account) {
         if has(state, module).await? {
@@ -638,12 +688,12 @@ async fn known(state: &AppState, module: &str, a: &Access) -> ApiResult<Option<i
         .map(|s| s.id))
 }
 
-/// What the import does not do by itself: the radio networks, the account of Airzone.
+/// What the import does not do by itself: the radio networks, the account of Airzone, a WebServer
+/// whose address is unknown.
 async fn left(state: &AppState, home: &Home) -> ApiResult<Vec<Task>> {
     let kinds: HashMap<&str, Option<Fate>> = home.integrations.iter().map(|i| (i.id.as_str(), mapping::fate(&i.kind))).collect();
     let mut radios: Vec<(Kind, &str, Vec<String>)> =
         vec![(Kind::Zigbee2mqtt, "radio:zigbee2mqtt", vec![]), (Kind::Zha, "radio:zha", vec![]), (Kind::ZwaveJs, "radio:zwave_js", vec![]), (Kind::Matter, "radio:matter", vec![])];
-    let mut airzone = 0;
     for d in &home.devices {
         let fate =
             if mapping::is_zigbee2mqtt(&d.identifiers) { Some(Fate::Radio(Radio::Zigbee2mqtt)) } else { d.integration.as_deref().and_then(|i| kinds.get(i).copied().flatten()) };
@@ -652,10 +702,6 @@ async fn left(state: &AppState, home: &Home) -> ApiResult<Vec<Task>> {
             Some(Fate::Radio(Radio::Zha)) => 1,
             Some(Fate::Radio(Radio::ZwaveJs)) => 2,
             Some(Fate::Radio(Radio::Matter)) => 3,
-            Some(Fate::Builtin) => {
-                airzone += 1;
-                continue;
-            }
             _ => continue,
         };
         radios[n].2.push(d.name.clone());
@@ -667,8 +713,23 @@ async fn left(state: &AppState, home: &Home) -> ApiResult<Vec<Task>> {
     };
     let mut out: Vec<Task> =
         radios.into_iter().filter(|(.., names)| !names.is_empty()).map(|(kind, key, names)| Task { devices: names.len(), names: list(names), ..Task::new(key, kind) }).collect();
-    if airzone > 0 && db::list_installations(&state.db).await?.is_empty() {
-        out.push(Task { title: Some("Airzone".into()), module: Some("airzone".into()), devices: airzone, ..Task::new("airzone", Kind::Account) });
+    let airzone = |i: &Integration, title: &str, kind| Task {
+        title: Some(title.into()),
+        module: Some(crate::cloud::ACCOUNT.into()),
+        devices: count(home, i),
+        ..Task::new(format!("integration:{}", i.id), kind)
+    };
+    let of = |fate| home.integrations.iter().find(move |i| mapping::fate(&i.kind) == Some(fate));
+    if let Some(i) = of(Fate::Webserver).filter(|i| access::webserver(i).is_none()) {
+        if !db::list_installations(&state.db).await?.iter().any(|o| o.is_local() && o.has_airzone()) {
+            out.push(airzone(i, "Airzone", Kind::Address));
+        }
+    }
+    if let Some(i) = of(Fate::AirzoneAccount) {
+        if !accounts::list(state).await?.iter().any(|a| a.kind == crate::cloud::ACCOUNT && a.connected && !a.service) {
+            // Never the title the box gave it: it is most often the e-mail of the account.
+            out.push(airzone(i, "Airzone Cloud", Kind::Account));
+        }
     }
     Ok(out)
 }

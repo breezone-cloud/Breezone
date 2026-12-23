@@ -19,6 +19,10 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Moving in from another box: the Airzone WebServer comes along with its address, and the Airzone
+  account to connect again is always listed with what is left to do. The devices found and dismissed
+  in the former box are no longer listed as integrations.
+- The welcome assistant opens after the first account is created, even from the sign-in address.
 - ESPHome 1.0.2: the nodes built with a recent ESPHome (2026) no longer name their entities to
   Breezone, which mixed them up: each has its own device again, and its switches obey.
 

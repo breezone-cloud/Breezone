@@ -188,8 +188,9 @@ fn outcome(fate: Option<Fate>, home: &Home, i: &Integration) -> Outcome {
                 (false, false) => (Status::Install, Some(id), None, None),
             }
         }
-        // Airzone: its account, connected from its own module.
-        Some(Fate::Builtin) => (Status::Reconnect, None, None, Some(Need::Account)),
+        Some(Fate::Webserver) if access::webserver(i).is_some() => (Status::Ready, Some(crate::cloud::ACCOUNT), None, None),
+        Some(Fate::Webserver) => (Status::Reconnect, Some(crate::cloud::ACCOUNT), None, Some(Need::Address)),
+        Some(Fate::AirzoneAccount) => (Status::Reconnect, Some(crate::cloud::ACCOUNT), None, Some(Need::Account)),
         Some(Fate::Radio(r)) => (Status::Radio, None, Some(r), None),
         Some(Fate::Ignored) | None => (Status::Unsupported, None, None, None),
     };
@@ -225,7 +226,7 @@ pub fn build(id: String, source: Source, home: &Home) -> Report {
                     Radio::Matter => &mut radios.matter,
                 } += 1;
             }
-            Some(Fate::Module(_) | Fate::Builtin) => taken += 1,
+            Some(Fate::Module(_) | Fate::Webserver | Fate::AirzoneAccount) => taken += 1,
             Some(Fate::Ignored) | None => {}
         }
     }

@@ -8,8 +8,10 @@ pub enum Fate {
     Module(&'static str),
     /// A radio network: moved or paired again, never copied (see `Radio`).
     Radio(Radio),
-    /// Breezone itself does it (Airzone).
-    Builtin,
+    /// An Airzone WebServer, which Breezone drives itself.
+    Webserver,
+    /// The Airzone account, connected to Breezone itself.
+    AirzoneAccount,
     /// Nothing to take over: a tool of the box, not a device.
     Ignored,
 }
@@ -158,7 +160,8 @@ pub fn fate(domain: &str) -> Option<Fate> {
         "zha" => return Some(Fate::Radio(Radio::Zha)),
         "zwave_js" => return Some(Fate::Radio(Radio::ZwaveJs)),
         "matter" => return Some(Fate::Radio(Radio::Matter)),
-        "airzone" | "airzone_cloud" => return Some(Fate::Builtin),
+        "airzone" => return Some(Fate::Webserver),
+        "airzone_cloud" => return Some(Fate::AirzoneAccount),
         _ => {}
     }
     if IGNORED.contains(&domain) {
