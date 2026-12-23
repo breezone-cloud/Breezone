@@ -18,7 +18,7 @@ const SERVICES: [&str; 3] = ["_slzb-06._tcp", "_zigstar_gw._tcp", "_zigbee-coord
 /// The networks the radio container can run, each a Zigbee2MQTT on a coordinator of its own.
 const NETWORKS: u8 = 4;
 
-fn folder() -> PathBuf {
+pub(super) fn folder() -> PathBuf {
     std::env::var_os("BREEZONE_ZIGBEE_SETUP").map(PathBuf::from).unwrap_or_else(|| "/radio-setup/zigbee".into())
 }
 

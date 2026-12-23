@@ -475,3 +475,82 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
     assert_eq!(devices.as_array().unwrap().iter().find(|d| d["id"] == lamp).unwrap()["room_id"], Value::Null);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn the_report_and_the_import_tell_which_radio_container_is_missing() {
+    let _one = ONE_SERVER.lock().await;
+    let dir = std::env::temp_dir().join(format!("breezone-import-radio-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let shared = dir.join("radio-setup");
+    // Read by this server alone: the others run before or after it.
+    for (name, folder) in [("ZIGBEE", "zigbee"), ("ZWAVE", "zwave"), ("THREAD", "thread")] {
+        std::fs::create_dir_all(shared.join(folder)).unwrap();
+        std::env::set_var(format!("BREEZONE_{name}_SETUP"), shared.join(folder));
+    }
+    let state = breezone_server::init_state(support::config(&dir.join("data"))).await.unwrap();
+    let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state.clone())).await);
+    let http = reqwest::Client::new();
+    let admin = token(&http, &base, "/api/setup", "admin").await;
+    let home = |domains: &[&str]| {
+        let entries: Vec<Value> = domains.iter().map(|d| json!({"entry_id": d, "domain": d, "title": d, "data": {}})).collect();
+        let devices: Vec<Value> = domains
+            .iter()
+            .map(|d| json!({"id": d, "name": d, "name_by_user": null, "area_id": null, "config_entries": [d], "identifiers": [[d, "made-up"]], "connections": []}))
+            .collect();
+        let files = tar(&[
+            ("data/.storage/core.config", stored(json!({"location_name": "Maison d'essai"}))),
+            ("data/.storage/core.config_entries", stored(json!({"entries": entries}))),
+            ("data/.storage/core.device_registry", stored(json!({"devices": devices}))),
+        ]);
+        backup("homeassistant.tar", files, false)
+    };
+    let analyze = |file: Vec<u8>| {
+        let r = http.post(format!("{base}/api/import/analyze?source=homeassistant")).bearer_auth(&admin).body(file).send();
+        async move { r.await.unwrap().json::<Value>().await.unwrap() }
+    };
+    let get = |path: String| {
+        let r = http.get(format!("{base}{path}")).bearer_auth(&admin).send();
+        async move { r.await.unwrap().json::<Value>().await.unwrap() }
+    };
+
+    // Nothing is said of what the home has no use for.
+    assert_eq!(analyze(home(&["zha"])).await["containers"], json!({"zigbee": "missing", "zwave": null, "matter": null, "thread": null}));
+
+    let report = analyze(home(&["zha", "zwave_js", "matter"])).await;
+    assert_eq!(report["containers"], json!({"zigbee": "missing", "zwave": "missing", "matter": "missing", "thread": "missing"}));
+
+    // The containers started since: the same report tells it.
+    let again = format!("/api/import/{}", report["id"].as_str().unwrap());
+    for folder in ["zigbee", "zwave", "thread"] {
+        std::fs::write(shared.join(folder).join("ready"), "").unwrap();
+    }
+    assert_eq!(get(again.clone()).await["containers"], json!({"zigbee": "waiting", "zwave": "waiting", "matter": "waiting", "thread": "ready"}));
+
+    // Set up.
+    std::fs::write(shared.join("zwave/configured"), "").unwrap();
+    for module in ["zigbee2mqtt", "matter"] {
+        breezone_server::db::insert_source(&state.db, module, module, "{}").await.unwrap();
+    }
+    let ready = json!({"zigbee": "ready", "zwave": "ready", "matter": "ready", "thread": "ready"});
+    assert_eq!(get(again.clone()).await["containers"], ready);
+
+    // With what is left to do too, until it is done.
+    let s = http.post(format!("{base}{again}/run")).bearer_auth(&admin).json(&json!({})).send().await.unwrap().status();
+    assert_eq!(s, StatusCode::ACCEPTED);
+    let mut last = Value::Null;
+    for _ in 0..100 {
+        last = get("/api/import/last".into()).await;
+        if last["running"] == false {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!((&last["running"], &last["containers"]), (&json!(false), &ready), "{last}");
+    let v: Value = http.put(format!("{base}/api/import/last/tasks/radio:zwave_js")).bearer_auth(&admin).json(&json!({"done": true})).send().await.unwrap().json().await.unwrap();
+    assert_eq!(v["containers"]["zwave"], Value::Null, "{v}");
+
+    for name in ["ZIGBEE", "ZWAVE", "THREAD"] {
+        std::env::remove_var(format!("BREEZONE_{name}_SETUP"));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

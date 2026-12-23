@@ -24,6 +24,7 @@ pub(crate) mod price;
 mod push;
 pub(crate) use automations::sees as sees_rule;
 pub(crate) use price::tariffs_of_home;
+mod radio_state;
 pub mod relay;
 mod routines;
 mod schedules;

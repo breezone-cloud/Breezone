@@ -1,0 +1,29 @@
+# A real ESPHome node, compiled for this machine rather than for a chip.
+esphome:
+  name: station
+  friendly_name: Station
+
+host:
+  mac_address: "02:00:00:00:E5:01"
+
+logger:
+
+api:
+  port: 6053
+  encryption:
+    key: !secret api_key
+
+switch:
+  - platform: template
+    name: Arrosage
+    id: watering
+    optimistic: true
+
+sensor:
+  - platform: template
+    name: Température
+    device_class: temperature
+    unit_of_measurement: °C
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return 18.5;

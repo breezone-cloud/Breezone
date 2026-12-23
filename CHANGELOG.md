@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Moving in from another box: the report and the list of what is left to do say when a radio container
+  of Breezone (Zigbee, Z-Wave, Matter, Thread) is missing or still to be turned on, and what to add.
+
+### Fixed
+
+- ESPHome 1.0.2: the nodes built with a recent ESPHome (2026) no longer name their entities to
+  Breezone, which mixed them up: each has its own device again, and its switches obey.
+
 ## [0.20.0-beta.11] - 2026-12-23
 
 ### Added

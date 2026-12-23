@@ -11,7 +11,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-fn folder() -> PathBuf {
+pub(super) fn folder() -> PathBuf {
     std::env::var_os("BREEZONE_ZWAVE_SETUP").map(PathBuf::from).unwrap_or_else(|| "/radio-setup/zwave".into())
 }
 

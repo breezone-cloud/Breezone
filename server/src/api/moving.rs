@@ -16,6 +16,7 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::radio_state::{self, Containers};
 use super::sources::SourceInput;
 use crate::accounts;
 use crate::auth::AdminUser;
@@ -168,6 +169,8 @@ pub(super) struct View {
     /// as soon as they do.
     silent: Vec<String>,
     tasks: Vec<Task>,
+    /// Whether the radio containers the tasks left call for are there.
+    containers: Containers,
 }
 
 #[derive(Serialize)]
@@ -196,6 +199,9 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
             t.done |= t.module.as_deref().is_some_and(|id| connected.contains(id));
         }
     }
+    let left = |kinds: &[Kind]| tasks.iter().any(|t| !t.done && kinds.contains(&t.kind));
+    let wanted = radio_state::Wanted { zigbee: left(&[Kind::Zigbee2mqtt, Kind::Zha]), zwave: left(&[Kind::ZwaveJs]), matter: left(&[Kind::Matter]) };
+    let containers = radio_state::of(state, wanted).await?;
     Ok(View {
         source: m.source,
         home: m.home,
@@ -210,6 +216,7 @@ async fn view(state: &AppState, m: Moved) -> ApiResult<View> {
         devices: Devices { expected: m.expected, found, placed: m.placed },
         silent,
         tasks,
+        containers,
     })
 }
 

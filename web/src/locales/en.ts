@@ -4317,6 +4317,21 @@ const en: Record<string, string> = {
   "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
     "ZHA cannot be taken over: these devices are to be paired again with the Zigbee of Breezone. The list will be waiting at the end.",
   "À réappairer": "To pair again",
+  "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables.":
+    "The “thread” service was not found: without it, the Matter devices on Thread may stay out of reach.",
+  "Il manque le conteneur Zigbee de Breezone : ajoutez le service « zigbee » et le volume « radio_setup » à votre docker-compose.yml.":
+    "The Zigbee container of Breezone is missing: add the “zigbee” service and the “radio_setup” volume to your docker-compose.yml.",
+  "Le conteneur Zigbee est là : reste à activer le Zigbee depuis le module Zigbee2MQTT.":
+    "The Zigbee container is there: Zigbee is still to be turned on from the Zigbee2MQTT module.",
+  "Il manque le conteneur Z-Wave de Breezone : ajoutez le service « radio » et le volume « radio_setup » à votre docker-compose.yml.":
+    "The Z-Wave container of Breezone is missing: add the “radio” service and the “radio_setup” volume to your docker-compose.yml.",
+  "Le conteneur Z-Wave est là : reste à activer le Z-Wave depuis le module MQTT.":
+    "The Z-Wave container is there: Z-Wave is still to be turned on from the MQTT module.",
+  "Les conteneurs « matter » et « thread » n'ont pas été trouvés : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis ajoutez le module Matter. Il faut une machine Linux.":
+    "The “matter” and “thread” containers were not found: set COMPOSE_PROFILES=matter in the .env file, then add the Matter module. It takes a Linux machine.",
+  "Les conteneurs Matter sont là : reste à ajouter le module Matter.":
+    "The Matter containers are there: the Matter module is still to be added.",
+  "Breezone est prêt pour ce réseau.": "Breezone is ready for this network.",
   "l'historique des mesures": "the history of the measures",
   "les tableaux de bord": "the dashboards",
   "les modules complémentaires": "the add-ons",

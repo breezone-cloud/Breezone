@@ -4361,6 +4361,21 @@ const es: Record<string, string> = {
   "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
     "ZHA no se puede conservar: habrá que volver a vincular estos dispositivos con el Zigbee de Breezone. La lista le esperará al final.",
   "À réappairer": "Por vincular de nuevo",
+  "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables.":
+    "No se encontró el servicio «thread»: sin él, los dispositivos Matter por Thread pueden quedar inaccesibles.",
+  "Il manque le conteneur Zigbee de Breezone : ajoutez le service « zigbee » et le volume « radio_setup » à votre docker-compose.yml.":
+    "Falta el contenedor Zigbee de Breezone: añada el servicio «zigbee» y el volumen «radio_setup» a su docker-compose.yml.",
+  "Le conteneur Zigbee est là : reste à activer le Zigbee depuis le module Zigbee2MQTT.":
+    "El contenedor Zigbee está listo: falta activar Zigbee desde el módulo Zigbee2MQTT.",
+  "Il manque le conteneur Z-Wave de Breezone : ajoutez le service « radio » et le volume « radio_setup » à votre docker-compose.yml.":
+    "Falta el contenedor Z-Wave de Breezone: añada el servicio «radio» y el volumen «radio_setup» a su docker-compose.yml.",
+  "Le conteneur Z-Wave est là : reste à activer le Z-Wave depuis le module MQTT.":
+    "El contenedor Z-Wave está listo: falta activar Z-Wave desde el módulo MQTT.",
+  "Les conteneurs « matter » et « thread » n'ont pas été trouvés : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis ajoutez le module Matter. Il faut une machine Linux.":
+    "No se encontraron los contenedores «matter» y «thread»: ponga COMPOSE_PROFILES=matter en el archivo .env y añada el módulo Matter. Se necesita una máquina Linux.",
+  "Les conteneurs Matter sont là : reste à ajouter le module Matter.":
+    "Los contenedores Matter están listos: falta añadir el módulo Matter.",
+  "Breezone est prêt pour ce réseau.": "Breezone está listo para esta red.",
   "l'historique des mesures": "el historial de medidas",
   "les tableaux de bord": "los paneles",
   "les modules complémentaires": "los complementos",

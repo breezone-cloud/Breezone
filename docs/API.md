@@ -1100,7 +1100,7 @@ bas au plus haut), `rooms:[{id, name, floor, devices}]`, `devices:{total, taken}
 qu'un module, un réseau radio ou Breezone reprend), `integrations:[{id, domain, title, host, devices,
 module, module_name, radio, status}]`, `radios:{zigbee2mqtt, zha, zwave_js, matter,
 zigbee2mqtt_config}`, `scenes:[{name, entities}]`, `automations:[{name, enabled}]`,
-`left:{history, addons}}`. `status` ∈ `ready` (module installé, accès repris) `| install` (accès
+`left:{history, addons}, containers}`. `status` ∈ `ready` (module installé, accès repris) `| install` (accès
 repris, module à installer) `| reconnect` (l'accès ne se reprend pas : `need` dit quoi faire, `account`
 un compte à reconnecter, `pair` un appareil à associer de nouveau, `address` une adresse à chercher ou
 à saisir) `| radio | unsupported`. Les intégrations
@@ -1108,13 +1108,18 @@ outils de la box (`sun`, `backup`…) et celles sans module ni appareil ne sont 
 
 L'import : `{source, home, started_at, finished_at, running, interrupted, rooms:{created, merged},
 modules:[id installés], integrations:{total, done}, already, devices:{expected, found, placed}, silent:[nom],
-tasks:[{key, kind, title, module, devices, names, error, done}]}`. `interrupted` : le serveur s'est
+tasks:[{key, kind, title, module, devices, names, error, done}], containers}`. `interrupted` : le serveur s'est
 arrêté avant la fin, ce qui est ajouté reste. `silent` : les sources ajoutées qui n'ont pas encore
 répondu ; leurs appareils sont rangés dans leur pièce dès qu'elles répondent, pendant 7 jours. `kind`
 ∈ `account | pair | address` (comme `need`) `| module` (module impossible à installer) `| refused`
 (accès refusé par le module, voir `error`) `| zigbee2mqtt | zha | zwave_js | matter | scenes |
 automations`. Une tâche `account` se coche seule quand le compte est connecté. L'import gardé ne
 contient aucun secret.
+
+`containers:{zigbee, zwave, matter, thread}`, dans le rapport et dans l'import (d'après les tâches non cochées) : l'état
+des conteneurs radio de Breezone que cette maison demande, `null` pour ceux dont elle n'a pas l'usage.
+`missing` (introuvable) `| waiting` (là, reste à l'activer ou à ajouter son module) `| ready`. Lu dans leur
+dossier partagé et d'après les modules ajoutés, jamais en interrogeant le réseau.
 
 ## Comptes et services liés 👑
 

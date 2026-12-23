@@ -26,6 +26,7 @@ import { errorText } from "@/lib/format"
 import { lang, locale, t, tn } from "@/lib/i18n"
 import {
   analyzeBackup,
+  containerOf,
   importable,
   importApi,
   planRooms,
@@ -33,6 +34,8 @@ import {
   type ImportReport,
   type ImportRun,
   type ImportTask,
+  type RadioContainers,
+  type RadioKind,
 } from "@/lib/import-home"
 import { useOwnRooms } from "@/lib/selected-installation"
 import { cn } from "@/lib/utils"
@@ -349,6 +352,70 @@ const RADIOS = [
 
 const SHOWN = 6
 
+/** What Breezone lacks to take a radio network over; nothing once it is ready. */
+function radioLack(kind: RadioKind, c: RadioContainers): string | null {
+  const container = containerOf(kind)
+  const state = c[container]
+  if (state === null || state === "ready") {
+    return container === "matter" && c.thread === "missing"
+      ? t(
+          "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables."
+        )
+      : null
+  }
+  switch (container) {
+    case "zigbee":
+      return state === "missing"
+        ? t(
+            "Il manque le conteneur Zigbee de Breezone : ajoutez le service « zigbee » et le volume « radio_setup » à votre docker-compose.yml."
+          )
+        : t(
+            "Le conteneur Zigbee est là : reste à activer le Zigbee depuis le module Zigbee2MQTT."
+          )
+    case "zwave":
+      return state === "missing"
+        ? t(
+            "Il manque le conteneur Z-Wave de Breezone : ajoutez le service « radio » et le volume « radio_setup » à votre docker-compose.yml."
+          )
+        : t(
+            "Le conteneur Z-Wave est là : reste à activer le Z-Wave depuis le module MQTT."
+          )
+    case "matter":
+      return state === "missing"
+        ? t(
+            "Les conteneurs « matter » et « thread » n'ont pas été trouvés : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis ajoutez le module Matter. Il faut une machine Linux."
+          )
+        : t("Les conteneurs Matter sont là : reste à ajouter le module Matter.")
+  }
+}
+
+/** Whether Breezone is ready for a radio network, and what is missing when it is not. */
+function RadioReadiness({
+  kind,
+  containers,
+}: {
+  kind: RadioKind
+  containers: RadioContainers
+}) {
+  const lack = radioLack(kind, containers)
+  if (!lack && containers[containerOf(kind)] === null) return null
+  return (
+    <div
+      className={cn(
+        "mt-1 flex items-start gap-1.5 text-xs",
+        lack ? "text-warning" : "text-success"
+      )}
+    >
+      {lack ? (
+        <TriangleAlert className="mt-0.5 size-3 flex-none" />
+      ) : (
+        <Check className="mt-0.5 size-3 flex-none" />
+      )}
+      <span>{lack ?? t("Breezone est prêt pour ce réseau.")}</span>
+    </div>
+  )
+}
+
 function ReportStep({ report }: { report: ImportReport }) {
   const [all, setAll] = useState(false)
   const list = report.integrations.filter((i) => i.status !== "radio")
@@ -478,6 +545,7 @@ function ReportStep({ report }: { report: ImportReport }) {
                     {tn(report.radios[r.id], "{n} appareil", "{n} appareils")}
                   </div>
                   <div className="text-xs text-muted-foreground">{r.text}</div>
+                  <RadioReadiness kind={r.id} containers={report.containers} />
                 </div>
                 <Badge
                   variant="outline"
@@ -904,7 +972,18 @@ function taskText(k: ImportTask): TaskText {
   }
 }
 
-function TaskLine({ k, welcome }: { k: ImportTask; welcome: boolean }) {
+const isRadio = (kind: ImportTask["kind"]): kind is RadioKind =>
+  RADIOS.some((r) => r.id === kind)
+
+function TaskLine({
+  k,
+  welcome,
+  containers,
+}: {
+  k: ImportTask
+  welcome: boolean
+  containers: RadioContainers
+}) {
   const qc = useQueryClient()
   const tick = useMutation({
     mutationFn: (done: boolean) => importApi.setTask(k.key, done),
@@ -941,6 +1020,9 @@ function TaskLine({ k, welcome }: { k: ImportTask; welcome: boolean }) {
         <div className="text-xs text-muted-foreground first-letter:uppercase">
           {detail}
         </div>
+        {isRadio(k.kind) && !k.done && (
+          <RadioReadiness kind={k.kind} containers={containers} />
+        )}
         {k.names.length > 0 && !k.done && (
           <details className="mt-1 text-xs">
             <summary className="cursor-pointer text-primary">
@@ -1016,7 +1098,12 @@ function Done({ run, welcome }: { run: ImportRun; welcome: boolean }) {
           </div>
           <ul className="divide-y divide-border/60">
             {run.tasks.map((k) => (
-              <TaskLine key={k.key} k={k} welcome={welcome} />
+              <TaskLine
+                key={k.key}
+                k={k}
+                welcome={welcome}
+                containers={run.containers}
+              />
             ))}
             {run.silent.length > 0 && (
               <li className="flex items-start gap-3 py-3.5 text-sm">

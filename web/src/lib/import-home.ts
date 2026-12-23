@@ -14,7 +14,7 @@ export type ImportIntegration = {
   devices: number
   module: string | null
   module_name: { fr: string; en: string; es: string } | null
-  radio: "zigbee2mqtt" | "zha" | "zwave_js" | "matter" | null
+  radio: RadioKind | null
   status: "ready" | "install" | "reconnect" | "radio" | "unsupported"
   need: ImportNeed | null
 }
@@ -25,6 +25,23 @@ export type ImportRoom = {
   floor: string | null
   devices: number
 }
+
+/** A radio container of Breezone: not found, there but not set up, or in use. */
+export type RadioState = "missing" | "waiting" | "ready"
+
+/** `null`: this home has no use for it. */
+export type RadioContainers = {
+  zigbee: RadioState | null
+  zwave: RadioState | null
+  matter: RadioState | null
+  thread: RadioState | null
+}
+
+export type RadioKind = "zigbee2mqtt" | "zha" | "zwave_js" | "matter"
+
+/** The container of Breezone that takes over a radio network. */
+export const containerOf = (kind: RadioKind) =>
+  kind === "zwave_js" ? "zwave" : kind === "matter" ? "matter" : "zigbee"
 
 export type ImportReport = {
   id: string
@@ -43,20 +60,12 @@ export type ImportReport = {
   scenes: { name: string; entities: number }[]
   automations: { name: string; enabled: boolean }[]
   left: { history: boolean; addons: string[] }
+  containers: RadioContainers
 }
 
 export type ImportTask = {
   key: string
-  kind:
-    | ImportNeed
-    | "module"
-    | "refused"
-    | "zigbee2mqtt"
-    | "zha"
-    | "zwave_js"
-    | "matter"
-    | "scenes"
-    | "automations"
+  kind: ImportNeed | "module" | "refused" | RadioKind | "scenes" | "automations"
   title: string | null
   module: string | null
   devices: number
@@ -79,6 +88,7 @@ export type ImportRun = {
   /** The sources that have not answered yet, by name. */
   silent: string[]
   tasks: ImportTask[]
+  containers: RadioContainers
 }
 
 export const importApi = {

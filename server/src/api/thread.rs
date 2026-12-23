@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use std::net::Ipv6Addr;
 use std::path::PathBuf;
 
-fn folder() -> PathBuf {
+pub(super) fn folder() -> PathBuf {
     std::env::var_os("BREEZONE_THREAD_SETUP").map(PathBuf::from).unwrap_or_else(|| "/radio-setup/thread".into())
 }
 

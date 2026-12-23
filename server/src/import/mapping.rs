@@ -172,6 +172,16 @@ pub fn is_zigbee2mqtt(identifiers: &[(String, String)]) -> bool {
     identifiers.iter().any(|(domain, id)| domain == "mqtt" && id.starts_with("zigbee2mqtt_"))
 }
 
+/// The module that drives the devices of a radio network once they are here; `None` for Z-Wave, which
+/// goes through the MQTT broker with others.
+pub fn module_of(radio: Radio) -> Option<&'static str> {
+    match radio {
+        Radio::Zigbee2mqtt | Radio::Zha => Some("zigbee2mqtt"),
+        Radio::Matter => Some("matter"),
+        Radio::ZwaveJs => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
