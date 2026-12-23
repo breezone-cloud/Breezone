@@ -19,6 +19,7 @@ pub mod charging;
 pub mod cloud;
 pub mod comfort;
 pub mod commands;
+pub mod companions;
 pub mod config;
 pub mod crypto;
 pub mod dashboard;
@@ -371,6 +372,7 @@ pub fn spawn_background(state: &AppState) {
     tokio::spawn(timers::run_loop(state.clone()));
     tokio::spawn(auto_off::run_loop(state.clone()));
     tokio::spawn(presence::run_loop(state.clone()));
+    tokio::spawn(companions::run_loop(state.clone()));
     tokio::spawn(backfill::run_loop(state.clone()));
     tokio::spawn(automations::run_loop(state.clone()));
     {

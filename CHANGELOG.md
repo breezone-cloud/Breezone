@@ -29,6 +29,7 @@ All notable changes are documented here. The format follows
 - Adding a module: when the device refuses the password, the key or the rights given, the form stays
   open and says why, and nothing is kept. A device that is off or out of reach is still added. The
   most common refusals of the modules are told in your language.
+- The Ambience page comes by itself once the home has a speaker. Removed, it does not come back.
 - Plugs and remotes: a section for the TVs and the boxes plugged into one, with their remote (web and
   phone app).
 - Settings › Modules has a link to import from another box.

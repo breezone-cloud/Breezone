@@ -129,6 +129,9 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
 - A module that looks for a phone on the home network: `"finds_phones": true` lets Breezone add a source
   of it for each phone that tells whether its owner is home, with the configuration `name`, `host` and
   `away_after` (minutes); it gives a device `sensor.presence`. `modules/network_presence/` is an example.
+- A module that comes along with a kind of device: `"added_with": "speaker"` makes Breezone add a source of
+  it, without configuration, once the home has a device of that kind. Only once: removed by hand, it does
+  not come back. `modules/ambiance/` uses it for its page.
 - A bridge whose devices come and go (a Zigbee coordinator): when a reading gives the state of a
   reference it did not describe, Breezone describes the source again, once for that reference, so
   that a device just paired shows up by itself. `modules/tasmota/` is an example.

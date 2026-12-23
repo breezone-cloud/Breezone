@@ -65,6 +65,11 @@ pub struct Manifest {
     /// whether its owner is home.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub finds_phones: bool,
+    /// A kind of device (`kinds` of `contracts/ui.json`): Breezone adds a source of it, without
+    /// configuration, once the home has a device of that kind (the page of the speakers). Only
+    /// once: removed by hand, it does not come back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_with: Option<String>,
     /// A service the core uses by itself (the protocol of the Airzone WebServer): never switched
     /// off, never listed in Settings › Modules.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -636,6 +641,14 @@ impl Manifest {
             }
         }
         let vocabulary = crate::traits::vocabulary();
+        if let Some(kind) = &self.added_with {
+            if !vocabulary.kinds.iter().any(|k| &k.id == kind) {
+                fail(format!("added_with: {kind} is not a kind"));
+            }
+            if !self.has(Role::Driver) || self.config.iter().any(|f| !f.optional) {
+                fail("added_with: only a driver that asks for nothing is added by itself".into());
+            }
+        }
         for k in &self.permissions.devices {
             if !vocabulary.kinds.iter().any(|x| &x.id == k) {
                 fail(format!("permissions.devices: {k} is not a kind"));

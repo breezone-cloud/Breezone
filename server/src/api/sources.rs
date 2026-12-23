@@ -145,6 +145,7 @@ fn with_choices(config: &str, current: &str) -> String {
 async fn polled(state: &AppState, id: i64) -> ApiResult<SourceView> {
     state.drivers.reload().await?;
     state.drivers.poll(id).await;
+    crate::companions::add(state, crate::i18n::current()).await?;
     let s = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     Ok(view(state, s).await)
 }

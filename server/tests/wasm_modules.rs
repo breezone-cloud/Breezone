@@ -860,6 +860,54 @@ async fn a_service_module_with_an_account_answers_the_core() {
     assert_eq!(refused.status().as_u16(), 400, "not one of its values");
 }
 
+/// A module that comes along with a kind of device: added with the first one, once.
+#[tokio::test]
+async fn a_module_comes_along_with_a_kind_of_device_once() {
+    use breezone_server::modules::package;
+    let _serial = SERIAL.lock().await;
+    let dir = tempfile_dir("companions");
+    std::fs::create_dir_all(dir.join("app/modules")).unwrap();
+    let label = json!({"fr": "Prise", "en": "Plug", "es": "Enchufe"});
+    let plug = json!({"id": "misbehave", "version": "1.0.0", "name": label, "roles": ["driver"], "requires": {"api": "^1.0"},
+        "provides": {"traits": ["switch.relay@1.0"]}, "permissions": {"network": {"lan": false}}, "optional_calls": ["schedules"]});
+    std::fs::write(dir.join("app/modules/misbehave-1.0.0.bzm"), package::build(&plug.to_string(), Some(&wasm("misbehave")), &[]).unwrap()).unwrap();
+    // The table of ambience, for the plugs instead of the speakers.
+    let mut table: Value = serde_json::from_str(&std::fs::read_to_string(modules_dir().join("ambiance/manifest.json")).unwrap()).unwrap();
+    assert_eq!(table["added_with"], "speaker");
+    table["added_with"] = json!("switch");
+    std::fs::write(dir.join("app/modules/ambiance.bzm"), package::build(&table.to_string(), Some(&wasm("ambiance")), &[]).unwrap()).unwrap();
+    let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
+    cfg.web_dir = dir.join("app/web");
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let served = state.clone();
+    tokio::spawn(async move { axum::serve(listener, breezone_server::app(served)).await.unwrap() });
+    let http = reqwest::Client::new();
+    let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
+    let token = v["access_token"].as_str().unwrap().to_string();
+    let tables = || async {
+        let v: Value = http.get(format!("{base}/api/sources")).bearer_auth(&token).send().await.unwrap().json().await.unwrap();
+        v.as_array().unwrap().iter().filter(|s| s["driver"] == "ambiance").cloned().collect::<Vec<_>>()
+    };
+    let add_plug = || async {
+        let given = json!({"driver": "misbehave", "name": "Prise", "config": "schedules"});
+        let resp = http.post(format!("{base}/api/sources")).bearer_auth(&token).header("Accept-Language", "es").json(&given).send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 201);
+    };
+
+    breezone_server::companions::add(&state, breezone_server::i18n::Lang::Fr).await.unwrap();
+    assert!(tables().await.is_empty(), "no plug yet");
+    add_plug().await;
+    let made = tables().await;
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0]["name"], "Mesa de ambiente", "in the language of who added the plug");
+    let resp = http.delete(format!("{base}/api/sources/{}", made[0]["id"])).bearer_auth(&token).send().await.unwrap();
+    assert_eq!(resp.status().as_u16(), 204);
+    add_plug().await;
+    assert!(tables().await.is_empty(), "removed by hand, it does not come back");
+}
+
 /// The schedules a piece of hardware keeps (`schedule.hardware`, lot L9): listed, created and
 /// changed through the generic routes of a source, the devices, the action and its parameters
 /// checked against the catalog first; one its own app keeps is not changed here.

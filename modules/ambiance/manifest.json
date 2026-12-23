@@ -1,6 +1,6 @@
 {
   "id": "ambiance",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "name": {
     "en": "Table of ambience",
     "es": "Mesa de ambiente",
@@ -14,6 +14,7 @@
   "roles": [
     "driver"
   ],
+  "added_with": "speaker",
   "requires": {
     "api": "^1.6"
   },
