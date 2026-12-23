@@ -1007,8 +1007,8 @@ touché depuis, ou dont un de ces réglages a changé hors de Breezone, est lais
 l'historique le dit) | `{kind:"notify", message}` (1 à 200 caractères : écrit dans
 le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aux
 téléphones enregistrés (`/api/push`) des comptes qui reçoivent les notifications, pour un
-utilisateur seulement s'il voit tous les appareils de l'automatisme ; et au
-sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
+utilisateur seulement s'il voit tous les appareils de l'automatisme ; à chaque module actif qui
+envoie des messages (contrat `notify@1`, Telegram) ; et au sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
 `{dispositivo}` y est remplacé par le nom de l'appareil qui a déclenché la règle) |
 `{kind:"comfort", profile_id?, room_id?}` (suit un profil de confort, voir « Profils de confort » ;
 sans `profile_id`, celui prévu à cette heure ; sans `room_id`, toute la maison) |
@@ -1091,15 +1091,30 @@ v3 ; le chiffrement le plus ancien, sans en-tête, est refusé).
 | POST 👑 | `/api/import/analyze?source=homeassistant` | Corps : la sauvegarde, brute (64 Go au plus) ; sa clé dans l'en-tête `Breezone-Backup-Key`, jamais dans l'adresse → le rapport. `400` avec `reason: key_needed` (chiffrée, sans clé) ou `wrong_key` ; `400` si ce n'est pas une sauvegarde complète ou si elle est abîmée ; `413` si un fichier lu dépasse sa limite |
 | GET 👑 | `/api/import/{id}` | Le rapport de nouveau ; `404` une fois expiré ou oublié |
 | DELETE 👑 | `/api/import/{id}` | Oublie la lecture et ses secrets → `204` |
+| POST 👑 | `/api/import/{id}/run` | `{rooms:[{id, name}], integrations:[id]}` : lance l'import de ce qui est choisi → `202`. Une pièce du même nom est reprise, une intégration déjà là n'est pas ajoutée une seconde fois. `400` (identifiant inconnu, nom vide), `404` (lecture expirée), `409` (un import est déjà en cours) |
+| GET 👑 | `/api/import/last` | L'import en cours ou le dernier (voir plus bas), `null` s'il n'y en a jamais eu |
+| PUT 👑 | `/api/import/last/tasks/{key}` | `{done}` : coche ou décoche une chose à faire → l'import |
 
 Le rapport : `{id, source, home:{name, version, made_at, encrypted}, floors:[{id, name}]` (du plus
 bas au plus haut), `rooms:[{id, name, floor, devices}]`, `devices:{total, taken}` (`taken` : ceux
 qu'un module, un réseau radio ou Breezone reprend), `integrations:[{id, domain, title, host, devices,
 module, module_name, radio, status}]`, `radios:{zigbee2mqtt, zha, zwave_js, matter,
 zigbee2mqtt_config}`, `scenes:[{name, entities}]`, `automations:[{name, enabled}]`,
-`left:{history, addons}}`. `status` ∈ `ready` (module installé) `| install` (module à installer)
-`| reconnect` (module à compte, ou Airzone : à reconnecter) `| radio | unsupported`. Les intégrations
+`left:{history, addons}}`. `status` ∈ `ready` (module installé, accès repris) `| install` (accès
+repris, module à installer) `| reconnect` (l'accès ne se reprend pas : `need` dit quoi faire, `account`
+un compte à reconnecter, `pair` un appareil à associer de nouveau, `address` une adresse à chercher ou
+à saisir) `| radio | unsupported`. Les intégrations
 outils de la box (`sun`, `backup`…) et celles sans module ni appareil ne sont pas listées.
+
+L'import : `{source, home, started_at, finished_at, running, interrupted, rooms:{created, merged},
+modules:[id installés], integrations:{total, done}, already, devices:{expected, found, placed}, silent:[nom],
+tasks:[{key, kind, title, module, devices, names, error, done}]}`. `interrupted` : le serveur s'est
+arrêté avant la fin, ce qui est ajouté reste. `silent` : les sources ajoutées qui n'ont pas encore
+répondu ; leurs appareils sont rangés dans leur pièce dès qu'elles répondent, pendant 7 jours. `kind`
+∈ `account | pair | address` (comme `need`) `| module` (module impossible à installer) `| refused`
+(accès refusé par le module, voir `error`) `| zigbee2mqtt | zha | zwave_js | matter | scenes |
+automations`. Une tâche `account` se coche seule quand le compte est connecté. L'import gardé ne
+contient aucun secret.
 
 ## Comptes et services liés 👑
 

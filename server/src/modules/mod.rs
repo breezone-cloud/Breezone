@@ -468,6 +468,7 @@ mod tests {
         // Moving a home from another box: which module takes over each of its integrations, known
         // before the module is installed (to say it is to be installed).
         ("import/mapping.rs", "the modules of the integrations of another box"),
+        ("import/access.rs", "how each integration of another box keeps its address and its access"),
     ];
 
     /// The core names no module but Airzone: what a module is, does and needs is in its manifest.

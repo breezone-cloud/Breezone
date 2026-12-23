@@ -1,0 +1,14 @@
+[package]
+name = "breezone-module-telegram"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Telegram: the notifications of Breezone, sent by a bot of the user"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }

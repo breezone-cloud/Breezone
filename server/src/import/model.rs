@@ -54,7 +54,12 @@ pub struct Room {
 pub struct Device {
     pub id: String,
     pub name: String,
+    /// The user gave it this name (else its integration did).
+    pub named: bool,
+    /// Its room, or the one of all its entities when they are in a single one.
     pub room: Option<String>,
+    /// Its own web page (`http://192.168.1.20/`): the address of a device found without one.
+    pub url: Option<String>,
     /// The integration that brings it (its main one when several do).
     pub integration: Option<String>,
     pub manufacturer: Option<String>,

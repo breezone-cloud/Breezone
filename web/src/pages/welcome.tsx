@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Link, useNavigate } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Check,
@@ -13,56 +13,25 @@ import { toast } from "sonner"
 import { ANDROID_APP_URL, api, currentUser, type FoundProduct } from "@/lib/api"
 import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
-import { cn } from "@/lib/utils"
 import { Brand } from "@/components/brand"
 import { HomeTab, type SavePlace } from "@/components/home-tab"
 import { AddModuleDialog } from "@/components/modules-tab"
+import { ImportSources } from "@/components/import-source"
+import { StepRail } from "@/components/step-rail"
 import { RoomsTab } from "@/components/rooms-tab"
 import { ConnectPhoneDialog } from "@/components/connect-phone"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
 const STEPS = [
-  t("Votre compte"),
-  t("Votre maison"),
-  t("Vos appareils"),
-  t("Vos pièces"),
-  t("Votre téléphone"),
-  t("C'est prêt"),
+  { label: t("Votre compte") },
+  { label: t("Votre ancienne box"), note: t("facultatif") },
+  { label: t("Votre maison") },
+  { label: t("Vos appareils") },
+  { label: t("Vos pièces") },
+  { label: t("Votre téléphone") },
+  { label: t("C'est prêt") },
 ]
-
-function Rail({ step }: { step: number }) {
-  return (
-    <ol className="flex flex-col gap-1">
-      {STEPS.map((label, i) => {
-        const done = i < step
-        const current = i === step
-        return (
-          <li
-            key={label}
-            className={cn(
-              "flex items-center gap-2.5 py-2 text-sm",
-              i > step && "text-muted-foreground"
-            )}
-            aria-current={current ? "step" : undefined}
-          >
-            <span
-              className={cn(
-                "inline-flex size-6.5 flex-none items-center justify-center rounded-full border-2 text-xs font-semibold",
-                done && "border-success bg-success text-background",
-                current && "border-primary text-primary",
-                !done && !current && "border-input"
-              )}
-            >
-              {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
-            </span>
-            <span className={cn(current && "font-semibold")}>{label}</span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 const brandName = (p: FoundProduct) =>
   p.brand.slice(0, 1).toUpperCase() + p.brand.slice(1)
@@ -211,6 +180,12 @@ function Phone() {
 const HEADS = [
   null,
   {
+    title: t("Vous aviez déjà une box domotique ?"),
+    text: t(
+      "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps."
+    ),
+  },
+  {
     title: t("Où est la maison ?"),
     text: t(
       "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone."
@@ -247,7 +222,9 @@ const HEADS = [
 export function WelcomePage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [step, setStep] = useState(1)
+  const [params] = useSearchParams()
+  // Back from the import of another box: on with the rest.
+  const [step, setStep] = useState(params.get("imported") ? 2 : 1)
   const head = HEADS[step]!
   const last = step === STEPS.length - 1
   const savePlace = useRef<SavePlace | null>(null)
@@ -268,7 +245,7 @@ export function WelcomePage() {
       <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border/60 bg-card/90 shadow-2xl backdrop-blur-xl md:grid-cols-[240px_1fr]">
         <aside className="hidden flex-col gap-6 border-r bg-sidebar/60 p-6 md:flex">
           <Brand />
-          <Rail step={step} />
+          <StepRail steps={STEPS} step={step} />
         </aside>
         <main className="flex min-w-0 flex-col gap-5 p-6 md:p-8">
           <div className="md:hidden">
@@ -287,10 +264,15 @@ export function WelcomePage() {
             <p className="mt-1 text-sm text-muted-foreground">{head.text}</p>
           </div>
           <div className="min-h-48">
-            {step === 1 && <HomeTab saveRef={savePlace} />}
-            {step === 2 && <Devices />}
-            {step === 3 && <RoomsTab />}
-            {step === 4 && <Phone />}
+            {step === 1 && (
+              <ImportSources
+                onChoose={() => navigate("/import?from=welcome")}
+              />
+            )}
+            {step === 2 && <HomeTab saveRef={savePlace} />}
+            {step === 3 && <Devices />}
+            {step === 4 && <RoomsTab />}
+            {step === 5 && <Phone />}
             {last && (
               <div className="flex items-center gap-3 rounded-2xl bg-primary/10 p-4 text-sm">
                 <Sparkles className="size-5 flex-none text-primary" />
@@ -325,7 +307,7 @@ export function WelcomePage() {
                 </Button>
               ) : (
                 <Button disabled={next.isPending} onClick={() => next.mutate()}>
-                  {t("Continuer")}
+                  {step === 1 ? t("Je pars de zéro") : t("Continuer")}
                 </Button>
               )}
             </div>

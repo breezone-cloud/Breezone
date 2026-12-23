@@ -71,6 +71,9 @@ const CamerasPage = lazy(() =>
 const WelcomePage = lazy(() =>
   import("@/pages/welcome").then((m) => ({ default: m.WelcomePage }))
 )
+const ImportPage = lazy(() =>
+  import("@/pages/import").then((m) => ({ default: m.ImportPage }))
+)
 const SettingsPage = lazy(() =>
   import("@/pages/settings").then((m) => ({ default: m.SettingsPage }))
 )
@@ -161,6 +164,18 @@ function Gate() {
             </Suspense>
           ) : (
             <Navigate to="/login" replace />
+          )
+        }
+      />
+      <Route
+        path="/import"
+        element={
+          signedIn ? (
+            <Suspense fallback={null}>
+              <ImportPage />
+            </Suspense>
+          ) : (
+            <Navigate to="/login" replace state={{ from: "/import" }} />
           )
         }
       />

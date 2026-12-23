@@ -1,10 +1,13 @@
 //! Moving a home from another box to Breezone. A backup of the box is read as it is sent, never
 //! kept on disk; what is read stays in memory, in a session of the admin, for half an hour at most.
-//! Reading writes nothing in Breezone: the report says what an import would take and how.
+//! Reading writes nothing in Breezone: the report says what an import would take and how. The import
+//! itself (`api::moving`) takes the session: its secrets are wiped when it ends.
 
+pub mod access;
 pub mod homeassistant;
 pub mod mapping;
 pub mod model;
+pub mod place;
 pub mod report;
 pub mod securetar;
 
@@ -61,6 +64,17 @@ pub fn forget(user: i64, id: &str) -> bool {
         true
     } else {
         false
+    }
+}
+
+/// Takes the session `id` of `user` out: what holds it wipes its secrets when done.
+pub fn take(user: i64, id: &str) -> Option<Session> {
+    let mut all = sessions();
+    all.retain(|_, s| s.at.elapsed() < TTL);
+    if all.get(id).is_some_and(|s| s.user == user) {
+        all.remove(id)
+    } else {
+        None
     }
 }
 

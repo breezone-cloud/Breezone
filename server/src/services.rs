@@ -14,6 +14,7 @@ const FILES: &[(&str, &str)] = &[
     ("airzone.webserver.json", include_str!("../contracts/services/airzone.webserver.json")),
     ("conditions.json", include_str!("../contracts/services/conditions.json")),
     ("energy.history.json", include_str!("../contracts/services/energy.history.json")),
+    ("notify.json", include_str!("../contracts/services/notify.json")),
     ("tariff.day_color.json", include_str!("../contracts/services/tariff.day_color.json")),
     ("tariff.offers.json", include_str!("../contracts/services/tariff.offers.json")),
     ("weather.forecast.json", include_str!("../contracts/services/weather.forecast.json")),

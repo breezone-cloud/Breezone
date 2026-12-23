@@ -755,14 +755,24 @@ fn with_devices(message: &str, about: Option<&str>) -> String {
 }
 
 /// Tells a message: in the activity feed (the open apps show it at once), on the phones that asked
-/// for the notifications, and, when set, to an ntfy topic. Each is tried whatever the others do.
+/// for the notifications, by the modules that send some (`notify@1`) and, when set, to an ntfy
+/// topic. Each is tried whatever the others do.
 /// `about`: the rule that tells it, for an account to be told only of what it sees.
 pub async fn notify(state: &AppState, rule: &str, message: &str, actor: &str, about: Option<(&Automation, &Context)>) -> ApiResult<()> {
     let text = crate::text!("{0} : {1}", "{0}: {1}", "{0}: {1}", rule, message);
     state.hub.log("notification", "info", None, Some(actor), text, None).await;
     let push = crate::push::Message { title: rule.to_string(), body: message.to_string() };
-    let (phones, topic) = tokio::join!(crate::push::send_all(state, &push, about), ntfy(state, rule, message));
-    phones.and(topic)
+    let (phones, topic, modules) = tokio::join!(crate::push::send_all(state, &push, about), ntfy(state, rule, message), by_modules(state, rule, message));
+    phones.and(topic).and(modules)
+}
+
+/// By every module that sends messages and is switched on (a messaging service), all at once.
+async fn by_modules(state: &AppState, rule: &str, message: &str) -> ApiResult<()> {
+    const NOTIFY: &str = "notify@1";
+    let params = serde_json::json!({ "title": rule, "message": message });
+    let sent = crate::modules::service_providers(NOTIFY).into_iter().map(|m| crate::modules::ask(&state.db, m, NOTIFY, "send", &params));
+    let failed = futures_util::future::join_all(sent).await.into_iter().flatten().find_map(Result::err);
+    failed.map_or(Ok(()), |e| Err(ApiError::bad_gateway(e)))
 }
 
 async fn ntfy(state: &AppState, rule: &str, message: &str) -> ApiResult<()> {

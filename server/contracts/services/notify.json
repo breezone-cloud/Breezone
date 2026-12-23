@@ -1,0 +1,20 @@
+{
+  "service": "notify",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Notifications", "en": "Notifications", "es": "Notificaciones" },
+  "each": true,
+  "queries": [
+    {
+      "name": "send",
+      "label": { "fr": "Envoyer un message", "en": "Send a message", "es": "Enviar un mensaje" },
+      "params": [
+        { "name": "title", "type": "string", "label": { "fr": "Titre", "en": "Title", "es": "Título" } },
+        { "name": "message", "type": "string", "label": { "fr": "Message", "en": "Message", "es": "Mensaje" } }
+      ],
+      "result": [
+        { "name": "sent", "type": "integer", "label": { "fr": "Destinataires servis", "en": "Recipients reached", "es": "Destinatarios alcanzados" } }
+      ]
+    }
+  ]
+}

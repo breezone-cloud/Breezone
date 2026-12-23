@@ -73,6 +73,7 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
     let mut body = request.into_body().into_data_stream();
     let mut sent = 0u64;
     let mut too_large = false;
+    let mut wanted = true;
     while let Some(chunk) = body.next().await {
         let chunk = chunk.map_err(|e| std::io::Error::other(e.to_string()));
         if let Ok(c) = &chunk {
@@ -83,10 +84,16 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
                 break;
             }
         }
-        // The reader is done (it has what it needs, or gave up): the rest is not read.
-        if tx.send(chunk).await.is_err() {
-            break;
+        // The reader gave up (a wrong key): the rest is let go by. A browser cut while it sends
+        // tells of a lost connection, never of the answer.
+        if chunk.is_err() || !wanted {
+            if chunk.is_err() {
+                let _ = tx.send(chunk).await;
+                break;
+            }
+            continue;
         }
+        wanted = tx.send(chunk).await.is_ok();
     }
     drop(tx);
 
@@ -100,7 +107,7 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
     Ok(Json(Report { id, ..report }))
 }
 
-fn gone() -> ApiError {
+pub(super) fn gone() -> ApiError {
     ApiError::not_found(crate::text!(
         "Cette lecture a expiré : envoyez la sauvegarde à nouveau",
         "This reading has expired: send the backup again",

@@ -18,6 +18,7 @@ mod live;
 mod mcp;
 pub mod media;
 mod modules;
+pub mod moving;
 mod mqtt;
 pub(crate) mod price;
 mod push;
@@ -73,7 +74,10 @@ pub fn router() -> Router<AppState> {
         .route("/api/media", post(media::upload).layer(axum::extract::DefaultBodyLimit::max(media::MAX_BYTES + 1)))
         .route("/api/media/settings", get(media::settings).put(media::save_settings))
         .route("/api/import/analyze", post(import::analyze).layer(axum::extract::DefaultBodyLimit::disable()))
+        .route("/api/import/last", get(moving::last))
+        .route("/api/import/last/tasks/{key}", put(moving::set_task))
         .route("/api/import/{id}", get(import::report).delete(import::forget))
+        .route("/api/import/{id}/run", post(moving::run))
         .route("/api/version", get(version))
         // First start & authentication
         .route("/api/setup", get(account::setup_status).post(account::setup))

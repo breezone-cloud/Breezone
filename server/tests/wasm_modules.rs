@@ -54,6 +54,7 @@ fn local() -> Permissions {
         udp_broadcast: false,
         udp_listen: vec![],
         mdns: vec![],
+        ..Default::default()
     }
 }
 
@@ -1090,6 +1091,10 @@ async fn the_shipped_modules_load() {
         ("nuki", json!({"host": "192.168.1.93"})),
         ("rainbird", json!({"host": "192.168.1.94"})),
         ("synology_dsm", json!({"host": "192.168.1.10", "username": "breezone"})),
+        // Read at the first description, not before.
+        ("agenda", json!({"url": "https://agenda.example.com/basic.ics", "timezone": "Europe/Paris"})),
+        ("holidays", json!({"region": "74", "timezone": "Europe/Paris"})),
+        ("telegram", json!(null)),
         ("generic_camera", json!({"image_url": "http://192.168.1.51/snap"})),
         ("hoymiles", json!({"host": "192.168.1.60"})),
         ("anker", json!({"host": "192.168.1.61"})),

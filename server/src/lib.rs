@@ -393,6 +393,7 @@ pub fn spawn_background(state: &AppState) {
         tokio::spawn(async move { modules::install::replace_incompatible(&state.db, &state.cfg.data_dir, &state.library).await });
     }
     tokio::spawn(offers::run_loop(state.clone()));
+    tokio::spawn(api::moving::run_loop(state.clone()));
 }
 
 pub async fn run(cfg: Config) -> anyhow::Result<()> {

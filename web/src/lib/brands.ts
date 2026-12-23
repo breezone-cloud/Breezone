@@ -47,6 +47,8 @@ export const BRAND: Record<string, string> = {
   nuki: "Nuki",
   rainbird: "Rain Bird",
   synology_dsm: "Synology",
+  agenda: "Agenda",
+  holidays: "OpenHolidays",
   generic_camera: "Caméra générique",
   forecast_solar: "Forecast.Solar",
   wiz: "WiZ",

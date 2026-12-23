@@ -81,6 +81,10 @@ pub struct Permissions {
     pub lan: bool,
     /// Hosts of the Internet, by name (`api.netatmo.com`).
     pub hosts: Vec<String>,
+    /// Fields of a source's form that hold an address (`permissions.network.typed_hosts`).
+    pub typed_hosts: Vec<String>,
+    /// The hosts the user typed in those fields, for one source (see `Permissions::typed`).
+    pub typed: Vec<String>,
     /// The machine itself: tests and development only (it would reach Breezone's own API).
     pub loopback: bool,
     pub memory_mb: usize,
@@ -114,6 +118,23 @@ impl Permissions {
             }
     }
 
+    /// These permissions for one source: with the hosts its user typed in the fields of
+    /// `typed_hosts` (its configuration or its secret); `None` when there is none.
+    fn typed(&self, config: &serde_json::Value, secret: Option<&str>) -> Option<Self> {
+        let secret: serde_json::Value = secret.and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
+        let typed: Vec<String> = self
+            .typed_hosts
+            .iter()
+            .filter_map(|f| secret[f.as_str()].as_str().or_else(|| config[f.as_str()].as_str()))
+            .filter_map(|v| {
+                let v = v.trim();
+                let rest = v.split_once("://").map_or(v, |(_, rest)| rest);
+                reqwest::Url::parse(&format!("https://{rest}")).ok()?.host_str().map(str::to_ascii_lowercase)
+            })
+            .collect();
+        (!typed.is_empty()).then(|| Self { typed, ..self.clone() })
+    }
+
     /// A host of the Internet it declared: by name, or `*.example.com` for its subdomains.
     fn allows_name(&self, host: &str) -> bool {
         let host = host.to_ascii_lowercase();
@@ -124,6 +145,19 @@ impl Permissions {
                 None => h == host,
             }
         })
+    }
+
+    /// An address as the logs tell it: the path of a service of the Internet, or of the address the
+    /// user typed, may hold a key (a bot's token, a secret calendar); that of the hardware helps.
+    fn told(&self, url: &str) -> String {
+        let Ok(u) = reqwest::Url::parse(url) else { return "?".into() };
+        let host = u.host_str().unwrap_or_default();
+        let hardware = host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| !public(ip)) && !self.typed.iter().any(|t| t.eq_ignore_ascii_case(host));
+        if hardware {
+            url.to_string()
+        } else {
+            format!("{}://{host}/…", u.scheme())
+        }
     }
 
     /// Where `url` may be reached: the addresses to connect to, all allowed (a name is resolved here,
@@ -139,12 +173,36 @@ impl Permissions {
         if addrs.is_empty() {
             return Err(format!("{host}: not found"));
         }
+        // The host the user typed: on the Internet, or where the module may go.
+        let typed = self.typed.iter().any(|t| t.eq_ignore_ascii_case(&host)) && addrs.iter().all(|a| public(a.ip()) || self.allows_ip(a.ip(), a.port()));
         // A declared host of the Internet, or a local name whose every address is allowed.
-        if named || addrs.iter().all(|a| self.allows_ip(a.ip(), a.port())) {
+        if named || typed || addrs.iter().all(|a| self.allows_ip(a.ip(), a.port())) {
             Ok(addrs)
         } else {
             Err(format!("{host}: not allowed for this module"))
         }
+    }
+}
+
+/// An address of the Internet: neither this machine, nor a private network, nor a reserved range.
+fn public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            !(v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || o[0] == 0
+                || o[0] >= 240
+                || (o[0] == 100 && (64..128).contains(&o[1])))
+        }
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => public(IpAddr::V4(v4)),
+            // The addresses given out on the Internet (2000::/3).
+            None => (v6.segments()[0] & 0xe000) == 0x2000,
+        },
     }
 }
 
@@ -216,6 +274,8 @@ struct SourceCtx {
     module: Arc<str>,
     /// The source (`None` while its configuration is only checked: its store is then in memory).
     source_id: Option<i64>,
+    /// What this source may reach, when it is more than its module (the host its user typed).
+    permissions: Option<Arc<Permissions>>,
     sink: std::sync::Mutex<Option<Sink>>,
     messages: tokio::sync::mpsc::UnboundedSender<(u32, Vec<u8>)>,
     inbox: Arc<Inbox>,
@@ -356,7 +416,7 @@ impl breezone::module::host::Host for HostState {
     async fn http(&mut self, req: Request) -> Result<Response, String> {
         let started = std::time::Instant::now();
         let r: Result<Response, String> = async {
-            let url = req.url.clone();
+            let url = self.permissions.told(&req.url);
             let r = http(&self.permissions, req).await;
             if let Err(e) = &r {
                 crate::modules::log(&self.ctx.module, "warn", format!("{url}: {e}"));
@@ -1418,11 +1478,11 @@ async fn http(permissions: &Permissions, req: Request) -> Result<Response, Strin
     if let Some(body) = req.body {
         r = r.body(body);
     }
-    let mut resp = r.send().await.map_err(|e| chain(&e))?;
+    let mut resp = r.send().await.map_err(|e| chain(&e.without_url()))?;
     let status = resp.status().as_u16();
     let headers = resp.headers().iter().map(|(k, v)| Header { name: k.to_string(), value: String::from_utf8_lossy(v.as_bytes()).into_owned() }).collect();
     let mut body = Vec::new();
-    while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+    while let Some(chunk) = resp.chunk().await.map_err(|e| e.without_url().to_string())? {
         if body.len() + chunk.len() > MAX_BODY {
             return Err("answer too large".into());
         }
@@ -1604,7 +1664,7 @@ impl WasmModule {
         let memory = self.permissions.memory_mb.clamp(1, 64) << 20;
         let limits = StoreLimitsBuilder::new().memory_size(memory).instances(16).trap_on_grow_failure(true).build();
         let state = HostState {
-            permissions: Arc::clone(&self.permissions),
+            permissions: Arc::clone(ctx.permissions.as_ref().unwrap_or(&self.permissions)),
             ctx,
             subscriptions: HashMap::new(),
             next_subscription: 0,
@@ -1733,16 +1793,17 @@ impl WasmModule {
     /// The context of an instance of its own (a probe, a step of an appairage, a query): what its
     /// subscriptions receive goes to its inbox, for `receive`.
     fn one_shot(&self) -> Arc<SourceCtx> {
-        let (ctx, received) = self.context(None);
+        let (ctx, received) = self.context(None, None);
         tokio::spawn(forward(received, Arc::clone(&ctx.inbox)));
         ctx
     }
 
-    fn context(&self, source_id: Option<i64>) -> (Arc<SourceCtx>, tokio::sync::mpsc::UnboundedReceiver<(u32, Vec<u8>)>) {
+    fn context(&self, source_id: Option<i64>, permissions: Option<Arc<Permissions>>) -> (Arc<SourceCtx>, tokio::sync::mpsc::UnboundedReceiver<(u32, Vec<u8>)>) {
         let (messages, received) = tokio::sync::mpsc::unbounded_channel();
         let ctx = SourceCtx {
             module: Arc::clone(&self.id),
             source_id,
+            permissions,
             sink: std::sync::Mutex::new(None),
             messages,
             inbox: Default::default(),
@@ -1846,7 +1907,7 @@ impl WasmModule {
     /// A source of this module (`source_id`: the one it is for, `None` while its configuration is
     /// only checked), with its pump: the messages of its subscriptions go to `on-message`.
     pub async fn open(self: &Arc<Self>, source_id: Option<i64>, config: &serde_json::Value, secret: Option<&str>) -> Result<Arc<WasmSource>, DriverError> {
-        let (ctx, received) = self.context(source_id);
+        let (ctx, received) = self.context(source_id, self.permissions.typed(config, secret).map(Arc::new));
         let source =
             Arc::new(WasmSource { module: Arc::clone(self), config: config.to_string(), secret: secret.map(str::to_string), ctx, live: Mutex::new(None), every: self.read_every });
         // Checks the configuration at once, as the native drivers do.
@@ -2290,6 +2351,8 @@ pub async fn loaded(m: &crate::modules::manifest::Manifest, dir: &Path) -> Resul
         let permissions = Permissions {
             lan: net.lan,
             hosts: net.hosts.clone(),
+            typed_hosts: net.typed_hosts.clone(),
+            typed: vec![],
             loopback: LOOPBACK.load(std::sync::atomic::Ordering::SeqCst),
             memory_mb: m.permissions.memory_mb as usize,
             // A module that is an account reads its own.
@@ -2597,6 +2660,51 @@ mod tests {
         let opening = Opening { headers: &[], binary: false, identity: Some((&mine, &my_key)) };
         let internet = Permissions { hosts: vec!["example.com".into()], ..Default::default() };
         assert!(subscribe(&internet, "tls://example.com:443", opening, 5, messages).await.is_err());
+    }
+
+    /// The host its user typed, for that source only: not another host of the Internet, never the
+    /// machine itself, the local network only with `lan`.
+    #[tokio::test]
+    async fn a_source_reaches_the_host_its_user_typed() {
+        let module = Permissions { typed_hosts: vec!["url".into()], ..Default::default() };
+        let typed = |url: &str| module.typed(&serde_json::json!({}), Some(&serde_json::json!({"url": url, "password": "x"}).to_string())).unwrap();
+        let resolve = |p: Permissions, url: &str| {
+            let url = reqwest::Url::parse(url).unwrap();
+            async move { p.resolve(&url).await.map(|_| ()) }
+        };
+        assert_eq!(typed("webcal://Agenda.example.com/a.ics").typed, ["agenda.example.com"]);
+        assert_eq!(typed("agenda.example.com/a.ics").typed, ["agenda.example.com"]);
+        assert!(module.typed(&serde_json::json!({"url": ""}), None).is_none());
+        assert!(resolve(typed("https://localhost/a.ics"), "https://localhost/a.ics").await.is_err(), "the machine itself");
+        assert!(resolve(typed("http://192.168.1.10/a.ics"), "http://192.168.1.10/a.ics").await.is_err(), "the local network without `lan`");
+        assert!(resolve(typed("https://agenda.example.com"), "https://localhost/").await.is_err(), "another host");
+        for (ip, on_internet) in [
+            ("93.184.216.34", true),
+            ("127.0.0.1", false),
+            ("169.254.169.254", false),
+            ("100.64.0.1", false),
+            ("0.0.0.0", false),
+            ("::1", false),
+            ("::ffff:127.0.0.1", false),
+            ("fd00::1", false),
+            ("2606:2800:220:1::1", true),
+        ] {
+            assert_eq!(public(ip.parse().unwrap()), on_internet, "{ip}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_logs_and_the_errors_keep_the_keys_of_the_addresses() {
+        let p = Permissions { hosts: vec!["api.example.com".into()], typed: vec!["192.168.1.9".into()], ..Default::default() };
+        assert_eq!(p.told("https://api.example.com/bot123:SECRET/send?key=SECRET"), "https://api.example.com/…");
+        assert_eq!(p.told("http://192.168.1.9/SECRET.ics"), "http://192.168.1.9/…");
+        assert_eq!(p.told("http://192.168.1.20/status"), "http://192.168.1.20/status");
+        // Nobody listens there.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let p = Permissions { lan: true, loopback: true, ..Default::default() };
+        let req = Request { method: "GET".into(), url: format!("http://127.0.0.1:{port}/SECRET"), headers: vec![], body: None, timeout_ms: 1000, insecure: false };
+        let Err(e) = http(&p, req).await else { panic!("answered") };
+        assert!(!e.contains("SECRET"), "{e}");
     }
 
     #[tokio::test]

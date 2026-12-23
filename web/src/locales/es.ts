@@ -4278,6 +4278,235 @@ const es: Record<string, string> = {
   "Profil de confort": "Perfil de confort",
   "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit.":
     "Lo que se activa solo, para todos los dispositivos y escenas: a una hora, con el sol o cuando ocurre algo.",
+  "Adresse ICS ou webcal de l'agenda, ou compte CalDAV (iCloud, Nextcloud) ; l'adresse et le mot de passe sont gardés chiffrés":
+    "Dirección ICS o webcal de la agenda, o cuenta CalDAV (iCloud, Nextcloud); la dirección y la contraseña se guardan cifradas",
+  "tous les quarts d'heure ; le début et la fin d'un événement sont vus en 30 s":
+    "cada cuarto de hora; el inicio y el final de un evento se ven en 30 s",
+  "événement en cours et temps avant sa fin, prochain événement et temps avant son début, sur deux mois ; un agenda par mot suivi":
+    "evento en curso y tiempo hasta su final, próximo evento y tiempo hasta su inicio, a dos meses; una agenda por palabra seguida",
+  "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé.":
+    "Para empezar antes de un evento, use «Tiempo hasta el próximo» por debajo de 15 min. Dos eventos seguidos sin pausa cuentan como uno solo. El título de los eventos lo ven las cuentas que ven este aparato: no lo comparta si es privado.",
+  "Données ouvertes d'OpenHolidays, sans compte":
+    "Datos abiertos de OpenHolidays, sin cuenta",
+  "tous les trois jours ; le jour change à minuit":
+    "cada tres días; el día cambia a medianoche",
+  "jour férié, week-end et vacances scolaires, aujourd'hui et demain, et le nombre de jours avant les prochaines vacances":
+    "festivo, fin de semana y vacaciones escolares, hoy y mañana, y los días que faltan para las próximas vacaciones",
+  "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont.":
+    "Para seguir una segunda zona escolar, añada el módulo otra vez. Faltan las vacaciones escolares de Córcega, de parte de ultramar y de España; sus festivos sí están.",
+  "rien à faire": "nada que hacer",
+  "Suivre l'import": "Seguir la importación",
+  "Lancer l'assistant": "Iniciar el asistente",
+  "Revoir ce qu'il reste à faire": "Ver lo que queda por hacer",
+  "{n} chose à faire": "{n} cosa por hacer",
+  "{n} choses à faire": "{n} cosas por hacer",
+  Bientôt: "Próximamente",
+  "À partir d'une sauvegarde complète (.tar), qui contient aussi l'accès aux intégrations":
+    "A partir de una copia de seguridad completa (.tar), que también contiene el acceso a las integraciones",
+  Source: "Origen",
+  Sauvegarde: "Copia de seguridad",
+  Rapport: "Informe",
+  Choix: "Elección",
+  Import: "Importación",
+  o: "B",
+  Ko: "kB",
+  Mo: "MB",
+  Go: "GB",
+  To: "TB",
+  "Choisir la sauvegarde": "Elegir la copia de seguridad",
+  "ou déposez ici le fichier .tar téléchargé":
+    "o suelte aquí el archivo .tar descargado",
+  "Clé de chiffrement": "Clave de cifrado",
+  "Les sauvegardes récentes sont chiffrées. La clé est dans le kit de secours que Home Assistant vous a fait enregistrer, ou dans Paramètres › Système › Sauvegardes › Paramètres. Laissez vide si la vôtre ne l'est pas.":
+    "Las copias recientes están cifradas. La clave está en el kit de emergencia que Home Assistant le hizo guardar, o en Ajustes › Sistema › Copias de seguridad › Ajustes. Déjelo vacío si la suya no lo está.",
+  "La clé ne déchiffre pas cette sauvegarde. Vérifiez-la dans le kit de secours : c'est celle de la sauvegarde, pas votre mot de passe Home Assistant.":
+    "La clave no descifra esta copia. Compruébela en el kit de emergencia: es la de la copia, no su contraseña de Home Assistant.",
+  "Obtenir la sauvegarde": "Obtener la copia de seguridad",
+  "Dans Home Assistant : Paramètres › Système › Sauvegardes.":
+    "En Home Assistant: Ajustes › Sistema › Copias de seguridad.",
+  "« Sauvegarder maintenant », puis « Sauvegarde complète ».":
+    "«Hacer copia ahora» y luego una copia completa.",
+  "Ouvrez la sauvegarde et choisissez « Télécharger ».":
+    "Abra la copia y elija «Descargar».",
+  "Le fichier est lu sur ce serveur au fil de l'envoi, puis oublié : il n'est pas conservé. Seuls les accès des intégrations que vous importez sont gardés.":
+    "El archivo se lee en este servidor a medida que se envía y luego se olvida: no se conserva. Solo se guardan los accesos de las integraciones que importa.",
+  "Envoyée, lecture en cours…": "Enviada, leyendo…",
+  "{sent} sur {total}": "{sent} de {total}",
+  "Envoi de la sauvegarde": "Envío de la copia de seguridad",
+  "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu.":
+    "El historial de Home Assistant, a menudo la parte más grande, pasa sin leerse.",
+  Repris: "Se conserva",
+  "Module à installer": "Módulo por instalar",
+  "À ajouter": "Por añadir",
+  "À reconnecter": "Por reconectar",
+  "Non géré": "No compatible",
+  "Son adresse et ses accès sont repris":
+    "Se conservan su dirección y sus accesos",
+  "Le module est installé pendant l'import, avec ses accès":
+    "El módulo se instala durante la importación, con sus accesos",
+  "Son compte est à reconnecter": "Hay que volver a conectar su cuenta",
+  "À associer de nouveau avec Breezone":
+    "Hay que volver a vincularlo con Breezone",
+  "Son adresse ne peut pas être reprise": "No se puede conservar su dirección",
+  "Pas encore géré par Breezone": "Breezone aún no lo admite",
+  "Breezone ne sait pas encore déplacer ce réseau. Gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone.":
+    "Breezone aún no sabe trasladar esta red. Mientras tanto, déjela en el sistema anterior o vuelva a vincular sus dispositivos con el Zigbee de Breezone.",
+  "Pas encore": "Todavía no",
+  "Le réseau est dans la clé USB : il suffit de la brancher sur la machine de Breezone. Les clés de sécurité ne sont pas reprises, recopiez-les dans Z-Wave JS UI.":
+    "La red está en la llave USB: basta con conectarla a la máquina de Breezone. Las claves de seguridad no se conservan, cópielas en Z-Wave JS UI.",
+  "Déplacer la clé": "Mover la llave",
+  "Breezone s'ajoute comme box supplémentaire sur chaque appareil, sans rien retirer à l'ancienne. Il faut un code d'appairage par appareil.":
+    "Breezone se añade a cada dispositivo como un sistema más, sin quitarle nada al anterior. Hace falta un código de vinculación por dispositivo.",
+  "En parallèle": "En paralelo",
+  "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
+    "ZHA no se puede conservar: habrá que volver a vincular estos dispositivos con el Zigbee de Breezone. La lista le esperará al final.",
+  "À réappairer": "Por vincular de nuevo",
+  "l'historique des mesures": "el historial de medidas",
+  "les tableaux de bord": "los paneles",
+  "les modules complémentaires": "los complementos",
+  "appareils gérés sur {total}": "dispositivos compatibles de {total}",
+  "intégrations gérées sur {total}": "integraciones compatibles de {total}",
+  Intégrations: "Integraciones",
+  "Chacune devient un module Breezone.":
+    "Cada una se convierte en un módulo de Breezone.",
+  "Réseaux radio": "Redes de radio",
+  "Une clé radio ne sert qu'à une box à la fois : ces réseaux ne se copient pas.":
+    "Una llave de radio solo sirve a un sistema a la vez: estas redes no se copian.",
+  "Pas repris": "No se conserva",
+  "Les noms des scènes et des automatisations vous seront rappelés à la fin, pour les refaire si besoin.":
+    "Los nombres de las escenas y automatizaciones se le recordarán al final, para rehacerlas si hace falta.",
+  "Mettre l'étage devant le nom de la pièce":
+    "Poner la planta delante del nombre de la habitación",
+  "existe déjà, fusionnée": "ya existe, fusionada",
+  "Intégrations et leurs appareils": "Integraciones y sus dispositivos",
+  "module installé": "módulo instalado",
+  "compte à reconnecter": "cuenta por reconectar",
+  "à associer": "por vincular",
+  "adresse à donner": "dirección por indicar",
+  "Tout s'ajoute à cette maison, sans rien remplacer : un appareil que Breezone pilote déjà n'est pas ajouté une seconde fois.":
+    "Todo se añade a esta casa, sin reemplazar nada: un dispositivo que Breezone ya controla no se añade dos veces.",
+  "Intégrations ajoutées avec leurs accès":
+    "Integraciones añadidas con sus accesos",
+  "{n} sur {total}": "{n} de {total}",
+  "Appareils rangés dans leurs pièces":
+    "Dispositivos colocados en sus habitaciones",
+  "en attente des appareils qui répondent":
+    "esperando a que respondan los dispositivos",
+  "Reconnecter {name}": "Volver a conectar {name}",
+  "son accès ne se transfère pas : connectez-vous une fois":
+    "su acceso no se transfiere: inicie sesión una vez",
+  "Associer {name}": "Vincular {name}",
+  "à associer une fois avec Breezone":
+    "hay que vincularlo una vez con Breezone",
+  Associer: "Vincular",
+  "Ajouter {name}": "Añadir {name}",
+  "son adresse ne peut pas être reprise : cherchez-le sur le réseau":
+    "no se puede conservar su dirección: búsquelo en la red",
+  "Installer le module de {name}": "Instalar el módulo de {name}",
+  "Ajouter {name} à la main": "Añadir {name} a mano",
+  "Réseau Zigbee2MQTT": "Red Zigbee2MQTT",
+  "gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone":
+    "déjela mientras tanto en el sistema anterior, o vuelva a vincular sus dispositivos con el Zigbee de Breezone",
+  "Avec le Zigbee de Breezone": "Con el Zigbee de Breezone",
+  "Brancher la clé Z-Wave sur la machine de Breezone":
+    "Conectar la llave Z-Wave a la máquina de Breezone",
+  "quand vous arrêtez l'ancienne box": "cuando apague el sistema anterior",
+  "Breezone devient une box de plus sur chacun, l'ancienne les garde":
+    "Breezone pasa a ser un sistema más en cada uno, el anterior los conserva",
+  "Une scène devient une routine": "Una escena se convierte en una rutina",
+  "Elles ne sont pas traduites : voici leurs noms":
+    "No se traducen: estos son sus nombres",
+  "Fait : {task}": "Hecho: {task}",
+  "Voir la liste": "Ver la lista",
+  "L'import s'est arrêté avant la fin. Ce qui est ajouté reste : relancez-le avec la même sauvegarde pour prendre la suite.":
+    "La importación se detuvo antes de terminar. Lo añadido se queda: vuelva a iniciarla con la misma copia para continuar.",
+  "Ce qu'il reste à faire": "Lo que queda por hacer",
+  "leurs appareils iront dans leur pièce dès qu'ils répondent, pendant sept jours":
+    "sus dispositivos irán a su habitación en cuanto respondan, durante siete días",
+  automatique: "automático",
+  "Cette liste reste dans Réglages › Breezone.":
+    "Esta lista se queda en Ajustes › Breezone.",
+  "Aucun import": "Ninguna importación",
+  "Aucune maison n'a encore été importée ici.":
+    "Aún no se ha importado ninguna casa aquí.",
+  "Un administrateur peut importer une maison.":
+    "Un administrador puede importar una casa.",
+  "Import en cours…": "Importación en curso…",
+  "Vous pouvez quitter cette page : l'import continue, et le résultat vous attendra dans Réglages › Breezone.":
+    "Puede salir de esta página: la importación continúa y el resultado le esperará en Ajustes › Breezone.",
+  "Continuer en arrière-plan": "Continuar en segundo plano",
+  "Import interrompu": "Importación interrumpida",
+  "Votre maison est arrivée": "Su casa ha llegado",
+  "L'ancienne box continue de fonctionner : arrêtez-la quand tout vous convient ici.":
+    "El sistema anterior sigue funcionando: apáguelo cuando todo le convenga aquí.",
+  "D'où venez-vous ?": "¿De dónde viene?",
+  "Choisissez la box dont vous reprenez la maison.":
+    "Elija el sistema cuya casa traslada.",
+  "Lecture de la sauvegarde…": "Leyendo la copia de seguridad…",
+  "Gardez cette page ouverte le temps de l'envoi.":
+    "Mantenga esta página abierta durante el envío.",
+  "Envoyez la sauvegarde de Home Assistant":
+    "Envíe la copia de seguridad de Home Assistant",
+  "Elle contient les adresses et les accès des intégrations, que Home Assistant ne donne pas autrement.":
+    "Contiene las direcciones y los accesos de las integraciones, que Home Assistant no da de otro modo.",
+  Analyser: "Analizar",
+  "Voici ce que Breezone peut reprendre":
+    "Esto es lo que Breezone puede conservar",
+  "Maison « {name} » de Home Assistant {version}.":
+    "Casa «{name}» de Home Assistant {version}.",
+  "Rien n'est encore importé.": "Todavía no se ha importado nada.",
+  "Choisir quoi importer": "Elegir qué importar",
+  "Que voulez-vous importer ?": "¿Qué quiere importar?",
+  "Tout est coché, sauf ce qui demande une action de votre part.":
+    "Todo está marcado, salvo lo que requiere algo de su parte.",
+  Importer: "Importar",
+  "étape {n} sur {total}": "paso {n} de {total}",
+  "{n} scène": "{n} escena",
+  "{n} scènes": "{n} escenas",
+  "{n} automatisation": "{n} automatización",
+  "{n} automatisations": "{n} automatizaciones",
+  "pièce sur {floors} étages": "habitación en {floors} plantas",
+  "pièces sur {floors} étages": "habitaciones en {floors} plantas",
+  pièce: "habitación",
+  pièces: "habitaciones",
+  "Voir la dernière": "Ver la última",
+  "Voir les {n} autres": "Ver las otras {n}",
+  "{n} intégration": "{n} integración",
+  "{n} intégrations": "{n} integraciones",
+  "{n} créée": "{n} creada",
+  "{n} créées": "{n} creadas",
+  "{n} fusionnée": "{n} fusionada",
+  "{n} fusionnées": "{n} fusionadas",
+  "Réappairer {n} appareil ZHA": "Volver a vincular {n} dispositivo ZHA",
+  "Réappairer {n} appareils ZHA": "Volver a vincular {n} dispositivos ZHA",
+  "Ajouter {n} appareil Matter": "Añadir {n} dispositivo Matter",
+  "Ajouter {n} appareils Matter": "Añadir {n} dispositivos Matter",
+  "Refaire {n} scène": "Rehacer {n} escena",
+  "Refaire {n} scènes": "Rehacer {n} escenas",
+  "Refaire {n} automatisation": "Rehacer {n} automatización",
+  "Refaire {n} automatisations": "Rehacer {n} automatizaciones",
+  "appareil ajouté": "dispositivo añadido",
+  "appareils ajoutés": "dispositivos añadidos",
+  "rangé dans sa pièce": "colocado en su habitación",
+  "rangés dans leur pièce": "colocados en su habitación",
+  "{n} intégration était déjà dans cette maison : elle n'a pas été ajoutée une seconde fois.":
+    "{n} integración ya estaba en esta casa: no se ha añadido dos veces.",
+  "{n} intégrations étaient déjà dans cette maison : elles n'ont pas été ajoutées une seconde fois.":
+    "{n} integraciones ya estaban en esta casa: no se han añadido dos veces.",
+  "{n} module n'a pas encore répondu": "{n} módulo aún no ha respondido",
+  "{n} modules n'ont pas encore répondu": "{n} módulos aún no han respondido",
+  "Importer {n} appareil": "Importar {n} dispositivo",
+  "Importer {n} appareils": "Importar {n} dispositivos",
+  "Votre ancienne box": "Su sistema anterior",
+  "Vous aviez déjà une box domotique ?": "¿Ya tenía un sistema domótico?",
+  "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps.":
+    "Breezone puede conservar sus habitaciones, sus dispositivos y el acceso a sus integraciones. Su sistema no se modifica: ambos pueden funcionar a la vez.",
+  "Je pars de zéro": "Empiezo de cero",
+  "Importer depuis une autre box domotique":
+    "Importar desde otro sistema domótico",
+  "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
+    "Traiga las habitaciones, los dispositivos y el acceso a las integraciones de otro sistema y añádalos a esta casa. No se reemplaza nada y el sistema anterior no se modifica.",
+  "Dernier import le {date}": "Última importación el {date}",
 }
 
 export default es

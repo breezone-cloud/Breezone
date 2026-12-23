@@ -171,8 +171,10 @@ export function isMeasure(trait: string, f: TraitField) {
   if (f.type !== "number" && f.type !== "integer") return false
   if (trait === "climate.zone")
     return ["room_temp", "humidity"].includes(f.name)
-  // A forecast has no history but is worth a rule ("tomorrow's production above 10 kWh").
-  if (trait === "solar.forecast") return true
+  // A forecast or a calendar has no history but is worth a rule ("tomorrow's production above
+  // 10 kWh", "less than 15 min before the next event").
+  if (["solar.forecast", "calendar.agenda", "calendar.day"].includes(trait))
+    return true
   return f.history !== false
 }
 

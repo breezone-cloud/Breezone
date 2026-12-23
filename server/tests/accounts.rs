@@ -251,6 +251,7 @@ async fn accounts_are_linked_used_and_removed() {
             "spotify",
             "switchbot",
             "edf",
+            "telegram",
             "xiaomi_cloud"
         ],
         "the Airzone account, then the modules by name"
@@ -561,4 +562,63 @@ async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
     assert!(!v.to_string().contains("plex-token"), "the token is not shown: {v}");
     let (_, sources) = c.call(reqwest::Method::GET, "/api/sources", None).await;
     assert_eq!(plex_sources(&sources), 1, "its source comes with it: {sources}");
+}
+
+/// A Telegram bot: who wrote to it, and what it was asked to send.
+fn telegram(sent: Arc<Mutex<Vec<Value>>>) -> Router {
+    Router::new().route(
+        "/{bot}/{method}",
+        post(move |axum::extract::Path((bot, method)): axum::extract::Path<(String, String)>, Json(body): Json<Value>| {
+            let sent = Arc::clone(&sent);
+            async move {
+                if bot != "bot123456:AAbbCCddEEffGGhhIIjjKK" {
+                    return (Code::UNAUTHORIZED, Json(json!({"ok": false, "error_code": 401, "description": "Unauthorized"})));
+                }
+                let result = match method.as_str() {
+                    "getMe" => json!({"id": 1, "username": "maison_bot"}),
+                    "getUpdates" => json!([{"update_id": 1, "message": {"chat": {"id": 42, "type": "private", "first_name": "Camille"}}}]),
+                    _ => {
+                        sent.lock().unwrap().push(body);
+                        json!({})
+                    }
+                };
+                (Code::OK, Json(json!({"ok": true, "result": result})))
+            }
+        }),
+    )
+}
+
+/// The notifications of a home go by its Telegram bot; those of another home never do.
+#[tokio::test]
+async fn notifications_go_by_telegram_for_the_home_that_has_it() {
+    let _serial = SERIAL.lock().await;
+    let sent = Arc::new(Mutex::new(vec![]));
+    breezone_server::modules::wasm::redirect_for_tests("api.telegram.org", &format!("127.0.0.1:{}", serve(telegram(Arc::clone(&sent))).await));
+    let mut homes = vec![];
+    // The modules read the accounts of the last server started in a process: the one with the bot.
+    for name in ["telegram-other", "telegram"] {
+        let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+        let port = serve(breezone_server::app(state)).await;
+        let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
+        let (_, v) = c.call(reqwest::Method::POST, "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+        c.token = Some(v["access_token"].as_str().unwrap().into());
+        homes.push(c);
+    }
+    let (s, v) = homes[1].call(reqwest::Method::PUT, "/api/accounts/telegram", Some(json!({"token": "123456:AAbbCCddEEffGGhhIIjjXX"}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = homes[1].call(reqwest::Method::PUT, "/api/accounts/telegram", Some(json!({"token": "123456:AAbbCCddEEffGGhhIIjjKK"}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!((&v["config"]["name"], &v["config"]["chats"]), (&json!("@maison_bot"), &json!("42")), "{v}");
+    assert!(!v.to_string().contains("AAbb"), "the token is not shown: {v}");
+    assert_eq!(sent.lock().unwrap().len(), 1, "the first message");
+
+    for home in &homes {
+        let (s, v) = home.call(reqwest::Method::POST, "/api/automations/notify-test", None).await;
+        assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    }
+    let sent = sent.lock().unwrap();
+    assert_eq!(sent.len(), 2, "not the message of the other home: {sent:?}");
+    assert_eq!(sent[1]["chat_id"], "42");
 }

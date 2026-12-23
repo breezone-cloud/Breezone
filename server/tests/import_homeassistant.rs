@@ -266,3 +266,206 @@ async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing(
     assert_eq!(get(&format!("/api/import/{id}"), &admin).send().await.unwrap().status(), StatusCode::NOT_FOUND);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A Shelly plug and a Hue bridge of two lights, which take the key the box had.
+#[cfg(feature = "wasm")]
+async fn fake_hardware() -> (u16, u16) {
+    use axum::extract::Path;
+    use axum::routing::get;
+    use axum::{Json, Router};
+    let shelly = Router::new()
+        .route("/rpc/Shelly.GetDeviceInfo", get(|| async { Json(json!({"id": "shellyplugsg3-0200000000c1", "app": "PlugSG3", "ver": "1.4.4", "gen": 3})) }))
+        .route("/rpc/Shelly.GetStatus", get(|| async { Json(json!({"switch:0": {"id": 0, "output": true, "apower": 12.0, "aenergy": {"total": 900.0}}, "sys": {"uptime": 10}})) }));
+    let light = |name: &str| json!({"name": name, "type": "Dimmable light", "state": {"on": false, "bri": 254, "reachable": true}});
+    let lights = json!({"1": light("Lampe du salon"), "2": light("Lampe de la chambre")});
+    let about = json!({"name": "Hue Bridge", "bridgeid": "001788FFFE000001", "modelid": "BSB002", "swversion": "1978688000", "apiversion": "1.78.0"});
+    let keyed = |v: Value| {
+        get(move |Path(key): Path<String>| {
+            let v = if key == HUE_SECRET { v.clone() } else { json!([{"error": {"type": 1}}]) };
+            async move { Json(v) }
+        })
+    };
+    let hue = Router::new()
+        .route(
+            "/api/config",
+            get({
+                let about = about.clone();
+                move || async move { Json(about) }
+            }),
+        )
+        .route("/api/{key}/config", keyed(about))
+        .route("/api/{key}/lights", keyed(lights))
+        .route("/api/{key}/groups", keyed(json!({})))
+        .route("/api/{key}/scenes", keyed(json!({})));
+    (serve(shelly).await, serve(hue).await)
+}
+
+/// The home of `config`, its hardware on this machine, some of it named by its user.
+#[cfg(feature = "wasm")]
+fn reachable_home(shelly: u16, hue: u16) -> Vec<u8> {
+    let device = |id: &str, name: &str, by_user: Option<&str>, area: Option<&str>, entry: &str, ids: Value| json!({"id": id, "name": name, "name_by_user": by_user, "area_id": area, "config_entries": [entry], "identifiers": ids, "connections": []});
+    tar(&[
+        ("data/.storage/core.config", stored(json!({"location_name": "Maison d'essai"}))),
+        (
+            "data/.storage/core.area_registry",
+            stored(json!({"areas": [{"id": "salon", "name": "Salon"}, {"id": "chambre", "name": "Chambre"}, {"id": "garage", "name": "Garage"}, {"id": "cave", "name": "Cave"}]})),
+        ),
+        (
+            "data/.storage/core.config_entries",
+            stored(json!({"entries": [
+                {"entry_id": "e-hue", "domain": "hue", "title": "Pont Hue", "data": {"host": format!("127.0.0.1:{hue}"), "api_key": HUE_SECRET}},
+                {"entry_id": "e-shelly", "domain": "shelly", "title": "Prise", "data": {"host": "127.0.0.1", "port": shelly}},
+                {"entry_id": "e-mqtt", "domain": "mqtt", "title": "MQTT", "data": {"broker": "core-mosquitto", "password": "made-up-password"}},
+                {"entry_id": "e-netatmo", "domain": "netatmo", "title": "Netatmo", "data": {"token": {"access_token": "made-up-token"}}},
+                {"entry_id": "e-ics", "domain": "remote_calendar", "title": "Famille", "data": {"url": "https://calendar.example/private-made-up/basic.ics"}},
+                {"entry_id": "e-zha", "domain": "zha", "title": "ZHA", "data": {}}
+            ]})),
+        ),
+        (
+            "data/.storage/core.device_registry",
+            stored(json!({"devices": [
+                device("d0", "Hue Bridge", None, None, "e-hue", json!([["hue", "001788FFFE000001"]])),
+                device("d1", "Lampe du salon", None, Some("salon"), "e-hue", json!([["hue", "made-up-1"]])),
+                device("d2", "Lampe de la chambre", None, None, "e-hue", json!([["hue", "made-up-2"]])),
+                device("d3", "shellyplugsg3-0200000000c1", Some("Congélateur"), Some("garage"), "e-shelly", json!([["shelly", "0200000000C1"]])),
+                device("d5", "Bouton", None, None, "e-zha", json!([["zha", "00:00:00:00:00:00:00:b2"]]))
+            ]})),
+        ),
+        // Its room is given to its entity only.
+        ("data/.storage/core.entity_registry", stored(json!({"entities": [{"entity_id": "light.chambre", "device_id": "d2", "area_id": "chambre"}]}))),
+        ("data/scenes.yaml", b"- name: Soir\n  entities: {}\n".to_vec()),
+        ("data/automations.yaml", b"- alias: Arrosage\n".to_vec()),
+    ])
+}
+
+#[cfg(feature = "wasm")]
+#[tokio::test]
+async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_room() {
+    use std::time::Duration;
+    let dir = std::env::temp_dir().join(format!("breezone-import-run-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+    let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state.clone())).await);
+    let http = reqwest::Client::new();
+    let admin = token(&http, &base, "/api/setup", "admin").await;
+    let call = |method: &str, path: &str, who: &str, body: Option<Value>| {
+        let r = http.request(method.parse().unwrap(), format!("{base}{path}")).bearer_auth(who.to_string());
+        let r = if let Some(b) = body { r.json(&b) } else { r };
+        async move {
+            let r = r.send().await.unwrap();
+            let status = r.status();
+            let text = r.text().await.unwrap();
+            (status, serde_json::from_str::<Value>(&text).unwrap_or(Value::Null), text)
+        }
+    };
+    assert_eq!(call("POST", "/api/users", &admin, Some(json!({"username": "lea", "password": "motdepasse1", "role": "user"}))).await.0, StatusCode::CREATED);
+    let user = token(&http, &base, "/api/auth/login", "lea").await;
+    assert_eq!(call("GET", "/api/import/last", &admin, None).await.1, Value::Null, "no import yet");
+
+    // What this home has already: a room, and a light of another bridge with a name of the box.
+    let salon = call("POST", "/api/rooms", &admin, Some(json!({"name": "salon"}))).await.1["id"].as_i64().unwrap();
+    let (shelly, hue) = fake_hardware().await;
+    let (other, _) = fake_hardware().await;
+    let (s, mine, _) = call("POST", "/api/sources", &admin, Some(json!({"driver": "shelly", "name": "Congélateur", "config": {"host": format!("localhost:{other}")}}))).await;
+    assert_eq!(s, StatusCode::CREATED, "{mine}");
+    let list = |v: &Value, source: i64| -> Vec<Value> { v.as_array().unwrap().iter().filter(|d| d["source_id"] == source).cloned().collect() };
+    let mine_before = list(&call("GET", "/api/devices", &admin, None).await.1, mine["id"].as_i64().unwrap());
+    assert!(!mine_before.is_empty());
+
+    // A room of what another Breezone server shares, which has the name of one of the box.
+    let db = &state.db;
+    let node = breezone_server::db::insert_source(db, breezone_server::node_devices::NODE_DRIVER, "Bureau", "{}").await.unwrap();
+    let theirs = breezone_server::db::insert_room(db, "garage", 9).await.unwrap().id;
+    sqlx::query("INSERT INTO devices (source, source_ref, kind, room_id, position, created_at, source_id) VALUES ('driver', 'node-lamp', 'light', ?, 0, 0, ?)")
+        .bind(theirs)
+        .bind(node)
+        .execute(db)
+        .await
+        .unwrap();
+
+    let file = backup("homeassistant.tar", reachable_home(shelly, hue), false);
+    let analyze = || async {
+        let r = http.post(format!("{base}/api/import/analyze?source=homeassistant")).bearer_auth(&admin).body(file.clone()).send().await.unwrap();
+        let text = r.text().await.unwrap();
+        assert!(!text.contains(HUE_SECRET) && !text.contains("made-up-password") && !text.contains("made-up-token") && !text.contains("private-made-up"), "{text}");
+        serde_json::from_str::<Value>(&text).unwrap()
+    };
+    let report = analyze().await;
+    let of = |domain: &str| report["integrations"].as_array().unwrap().iter().find(|i| i["domain"] == domain).cloned().unwrap();
+    assert_eq!((of("hue")["status"].clone(), of("hue")["need"].clone()), (json!("ready"), Value::Null));
+    assert_eq!((of("mqtt")["status"].clone(), of("mqtt")["need"].clone()), (json!("reconnect"), json!("address")), "a broker inside the box");
+    assert_eq!((of("netatmo")["status"].clone(), of("netatmo")["need"].clone()), (json!("reconnect"), json!("account")));
+
+    let id = report["id"].as_str().unwrap().to_string();
+    let choice = json!({
+        "rooms": [{"id": "salon", "name": "Salon"}, {"id": "chambre", "name": "Étage · Chambre"}, {"id": "garage", "name": "Garage"}],
+        "integrations": ["e-hue", "e-shelly", "e-mqtt"]
+    });
+    let run = format!("/api/import/{id}/run");
+    assert_eq!(call("POST", &run, &user, Some(choice.clone())).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call("POST", &run, &admin, Some(json!({"rooms": [{"id": "nowhere", "name": "X"}]}))).await.0, StatusCode::BAD_REQUEST);
+    let (s, begun, _) = call("POST", &run, &admin, Some(choice.clone())).await;
+    assert_eq!((s, begun["running"].clone()), (StatusCode::ACCEPTED, json!(true)), "{begun}");
+    let ended = || async {
+        for _ in 0..600 {
+            let (_, v, text) = call("GET", "/api/import/last", &admin, None).await;
+            if v["running"] == false {
+                assert!(!text.contains(HUE_SECRET) && !text.contains("made-up-password") && !text.contains("made-up-token"), "{text}");
+                return v;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        panic!("the import does not end");
+    };
+    let done = ended().await;
+    assert_eq!(done["interrupted"], false, "{done}");
+    assert_eq!(done["rooms"], json!({"created": 2, "merged": 1}));
+    assert_eq!(done["integrations"], json!({"total": 3, "done": 3}));
+    assert_eq!(done["silent"], json!([]), "{done}");
+    // What was read is forgotten with its secrets.
+    assert_eq!(call("GET", &format!("/api/import/{id}"), &admin, None).await.0, StatusCode::NOT_FOUND);
+
+    let rooms = call("GET", "/api/rooms", &admin, None).await.1;
+    let room = |name: &str| rooms.as_array().unwrap().iter().find(|r| r["name"] == name).map(|r| r["id"].as_i64().unwrap());
+    assert_eq!(rooms.as_array().unwrap().len(), 4, "the room of the same name is the same: {rooms}");
+    assert_ne!(room("Garage"), Some(theirs), "not that of another server");
+    assert_eq!(room("salon"), Some(salon));
+    let sources = call("GET", "/api/sources", &admin, None).await.1;
+    let source = |name: &str| sources.as_array().unwrap().iter().find(|s| s["name"] == name).unwrap()["id"].as_i64().unwrap();
+    let devices = call("GET", "/api/devices", &admin, None).await.1;
+    let lamps = list(&devices, source("Pont Hue"));
+    let at = |name: &str| lamps.iter().find(|d| d["name"] == name).unwrap_or_else(|| panic!("{lamps:?}"))["room_id"].as_i64();
+    assert_eq!((at("Lampe du salon"), at("Lampe de la chambre")), (Some(salon), room("Étage · Chambre")));
+    let plug = list(&devices, source("Prise"));
+    assert!(!plug.is_empty() && plug.iter().all(|d| d["room_id"].as_i64() == room("Garage")), "{plug:?}");
+    assert!(plug.len() > 1 || plug[0]["name"] == "Congélateur", "{plug:?}");
+    // Nothing else is touched, even what looks the same.
+    let mine_after = list(&devices, mine["id"].as_i64().unwrap());
+    let kept = |l: &[Value]| l.iter().map(|d| (d["name"].clone(), d["room_id"].clone())).collect::<Vec<_>>();
+    assert_eq!(kept(&mine_before), kept(&mine_after));
+
+    // What is left to do, ticked off by hand.
+    let task = |v: &Value, key: &str| v["tasks"].as_array().unwrap().iter().find(|t| t["key"] == key).cloned();
+    assert_eq!(task(&done, "integration:e-mqtt").unwrap()["kind"], "address");
+    assert_eq!(task(&done, "integration:e-netatmo").unwrap()["kind"], "account", "told though not chosen: {done}");
+    assert!(task(&done, "integration:e-ics").is_none(), "it could be taken, and was not chosen");
+    assert_eq!(task(&done, "radio:zha").unwrap()["names"], json!(["Bouton"]));
+    assert_eq!((task(&done, "scenes").unwrap()["names"].clone(), task(&done, "automations").unwrap()["names"].clone()), (json!(["Soir"]), json!(["Arrosage"])));
+    assert_eq!(call("PUT", "/api/import/last/tasks/radio:zha", &user, Some(json!({"done": true}))).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(call("PUT", "/api/import/last/tasks/nothing", &admin, Some(json!({"done": true}))).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(task(&call("PUT", "/api/import/last/tasks/radio:zha", &admin, Some(json!({"done": true}))).await.1, "radio:zha").unwrap()["done"], true);
+    assert_eq!(call("GET", "/api/import/last", &user, None).await.0, StatusCode::FORBIDDEN);
+
+    // A second time: nothing twice, and a device moved since stays where it was put.
+    let lamp = lamps.iter().find(|d| d["name"] == "Lampe du salon").unwrap()["id"].as_i64().unwrap();
+    let (s, _, t) = call("PUT", &format!("/api/devices/{lamp}"), &admin, Some(json!({"room_id": null}))).await;
+    assert!(s.is_success(), "{s} {t}");
+    let again = analyze().await["id"].as_str().unwrap().to_string();
+    assert_eq!(call("POST", &format!("/api/import/{again}/run"), &admin, Some(choice)).await.0, StatusCode::ACCEPTED);
+    let done = ended().await;
+    assert_eq!((done["rooms"].clone(), done["already"].clone()), (json!({"created": 0, "merged": 3}), json!(2)), "{done}");
+    assert_eq!(call("GET", "/api/sources", &admin, None).await.1.as_array().unwrap().len(), sources.as_array().unwrap().len());
+    let devices = call("GET", "/api/devices", &admin, None).await.1;
+    assert_eq!(devices.as_array().unwrap().iter().find(|d| d["id"] == lamp).unwrap()["room_id"], Value::Null);
+    let _ = std::fs::remove_dir_all(&dir);
+}

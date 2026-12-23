@@ -153,16 +153,23 @@ pub(super) async fn create(State(state): State<AppState>, _admin: AdminUser, Jso
     if crate::accounts::comes_with_account(&input.driver) {
         return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Comptes et services)"));
     }
-    let input = SourceInput { config: placed(&state, &input.driver, input.config.clone()).await, ..input };
+    let id = add(&state, input, None).await?;
+    Ok((StatusCode::CREATED, Json(polled(&state, id).await?)))
+}
+
+/// Checks a source and keeps it (not read yet: see `polled`). `paired`: what its pairing gave, for
+/// the modules added that way. Gives its id.
+pub(super) async fn add(state: &AppState, input: SourceInput, paired: Option<&str>) -> ApiResult<i64> {
+    let input = SourceInput { config: placed(state, &input.driver, input.config.clone()).await, ..input };
     let (config, given) = split_secrets(&input.driver, &input.config);
-    let secret = merged_secret(&state, None, &given);
+    let secret = paired.map(str::to_string).or_else(|| merged_secret(state, None, &given));
     let driver = input.driver.clone();
     let (name, config) = checked(&SourceInput { config, ..input }, secret.as_deref()).await?;
     let id = db::insert_source(&state.db, &driver, &name, &config).await?;
     if let Some(s) = secret {
         db::set_source_secret(&state.db, id, Some(&crate::crypto::encrypt(&state.data_key, &s))).await?;
     }
-    Ok((StatusCode::CREATED, Json(polled(&state, id).await?)))
+    Ok(id)
 }
 
 pub(super) async fn update(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<SourceInput>) -> ApiResult<Json<SourceView>> {

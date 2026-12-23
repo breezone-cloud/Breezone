@@ -121,6 +121,14 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Ecowitt](ecowitt.md) | local network | 🔜 |
 | [Synology](synology.md) | local network | 🔜 |
 
+## Daily life
+
+| Service | Connection | Status |
+|---|---|---|
+| [Calendars](calendars.md) | address of the calendar or CalDAV account | 🔜 |
+| [Public and school holidays](holidays.md) | Internet, no account | 🔜 |
+| [Telegram](telegram.md) | bot of your own | 🔜 |
+
 ## Protocols and bridges
 
 | Brand | Connection | Status |

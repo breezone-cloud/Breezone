@@ -138,6 +138,13 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   stream Breezone reads or an HLS playlist (`https://…m3u8`) it relays, on a host the manifest lets
   the module reach (checked by Breezone), never shown to the viewers. Its state says `live: true`
   when it can stream. `modules/netatmo/` (HLS), `modules/unifiprotect/` and `modules/ezviz/` (RTSP).
+- A module that reaches an address its user types (a calendar, a server of their own) names the fields
+  that hold it: `"permissions": {"network": {"typed_hosts": ["url"]}}`. Each source then reaches the
+  host typed there, on the Internet, and no other; on the local network only with `lan`. The host
+  follows no redirection. `modules/agenda/` is an example.
+- Notifications: a service module that lists `notify@1.0` answers `query("notify@1", "send")`
+  (`title`, `message`) with `{"sent": n}`. Every such module switched on is sent each notification of
+  the automations. `modules/telegram/` is an example.
 - Hardware that keeps the names of its devices lists `rename` in `optional_calls` (interface 1.4:
   `"api": "^1.4"`) and implements `Driver::rename(config, secret, reference, name)`: Breezone calls
   it, in an instance of its own, when a device is named in Breezone (the answer does not wait for

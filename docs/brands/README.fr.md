@@ -121,6 +121,14 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Ecowitt](ecowitt.fr.md) | réseau local | 🔜 |
 | [Synology](synology.fr.md) | réseau local | 🔜 |
 
+## Vie de la maison
+
+| Service | Connexion | État |
+|---|---|---|
+| [Agendas](calendars.fr.md) | adresse de l'agenda ou compte CalDAV | 🔜 |
+| [Jours fériés et vacances scolaires](holidays.fr.md) | internet, sans compte | 🔜 |
+| [Telegram](telegram.fr.md) | votre propre bot | 🔜 |
+
 ## Protocoles et passerelles
 
 | Marque | Connexion | État |

@@ -4235,6 +4235,229 @@ const en: Record<string, string> = {
   "Profil de confort": "Comfort profile",
   "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit.":
     "What starts by itself, for every device and scene: at a time, with the sun or when something happens.",
+  "Adresse ICS ou webcal de l'agenda, ou compte CalDAV (iCloud, Nextcloud) ; l'adresse et le mot de passe sont gardés chiffrés":
+    "ICS or webcal address of the calendar, or CalDAV account (iCloud, Nextcloud); the address and the password are kept encrypted",
+  "tous les quarts d'heure ; le début et la fin d'un événement sont vus en 30 s":
+    "every quarter of an hour; the beginning and the end of an event are seen within 30 s",
+  "événement en cours et temps avant sa fin, prochain événement et temps avant son début, sur deux mois ; un agenda par mot suivi":
+    "event in progress and time before its end, next event and time before its start, two months ahead; one calendar per word followed",
+  "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé.":
+    "To start before an event, take “Time before the next one” below 15 min. Two events that follow without a pause count as one. The title of the events is seen by the accounts that see this device: do not share it if it is private.",
+  "Données ouvertes d'OpenHolidays, sans compte":
+    "Open data of OpenHolidays, no account",
+  "tous les trois jours ; le jour change à minuit":
+    "every three days; the day changes at midnight",
+  "jour férié, week-end et vacances scolaires, aujourd'hui et demain, et le nombre de jours avant les prochaines vacances":
+    "public holiday, weekend and school holidays, today and tomorrow, and the number of days before the next school holidays",
+  "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont.":
+    "To follow a second school zone, add the module a second time. The school holidays are missing for Corsica, some overseas territories and Spain; their public holidays are there.",
+  "rien à faire": "nothing to do",
+  "Suivre l'import": "Follow the import",
+  "Lancer l'assistant": "Start the assistant",
+  "Revoir ce qu'il reste à faire": "See what is left to do",
+  "{n} chose à faire": "{n} thing to do",
+  "{n} choses à faire": "{n} things to do",
+  Bientôt: "Soon",
+  "À partir d'une sauvegarde complète (.tar), qui contient aussi l'accès aux intégrations":
+    "From a full backup (.tar), which also holds the access to the integrations",
+  Source: "Source",
+  Sauvegarde: "Backup",
+  Rapport: "Report",
+  Choix: "Choice",
+  Import: "Import",
+  o: "B",
+  Ko: "kB",
+  Mo: "MB",
+  Go: "GB",
+  To: "TB",
+  "Choisir la sauvegarde": "Choose the backup",
+  "ou déposez ici le fichier .tar téléchargé":
+    "or drop the downloaded .tar file here",
+  "Clé de chiffrement": "Encryption key",
+  "Les sauvegardes récentes sont chiffrées. La clé est dans le kit de secours que Home Assistant vous a fait enregistrer, ou dans Paramètres › Système › Sauvegardes › Paramètres. Laissez vide si la vôtre ne l'est pas.":
+    "Recent backups are encrypted. The key is in the emergency kit Home Assistant had you save, or in Settings › System › Backups › Settings. Leave it empty if yours is not.",
+  "La clé ne déchiffre pas cette sauvegarde. Vérifiez-la dans le kit de secours : c'est celle de la sauvegarde, pas votre mot de passe Home Assistant.":
+    "The key does not decrypt this backup. Check it in the emergency kit: it is the key of the backup, not your Home Assistant password.",
+  "Obtenir la sauvegarde": "Get the backup",
+  "Dans Home Assistant : Paramètres › Système › Sauvegardes.":
+    "In Home Assistant: Settings › System › Backups.",
+  "« Sauvegarder maintenant », puis « Sauvegarde complète ».":
+    "“Back up now”, then a full backup.",
+  "Ouvrez la sauvegarde et choisissez « Télécharger ».":
+    "Open the backup and choose “Download”.",
+  "Le fichier est lu sur ce serveur au fil de l'envoi, puis oublié : il n'est pas conservé. Seuls les accès des intégrations que vous importez sont gardés.":
+    "The file is read on this server as it is sent, then forgotten: it is not kept. Only the access of the integrations you import is.",
+  "Envoyée, lecture en cours…": "Sent, being read…",
+  "{sent} sur {total}": "{sent} of {total}",
+  "Envoi de la sauvegarde": "Sending the backup",
+  "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu.":
+    "The history of Home Assistant, often the largest part, goes by unread.",
+  Repris: "Taken over",
+  "Module à installer": "Module to install",
+  "À ajouter": "To add",
+  "À reconnecter": "To reconnect",
+  "Non géré": "Not supported",
+  "Son adresse et ses accès sont repris":
+    "Its address and access are taken over",
+  "Le module est installé pendant l'import, avec ses accès":
+    "The module is installed during the import, with its access",
+  "Son compte est à reconnecter": "Its account is to be connected again",
+  "À associer de nouveau avec Breezone": "To pair again with Breezone",
+  "Son adresse ne peut pas être reprise": "Its address cannot be taken over",
+  "Pas encore géré par Breezone": "Not supported by Breezone yet",
+  "Breezone ne sait pas encore déplacer ce réseau. Gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone.":
+    "Breezone cannot move this network yet. Keep it on the former box meanwhile, or pair its devices again with the Zigbee of Breezone.",
+  "Pas encore": "Not yet",
+  "Le réseau est dans la clé USB : il suffit de la brancher sur la machine de Breezone. Les clés de sécurité ne sont pas reprises, recopiez-les dans Z-Wave JS UI.":
+    "The network is in the USB stick: just plug it into the machine of Breezone. The security keys are not taken over, copy them into Z-Wave JS UI.",
+  "Déplacer la clé": "Move the stick",
+  "Breezone s'ajoute comme box supplémentaire sur chaque appareil, sans rien retirer à l'ancienne. Il faut un code d'appairage par appareil.":
+    "Breezone is added to each device as one more hub, taking nothing from the former one. It takes one pairing code per device.",
+  "En parallèle": "Side by side",
+  "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
+    "ZHA cannot be taken over: these devices are to be paired again with the Zigbee of Breezone. The list will be waiting at the end.",
+  "À réappairer": "To pair again",
+  "l'historique des mesures": "the history of the measures",
+  "les tableaux de bord": "the dashboards",
+  "les modules complémentaires": "the add-ons",
+  "appareils gérés sur {total}": "devices supported out of {total}",
+  "intégrations gérées sur {total}": "integrations supported out of {total}",
+  Intégrations: "Integrations",
+  "Chacune devient un module Breezone.": "Each becomes a Breezone module.",
+  "Réseaux radio": "Radio networks",
+  "Une clé radio ne sert qu'à une box à la fois : ces réseaux ne se copient pas.":
+    "A radio stick serves one box at a time: these networks cannot be copied.",
+  "Pas repris": "Not taken over",
+  "Les noms des scènes et des automatisations vous seront rappelés à la fin, pour les refaire si besoin.":
+    "The names of the scenes and automations are listed at the end, to make them again if need be.",
+  "Mettre l'étage devant le nom de la pièce":
+    "Put the floor before the name of the room",
+  "existe déjà, fusionnée": "already exists, merged",
+  "Intégrations et leurs appareils": "Integrations and their devices",
+  "module installé": "module installed",
+  "compte à reconnecter": "account to reconnect",
+  "à associer": "to pair",
+  "adresse à donner": "address to give",
+  "Tout s'ajoute à cette maison, sans rien remplacer : un appareil que Breezone pilote déjà n'est pas ajouté une seconde fois.":
+    "Everything is added to this home, replacing nothing: a device Breezone already drives is not added twice.",
+  "Intégrations ajoutées avec leurs accès":
+    "Integrations added with their access",
+  "{n} sur {total}": "{n} of {total}",
+  "Appareils rangés dans leurs pièces": "Devices put in their rooms",
+  "en attente des appareils qui répondent": "waiting for the devices to answer",
+  "Reconnecter {name}": "Reconnect {name}",
+  "son accès ne se transfère pas : connectez-vous une fois":
+    "its access does not carry over: sign in once",
+  "Associer {name}": "Pair {name}",
+  "à associer une fois avec Breezone": "to pair once with Breezone",
+  Associer: "Pair",
+  "Ajouter {name}": "Add {name}",
+  "son adresse ne peut pas être reprise : cherchez-le sur le réseau":
+    "its address cannot be taken over: search for it on the network",
+  "Installer le module de {name}": "Install the module of {name}",
+  "Ajouter {name} à la main": "Add {name} by hand",
+  "Réseau Zigbee2MQTT": "Zigbee2MQTT network",
+  "gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone":
+    "keep it on the former box meanwhile, or pair its devices again with the Zigbee of Breezone",
+  "Avec le Zigbee de Breezone": "With the Zigbee of Breezone",
+  "Brancher la clé Z-Wave sur la machine de Breezone":
+    "Plug the Z-Wave stick into the machine of Breezone",
+  "quand vous arrêtez l'ancienne box": "when you stop the former box",
+  "Breezone devient une box de plus sur chacun, l'ancienne les garde":
+    "Breezone becomes one more hub on each, the former one keeps them",
+  "Une scène devient une routine": "A scene becomes a routine",
+  "Elles ne sont pas traduites : voici leurs noms":
+    "They are not translated: here are their names",
+  "Fait : {task}": "Done: {task}",
+  "Voir la liste": "See the list",
+  "L'import s'est arrêté avant la fin. Ce qui est ajouté reste : relancez-le avec la même sauvegarde pour prendre la suite.":
+    "The import stopped before the end. What was added stays: start it again with the same backup to go on.",
+  "Ce qu'il reste à faire": "What is left to do",
+  "leurs appareils iront dans leur pièce dès qu'ils répondent, pendant sept jours":
+    "their devices go to their rooms as soon as they answer, for seven days",
+  automatique: "automatic",
+  "Cette liste reste dans Réglages › Breezone.":
+    "This list stays in Settings › Breezone.",
+  "Aucun import": "No import",
+  "Aucune maison n'a encore été importée ici.":
+    "No home was imported here yet.",
+  "Un administrateur peut importer une maison.":
+    "An administrator can import a home.",
+  "Import en cours…": "Import running…",
+  "Vous pouvez quitter cette page : l'import continue, et le résultat vous attendra dans Réglages › Breezone.":
+    "You can leave this page: the import goes on, and the result will be waiting in Settings › Breezone.",
+  "Continuer en arrière-plan": "Go on in the background",
+  "Import interrompu": "Import interrupted",
+  "Votre maison est arrivée": "Your home has arrived",
+  "L'ancienne box continue de fonctionner : arrêtez-la quand tout vous convient ici.":
+    "The former box keeps working: stop it once everything suits you here.",
+  "D'où venez-vous ?": "Where do you come from?",
+  "Choisissez la box dont vous reprenez la maison.":
+    "Choose the box whose home you are moving.",
+  "Lecture de la sauvegarde…": "Reading the backup…",
+  "Gardez cette page ouverte le temps de l'envoi.":
+    "Keep this page open while the file is sent.",
+  "Envoyez la sauvegarde de Home Assistant": "Send the Home Assistant backup",
+  "Elle contient les adresses et les accès des intégrations, que Home Assistant ne donne pas autrement.":
+    "It holds the addresses and the access of the integrations, which Home Assistant gives no other way.",
+  Analyser: "Analyse",
+  "Voici ce que Breezone peut reprendre": "Here is what Breezone can take over",
+  "Maison « {name} » de Home Assistant {version}.":
+    "Home “{name}” of Home Assistant {version}.",
+  "Rien n'est encore importé.": "Nothing is imported yet.",
+  "Choisir quoi importer": "Choose what to import",
+  "Que voulez-vous importer ?": "What do you want to import?",
+  "Tout est coché, sauf ce qui demande une action de votre part.":
+    "Everything is ticked, except what needs something from you.",
+  Importer: "Import",
+  "étape {n} sur {total}": "step {n} of {total}",
+  "{n} scène": "{n} scene",
+  "{n} scènes": "{n} scenes",
+  "{n} automatisation": "{n} automation",
+  "{n} automatisations": "{n} automations",
+  "pièce sur {floors} étages": "room on {floors} floors",
+  "pièces sur {floors} étages": "rooms on {floors} floors",
+  pièce: "room",
+  pièces: "rooms",
+  "Voir la dernière": "See the last one",
+  "Voir les {n} autres": "See the {n} others",
+  "{n} intégration": "{n} integration",
+  "{n} intégrations": "{n} integrations",
+  "{n} créée": "{n} created",
+  "{n} créées": "{n} created",
+  "{n} fusionnée": "{n} merged",
+  "{n} fusionnées": "{n} merged",
+  "Réappairer {n} appareil ZHA": "Pair {n} ZHA device again",
+  "Réappairer {n} appareils ZHA": "Pair {n} ZHA devices again",
+  "Ajouter {n} appareil Matter": "Add {n} Matter device",
+  "Ajouter {n} appareils Matter": "Add {n} Matter devices",
+  "Refaire {n} scène": "Make {n} scene again",
+  "Refaire {n} scènes": "Make {n} scenes again",
+  "Refaire {n} automatisation": "Make {n} automation again",
+  "Refaire {n} automatisations": "Make {n} automations again",
+  "appareil ajouté": "device added",
+  "appareils ajoutés": "devices added",
+  "rangé dans sa pièce": "put in its room",
+  "rangés dans leur pièce": "put in their rooms",
+  "{n} intégration était déjà dans cette maison : elle n'a pas été ajoutée une seconde fois.":
+    "{n} integration was already in this home: it was not added twice.",
+  "{n} intégrations étaient déjà dans cette maison : elles n'ont pas été ajoutées une seconde fois.":
+    "{n} integrations were already in this home: they were not added twice.",
+  "{n} module n'a pas encore répondu": "{n} module has not answered yet",
+  "{n} modules n'ont pas encore répondu": "{n} modules have not answered yet",
+  "Importer {n} appareil": "Import {n} device",
+  "Importer {n} appareils": "Import {n} devices",
+  "Votre ancienne box": "Your former box",
+  "Vous aviez déjà une box domotique ?":
+    "Did you already have a home automation box?",
+  "Breezone peut reprendre vos pièces, vos appareils et l'accès à vos intégrations. Votre box n'est pas modifiée : les deux peuvent tourner en même temps.":
+    "Breezone can take over your rooms, your devices and the access to your integrations. Your box is not changed: both can run at the same time.",
+  "Je pars de zéro": "I start from scratch",
+  "Importer depuis une autre box domotique":
+    "Import from another home automation box",
+  "Reprenez les pièces, les appareils et l'accès aux intégrations d'une autre box, et ajoutez-les à cette maison. Rien n'est remplacé, et l'ancienne box n'est pas modifiée.":
+    "Take over the rooms, the devices and the access to the integrations of another box, and add them to this home. Nothing is replaced, and the former box is not changed.",
+  "Dernier import le {date}": "Last import on {date}",
 }
 
 export default en

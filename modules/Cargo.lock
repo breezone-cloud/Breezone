@@ -122,6 +122,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-agenda"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
+ "roxmltree",
+]
+
+[[package]]
 name = "breezone-module-airzone_local"
 version = "1.0.0"
 dependencies = [
@@ -418,6 +429,15 @@ name = "breezone-module-hoben"
 version = "1.0.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-holidays"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
 ]
 
 [[package]]
@@ -809,6 +829,13 @@ version = "1.2.1"
 dependencies = [
  "breezone-module-sdk",
  "serde",
+]
+
+[[package]]
+name = "breezone-module-telegram"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]

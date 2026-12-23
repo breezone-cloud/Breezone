@@ -47,6 +47,8 @@ import {
   WashingMachine,
   HardDrive,
   Sprout,
+  CalendarDays,
+  PartyPopper,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
@@ -1219,6 +1221,36 @@ const DRIVER: Record<
     writes: t("mesurer le débit maintenant"),
     note: t(
       "Une mesure de débit occupe la connexion une dizaine de secondes et transfère jusqu'à 250 Mo dans chaque sens : évitez de la répéter sur un forfait 4G ou 5G limité. Ces services voient l'adresse internet de la maison, comme tout site visité."
+    ),
+  },
+  agenda: {
+    icon: CalendarDays,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Adresse ICS ou webcal de l'agenda, ou compte CalDAV (iCloud, Nextcloud) ; l'adresse et le mot de passe sont gardés chiffrés"
+    ),
+    every: t(
+      "tous les quarts d'heure ; le début et la fin d'un événement sont vus en 30 s"
+    ),
+    reads: t(
+      "événement en cours et temps avant sa fin, prochain événement et temps avant son début, sur deux mois ; un agenda par mot suivi"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé."
+    ),
+  },
+  holidays: {
+    icon: PartyPopper,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Données ouvertes d'OpenHolidays, sans compte"),
+    every: t("tous les trois jours ; le jour change à minuit"),
+    reads: t(
+      "jour férié, week-end et vacances scolaires, aujourd'hui et demain, et le nombre de jours avant les prochaines vacances"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont."
     ),
   },
   homeconnect: {

@@ -41,6 +41,7 @@ import { InstallationDialog } from "@/components/installation-dialog"
 import { UpdateTab } from "@/components/update-tab"
 import { HistoryRetention } from "@/components/history-retention"
 import { ConfigTransfer } from "@/components/config-transfer"
+import { ImportCard } from "@/components/import-card"
 import { RoomsTab } from "@/components/rooms-tab"
 import {
   UserAccessEditor,
@@ -1302,6 +1303,7 @@ export function SettingsPage() {
             <UpdateTab />
             <HistoryRetention />
             <ConfigTransfer />
+            <ImportCard />
           </TabsContent>
         )}
         {applies && (

@@ -31,16 +31,22 @@ pub(super) struct ConnectInput {
 }
 
 pub(super) async fn connect(State(state): State<AppState>, AdminUser(user): AdminUser, Path(kind): Path<String>, Json(fields): Json<Value>) -> ApiResult<Json<AccountView>> {
+    connect_as(&state, &user.username, &kind, &fields).await?;
+    Ok(Json(accounts::view(&state, &kind).await?))
+}
+
+/// Connects an account with the fields of its form, for `who`.
+pub(super) async fn connect_as(state: &AppState, who: &str, kind: &str, fields: &Value) -> ApiResult<()> {
     let input: ConnectInput = serde_json::from_value(fields.clone()).map_err(|e| ApiError::bad_request(e.to_string()))?;
-    match kind.as_str() {
+    match kind {
         // Its panels, with the position of the home.
-        accounts::forecast_solar::KIND => accounts::forecast_solar::connect(&state, &input.kwp, &input.declination, &input.azimuth, &input.api_key).await?,
+        accounts::forecast_solar::KIND => accounts::forecast_solar::connect(state, &input.kwp, &input.declination, &input.azimuth, &input.api_key).await?,
         // A module run by the host checks its account itself, from the fields of its form.
         k if accounts::is_module_account(k) => {
-            accounts::connect_module(&state, k, &fields).await?;
+            accounts::connect_module(state, k, fields).await?;
             // A year of the meter at once: the history and its costs are there from the start.
             if k == accounts::linky::KIND {
-                if let Err(e) = accounts::linky::refresh_from(&state, 365).await {
+                if let Err(e) = accounts::linky::refresh_from(state, 365).await {
                     tracing::warn!("Linky not read: {}", e.message.en);
                 }
             }
@@ -48,8 +54,8 @@ pub(super) async fn connect(State(state): State<AppState>, AdminUser(user): Admi
         crate::cloud::ACCOUNT => return Err(ApiError::bad_request("le compte Airzone se connecte depuis Réglages › Modules › Airzone")),
         _ => return Err(ApiError::not_found("unknown account")),
     }
-    log(&state, &user.username, &kind, true).await;
-    Ok(Json(accounts::view(&state, &kind).await?))
+    log(state, who, kind, true).await;
+    Ok(())
 }
 
 /// Uses the account once more: its state says whether it still works.

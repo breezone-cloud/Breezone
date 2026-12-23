@@ -5,9 +5,9 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use super::access::{self, Need};
 use super::mapping::{self, Fate, Radio};
-use super::model::{Home, Source};
-use crate::modules::manifest::Role;
+use super::model::{Home, Integration, Source};
 use crate::traits::Label;
 
 #[derive(Debug, Serialize)]
@@ -59,11 +59,11 @@ pub struct Counts {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
-    /// Its module is installed: nothing to ask.
+    /// Its module is installed and its access is in the backup: nothing to ask.
     Ready,
-    /// Its module is to be installed first.
+    /// Its access is in the backup; the import installs its module first.
     Install,
-    /// Its module is installed but goes through an account, to connect again.
+    /// Its access does not carry over (see `need`); the import installs its module if it is missing.
     Reconnect,
     /// A radio network, moved or paired again (see `radios`).
     Radio,
@@ -84,6 +84,8 @@ pub struct IntegrationOut {
     pub module_name: Option<Label>,
     pub radio: Option<Radio>,
     pub status: Status,
+    /// To reconnect: what is asked of the user.
+    pub need: Option<Need>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -115,17 +117,30 @@ pub struct Left {
     pub addons: Vec<String>,
 }
 
-fn status(fate: Option<Fate>) -> (Status, Option<String>, Option<Label>, Option<Radio>) {
-    match fate {
-        Some(Fate::Module(id)) => match crate::modules::manifest(id) {
-            Some(m) if m.has(Role::Account) => (Status::Reconnect, Some(id.into()), Some(m.name.clone()), None),
-            Some(m) => (Status::Ready, Some(id.into()), Some(m.name.clone()), None),
-            None => (Status::Install, Some(id.into()), None, None),
-        },
-        Some(Fate::Builtin) => (Status::Reconnect, None, None, None),
-        Some(Fate::Radio(r)) => (Status::Radio, None, None, Some(r)),
+struct Outcome {
+    status: Status,
+    module: Option<String>,
+    module_name: Option<Label>,
+    radio: Option<Radio>,
+    need: Option<Need>,
+}
+
+fn outcome(fate: Option<Fate>, home: &Home, i: &Integration) -> Outcome {
+    let (status, module, radio, need) = match fate {
+        Some(Fate::Module(id)) => {
+            let installed = crate::modules::manifest(id).is_some();
+            match (access::of(home, i).is_empty(), installed) {
+                (true, _) => (Status::Reconnect, Some(id), None, Some(access::need(id))),
+                (false, true) => (Status::Ready, Some(id), None, None),
+                (false, false) => (Status::Install, Some(id), None, None),
+            }
+        }
+        // Airzone: its account, connected from its own module.
+        Some(Fate::Builtin) => (Status::Reconnect, None, None, Some(Need::Account)),
+        Some(Fate::Radio(r)) => (Status::Radio, None, Some(r), None),
         Some(Fate::Ignored) | None => (Status::Unsupported, None, None, None),
-    }
+    };
+    Outcome { status, module_name: module.and_then(crate::modules::manifest).map(|m| m.name.clone()), module: module.map(Into::into), radio, need }
 }
 
 pub fn build(id: String, source: Source, home: &Home) -> Report {
@@ -175,8 +190,8 @@ pub fn build(id: String, source: Source, home: &Home) -> Report {
             if fate == Some(Fate::Ignored) || (fate.is_none() && devices == 0) {
                 return None;
             }
-            let (status, module, module_name, radio) = status(fate);
-            Some(IntegrationOut { id: i.id.clone(), domain: i.kind.clone(), title: i.title.clone(), host: i.host.clone(), devices, module, module_name, radio, status })
+            let Outcome { status, module, module_name, radio, need } = outcome(fate, home, i);
+            Some(IntegrationOut { id: i.id.clone(), domain: i.kind.clone(), title: i.title.clone(), host: i.host.clone(), devices, module, module_name, radio, status, need })
         })
         .collect();
     integrations.sort_by(|a, b| b.devices.cmp(&a.devices).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase())));

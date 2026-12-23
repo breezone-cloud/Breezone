@@ -398,6 +398,10 @@ pub struct Network {
     /// Hosts of the Internet, by name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosts: Vec<String>,
+    /// Fields of its form that hold an address (`["url"]`): each source may reach the host its user
+    /// typed there, on the Internet or the local network, and no other.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub typed_hosts: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub udp_broadcast: bool,
     /// UDP ports of the server it may listen on (`udp://0.0.0.0:<port>`, interface 1.13): what the
@@ -412,7 +416,7 @@ pub struct Network {
 
 impl Default for Network {
     fn default() -> Self {
-        Self { lan: true, hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![] }
+        Self { lan: true, hosts: vec![], typed_hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![] }
     }
 }
 
@@ -587,6 +591,11 @@ impl Manifest {
             let named = h.strip_prefix("*.").map_or(h.as_str(), |d| d);
             if !is_host(named) || (h.starts_with("*.") && named.matches('.').count() < 1) {
                 fail(format!("permissions.network.hosts: {h:?} is not a host name"));
+            }
+        }
+        for f in &self.permissions.network.typed_hosts {
+            if !self.config.iter().any(|c| &c.name == f && matches!(c.kind.as_str(), "string" | "password")) {
+                fail(format!("permissions.network.typed_hosts: {f:?} is not a text field of config"));
             }
         }
         for port in &self.permissions.network.udp_listen {

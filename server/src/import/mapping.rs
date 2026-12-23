@@ -35,6 +35,14 @@ const MODULES: &[(&str, &str)] = &[
     ("pvpc_hourly_pricing", "pvpc"),
     ("entsoe", "entsoe"),
     ("linky", "linky"),
+    ("remote_calendar", "agenda"),
+    ("caldav", "agenda"),
+    ("google", "agenda"),
+    ("workday", "holidays"),
+    ("holiday", "holidays"),
+    ("telegram_bot", "telegram"),
+    ("ping", "network_presence"),
+    ("speedtestdotnet", "internet"),
     // Protocols and hubs
     ("mqtt", "mqtt"),
     ("tuya", "tuya"),
@@ -79,6 +87,7 @@ const MODULES: &[(&str, &str)] = &[
     ("rainbird", "rainbird"),
     // TV and audio
     ("sonos", "sonos"),
+    ("cast", "google_cast"),
     ("androidtv_remote", "androidtv"),
     ("braviatv", "androidtv"),
     ("philips_js", "androidtv"),

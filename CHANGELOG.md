@@ -6,6 +6,27 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Move in from Home Assistant: give Breezone a backup (encrypted or not), choose what to take, and it
+  creates the rooms, installs the modules, adds the integrations whose access can be kept, puts each
+  device in its room with its name, then lists what is left to do. Nothing already in Breezone is
+  replaced, and the former box is not touched. In the welcome assistant and in Settings › Breezone.
+- Calendars (Google, iCloud, Outlook, Nextcloud, any ICS or CalDAV address): the automations start
+  before, at the beginning or at the end of an event, or only for the events whose title has a word
+  (« télétravail »).
+- Public and school holidays, in some 36 countries: today, tomorrow, and the days before the next
+  school holidays, by French department or school zone, or by region elsewhere.
+- Telegram: the notifications of the automations, sent by a bot of your own to one person, several,
+  or a group.
+- Modules can send the notifications of the automations (service contract `notify@1`), and reach the
+  address the user typed for a source (`typed_hosts`).
+
+### Security
+
+- The logs of the modules no longer show the path of the Internet addresses they ask, which may hold
+  a key.
+
 ## [0.20.0-beta.10] - 2026-12-22
 
 ### Added
