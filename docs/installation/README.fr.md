@@ -13,6 +13,7 @@ processeur 64 bits (x86 ou ARM) et quelques centaines de Mo de mémoire.
 | --- | --- | --- |
 | **Docker** | Le plus simple, sur toute machine Linux ou NAS avec Docker | [docker.fr.md](docker.fr.md) |
 | **NAS Synology** | Container Manager, pas à pas | [synology.md](synology.md) |
+| **Proxmox VE** | Un conteneur LXC sans Docker, ou une machine virtuelle | [proxmox.fr.md](proxmox.fr.md) |
 | **Sans Docker** | Une machine Linux (Debian, Ubuntu, Raspberry Pi OS…), en service systemd | [linux.fr.md](linux.fr.md) |
 | **Depuis les sources** | Pour développer ou essayer une modification | [CONTRIBUTING.md](../../CONTRIBUTING.md) (en anglais) |
 

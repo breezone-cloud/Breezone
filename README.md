@@ -48,8 +48,7 @@ That last point is how the project began. In 2026, features of the Airzone app t
 replacement for that one app.
 
 The aim now is for Breezone to become one of the references in home automation. Not by supporting
-everything: the devices found in most homes come first, in France and Europe to begin with, and they
-have to work well.
+everything: the devices found in most homes come first.
 
 ## Screenshots
 
@@ -87,18 +86,30 @@ waiting. If Breezone already runs on this computer, the script replaces it.
 
 ## Install
 
-On a Linux machine or a NAS with Docker:
+With Docker, on a computer that stays on: a NAS, a mini PC, a Raspberry Pi, a Mac or a Windows PC.
+
+On Linux or a NAS:
 
 ```bash
 docker run -d --name breezone --restart unless-stopped --network host \
   -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
 ```
 
+On a Mac or Windows, with Docker Desktop (replace `192.168.1.0/24` with your own network):
+
+```bash
+docker run -d --name breezone --restart unless-stopped -p 8427:8427 -e BREEZONE_SCAN_SUBNET=192.168.1.0/24 -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
+```
+
+There, a few devices are not found by themselves and are added by their address
+([why](docs/installation/docker.md#4-network)).
+
 Open `http://<your-server>:8427`, create your account, and let Breezone search your network. Then give
 the same address to the mobile app.
 
 Step by step: [Docker](docs/installation/docker.md) ·
 [Synology](docs/installation/synology.md) (in French) ·
+[Proxmox](docs/installation/proxmox.md) ·
 [Linux without Docker](docs/installation/linux.md) ·
 [access from outside, updates, backup, settings](docs/installation/README.md)
 

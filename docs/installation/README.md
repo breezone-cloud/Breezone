@@ -13,6 +13,7 @@ of memory.
 | --- | --- | --- |
 | **Docker** | The simplest, on any Linux machine or NAS with Docker | [docker.md](docker.md) |
 | **Synology NAS** | Container Manager, step by step (in French) | [synology.md](synology.md) |
+| **Proxmox VE** | An LXC container without Docker, or a virtual machine | [proxmox.md](proxmox.md) |
 | **Without Docker** | A Linux machine (Debian, Ubuntu, Raspberry Pi OS…), as a systemd service | [linux.md](linux.md) |
 | **From the sources** | To develop or try a change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 

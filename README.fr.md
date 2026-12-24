@@ -49,8 +49,7 @@ alors que le matériel a une API locale documentée. Au départ, Breezone rempla
 application.
 
 L'objectif est maintenant d'en faire une des références de la domotique à la maison. Sans chercher à tout
-prendre en charge : d'abord les appareils qu'on trouve dans la plupart des foyers, en France et en Europe
-pour commencer, et qu'ils marchent bien.
+prendre en charge : d'abord les appareils qu'on trouve dans la plupart des foyers.
 
 ## Captures d'écran
 
@@ -89,18 +88,31 @@ remplace.
 
 ## Installer
 
-Sur une machine Linux ou un NAS avec Docker :
+Avec Docker, sur un ordinateur qui reste allumé : un NAS, un mini-PC, un Raspberry Pi, un Mac ou un PC
+Windows.
+
+Sous Linux ou sur un NAS :
 
 ```bash
 docker run -d --name breezone --restart unless-stopped --network host \
   -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
 ```
 
+Sur Mac ou Windows, avec Docker Desktop (remplacez `192.168.1.0/24` par votre réseau) :
+
+```bash
+docker run -d --name breezone --restart unless-stopped -p 8427:8427 -e BREEZONE_SCAN_SUBNET=192.168.1.0/24 -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
+```
+
+Dans ce cas, quelques appareils ne sont pas trouvés tout seuls et s'ajoutent par leur adresse
+([pourquoi](docs/installation/docker.fr.md#4-réseau)).
+
 Ouvrez `http://<votre-serveur>:8427`, créez votre compte et laissez Breezone chercher sur votre réseau.
 Donnez ensuite la même adresse à l'application mobile.
 
 Pas à pas : [Docker](docs/installation/docker.fr.md) ·
 [Synology](docs/installation/synology.md) ·
+[Proxmox](docs/installation/proxmox.fr.md) ·
 [Linux sans Docker](docs/installation/linux.fr.md) ·
 [accès depuis l'extérieur, mises à jour, sauvegarde, réglages](docs/installation/README.fr.md)
 
