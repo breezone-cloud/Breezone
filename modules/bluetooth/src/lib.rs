@@ -3,18 +3,24 @@
 //! needs no Bluetooth: a server in a container or a NAS seldom has any.
 //!
 //! One source has all the relays of the home, so that a sensor several of them hear stays one
-//! device. The format read is BTHome v2 (`bthome`), in clear or encrypted with the key of each
-//! sensor. What each last said is kept with the source (`sensors`).
+//! device. The formats read are BTHome v2 (`bthome`) and Xiaomi's (`xiaomi`), in clear or encrypted
+//! with the key of each sensor, and those of Govee, Inkbird and ThermoPro. What each last said is kept with the source (`sensors`).
 
 mod advert;
 mod bthome;
+mod govee;
+mod inkbird;
+mod reading;
 mod relay;
 mod sensors;
+mod thermopro;
+mod xiaomi;
 
 use advert::{address_of, bytes_of, Address};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use breezone_module_sdk::{host, json, module, Described, Driver, Error, Result, State, Value};
+use reading::{Heard, Key};
 use sensors::Sensors;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -24,6 +30,8 @@ const RETRY_S: i64 = 60;
 /// How often the last values are kept (a new sensor is at once).
 const KEEP_S: i64 = 600;
 const KEPT: &str = "sensors";
+/// The most names remembered: the addresses of some devices change all the time.
+const NAMES: usize = 500;
 
 struct Relay {
     address: String,
@@ -35,7 +43,9 @@ struct Relay {
 
 pub struct Bluetooth {
     api_keys: Vec<String>,
-    keys: HashMap<Address, bthome::Key>,
+    keys: HashMap<Address, Key>,
+    /// The names that tell the format: some sensors do not give theirs with each measure.
+    names: RefCell<HashMap<Address, String>>,
     relays: RefCell<Vec<Relay>>,
     sensors: RefCell<Sensors>,
     kept_at: RefCell<i64>,
@@ -112,14 +122,48 @@ impl Bluetooth {
         }
     }
 
+    /// What an advertisement says, and what the sensor is called. None: not a sensor.
+    fn understand(&self, a: &relay::Advert) -> Option<(Heard, Option<String>)> {
+        let name = advert::name(&a.data);
+        let key = |address: &Address| self.keys.get(address).copied();
+        if let Some(d) = advert::service(&a.data, bthome::SERVICE) {
+            return Some((bthome::read(d, a.address, key)?, name));
+        }
+        if let Some(d) = advert::service(&a.data, xiaomi::SERVICE) {
+            return Some((xiaomi::read(d, a.address, key)?, xiaomi::name(d)));
+        }
+        let old = advert::service(&a.data, xiaomi::PLANT)
+            .and_then(|d| xiaomi::plant(d, a.address))
+            .or_else(|| [xiaomi::SCALE, xiaomi::BODY_SCALE].iter().find_map(|s| xiaomi::scale(*s, advert::service(&a.data, *s)?, a.address)));
+        let (reading, name) = old.or_else(|| self.by_maker(a, name))?;
+        Some((Heard::Reading(reading), Some(name)))
+    }
+
+    /// The formats told by the name of the sensor and the data of its manufacturer.
+    fn by_maker(&self, a: &relay::Advert, name: Option<String>) -> Option<(reading::Reading, String)> {
+        let mut names = self.names.borrow_mut();
+        if let Some(n) = name.filter(|n| govee::knows(n) || inkbird::knows(n) || thermopro::knows(n)) {
+            if names.len() >= NAMES {
+                names.clear();
+            }
+            names.insert(a.address, n);
+        }
+        let name = names.get(&a.address).map_or("", String::as_str);
+        // The last one is the freshest.
+        let makers: Vec<&[u8]> = advert::makers(&a.data).collect();
+        makers
+            .into_iter()
+            .rev()
+            .find_map(|d| thermopro::read(name, d, a.address).or_else(|| inkbird::read(name, d, &a.data, a.address)).or_else(|| govee::read(name, d, &a.data, a.address)))
+    }
+
     /// Takes in what a relay heard; true when something changed.
     fn hear(&self, adverts: Vec<relay::Advert>) -> bool {
         let now = host::now();
         let (mut changed, mut presses) = (false, vec![]);
         for a in adverts {
-            let Some(data) = advert::service(&a.data, bthome::SERVICE) else { continue };
-            let Some(heard) = bthome::read(data, a.address, |address| self.keys.get(address).copied()) else { continue };
-            let (c, p) = self.sensors.borrow_mut().hear(heard, advert::name(&a.data), now);
+            let Some((heard, name)) = self.understand(&a) else { continue };
+            let (c, p) = self.sensors.borrow_mut().hear(heard, name, now);
             changed |= c;
             presses.extend(p);
         }
@@ -143,13 +187,16 @@ impl Driver for Bluetooth {
         }
         let mut keys = HashMap::new();
         for one in listed(secret["sensor_keys"].as_str()) {
-            let read = one.split_once('=').and_then(|(a, k)| Some((address_of(a.trim())?, bytes_of::<16>(k.trim())?)));
-            let (address, key) = read.ok_or_else(|| Error::Invalid("Bluetooth : clé de capteur non valable (adresse=clé, la clé a 32 caractères de 0 à 9 et de A à F)".into()))?;
+            let read = one.split_once('=').and_then(|(a, k)| Some((address_of(a.trim())?, bytes_of(k.trim()).map(Key::Full).or_else(|| bytes_of(k.trim()).map(Key::Short))?)));
+            let (address, key) = read.ok_or_else(|| {
+                Error::Invalid("Bluetooth : clé de capteur non valable (adresse=clé, la clé a 32 caractères de 0 à 9 et de A à F, ou 24 pour les premiers Xiaomi)".into())
+            })?;
             keys.insert(address, key);
         }
         Ok(Self {
             api_keys,
             keys,
+            names: RefCell::default(),
             relays: RefCell::new(relays.into_iter().map(|address| Relay { address, line: None, name: None, failed: None }).collect()),
             sensors: RefCell::new(host::store_get(KEPT).map(|k| Sensors::from_bytes(&k)).unwrap_or_default()),
             kept_at: RefCell::new(0),

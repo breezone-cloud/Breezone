@@ -28,9 +28,10 @@ All notable changes are documented here. The format follows
   jazz »), playback, volume, Do Not Disturb, temperature, light and motion, groups of speakers.
 - Amazon Fire TV (Stick, Cube, TVs), on the local network, paired with the code the TV shows: wake and standby,
   apps and remote. With ADB debugging turned on: current app, playback and volume keys.
-- Bluetooth sensors in the BTHome format (Shelly BLU, b-parasite, homemade ones), encrypted or not, heard by a
-  relay on the local network: an ESP32 running ESPHome or a Shelly of the 2nd generation or later. Temperature,
-  humidity, opening, motion, leak, smoke, buttons, power, soil moisture and other measures.
+- Bluetooth sensors, heard by a relay on the local network: an ESP32 running ESPHome or a Shelly of the 2nd
+  generation or later. Shelly BLU, Xiaomi Mijia (and Qingping, Linptech, Yeelight), Govee, Inkbird, ThermoPro and
+  the BTHome format (b-parasite, homemade ones), encrypted or not. Temperature, humidity, opening, motion,
+  presence, leak, smoke, buttons, power, plants, meat probes, scales and other measures.
 - Automations and scenes: an action that takes a text, such as an announcement, has a field to type it.
 
 ### Fixed

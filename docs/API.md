@@ -577,16 +577,16 @@ appareil toutes les 3 minutes, et 30 s après un ordre ; un appareil qui ne rép
 service l'a gardé pendant 30 minutes ; une heure d'arrêt si le service refuse. Les pompes à chaleur
 Aquarea et les chauffe-eau du compte ne sont pas lus.
 
-**Bluetooth** (`bluetooth`) : les capteurs qui diffusent leurs mesures au format BTHome v2, entendus par des relais
-du réseau local. Configuration `{host, key?, sensor_keys?}` : `host` donne un ou plusieurs relais, séparés par des
+**Bluetooth** (`bluetooth`) : les capteurs qui diffusent leurs mesures, entendus par des relais du réseau local :
+format BTHome v2, Xiaomi (MiBeacon), Govee, Inkbird et ThermoPro. Configuration `{host, key?, sensor_keys?}` : `host` donne un ou plusieurs relais, séparés par des
 virgules (un ESP32 sous ESPHome avec `bluetooth_proxy:`, ou un Shelly de 2e génération ou plus, sur lequel Breezone
 met un script `breezone-bluetooth`, retiré avec la source) ; `key` les clés d'API des relais ESPHome ; `sensor_keys`
-les clés des capteurs chiffrés (`adresse=clé`). Une source porte tous les relais : un capteur entendu par plusieurs
+les clés des capteurs chiffrés (`adresse=clé`, en hexadécimal : 32 caractères, 24 pour les premiers Xiaomi). Une source porte tous les relais : un capteur entendu par plusieurs
 reste un appareil. Références : `{adresse}` (`environment.sensor@1`, `sensor.contact@1`, `sensor.motion@1`,
 `sensor.presence@1`, `sensor.leak@1`, `sensor.smoke@1`, `sensor.vibration@1`, `energy.power@1`, `energy.meter@1`,
-`button@1`), `{adresse}/{mesure}` (`generic.sensor@1` : humidité du sol, particules, poids…) et `{adresse}/locked`
+`button@1`), `{adresse}/{mesure}` (`generic.sensor@1` : humidité du sol, particules, poids, sonde de cuisson `probe`, `probe_2`…) et `{adresse}/locked`
 pour un capteur chiffré sans sa clé, dont le texte est l'adresse. Un capteur qui parle régulièrement et se tait plus
-d'une heure ne donne plus d'état ; un capteur qui ne parle qu'à un événement garde le sien.
+d'une heure ne donne plus d'état ; un capteur qui ne parle qu'à un événement garde le sien. Un mouvement dont la fin n'est pas annoncée retombe au bout de 2 minutes.
 
 **Sensibo** (`sensibo`, compte et pilote) : les climatiseurs pilotés en infrarouge par un boîtier Sensibo,
 par l'API officielle. Compte `{api_key}` (clé créée sur home.sensibo.com/me/api). Références `{id}`

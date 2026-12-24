@@ -23,6 +23,7 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 ## À savoir
 
 - Ajouté par son adresse IP : la recherche réseau ne le trouve pas encore.
+- Les capteurs et thermomètres (H50xx, H51xx) passent par [Bluetooth](bluetooth.fr.md).
 
 ---
 

@@ -2,7 +2,7 @@
 // speaks the native API of an ESPHome proxy (in clear) and passes on the advertisements heard.
 //
 //   swift scripts/bluetooth-relay.swift            # then add the Bluetooth module with 127.0.0.1:6053
-//   swift scripts/bluetooth-relay.swift --sample   # two invented sensors besides those heard
+//   swift scripts/bluetooth-relay.swift --sample   # three invented sensors besides those heard
 //   swift scripts/bluetooth-relay.swift 6054       # another port
 //
 // macOS asks once whether the terminal may use Bluetooth. It hides the addresses: each device gets
@@ -97,6 +97,8 @@ final class Relay: NSObject, CBCentralManagerDelegate {
     }
     if let d = a[CBAdvertisementDataManufacturerDataKey] as? Data, d.count < 250 { data += Data([UInt8(d.count + 1), 0xff]) + d }
     if let n = a[CBAdvertisementDataLocalNameKey] as? String, n.utf8.count < 250 { data += Data([UInt8(n.utf8.count + 1), 0x09]) + Data(n.utf8) }
+    let services = (a[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).filter { $0.data.count == 2 }.prefix(20)
+    if !services.isEmpty { data += Data([UInt8(services.count * 2 + 1), 0x03]) + services.reduce(Data()) { $0 + $1.data.reversed() } }
     guard !data.isEmpty else { return }
     // A local address (second bit of its first byte), from the identifier of macOS.
     let id = withUnsafeBytes(of: p.identifier.uuid) { Array($0.prefix(6)) }
@@ -105,7 +107,9 @@ final class Relay: NSObject, CBCentralManagerDelegate {
   }
 
   func pass(_ address: UInt64, _ data: Data, _ rssi: Int) {
-    if data.range(of: Data([0x16, 0xd2, 0xfc])) != nil, known.insert(address).inserted { print(String(format: "BTHome sensor %012llX", address)) }
+    for (mark, format) in [([0x16, 0xd2, 0xfc], "BTHome"), ([0x16, 0x95, 0xfe], "Xiaomi"), ([0xff, 0x88, 0xec], "Govee")] as [([UInt8], String)] {
+      if data.range(of: Data(mark)) != nil, known.insert(address).inserted { print(String(format: "%@ device %012llX", format, address)) }
+    }
     let one = field(1, address) + field(2, UInt64(rssi < 0 ? -rssi * 2 - 1 : rssi * 2)) + field(4, data)
     let message = frame(93, field(1, one))
     for c in clients.values where c.listening { c.send(message) }
@@ -146,6 +150,10 @@ if arguments.contains("--sample") {
     for (address, d, n) in [(UInt64(0x0200_0000_0001), air, "Sample"), (0x0200_0000_0002, door, "SBDW-002C")] {
       relay.pass(address, Data([UInt8(d.count + 3), 0x16, 0xd2, 0xfc]) + d + name(n), -60)
     }
+    // A Xiaomi thermometer (LYWSDCGQ).
+    let tenths = UInt16(t / 10)
+    let mi = Data([0x40, 0x20, 0xaa, 0x01, packet, 0x0d, 0x10, 0x04, UInt8(tenths & 0xff), UInt8(tenths >> 8), 0xf4, 0x01])
+    relay.pass(0x0200_0000_0003, Data([UInt8(mi.count + 3), 0x16, 0x95, 0xfe]) + mi, -60)
   }
 }
 RunLoop.main.run()

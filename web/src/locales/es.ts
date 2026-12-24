@@ -76,14 +76,14 @@ const es: Record<string, string> = {
     "calefacción por habitación, estación meteorológica, cámaras, detectores, líneas del Ecómetro, y lo que falta en local: persianas, enchufes, luces ausentes de HomeKit",
   "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité":
     "consigna por habitación, modo de la calefacción (programación, ausente, antihielo) y programación de la casa, radiadores de hilo piloto, posición y parada de las persianas, encendido y apagado, intensidad",
-  "capteurs Bluetooth au format BTHome, entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly":
-    "sensores Bluetooth en formato BTHome, escuchados por un relé de la red local: un ESP32 con ESPHome o un Shelly",
-  "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol et autres mesures":
-    "temperatura, humedad, apertura, movimiento, presencia, fugas, humo, botones, potencia, humedad del suelo y otras medidas",
+  "capteurs Bluetooth (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, format BTHome), entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly":
+    "sensores Bluetooth (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, formato BTHome), escuchados por un relé de la red local: un ESP32 con ESPHome o un Shelly",
+  "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol, sondes de cuisson, poids et autres mesures":
+    "temperatura, humedad, apertura, movimiento, presencia, fugas, humo, botones, potencia, humedad del suelo, sondas de cocina, peso y otras medidas",
   "rien : ces capteurs ne se commandent pas":
     "nada: estos sensores no se controlan",
-  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici.":
-    "ESPHome: añada «bluetooth_proxy:» a la configuración del ESP32. Shelly (2.ª generación o posterior): active su Bluetooth, Breezone le pone un pequeño script. Un sensor cifrado aparece con su dirección, para indicar aquí su clave.",
+  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici. Celle d'un capteur Xiaomi est dans le compte Xiaomi.":
+    "ESPHome: añada «bluetooth_proxy:» a la configuración del ESP32. Shelly (2.ª generación o posterior): active su Bluetooth, Breezone le pone un pequeño script. Un sensor cifrado aparece con su dirección, para indicar aquí su clave. La de un sensor Xiaomi está en la cuenta Xiaomi.",
   "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
     "La cuenta de Amazon de los altavoces Echo. Breezone no guarda la contraseña.",
   "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":

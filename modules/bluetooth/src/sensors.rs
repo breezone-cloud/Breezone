@@ -3,7 +3,7 @@
 //! still there.
 
 use crate::advert::{address_of, written, Address};
-use crate::bthome::{Heard, Reading};
+use crate::reading::{Heard, Packet, Press, Reading};
 use breezone_module_sdk::{device, json, serde_json, DeviceInfo, Map, State, Value};
 use std::collections::BTreeMap;
 
@@ -16,6 +16,8 @@ const REPEAT_S: i64 = 4;
 const RESTART_S: i64 = 86_400;
 /// The most sensors kept: those silent for the longest go first.
 const MOST: usize = 200;
+/// A movement whose end was not told is over after this long.
+const FADES_S: i64 = 120;
 /// Advertisements in a row the key does not open before it is said to be wrong.
 const WRONG: u32 = 3;
 
@@ -30,56 +32,65 @@ enum Slot {
     YesNo,
 }
 
-type Measure = (&'static [u8], &'static str, &'static str, &'static str, f64, Slot);
+type Measure = (&'static str, &'static str, &'static str, Slot);
 
-/// The measures: their objects, their key (the field of the trait), their name and unit when they
-/// make a device of their own, what they are multiplied by, where they go.
+/// The measures: their key (the field of the trait), their name and unit when they make a device of
+/// their own, where they go.
 #[rustfmt::skip]
 const MEASURES: &[Measure] = &[
-    (&[0x02, 0x45, 0x57, 0x58], "temperature", "température", "°C", 1.0, Slot::Main("environment.sensor@1")),
-    (&[0x03, 0x2e], "humidity", "humidité", "%", 1.0, Slot::Main("environment.sensor@1")),
-    (&[0x04], "pressure", "pression", "hPa", 1.0, Slot::Main("environment.sensor@1")),
-    (&[0x05], "illuminance", "luminosité", "lx", 1.0, Slot::Main("environment.sensor@1")),
-    (&[0x12], "co2", "CO₂", "ppm", 1.0, Slot::Main("environment.sensor@1")),
-    (&[0x11, 0x1a, 0x1b, 0x2d], "open", "", "", 1.0, Slot::Main("sensor.contact@1")),
-    (&[0x21], "motion", "", "", 1.0, Slot::Main("sensor.motion@1")),
-    (&[0x23, 0x25], "presence", "", "", 1.0, Slot::Main("sensor.presence@1")),
-    (&[0x20], "leak", "", "", 1.0, Slot::Main("sensor.leak@1")),
-    (&[0x29], "smoke", "", "", 1.0, Slot::Main("sensor.smoke@1")),
-    (&[0x2c], "vibration", "", "", 1.0, Slot::Main("sensor.vibration@1")),
-    (&[0x0b, 0x5c], "power", "puissance", "W", 1.0, Slot::Main("energy.power@1")),
-    (&[0x0a, 0x4d], "energy_in", "énergie", "kWh", 1.0, Slot::Main("energy.meter@1")),
-    (&[0x14, 0x2f], "moisture", "humidité du sol", "%", 1.0, Slot::Extra),
-    (&[0x56], "conductivity", "conductivité", "µS/cm", 1.0, Slot::Extra),
-    (&[0x08], "dew_point", "point de rosée", "°C", 1.0, Slot::Extra),
-    (&[0x0d], "pm25", "PM2,5", "µg/m³", 1.0, Slot::Extra),
-    (&[0x0e], "pm10", "PM10", "µg/m³", 1.0, Slot::Extra),
-    (&[0x13], "tvoc", "COV", "µg/m³", 1.0, Slot::Extra),
-    (&[0x46], "uv", "indice UV", "", 1.0, Slot::Extra),
-    (&[0x06], "weight", "poids", "kg", 1.0, Slot::Extra),
-    (&[0x07], "weight", "poids", "kg", 0.453_592_37, Slot::Extra),
-    (&[0x09, 0x3d, 0x3e, 0x59, 0x5a, 0x5b], "count", "compteur", "", 1.0, Slot::Extra),
-    (&[0x3f], "rotation", "inclinaison", "°", 1.0, Slot::Extra),
-    (&[0x40], "distance", "distance", "m", 0.001, Slot::Extra),
-    (&[0x41], "distance", "distance", "m", 1.0, Slot::Extra),
-    (&[0x44, 0x62], "speed", "vitesse", "m/s", 1.0, Slot::Extra),
-    (&[0x5e], "direction", "direction", "°", 1.0, Slot::Extra),
-    (&[0x5f], "precipitation", "pluie", "mm", 1.0, Slot::Extra),
-    (&[0x47, 0x4e], "volume", "volume", "L", 1.0, Slot::Extra),
-    (&[0x48], "volume", "volume", "L", 0.001, Slot::Extra),
-    (&[0x55], "storage", "volume stocké", "L", 1.0, Slot::Extra),
-    (&[0x49], "flow", "débit", "m³/h", 1.0, Slot::Extra),
-    (&[0x4f], "water", "eau", "L", 1.0, Slot::Extra),
-    (&[0x4b, 0x4c], "gas", "gaz", "m³", 1.0, Slot::Extra),
-    (&[0x17], "co_alarm", "monoxyde de carbone", "", 1.0, Slot::YesNo),
-    (&[0x1c], "gas_alarm", "alarme gaz", "", 1.0, Slot::YesNo),
-    (&[0x2b], "tamper", "boîtier ouvert", "", 1.0, Slot::YesNo),
-    (&[0x26], "problem", "problème", "", 1.0, Slot::YesNo),
-    (&[0x15], "battery_low", "batterie faible", "", 1.0, Slot::YesNo),
+    ("temperature", "température", "°C", Slot::Main("environment.sensor@1")),
+    ("humidity", "humidité", "%", Slot::Main("environment.sensor@1")),
+    ("pressure", "pression", "hPa", Slot::Main("environment.sensor@1")),
+    ("illuminance", "luminosité", "lx", Slot::Main("environment.sensor@1")),
+    ("co2", "CO₂", "ppm", Slot::Main("environment.sensor@1")),
+    ("open", "", "", Slot::Main("sensor.contact@1")),
+    ("motion", "", "", Slot::Main("sensor.motion@1")),
+    ("presence", "", "", Slot::Main("sensor.presence@1")),
+    ("leak", "", "", Slot::Main("sensor.leak@1")),
+    ("smoke", "", "", Slot::Main("sensor.smoke@1")),
+    ("vibration", "", "", Slot::Main("sensor.vibration@1")),
+    ("power", "puissance", "W", Slot::Main("energy.power@1")),
+    ("energy_in", "énergie", "kWh", Slot::Main("energy.meter@1")),
+    ("moisture", "humidité du sol", "%", Slot::Extra),
+    ("conductivity", "conductivité", "µS/cm", Slot::Extra),
+    ("dew_point", "point de rosée", "°C", Slot::Extra),
+    ("pm25", "PM2,5", "µg/m³", Slot::Extra),
+    ("pm10", "PM10", "µg/m³", Slot::Extra),
+    ("tvoc", "COV", "µg/m³", Slot::Extra),
+    ("uv", "indice UV", "", Slot::Extra),
+    ("weight", "poids", "kg", Slot::Extra),
+    ("count", "compteur", "", Slot::Extra),
+    ("rotation", "inclinaison", "°", Slot::Extra),
+    ("distance", "distance", "m", Slot::Extra),
+    ("speed", "vitesse", "m/s", Slot::Extra),
+    ("direction", "direction", "°", Slot::Extra),
+    ("precipitation", "pluie", "mm", Slot::Extra),
+    ("volume", "volume", "L", Slot::Extra),
+    ("storage", "volume stocké", "L", Slot::Extra),
+    ("flow", "débit", "m³/h", Slot::Extra),
+    ("water", "eau", "L", Slot::Extra),
+    ("gas", "gaz", "m³", Slot::Extra),
+    ("formaldehyde", "formaldéhyde", "mg/m³", Slot::Extra),
+    ("consumable", "consommable restant", "%", Slot::Extra),
+    ("water_temperature", "température de l'eau", "°C", Slot::Extra),
+    // A meat probe: its point, along it, then the air around. Not the temperature of a room.
+    ("probe", "sonde", "°C", Slot::Extra),
+    ("probe_middle", "milieu de sonde", "°C", Slot::Extra),
+    ("probe_end", "haut de sonde", "°C", Slot::Extra),
+    ("probe_air", "air autour de la sonde", "°C", Slot::Extra),
+    ("light", "lumière", "", Slot::YesNo),
+    ("running", "en marche", "", Slot::YesNo),
+    ("brushing", "brossage", "", Slot::YesNo),
+    ("splash", "projections d'eau", "", Slot::YesNo),
+    ("co_alarm", "monoxyde de carbone", "", Slot::YesNo),
+    ("gas_alarm", "alarme gaz", "", Slot::YesNo),
+    ("tamper", "boîtier ouvert", "", Slot::YesNo),
+    ("problem", "problème", "", Slot::YesNo),
+    ("battery_low", "batterie faible", "", Slot::YesNo),
     // Not measures by themselves: they go with the power, the battery with the sensors.
-    (&[0x0c, 0x4a], "voltage", "", "", 1.0, Slot::Main("")),
-    (&[0x43, 0x5d], "current", "", "", 1.0, Slot::Main("")),
-    (&[0x01], "battery", "batterie", "%", 1.0, Slot::Main("")),
+    ("voltage", "", "", Slot::Main("")),
+    ("current", "", "", Slot::Main("")),
+    ("battery", "batterie", "%", Slot::Main("")),
 ];
 
 /// The names the Shelly sensors give themselves.
@@ -95,14 +106,13 @@ const MODELS: &[(&str, &str)] = &[
     ("SBBT-004CUS", "Shelly BLU RC Button 4"),
 ];
 
-/// What a button says (object `3A`): the press Breezone knows, if any. Three presses are not
-/// one of them; `0x80` is a button held, told again until it is let go.
-fn press_of(event: u8) -> Option<&'static str> {
-    match event {
-        0x01 => Some("single"),
-        0x02 => Some("double"),
-        0x04 | 0x80 => Some("long"),
-        _ => None,
+/// The press Breezone knows, if any.
+fn told(press: Press) -> Option<&'static str> {
+    match press {
+        Press::Single => Some("single"),
+        Press::Double => Some("double"),
+        Press::Long | Press::Held => Some("long"),
+        Press::Other => None,
     }
 }
 
@@ -115,22 +125,25 @@ struct Sensor {
     sleepy: bool,
     heard: i64,
     counter: Option<u32>,
+    /// The movements told without their end, and when they are over.
+    fades: BTreeMap<String, i64>,
     /// Encrypted, and its key is missing or wrong.
     locked: bool,
     // What follows is not kept.
-    /// The last events, to know their repeats: the packet and its objects.
+    /// The last reading and the last events, to know their repeats.
     last: Option<Reading>,
-    held: Vec<bool>,
+    stamps: Vec<u32>,
+    held: Vec<u32>,
     refused: u32,
 }
 
 /// `temperature_2` is a second `temperature`.
-fn measure(key: &str) -> Option<(&'static str, &'static str, f64, Slot, u32)> {
+fn measure(key: &str) -> Option<(&'static str, &'static str, Slot, u32)> {
     let (base, rank) = match key.rsplit_once('_') {
         Some((b, n)) if n.bytes().all(|c| c.is_ascii_digit()) => (b, n.parse().ok()?),
         _ => (key, 1),
     };
-    MEASURES.iter().find(|m| m.1 == base).map(|(_, _, label, unit, factor, slot)| (*label, *unit, *factor, *slot, rank))
+    MEASURES.iter().find(|m| m.0 == base).map(|(_, label, unit, slot)| (*label, *unit, *slot, rank))
 }
 
 impl Sensor {
@@ -142,13 +155,25 @@ impl Sensor {
             // anywhere after a long silence.
             return new == old || (new < old && new >= 100 && now - self.heard < RESTART_S);
         }
+        if let Some(Packet::Stamp(stamp)) = reading.packet {
+            return self.stamps.contains(&stamp);
+        }
         let Some(last) = &self.last else { return false };
         if now - self.heard > REPEAT_S {
             return false;
         }
-        match (reading.packet(), last.packet()) {
-            (Some(new), Some(old)) => new == old || old.wrapping_sub(new) < 64,
-            _ => reading.objects == last.objects,
+        match (reading.packet, last.packet) {
+            (Some(Packet::Number(new)), Some(Packet::Number(old))) => old.wrapping_sub(new) < 64,
+            _ => reading.values == last.values && reading.presses == last.presses,
+        }
+    }
+
+    /// The movements that are over.
+    fn fade(&mut self, now: i64) {
+        let (over, on): (Vec<_>, Vec<_>) = std::mem::take(&mut self.fades).into_iter().partition(|(_, until)| *until <= now);
+        self.fades = on.into_iter().collect();
+        for (key, _) in over {
+            self.values.insert(key, 0.0);
         }
     }
 
@@ -161,32 +186,29 @@ impl Sensor {
             }
             return (false, vec![]);
         }
-        let mut seen: BTreeMap<&str, u32> = BTreeMap::new();
         let mut changed = self.heard == 0 || self.locked || now - self.heard > SILENT_S;
-        let (mut buttons, mut presses) = (vec![], vec![]);
-        for o in &reading.objects {
-            if o.id == 0x3a {
-                buttons.push(o.value as u8);
-                continue;
+        self.fade(now);
+        for (key, rank, value) in &reading.values {
+            let name = if *rank == 1 { (*key).to_string() } else { format!("{key}_{rank}") };
+            let value = (value * 1e4).round() / 1e4;
+            if reading.fades && matches!(*key, "motion" | "vibration") && value != 0.0 {
+                self.fades.insert(name.clone(), now + FADES_S);
             }
-            let Some((_, key, _, _, factor, _)) = MEASURES.iter().find(|m| m.0.contains(&o.id)) else { continue };
-            let rank = seen.entry(key).and_modify(|n| *n += 1).or_insert(1);
-            let key = if *rank == 1 { (*key).to_string() } else { format!("{key}_{rank}") };
-            let value = (o.value * factor * 1e4).round() / 1e4;
-            changed |= self.values.insert(key, value) != Some(value);
+            changed |= self.values.insert(name, value) != Some(value);
         }
-        // A button that never says anything (one to pair a thermometer) is not one.
-        if self.buttons > 0 || buttons.iter().any(|b| *b != 0) || reading.objects.iter().all(|o| matches!(o.id, 0x00 | 0x01 | 0x3a | 0x60 | 0xf0..)) {
-            let count = self.buttons.max(buttons.len() as u32);
-            changed |= count != self.buttons;
-            self.buttons = count;
-        }
-        self.held.resize(self.held.len().max(buttons.len()), false);
-        for (i, event) in buttons.into_iter().enumerate() {
-            let held = std::mem::replace(&mut self.held[i], event == 0x80);
-            if let Some(press) = press_of(event).filter(|_| !(held && event == 0x80)) {
-                presses.push((i as u32 + 1, press));
+        changed |= reading.buttons > self.buttons;
+        self.buttons = self.buttons.max(reading.buttons);
+        let mut presses = vec![];
+        for (button, press) in &reading.presses {
+            if let Some(press) = told(*press).filter(|_| *press != Press::Held || !self.held.contains(button)) {
+                presses.push((*button, press));
             }
+        }
+        self.held = reading.presses.iter().filter(|(_, p)| *p == Press::Held).map(|(b, _)| *b).collect();
+        if let Some(Packet::Stamp(stamp)) = reading.packet {
+            // Those another relay may still pass on.
+            self.stamps.truncate(3);
+            self.stamps.insert(0, stamp);
         }
         (self.locked, self.refused, self.sleepy, self.heard) = (false, 0, reading.sleepy, now);
         self.counter = reading.counter.or(self.counter);
@@ -197,7 +219,7 @@ impl Sensor {
     /// The traits of the sensor itself.
     fn traits(&self) -> Vec<&'static str> {
         let mut out: Vec<&str> = vec![];
-        for (_, key, .., slot) in MEASURES {
+        for (key, .., slot) in MEASURES {
             if let Slot::Main(t) = slot {
                 if !t.is_empty() && !out.contains(t) && self.values.contains_key(*key) {
                     out.push(t);
@@ -220,7 +242,7 @@ impl Sensor {
         let own_battery = !Self::shows_battery(&self.traits());
         let mut out = vec![];
         for key in self.values.keys() {
-            let Some((label, _, _, slot, rank)) = measure(key) else { continue };
+            let Some((label, _, slot, rank)) = measure(key) else { continue };
             let alone = !matches!(slot, Slot::Main(_)) || (key == "battery" && own_battery) || (rank > 1 && !label.is_empty());
             if alone {
                 out.push((key.as_str(), if rank > 1 { format!("{label} {rank}") } else { label.to_string() }));
@@ -281,6 +303,7 @@ impl Sensor {
         let mut s = State::new();
         for (key, v) in &self.values {
             let Some((.., Slot::Main(t), 1)) = measure(key) else { continue };
+            let v = if self.fades.get(key).is_some_and(|until| *until <= now) { &0.0 } else { v };
             match (key.as_str(), t) {
                 ("battery", _) if !Self::shows_battery(&traits) => {}
                 ("battery", _) => {
@@ -303,7 +326,7 @@ impl Sensor {
             out.push((id.clone(), s));
         }
         for (key, _) in self.extras() {
-            let (Some(v), Some((_, unit, _, slot, _))) = (self.values.get(key), measure(key)) else { continue };
+            let (Some(v), Some((_, unit, slot, _))) = (self.values.get(key), measure(key)) else { continue };
             let mut s = State::new();
             if slot == Slot::YesNo {
                 s.insert("code".into(), json!(if *v != 0.0 { "yes" } else { "no" }));
@@ -343,7 +366,7 @@ impl Sensors {
         };
         // Nothing Breezone knows in it: not a sensor to show.
         if !self.all.contains_key(&address) {
-            if reading.as_ref().is_some_and(|r| !r.objects.iter().any(|o| o.id == 0x3a || MEASURES.iter().any(|m| m.0.contains(&o.id)))) {
+            if reading.as_ref().is_some_and(|r| r.values.is_empty() && r.buttons == 0) {
                 return (false, vec![]);
             }
             if self.all.len() >= MOST {
@@ -392,7 +415,7 @@ impl Sensors {
     }
 
     pub fn to_json(&self) -> Value {
-        let of = |s: &Sensor| json!({"name": s.name, "values": s.values, "buttons": s.buttons, "sleepy": s.sleepy, "heard": s.heard, "counter": s.counter, "locked": s.locked});
+        let of = |s: &Sensor| json!({"name": s.name, "values": s.values, "buttons": s.buttons, "sleepy": s.sleepy, "heard": s.heard, "counter": s.counter, "fades": s.fades, "locked": s.locked});
         Value::Object(Map::from_iter(self.all.iter().map(|(a, s)| (written(a), of(s)))))
     }
 
@@ -406,6 +429,7 @@ impl Sensors {
             sleepy: v["sleepy"] == true,
             heard: v["heard"].as_i64().unwrap_or(0),
             counter: v["counter"].as_u64().map(|c| c as u32),
+            fades: v["fades"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_i64()?))).collect(),
             locked: v["locked"] == true,
             ..Sensor::default()
         };

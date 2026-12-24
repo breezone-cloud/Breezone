@@ -23,6 +23,7 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 ## Notes
 
 - Added by its IP address: the network search does not find it yet.
+- The sensors and thermometers (H50xx, H51xx) go through [Bluetooth](bluetooth.md).
 
 ---
 

@@ -1,11 +1,11 @@
 {
   "id": "bluetooth",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "name": {"en": "Bluetooth", "es": "Bluetooth", "fr": "Bluetooth"},
   "description": {
-    "en": "Bluetooth sensors in the BTHome format (Shelly BLU, homemade sensors), heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
-    "es": "Sensores Bluetooth en formato BTHome (Shelly BLU, sensores caseros), escuchados por un relé de la red local: un ESP32 con ESPHome o un Shelly",
-    "fr": "Capteurs Bluetooth au format BTHome (Shelly BLU, capteurs maison), entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
+    "en": "Bluetooth sensors (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, BTHome format), heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
+    "es": "Sensores Bluetooth (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, formato BTHome), escuchados por un relé de la red local: un ESP32 con ESPHome o un Shelly",
+    "fr": "Capteurs Bluetooth (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, format BTHome), entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
   },
   "roles": ["driver"],
   "requires": {"api": "^1.2"},
@@ -26,6 +26,10 @@
   },
   "models": [
     "Shelly BLU Button, BLU Door/Window, BLU Motion, BLU H&T, BLU RC Button 4, BLU Wall Switch 4",
+    "Xiaomi Mijia, Qingping, Linptech, Yeelight, HHCC : température, ouverture, mouvement, présence, fuite, fumée, plantes, boutons, balances",
+    "Govee H50xx, H51xx : thermomètres, sondes de cuisson, boutons, ouverture, mouvement, présence",
+    "Inkbird IBS-TH, IBS-TH2, IBS-P02B, ITH-11-B, ITH-13-B, ITH-21-B, IAM-T2, iBBQ",
+    "ThermoPro TP35x, TP39x, TP59, TP96x, TP97x",
     "Capteurs BTHome v2 (b-parasite, thermomètres ATC, montages maison)"
   ],
   "config": [

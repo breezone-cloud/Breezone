@@ -3,6 +3,7 @@
 //! little-endian value). Encrypted (AES-CCM, a key per sensor), a counter and a check follow.
 
 use crate::advert::Address;
+use crate::reading::{Heard, Key, Packet, Press, Reading};
 use aes::Aes128;
 use ccm::aead::generic_array::GenericArray;
 use ccm::aead::{AeadInPlace, KeyInit};
@@ -10,7 +11,6 @@ use ccm::consts::{U13, U4};
 use ccm::Ccm;
 
 pub const SERVICE: u16 = 0xfcd2;
-pub type Key = [u8; 16];
 
 /// A measure or an event: its object id and its value, scaled.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -19,34 +19,55 @@ pub struct Object {
     pub value: f64,
 }
 
-/// What an advertisement says.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Reading {
-    /// The sensor: the address it gives itself, else the one it was heard with.
-    pub address: Address,
-    /// It speaks only when something happens: its silence says nothing.
-    pub sleepy: bool,
-    pub objects: Vec<Object>,
-    /// Counts the advertisements of an encrypted sensor: an older one is a replay.
-    pub counter: Option<u32>,
-}
+/// The measures: their objects, their key (`sensors::MEASURES`), what they are multiplied by.
+#[rustfmt::skip]
+const KEYS: &[(&[u8], &str, f64)] = &[
+    (&[0x02, 0x45, 0x57, 0x58], "temperature", 1.0), (&[0x03, 0x2e], "humidity", 1.0), (&[0x04], "pressure", 1.0),
+    (&[0x05], "illuminance", 1.0), (&[0x12], "co2", 1.0), (&[0x11, 0x1a, 0x1b, 0x2d], "open", 1.0), (&[0x21], "motion", 1.0),
+    (&[0x23, 0x25], "presence", 1.0), (&[0x20], "leak", 1.0), (&[0x29], "smoke", 1.0), (&[0x2c], "vibration", 1.0),
+    (&[0x0b, 0x5c], "power", 1.0), (&[0x0a, 0x4d], "energy_in", 1.0), (&[0x14, 0x2f], "moisture", 1.0), (&[0x56], "conductivity", 1.0),
+    (&[0x08], "dew_point", 1.0), (&[0x0d], "pm25", 1.0), (&[0x0e], "pm10", 1.0), (&[0x13], "tvoc", 1.0), (&[0x46], "uv", 1.0),
+    (&[0x06], "weight", 1.0), (&[0x07], "weight", 0.453_592_37), (&[0x09, 0x3d, 0x3e, 0x59, 0x5a, 0x5b], "count", 1.0),
+    (&[0x3f], "rotation", 1.0), (&[0x40], "distance", 0.001), (&[0x41], "distance", 1.0), (&[0x44, 0x62], "speed", 1.0),
+    (&[0x5e], "direction", 1.0), (&[0x5f], "precipitation", 1.0), (&[0x47, 0x4e], "volume", 1.0), (&[0x48], "volume", 0.001),
+    (&[0x55], "storage", 1.0), (&[0x49], "flow", 1.0), (&[0x4f], "water", 1.0), (&[0x4b, 0x4c], "gas", 1.0), (&[0x17], "co_alarm", 1.0),
+    (&[0x1c], "gas_alarm", 1.0), (&[0x2b], "tamper", 1.0), (&[0x26], "problem", 1.0), (&[0x15], "battery_low", 1.0),
+    (&[0x0c, 0x4a], "voltage", 1.0), (&[0x43, 0x5d], "current", 1.0), (&[0x01], "battery", 1.0),
+];
 
-impl Reading {
-    /// The number of the packet, the same in each repeat of it.
-    pub fn packet(&self) -> Option<u8> {
-        self.objects.iter().find(|o| o.id == 0).map(|o| o.value as u8)
+/// The number of the packet, the same in each repeat of it.
+const PACKET: u8 = 0x00;
+const BUTTON: u8 = 0x3a;
+
+/// What the objects say of a sensor.
+fn reading(address: Address, sleepy: bool, objects: &[Object], counter: Option<u32>) -> Reading {
+    let mut r = Reading { sleepy, counter, ..Reading::new(address) };
+    r.packet = objects.iter().find(|o| o.id == PACKET).map(|o| Packet::Number(o.value as u8));
+    let mut buttons = 0;
+    for o in objects {
+        if o.id == BUTTON {
+            buttons += 1;
+            let press = match o.value as u8 {
+                0x00 => continue,
+                0x01 => Press::Single,
+                0x02 => Press::Double,
+                0x04 => Press::Long,
+                0x80 => Press::Held,
+                _ => Press::Other,
+            };
+            r.press(buttons, press);
+        } else if let Some((_, key, factor)) = KEYS.iter().find(|k| k.0.contains(&o.id)) {
+            // The second of a kind.
+            let rank = r.values.iter().filter(|v| v.0 == *key).count() as u32 + 1;
+            r.nth(key, rank, o.value * factor);
+        }
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Heard {
-    Reading(Reading),
-    /// Encrypted, and its key is not known.
-    Locked(Address),
-    /// Encrypted, and the key given does not open it.
-    WrongKey(Address),
-    /// In clear while its key is known: anyone could have sent it.
-    Unsafe(Address),
+    // A button that never says anything (one to pair a thermometer) is not one.
+    let nothing_else = objects.iter().all(|o| matches!(o.id, PACKET | 0x01 | BUTTON | 0x60 | 0xf0..));
+    if !r.presses.is_empty() || nothing_else {
+        r.buttons = buttons;
+    }
+    r
 }
 
 /// The objects: id, length of the value, signed, factor.
@@ -69,7 +90,7 @@ const OBJECTS: &[(u8, usize, bool, f64)] = &[
 ];
 
 /// Reads the measures; an object not known ends the list, its length being unknown.
-fn objects(mut data: &[u8]) -> Vec<Object> {
+pub fn objects(mut data: &[u8]) -> Vec<Object> {
     let mut out = vec![];
     while let Some((&id, rest)) = data.split_first() {
         let skipped = match id {
@@ -118,9 +139,13 @@ pub fn read(data: &[u8], address: Address, key: impl Fn(&Address) -> Option<Key>
         if key.is_some() {
             return Some(Heard::Unsafe(address));
         }
-        return Some(Heard::Reading(Reading { address, sleepy, objects: objects(body), counter: None }));
+        return Some(Heard::Reading(reading(address, sleepy, &objects(body), None)));
     }
-    let Some(key) = key else { return Some(Heard::Locked(address)) };
+    let key = match key {
+        None => return Some(Heard::Locked(address)),
+        Some(Key::Short(_)) => return Some(Heard::WrongKey(address)),
+        Some(Key::Full(k)) => k,
+    };
     let (cipher, tail) = body.split_at_checked(body.len().checked_sub(8)?)?;
     let (counter, mic) = tail.split_at(4);
     let mut nonce = [0; 13];
@@ -134,5 +159,5 @@ pub fn read(data: &[u8], address: Address, key: impl Fn(&Address) -> Option<Key>
         return Some(Heard::WrongKey(address));
     }
     let counter = counter.iter().rev().fold(0, |v, b| (v << 8) | u32::from(*b));
-    Some(Heard::Reading(Reading { address, sleepy, objects: objects(&plain), counter: Some(counter) }))
+    Some(Heard::Reading(reading(address, sleepy, &objects(&plain), Some(counter))))
 }

@@ -24,6 +24,7 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 ## À savoir
 
 - Le compte Xiaomi donne les jetons des appareils ; ils sont ensuite pilotés en local. Les appareils Zigbee d'Aqara passent par [Zigbee](zigbee.fr.md).
+- Les capteurs Bluetooth (thermomètres, ouverture, mouvement, plantes) passent par [Bluetooth](bluetooth.fr.md).
 
 ---
 

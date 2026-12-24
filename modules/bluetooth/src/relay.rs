@@ -4,7 +4,7 @@
 //! * An ESP32 running ESPHome with `bluetooth_proxy:`, through its native API: raw advertisements,
 //!   once subscribed to (66, then 93). It serves one client at a time, the last to ask.
 //! * A Shelly of the second generation or later, through its WebSocket: a script of Breezone
-//!   (`relay.js`), put on it the first time, sends the BTHome advertisements as events.
+//!   (`relay.js`), put on it the first time, sends the advertisements of the sensors as events.
 
 use crate::advert::{address_of, Address};
 use base64::engine::general_purpose::STANDARD;

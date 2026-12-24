@@ -92,11 +92,9 @@ fn an_advertisement_is_cut_in_its_structures() {
     assert_eq!((address_of("54:48:E6"), address_of("+4:48:E6:8F:80:A5")), (None, None));
 }
 
+/// The objects of a BTHome message in clear.
 fn values(service: &str) -> Vec<(u8, f64)> {
-    match bthome::read(&hex(service), DOOR, |_| None) {
-        Some(bthome::Heard::Reading(r)) => r.objects.iter().map(|o| (o.id, o.value)).collect(),
-        other => panic!("{other:?}"),
-    }
+    bthome::objects(&hex(service)[1..]).iter().map(|o| (o.id, o.value)).collect()
 }
 
 #[test]
@@ -134,20 +132,20 @@ fn the_examples_of_the_format_are_read() {
 
 #[test]
 fn an_encrypted_sensor_opens_with_its_key_only() {
-    let key: bthome::Key = bytes_of(KEY).unwrap();
-    let read = |data: &[u8], key: Option<bthome::Key>| bthome::read(data, ADDRESS, |a| key.filter(|_| *a == ADDRESS));
+    let key = bytes_of(KEY).map(Key::Full).unwrap();
+    let read = |data: &[u8], key: Option<Key>| bthome::read(data, ADDRESS, |a| key.filter(|_| *a == ADDRESS));
     let data = hex(ENCRYPTED);
-    let Some(bthome::Heard::Reading(r)) = read(&data, Some(key)) else { panic!("not opened") };
-    assert_eq!((r.counter, r.objects.iter().map(|o| o.value).collect::<Vec<_>>()), (Some(1_122_867), vec![25.06, 50.55]));
-    assert_eq!(read(&data, None), Some(bthome::Heard::Locked(ADDRESS)));
-    assert_eq!(read(&data, Some([0; 16])), Some(bthome::Heard::WrongKey(ADDRESS)));
+    let Some(Heard::Reading(r)) = read(&data, Some(key)) else { panic!("not opened") };
+    assert_eq!((r.counter, r.values.iter().map(|v| v.2).collect::<Vec<_>>()), (Some(1_122_867), vec![25.06, 50.55]));
+    assert_eq!(read(&data, None), Some(Heard::Locked(ADDRESS)));
+    assert_eq!(read(&data, Some(Key::Full([0; 16]))), Some(Heard::WrongKey(ADDRESS)));
     let mut changed = data;
     changed[1] ^= 1;
-    assert_eq!(read(&changed, Some(key)), Some(bthome::Heard::WrongKey(ADDRESS)));
-    assert_eq!(read(&hex("40 0161"), Some(key)), Some(bthome::Heard::Unsafe(ADDRESS)), "in clear with its key known");
+    assert_eq!(read(&changed, Some(key)), Some(Heard::WrongKey(ADDRESS)));
+    assert_eq!(read(&hex("40 0161"), Some(key)), Some(Heard::Unsafe(ADDRESS)), "in clear with its key known");
     assert_eq!(read(&hex("41 0011"), Some(key)), None, "too short");
     // The address the sensor gives goes before the one it was heard with.
-    assert!(matches!(bthome::read(&hex("42 A5808FE64854 0161"), DOOR, |_| None), Some(bthome::Heard::Reading(r)) if r.address == ADDRESS));
+    assert!(matches!(bthome::read(&hex("42 A5808FE64854 0161"), DOOR, |_| None), Some(Heard::Reading(r)) if r.address == ADDRESS));
 }
 
 #[test]
@@ -427,4 +425,249 @@ fn two_relays_make_one_sensor_and_one_alone_is_enough() {
     assert_eq!(names(&b).len(), 1, "its line is closed");
     b.on_message(2, &heard(&[(ADDRESS, advert("40 02CA09", ""))])).unwrap();
     assert_eq!(names(&b).len(), 2);
+}
+
+/// The service data of a sensor: `kind` is the service (`fe95`), as it is sent.
+fn service(kind: u16, data: &[u8]) -> Vec<u8> {
+    let mut out = vec![data.len() as u8 + 3, 0x16];
+    out.extend(kind.to_le_bytes());
+    out.extend(data);
+    out
+}
+
+/// The data of a manufacturer, and the name.
+fn maker(id: u16, data: &str, name: &str) -> Vec<u8> {
+    let data = hex(data);
+    let mut out = vec![data.len() as u8 + 3, 0xff];
+    out.extend(id.to_le_bytes());
+    out.extend(data);
+    if !name.is_empty() {
+        out.extend([name.len() as u8 + 1, 0x09]);
+        out.extend(name.as_bytes());
+    }
+    out
+}
+
+fn address(text: &str) -> Address {
+    address_of(text).unwrap()
+}
+
+/// What a Xiaomi sensor says: its values, its presses. `key`: in hexadecimal, or empty.
+type Said = (Vec<(&'static str, f64)>, Vec<(u32, reading::Press)>);
+
+fn xiaomi_says(from: &str, data: &str, key: &str) -> Said {
+    let known = bytes_of(key).map(Key::Full).or_else(|| bytes_of(key).map(Key::Short));
+    match xiaomi::read(&hex(data), address(from), |_| known) {
+        Some(Heard::Reading(r)) => {
+            assert_eq!(r.address, address(from));
+            (r.values.iter().map(|v| (v.0, v.2)).collect(), r.presses)
+        }
+        other => panic!("{data}: {other:?}"),
+    }
+}
+
+#[test]
+fn xiaomi_sensors_in_clear_are_read() {
+    // Messages recorded by others, from the tests of the reference implementation.
+    for (from, data, expected) in [
+        ("58:2D:34:3B:2E:BF", "5020aa01a3bf2e3b342d580d1004b40095020a10013b", vec![("temperature", 18.0), ("humidity", 66.1), ("battery", 59.0)]),
+        ("C4:7C:8D:6B:4F:F3", "7120980012f34f6b8d7cc40d041002c400", vec![("temperature", 19.6)]),
+        ("A4:C1:38:0A:03:D6", "5040d60301d6030a38c1a419100100", vec![("open", 1.0)]),
+        ("A4:C1:38:07:F6:01", "5040f6070101f60738c1a40f0003640000", vec![("motion", 1.0), ("light", 1.0)]),
+    ] {
+        assert_eq!(xiaomi_says(from, data, "").0, expected, "{data}");
+    }
+    use reading::Press::{Double, Long, Single};
+    // A remote, then switches of one and two buttons; both at once, held.
+    for (from, data, expected) in [
+        ("F8:24:41:E9:50:74", "503053013f7450e94124f8011003000000", vec![(1, Single)]),
+        ("F8:24:41:E9:50:74", "503053013f7450e94124f8011003040002", vec![(5, Long)]),
+        ("A4:C1:38:15:68:01", "50406815010168 1538c1a4011003000000", vec![(1, Single)]),
+        ("A4:C1:38:15:69:01", "50406915010169 1538c1a4011003020000", vec![(1, Single), (2, Single)]),
+        ("A4:C1:38:15:69:01", "50406915010169 1538c1a4011003010002", vec![(2, Double)]),
+    ] {
+        assert_eq!(xiaomi_says(from, data, "").1, expected, "{data}");
+    }
+    // Nothing said, a mesh device, the first format, cut short.
+    for data in ["301058045a", "d04055045a", "105055045a", "5050", "505055045a0102"] {
+        assert_eq!(xiaomi::read(&hex(data), DOOR, |_| None), None, "{data}");
+    }
+    // An object cut short, or known by no one, does not hide the others.
+    assert_eq!(xiaomi_says("A4:C1:38:00:00:01", "40505b0501 0410 01b4 7777 0101 0610 02f401", "").0, [("humidity", 50.0)]);
+}
+
+#[test]
+fn encrypted_xiaomi_sensors_open_with_their_key_only() {
+    use reading::Press::{Double, Single};
+    for (from, data, key, values, presses) in [
+        ("A4:C1:38:02:83:F4", "58585b0550f4830238c1a495ef58763c26000097e2abb5", "e9ea895fac7cca6d30532432a516f3a8", vec![("humidity", 46.0)], vec![]),
+        ("58:2D:34:12:20:89", "58586f0607892012342d585f176dd54f0200002fa453fa", "a3bfe9853dd85a620debe3620caaa351", vec![("temperature", 22.6)], vec![]),
+        ("18:C2:3C:20:8E:77", "58598d0a8c778e203cc2185a273628ec32060000c4264015", "4960bb9f8711b4ffd7df1756d11427ae", vec![("motion", 1.0), ("light", 1.0)], vec![]),
+        ("18:C2:3C:20:8E:77", "48598d0a927953750fed0f990600005cad2c29", "4960bb9f8711b4ffd7df1756d11427ae", vec![("motion", 0.0)], vec![]),
+        ("DC:ED:83:87:12:73", "585949194f73128783eddc0b34380a0200008d49ae28", "b93eb3787eabda352edd94b667f5d5a9", vec![], vec![(2, Single)]),
+        ("A4:C1:38:A1:FE:E6", "5859613ab4e6fea138c1a45905b5b90900006b8211cd", "8bdff7d0f70fa7f5c68f42157b5fd65b", vec![], vec![(1, Double)]),
+        ("D0:7B:6F:27:D7:29", "4859044c019a80a275939010f0abc4fadc0600003d29c044", "653b1b10e1cb35e4ac5e60fa45f3bf29", vec![("weight", 62.25)], vec![]),
+        ("8C:D0:B2:F6:BE:EF", "4859d53b0abc078ff2348c844138e930220000009e538599", "0728974d657a4b60964c1b1677f35f7c", vec![("weight", 69.9)], vec![]),
+        // The first format, whose key is shorter.
+        ("F8:24:41:C5:98:8B", "5830b603d28b98c54124f8c3491476757e00000099", "b853075158487ca39a5b5ea9", vec![], vec![(1, Single)]),
+    ] {
+        let (mut v, p) = xiaomi_says(from, data, key);
+        // The impedance and the rest of a scale are left out.
+        v.retain(|(k, _)| values.is_empty() || values.iter().any(|(e, _)| e == k));
+        assert_eq!((v, p), (values, presses), "{data}");
+        let read = |key: Option<Key>| xiaomi::read(&hex(data), address(from), |_| key);
+        assert_eq!(read(None), Some(Heard::Locked(address(from))));
+        assert_eq!(read(Some(Key::Full([7; 16]))), Some(Heard::WrongKey(address(from))));
+        assert_eq!(read(Some(Key::Short([7; 12]))), Some(Heard::WrongKey(address(from))));
+    }
+    // A lock, a lamp: nothing to ask a key for.
+    assert_eq!(xiaomi::read(&hex("5859e90450f4830238c1a495ef58763c26000097e2abb5"), DOOR, |_| None), None);
+    assert_eq!(xiaomi::read(&hex("5040d60301d6030a38c1a419100100"), DOOR, |_| Some(Key::Full([0; 16]))), Some(Heard::Unsafe(address("A4:C1:38:0A:03:D6"))));
+}
+
+#[test]
+fn the_scales_and_the_plant_sensor_have_their_own_format() {
+    let scale = |kind, data: &str| xiaomi::scale(kind, &hex(data), DOOR).map(|(r, _)| r.values[0]);
+    assert_eq!(scale(xiaomi::SCALE, "229e43e507040b101301"), Some(("weight", 1, 86.55)));
+    assert_eq!(scale(xiaomi::BODY_SCALE, "0226b20705040f0201ac018642"), Some(("weight", 1, 85.15)));
+    // In pounds; still moving; stepped off.
+    assert_eq!(scale(xiaomi::SCALE, "231027e507040b101301"), Some(("weight", 1, 45.36)));
+    assert_eq!((scale(xiaomi::SCALE, "029e43e507040b101301"), scale(xiaomi::SCALE, "a29e43e507040b101301")), (None, None));
+    let (plant, _) = xiaomi::plant(&hex("0e006e0134a428005b"), DOOR).unwrap();
+    let values: Vec<_> = plant.values.iter().map(|v| (v.0, v.2)).collect();
+    assert_eq!(values, [("moisture", 14.0), ("temperature", 11.0), ("illuminance", 79012.0), ("battery", 40.0), ("conductivity", 91.0)]);
+}
+
+/// The values of a Govee sensor, with their rank, and the name it gets.
+type Named = (Vec<(&'static str, u32, f64)>, String);
+
+fn govee_says(name: &str, id: u16, data: &str) -> Option<Named> {
+    let advert = maker(id, data, name);
+    let own = advert::makers(&advert).next().unwrap();
+    govee::read(name, own, &advert, DOOR).map(|(r, n)| (r.values, n))
+}
+
+#[test]
+fn govee_thermometers_are_read() {
+    let climate = |t, h, b| vec![("temperature", 1, t), ("humidity", 1, h), ("battery", 1, b)];
+    for (name, id, data, values, called) in [
+        // With a beacon glued to its end.
+        ("GVH5075_2762", 0xec88, "000341c264004c000215494e54454c4c495f524f434b535f48575075f2ff0c", climate(21.3, 44.2, 100.0), "Govee H5075"),
+        ("", 0xec88, "00034db26400", climate(21.6, 49.8, 100.0), "Govee H5075"),
+        // Below zero.
+        ("GVH5075_2762", 0xec88, "008041c26400", climate(-1.6, 83.4, 100.0), "Govee H5075"),
+        ("Govee_H5074_5FF4", 0xec88, "00e609bc126402", climate(25.34, 47.96, 100.0), "Govee H5074"),
+        ("GVH5100_7738", 1, "010103465464", climate(21.4, 61.2, 100.0), "Govee H5100"),
+        ("GV51085242", 1, "010103c730640000", climate(24.7, 60.0, 100.0), "Govee H5108"),
+        ("GV5140303A", 1, "0101033dee023e00", vec![("temperature", 1, 21.2), ("humidity", 1, 46.2), ("co2", 1, 574.0)], "Govee H5140"),
+        ("GVH5106_4E05", 1, "01010ed13298", vec![("temperature", 1, 24.8), ("humidity", 1, 59.1), ("pm25", 1, 0.0)], "Govee H5106"),
+        // What the station hears outside, and a sensor that fails: only its battery.
+        ("B51782BC8", 1, "010101002af7640003", vec![("temperature", 2, 1.0), ("humidity", 2, 99.9), ("battery", 2, 100.0)], "Govee H5178"),
+        ("GV51085242", 1, "010103c730e40000", vec![("battery", 1, 100.0)], "Govee H5108"),
+    ] {
+        assert_eq!(govee_says(name, id, data), Some((values, called.to_string())), "{name} {data}");
+    }
+    // Two of its six probes at a time; the third is not plugged in.
+    let mut six = maker(0xaf2f, "5500644820 1a00ffffffff 20 1900 1400b1000000", "");
+    six.extend([3, 0x03, 0x50, 0x55]);
+    let own = advert::makers(&six).next().unwrap();
+    let (r, name) = govee::read("", own, &six, DOOR).unwrap();
+    assert_eq!((r.values, name.as_str()), (vec![("probe", 4, 25.0), ("battery", 1, 100.0)], "Govee H5055"));
+    // A lamp of the same make, someone else's data.
+    assert_eq!(govee_says("Govee_H16B0_5BB3", 0x8843, "ec0001030104"), None);
+    assert_eq!(govee_says("", 0x004c, "0215"), None);
+}
+
+#[test]
+fn govee_buttons_doors_and_movements_are_read() {
+    let b = opened(json!({}));
+    let say = |from: u8, name: &str, data: &str| b.on_message(1, &heard(&[([from; 6], maker(0xef88, data, name))])).unwrap();
+    let state = |r: &str| b.read().unwrap().into_iter().find(|(x, _)| x == r).map(|(_, s)| Value::Object(s)).unwrap_or_default();
+    let door = "3dec0000de4377d55e55f991496e36bdc67f8b2c27067497";
+    say(1, "GV51230B3D", door);
+    assert_eq!(state("010101010101"), json!({"open": true, "battery": 100.0}));
+    say(1, "GV51230B3D", "3dec000159db6bd9bed7aff72a26aa4bd72dfa94573e5be9");
+    // The first message again, from another relay.
+    say(1, "GV51230B3D", door);
+    assert_eq!(state("010101010101")["open"], false);
+    // A button without its name, then its repeat much later: one press.
+    let press = "f30a0024aaeaa5631b810899e1c4e1409883fe225935c464";
+    say(2, "", press);
+    testing::set_now(1_000_300);
+    say(2, "", press);
+    assert_eq!(testing::presses(), [("020202020202".to_string(), 1, "single".to_string())]);
+    // A movement: its end is never told.
+    say(3, "GV5121195A", "59940000f0b91937ae50b6372c866ac2f3d061e717c02cef");
+    assert_eq!(state("030303030303")["motion"], true);
+    testing::set_now(1_000_300 + 121);
+    // A garbled one says nothing (the relay is still there).
+    say(4, "GV5121195A", "59940000f0b91937ae50b6372c866ac2f3d061e717c00000");
+    assert_eq!(state("030303030303")["motion"], false);
+    let before = testing::changed_count();
+    say(3, "GV5121195A", "59940006a3663665c8e6fd7604afe76bbfabebbfb3a3d519");
+    assert_eq!((testing::changed_count(), &state("030303030303")["motion"]), (before + 1, &json!(true)), "told at once");
+    assert_eq!(state("040404040404"), json!(null));
+    testing::check(&b, MANIFEST);
+}
+
+#[test]
+fn inkbird_and_thermopro_are_read() {
+    let of = |id: u16, data: &str, name: &str| {
+        let advert = maker(id, data, name);
+        let own = advert::makers(&advert).next().unwrap().to_vec();
+        let read = if thermopro::knows(name) { thermopro::read(name, &own, DOOR) } else { inkbird::read(name, &own, &advert, DOOR) };
+        read.map(|(r, n)| (r.values.iter().map(|v| (v.0, v.1, v.2)).collect::<Vec<_>>(), n))
+    };
+    let climate = |t, h, b| vec![("temperature", 1, t), ("humidity", 1, h), ("battery", 1, b)];
+    for (id, data, name, values, called) in [
+        (2044, "c71200c83d5606", "sps", climate(20.44, 48.07, 86.0), "Inkbird IBS-TH"),
+        // No humidity: an IBS-P01B.
+        (2120, "000000c66e0d06", "tps", vec![("temperature", 1, 21.2), ("battery", 1, 13.0)], "Inkbird IBS-TH2"),
+        (9289, "07110098d80013026401900400000000", "ITH-21-B", climate(21.6, 53.1, 100.0), "Inkbird ITH-21-B"),
+        // Four probes, one below zero; two, one of them not plugged in.
+        (0, "000030e2837db502ceff fa00 0401 fa00", "iBBQ", vec![("probe", 1, -5.0), ("probe", 2, 25.0), ("probe", 3, 26.0), ("probe", 4, 25.0)], "Inkbird iBBQ"),
+        (1, "00005611000 07f73f800ffff", "xBBQ", vec![("probe", 1, 24.8)], "Inkbird iBBQ"),
+    ] {
+        assert_eq!(of(id, data, name), Some((values, called.to_string())), "{name}");
+    }
+    assert_eq!(of(2044, "ffff00c83d5606", "sps"), None, "a humidity that cannot be");
+    let level = |b, t, h| vec![("battery", 1, b), ("temperature", 1, t), ("humidity", 1, h)];
+    assert_eq!(of(61890, "001d022c", "TP357 (2142)"), Some((level(100.0, 24.1, 29.0), "ThermoPro TP357".into())));
+    assert_eq!(of(65474, "ffff220b01", "TP357S (3C62)").map(|r| r.0), Some(vec![("battery", 1, 100.0)]), "nothing measured yet");
+    // The probe, the air around it.
+    let (values, _) = of(14848, "0030083800", "TP960R (0000)").unwrap();
+    assert_eq!((values[0], values[2]), (("probe", 1, 28.0), ("probe_air", 1, 26.0)));
+    let (values, _) = of(29184, "006a0a 33d3b842 0040ae42 6606ae42 6c54737744f8", "TP972S").unwrap();
+    assert_eq!(values, [("probe_air", 1, 15.6), ("battery", 1, 90.0), ("probe", 1, 3.6), ("probe_middle", 1, 0.6), ("probe_end", 1, 0.6)]);
+    assert_eq!(of(1, "001d022c", "TP-Link"), None);
+}
+
+#[test]
+fn the_sensors_of_the_other_makers_become_devices() {
+    let b = opened(json!({"sensor_keys": "F8:24:41:C5:98:8B=b853075158487ca39a5b5ea9"}));
+    let say = |from: Address, data: Vec<u8>| b.on_message(1, &heard(&[(from, data)])).unwrap();
+    // The address the sensor gives itself goes before the one it was heard with.
+    say([9; 6], service(0xfe95, &hex("5020aa01a3bf2e3b342d580d1004b40095020a10013b")));
+    say([8; 6], service(0xfe95, &hex("58585b0550f4830238c1a495ef58763c26000097e2abb5")));
+    say([7; 6], service(0xfe95, &hex("5830b603d28b98c54124f8c3491476757e00000099")));
+    // Its name comes alone, then its measures.
+    let mut name = vec![5, 0x09];
+    name.extend(b"iBBQ");
+    say([6; 6], name);
+    say([6; 6], maker(0, "000030e2837db5020401fa00", ""));
+    let states = testing::check(&b, MANIFEST);
+    let s = |x: &str| x.to_string();
+    assert_eq!(
+        names(&b),
+        [
+            (s("060606060606/probe"), s("generic.sensor"), s("Inkbird iBBQ 0606 · sonde")),
+            (s("060606060606/probe_2"), s("generic.sensor"), s("Inkbird iBBQ 0606 · sonde 2")),
+            (s("582d343b2ebf"), s("sensor"), s("Xiaomi LYWSDCGQ 2EBF")),
+            (s("a4c1380283f4/locked"), s("generic.sensor"), s("Xiaomi LYWSD03MMC 83F4 · chiffré, clé à donner")),
+            (s("f82441c5988b"), s("remote"), s("Yeelight YLKG07YL 988B")),
+        ]
+    );
+    assert_eq!(states["060606060606/probe"], *json!({"value": 26.0, "unit": "°C"}).as_object().unwrap());
+    assert_eq!(states["a4c1380283f4/locked"]["text"], "A4:C1:38:02:83:F4");
+    assert_eq!(testing::presses(), [(s("f82441c5988b"), 1, s("single"))]);
 }

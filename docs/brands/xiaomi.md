@@ -24,6 +24,7 @@ Install the module and follow its form: depending on the device, it is found on 
 ## Notes
 
 - The Xiaomi account gives the device tokens; the devices are then driven locally. Zigbee devices of Aqara go through [Zigbee](zigbee.md).
+- The Bluetooth sensors (thermometers, doors, motion, plants) go through [Bluetooth](bluetooth.md).
 
 ---
 

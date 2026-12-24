@@ -50,3 +50,13 @@ pub fn name(data: &[u8]) -> Option<String> {
     let of = |wanted: u8| structures(data).find(|(kind, _)| *kind == wanted).map(|(_, d)| String::from_utf8_lossy(d).trim_matches(['\0', ' ']).to_string());
     of(0x09).or_else(|| of(0x08)).filter(|n| !n.is_empty())
 }
+
+/// The data of each manufacturer, its identifier (two bytes) included.
+pub fn makers(data: &[u8]) -> impl Iterator<Item = &[u8]> {
+    structures(data).filter_map(|(kind, d)| (kind == 0xff && d.len() > 2).then_some(d))
+}
+
+/// Whether a device says it has a service (16-bit identifier).
+pub fn has_service(data: &[u8], uuid: u16) -> bool {
+    structures(data).any(|(kind, d)| matches!(kind, 0x02 | 0x03) && d.as_chunks::<2>().0.contains(&uuid.to_le_bytes()))
+}
