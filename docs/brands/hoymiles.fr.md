@@ -11,16 +11,9 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - DTU Wi-Fi, lecture chiffrée (production par micro-onduleur)
-
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
-
 - DTU-W100 / DTU-Lite-S
 - DTU-WLite
 - DTU-Pro
@@ -28,4 +21,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

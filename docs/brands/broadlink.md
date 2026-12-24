@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - SP mini, SP2, SP3, SP3S, SP4, SP4L, SCB1E, MCB1 (plugs)
 - MP1, MP1S (power strips)
@@ -22,4 +20,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

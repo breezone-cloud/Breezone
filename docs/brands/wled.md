@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - WLED 0.13 and later (Athom, QuinLED, Gledopto, DIY ESP8266/ESP32)
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -11,12 +11,10 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Strings, Curtain, Icicle, Cluster, Festoon, Flex, Line, Squares, Spritzer, Dots
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

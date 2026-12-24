@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP. Un groupe d'enceintes s'ajoute comme un appareil, avec son propre port.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Chromecast, Chromecast Audio, Chromecast avec Google TV, Google TV Streamer
 - Google Home, Home Mini, Nest Mini, Nest Audio, Nest Hub
@@ -22,4 +20,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

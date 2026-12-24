@@ -11,9 +11,7 @@
 
 Install the module of the app your units are in from **Settings › Modules › Add a module**, then link the account in **Settings › Accounts and services** with the e-mail and password of this app. The units then appear. The two apps have separate accounts: a unit moved to MELCloud Home is no longer read by the `melcloud` module.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Air conditioners: on, mode, setpoint, fan speed, room temperature
 - Ecodan air-to-water heat pumps: one or two zones, hot water (temperature, setpoint, priority), outdoor temperature
@@ -27,4 +25,4 @@ Install the module of the app your units are in from **Settings › Modules › 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

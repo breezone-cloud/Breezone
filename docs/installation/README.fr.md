@@ -20,7 +20,7 @@ processeur 64 bits (x86 ou ARM) et quelques centaines de Mo de mémoire.
 Les deux façons font tourner le même serveur et gardent les mêmes données : on passe de l'une à
 l'autre ([Docker → sans Docker](linux.fr.md#6-venir-de-docker)).
 
-Quels appareils marchent, marque par marque : [docs/brands](../brands/README.fr.md).
+Quels appareils marchent : [la liste sur le site](https://breezone.cloud/integrations.html?lang=fr).
 
 ## Sommaire
 
@@ -43,7 +43,7 @@ Quels appareils marchent, marque par marque : [docs/brands](../brands/README.fr.
 3. Breezone propose ensuite de **rechercher les appareils** du réseau, et d'importer un compte
    Airzone (facultatif). Chaque appareil trouvé a un bouton pour l'ajouter ; certains demandent un
    code, un appui sur un bouton de l'appareil, ou le compte de son application : la
-   [page de sa marque](../brands/README.fr.md) dit lequel.
+   [page de sa marque](../brands) dit lequel.
 4. **Application mobile** : installez Breezone depuis [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
    ou l'[App Store](https://apps.apple.com/app/id6837482814), donnez-lui la même adresse et
    connectez-vous. Ou, dans l'interface web, *Réglages › Appareils connectés › Connecter un
@@ -70,7 +70,7 @@ l'hôte de Docker (`network_mode: host`) ou [sans Docker](linux.fr.md), il les t
   s'annoncent sur le port UDP 58866.
 - Certains appareils ne se joignent que par le cloud de leur marque : Breezone utilise alors votre
   compte de l'application de la marque, et a besoin d'Internet. Chaque
-  [page de marque](../brands/README.fr.md) dit si elle marche en local ou par le cloud.
+  [page de marque](../brands) dit si elle marche en local ou par le cloud.
 
 ## Accès à distance sans VPN
 
@@ -162,8 +162,8 @@ chacune.
 
 Breezone pilote chaque marque par un **module**. Ceux des marques courantes sont livrés avec
 Breezone ; d'autres s'installent depuis *Réglages › Modules › Bibliothèque*, et ne se chargent que
-lorsqu'un appareil ou un compte s'en sert. La liste, marque par marque :
-[docs/brands](../brands/README.fr.md).
+lorsqu'un appareil ou un compte s'en sert. La liste :
+[sur le site](https://breezone.cloud/integrations.html?lang=fr).
 
 - **La bibliothèque** liste les modules publiés par Breezone, signés comme ses mises à jour. Seuls
   ceux qui fonctionnent avec votre version s'installent ; la mise à jour d'un module dont les

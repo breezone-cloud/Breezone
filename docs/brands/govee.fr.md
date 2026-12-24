@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Rubans LED (H6199, H619A, H61A0, H6159…)
 - Ampoules (H6008, H6009…)
@@ -26,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

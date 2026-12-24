@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis relier le compte dans **Réglages › Comptes et services** : saisir l'e-mail et le mot de passe, connecter, puis saisir le code envoyé par Ring et connecter à nouveau. Les appareils apparaissent ensuite. Breezone ne garde pas le mot de passe.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Sonnettes sur batterie et filaires : sonnerie et mouvement en temps réel, image
 - Caméras Indoor, Outdoor, Stick Up, Spotlight et Floodlight : mouvement, image, projecteur, sirène
@@ -30,4 +28,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

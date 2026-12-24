@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis relier le compte dans **Réglages › Comptes et services** : saisir l'e-mail et le mot de passe, connecter, puis saisir le code envoyé par Blink et connecter à nouveau. Les appareils apparaissent ensuite. Breezone ne garde pas le mot de passe.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Caméras Outdoor, Indoor, XT et XT2 : mouvement, dernière image, photo à la demande, détection de mouvement, batterie faible, température
 - Mini, Mini 2 et Wired Floodlight : mouvement, dernière image, photo à la demande, détection de mouvement, projecteur
@@ -31,4 +29,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -11,18 +11,11 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
+## Supported
 
 - Somfy TaHoma, TaHoma Switch, Connexoon (developer mode)
 - Rexel Energeasy Connect (V2, V3, Ambiance V3, DIN rail)
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
-- Openings sorted by kind (shutters, awnings, gates, garage doors) in the new Openings page
+- Openings sorted by kind (shutters, awnings, gates, garage doors) on the Openings page
 
 ## Notes
 
@@ -30,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

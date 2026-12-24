@@ -11,9 +11,7 @@
 
 Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Modules**).
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Prises Xiaomi, Mijia, Cuco, Chuangmi (avec la puissance quand elles la mesurent)
 - Lumières Xiaomi, Mijia et Yeelight du protocole MIoT
@@ -27,4 +25,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

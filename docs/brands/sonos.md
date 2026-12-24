@@ -11,19 +11,12 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Sonos S2 speakers: playback, volume, groups, favourites
 - Music of the table of ambience
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Sonos S1 speakers
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

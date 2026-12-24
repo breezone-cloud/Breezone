@@ -11,28 +11,16 @@
 
 Installer le module, puis ajouter votre compte dans **Réglages › Modules**. Les appareils du compte apparaissent ensuite.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Legrand Home + Control (cloud)
-
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
-
 - Legrand Ecocompteur
 - Thermostat et vannes Netatmo
 - Netatmo Weather Station, Home Coach
 - Caméras, sonnette, détecteurs d'ouverture Netatmo
 - Détecteurs de fumée et de monoxyde de carbone Netatmo
 - Câble connecté Legrand pour radiateurs à fil pilote
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
-- Volets et ouvrants Legrand et Bubendorff, dans la nouvelle page Ouvrants
+- Volets et ouvrants Legrand et Bubendorff, dans la page Ouvertures
 
 ## À savoir
 
@@ -40,4 +28,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -11,9 +11,7 @@
 
 Intégré : ajouter le WebServer dans **Réglages › Modules › Airzone** par son adresse, ou se connecter avec le compte Airzone Cloud.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Airzone WebServer (API locale), toutes les zones du système
 - Compte Airzone Cloud
@@ -34,4 +32,4 @@ Merci à [`aioairzone`](https://github.com/Noltari/aioairzone) et
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

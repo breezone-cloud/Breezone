@@ -11,16 +11,9 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## ✅ Validés
+## Pris en charge
 
-*Essayés sur le vrai matériel.*
-
-- Samsung UE65NU7405 (sur la branche alpha) : ajout, chaînes, touches, volume
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
+- Samsung UE65NU7405 : ajout, chaînes, touches, volume
 - Samsung Smart TV (Tizen) : QLED, Neo QLED, Crystal UHD, The Frame
 
 ## À savoir
@@ -29,4 +22,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

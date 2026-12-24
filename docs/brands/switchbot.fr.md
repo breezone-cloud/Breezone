@@ -11,9 +11,7 @@
 
 Installer le module, puis ajouter votre compte dans **Réglages › Modules**. Les appareils du compte apparaissent ensuite.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Plug Mini, Relay Switch (avec la puissance)
 - Bot
@@ -29,4 +27,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Z-Wave devices through a USB stick and the bridge of the `breezone-radio` container
 
@@ -29,4 +27,4 @@ Only tried with zwave-bridge's simulator so far.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

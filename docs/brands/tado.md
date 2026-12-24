@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then link the account in **Settings › Accounts and services**: Breezone shows a code to confirm on the site of tado°. The rooms then appear.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - tado° V2, V3, V3+ and X thermostats and radiator valves
 - Air conditioners driven by a tado° air conditioning control
@@ -27,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then link the
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

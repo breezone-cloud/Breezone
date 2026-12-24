@@ -11,9 +11,7 @@
 
 Built in: add the WebServer in **Settings › Modules › Airzone** by its address, or sign in with the Airzone Cloud account.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Airzone WebServer (local API), all zones of the system
 - Airzone Cloud account
@@ -35,4 +33,4 @@ Thanks to [`aioairzone`](https://github.com/Noltari/aioairzone) and
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

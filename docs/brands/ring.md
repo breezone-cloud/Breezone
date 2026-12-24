@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then link the account in **Settings › Accounts and services**: enter the e-mail and the password, connect, then enter the code Ring sends and connect again. The devices then appear. Breezone does not keep the password.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Battery and wired doorbells: rings and motion in real time, picture
 - Indoor, Outdoor, Stick Up, Spotlight and Floodlight cameras: motion, picture, floodlight, siren
@@ -30,4 +28,4 @@ Install the module from **Settings › Modules › Add a module**, then link the
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -11,16 +11,9 @@
 
 Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Modules**).
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Tydom 1.0 : volets roulants
-
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
-
 - Tydom 1.0 : éclairage, chauffage, alarme
 - Tydom Home, Tydom 2.0
 
@@ -30,4 +23,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

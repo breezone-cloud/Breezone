@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**. Add the controller by its IP address, with the password of the Rain Bird app.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Controllers with the LNK or LNK2 WiFi module: zones, rain sensor, rain delay
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

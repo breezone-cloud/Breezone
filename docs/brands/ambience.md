@@ -11,9 +11,7 @@
 
 Nothing to install: it comes with Breezone.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Music on Sonos with Hue lights, including the « In rhythm » mode
 
@@ -23,4 +21,4 @@ Nothing to install: it comes with Breezone.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

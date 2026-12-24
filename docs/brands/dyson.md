@@ -13,9 +13,7 @@ First connect the device to the Wi-Fi with the app of the brand. Install the mod
 
 The machine wants a key. Link the account of the MyDyson app in **Settings › Accounts and services** (Dyson sends a code by e-mail), or copy the Wi-Fi name and password of the label. Breezone then drives the machine on the local network.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Connected Dyson fans and air purifiers
 - Heating (Hot+Cool) and humidifying (Humidify+Cool) models
@@ -26,4 +24,4 @@ The machine wants a key. Link the account of the MyDyson app in **Settings › A
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -11,9 +11,7 @@
 
 Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Modules**).
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Sonoff BASIC, MINI, MINIR4 (relays)
 - Sonoff S26, S40, S60 (plugs)
@@ -29,4 +27,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

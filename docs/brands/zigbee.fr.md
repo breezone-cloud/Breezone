@@ -11,16 +11,9 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
+## Pris en charge
 
 - Capteurs Zigbee par un SONOFF ZBBridge Pro sous Tasmota, voir [Tasmota](tasmota.fr.md)
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
 - Appareils Zigbee par Zigbee2MQTT, avec un coordinateur USB ou réseau (SMLIGHT, SONOFF, ConBee…)
 
 ## Installation (alpha)
@@ -45,4 +38,4 @@ radio qui porte aussi le Z-Wave et le serveur Matter. Détails (en anglais) dans
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

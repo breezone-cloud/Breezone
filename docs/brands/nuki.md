@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**. Switch the HTTP API on in the Nuki app (bridge management), then add the bridge by its IP address and press its button.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Smart Lock and Opener behind a Nuki Bridge: lock, open, door, battery, doorbell
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -15,9 +15,7 @@
 
 Breezone does not keep the password. A device named « Breezone » appears in the Amazon account: removing it there ends the link.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Echo, Echo Dot, Echo Pop, Echo Studio, Echo Show, Echo Spot, and speakers of other brands with Alexa: spoken announcements, requests to Alexa, playback, volume, shuffle, Do Not Disturb
 - Temperature, light and motion, on the models that measure them
@@ -34,4 +32,4 @@ Breezone does not keep the password. A device named « Breezone » appears in th
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

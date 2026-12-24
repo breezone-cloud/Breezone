@@ -20,7 +20,7 @@ of memory.
 Both ways run the same server and keep the same data: you can move from one to the other
 ([Docker → without Docker](linux.md#6-moving-from-docker)).
 
-Which devices work, brand by brand: [docs/brands](../brands/README.md).
+Which devices work: [the list on the website](https://breezone.cloud/integrations.html?lang=en).
 
 ## Contents
 
@@ -42,7 +42,7 @@ Which devices work, brand by brand: [docs/brands](../brands/README.md).
 2. The first page creates the **administrator account**.
 3. Breezone then offers to **search for devices** on the network, and to import an Airzone account
    (optional). Each device found has a button to add it; some ask for a code, a button press on the
-   device, or the account of its app: the [page of its brand](../brands/README.md) says which.
+   device, or the account of its app: the [page of its brand](../brands) says which.
 4. **Mobile app**: install Breezone from [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
    or the [App Store](https://apps.apple.com/app/id6837482814), then give it the same address and
    sign in. Or, in the web UI, *Settings › Connected devices › Connect a phone* shows a QR code that
@@ -67,7 +67,7 @@ network (`network_mode: host`) or [without Docker](linux.md), it finds them by i
 - **Xiaomi** devices answer on their UDP port 54321, and **Roborock** vacuums announce themselves
   on UDP port 58866.
 - Some devices are only reachable through the cloud of their brand: Breezone then uses your account
-  of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
+  of the brand's app, and needs the internet. Each [brand page](../brands) says whether
   it works locally or through the cloud.
 
 ## Remote access without VPN
@@ -157,7 +157,7 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 
 Breezone drives each brand through a **module**. Those of the common brands come with Breezone;
 others are installed from *Settings › Modules › Library*, and load only when a device or an
-account uses them. The list, brand by brand: [docs/brands](../brands/README.md).
+account uses them. The list: [on the website](https://breezone.cloud/integrations.html?lang=en).
 
 - **The library** lists the modules published by Breezone, signed like its updates. Only those
   that work with your version can be installed; an update of a module whose devices then stop

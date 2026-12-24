@@ -11,9 +11,7 @@
 
 Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Modules**).
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Xiaomi, Mijia, Cuco, Chuangmi plugs (with power when they measure it)
 - Xiaomi, Mijia and Yeelight lights of the MIoT protocol
@@ -27,4 +25,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

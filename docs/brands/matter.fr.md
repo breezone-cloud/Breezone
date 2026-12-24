@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Appareils Matter en Wi-Fi, Ethernet et Thread (appairage avec le code Matter)
 - Routes Thread vers un routeur de bordure existant
@@ -37,4 +35,4 @@ Le serveur Matter n'a **pas de mot de passe** : il n'écoute donc que sur le ré
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

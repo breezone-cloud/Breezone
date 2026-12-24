@@ -15,9 +15,7 @@
 
 Pour aller plus loin, activer le **débogage ADB** du Fire TV : **Paramètres › Ma Fire TV › Options pour les développeurs**. Si ce menu n'apparaît pas, appuyer sept fois sur le nom de l'appareil dans **À propos**. Le téléviseur demande alors s'il autorise Breezone : cocher « Toujours autoriser ».
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Fire TV Stick, Stick Lite, Stick 4K, Stick 4K Max, Fire TV Cube, téléviseurs Fire TV : allumage et mise en veille, applications installées, touches de la télécommande
 - Avec le débogage ADB : application en cours, lecture ou pause, touches de volume
@@ -32,4 +30,4 @@ Pour aller plus loin, activer le **débogage ADB** du Fire TV : **Paramètres �
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

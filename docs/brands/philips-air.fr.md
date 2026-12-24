@@ -13,9 +13,7 @@ Connecter d'abord l'appareil au Wi-Fi avec l'appli de la marque. Installer le mo
 
 Donner une adresse fixe à l'appareil dans la box. Aucun compte n'est demandé.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Purificateurs d'air, humidificateurs, ventilateurs et chauffages Philips de l'appli Air+
 
@@ -25,4 +23,4 @@ Donner une adresse fixe à l'appareil dans la box. Aucun compte n'est demandé.
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

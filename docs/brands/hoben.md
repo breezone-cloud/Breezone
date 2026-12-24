@@ -11,18 +11,11 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Fondis Modbox pellet stove
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Other Hoben pellet stoves
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

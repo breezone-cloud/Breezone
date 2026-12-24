@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Matter devices over Wi-Fi, Ethernet and Thread (pairing with the Matter code)
 - Thread routes for an existing border router
@@ -39,4 +37,4 @@ The Matter server has **no password**, so it only listens on Docker's internal n
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

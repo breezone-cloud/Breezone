@@ -11,18 +11,11 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
+## Pris en charge
 
 - Somfy TaHoma, TaHoma Switch, Connexoon (mode développeur)
 - Rexel Energeasy Connect (V2, V3, Ambiance V3, Rail DIN)
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
-- Ouvrants rangés par sorte (volets, stores, portails, portes de garage) dans la nouvelle page Ouvrants
+- Ouvrants rangés par sorte (volets, stores, portails, portes de garage) dans la page Ouvertures
 
 ## À savoir
 
@@ -30,4 +23,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

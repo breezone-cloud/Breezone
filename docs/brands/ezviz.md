@@ -11,13 +11,11 @@
 
 Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
+## Supported
 
 - EZVIZ DB1C, DB2, EP3x…
 - EZVIZ C3, C6, C8…
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

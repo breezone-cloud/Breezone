@@ -11,9 +11,7 @@
 
 Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Modules**).
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - MSS110, MSS210, MSS305 (plugs)
 - MSS310, MSS315 (plugs with power)
@@ -29,4 +27,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

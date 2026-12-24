@@ -11,12 +11,10 @@
 
 In Telegram, write `/newbot` to @BotFather: it gives the token of your bot. Open your bot and send it a message. Install the module, then connect it in **Settings › Modules** with the token.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - The notifications of the automations, for one person, several, or a group
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

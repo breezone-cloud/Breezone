@@ -11,28 +11,16 @@
 
 Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Legrand Home + Control (cloud)
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Legrand Ecocompteur
 - Netatmo thermostat and radiator valves
 - Netatmo Weather Station, Home Coach
 - Netatmo cameras, doorbell, opening sensors
 - Netatmo smoke and carbon monoxide alarms
 - Legrand connected cable for pilot-wire radiators
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
-- Shutters and openings of Legrand and Bubendorff, in the new Openings page
+- Shutters and openings of Legrand and Bubendorff, on the Openings page
 
 ## Notes
 
@@ -40,4 +28,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -11,17 +11,10 @@
 
 Install the module and add the service in **Settings › Modules**.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Open-Meteo and MeteoAlarm (built in)
 - Forecast.Solar: solar production forecast
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
 - Met.no
 - OpenWeather (with your own key)
 
@@ -31,4 +24,4 @@ Install the module and add the service in **Settings › Modules**.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

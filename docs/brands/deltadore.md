@@ -11,16 +11,9 @@
 
 Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Modules**).
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Tydom 1.0: roller shutters
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Tydom 1.0: lights, heating, alarm
 - Tydom Home, Tydom 2.0
 
@@ -30,4 +23,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

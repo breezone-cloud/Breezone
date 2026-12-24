@@ -11,13 +11,11 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Gree air conditioners (Gree+ or EWPE Smart app)
 - Cooper & Hunter, Sinclair, Tosot, Ekokai
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

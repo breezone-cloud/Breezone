@@ -6,7 +6,7 @@
 
 **Toute la maison dans une seule application, sur votre propre serveur.**
 
-[Site](https://breezone.cloud) · [Android](https://play.google.com/store/apps/details?id=com.breezone.app) · [iOS](https://apps.apple.com/app/id6837482814) · [Appareils pris en charge](docs/brands/README.fr.md) · [English](README.md)
+[Site](https://breezone.cloud) · [Android](https://play.google.com/store/apps/details?id=com.breezone.app) · [iOS](https://apps.apple.com/app/id6837482814) · [Appareils pris en charge](https://breezone.cloud/integrations.html?lang=fr) · [English](README.md)
 
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
 ![Licence : Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
@@ -119,9 +119,8 @@ Pas à pas : [Docker](docs/installation/docker.fr.md) ·
 
 <a id="matter-alpha"></a>
 
-Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C et bien d'autres. La
-**[liste par marque](docs/brands/README.fr.md)** dit ce qui a été essayé sur le vrai matériel, ce qui
-devrait marcher et ce qui arrive.
+Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C et bien d'autres :
+**[voir toutes les intégrations](https://breezone.cloud/integrations.html?lang=fr)** sur le site.
 
 ## Sous le capot
 

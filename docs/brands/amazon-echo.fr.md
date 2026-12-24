@@ -15,9 +15,7 @@
 
 Breezone ne garde pas le mot de passe. Un appareil « Breezone » apparaît dans le compte Amazon : l'y retirer met fin au lien.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Echo, Echo Dot, Echo Pop, Echo Studio, Echo Show, Echo Spot, et enceintes d'autres marques avec Alexa : annonces vocales, demandes à Alexa, lecture, volume, aléatoire, Ne pas déranger
 - Température, luminosité et mouvement, sur les modèles qui les mesurent
@@ -34,4 +32,4 @@ Breezone ne garde pas le mot de passe. Un appareil « Breezone » apparaît dans
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
