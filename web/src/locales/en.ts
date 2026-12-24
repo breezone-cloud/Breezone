@@ -22,6 +22,17 @@ const en: Record<string, string> = {
     "Air conditioners already connected to the Wi-Fi with the Smart M-Air app. The unit remembers four clients at most: Breezone takes one. Give the unit a fixed address in your router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Direct connection to the machine (MQTT) on the local network, with the key of its label or of the Dyson account",
+  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.": "The Amazon account of the Echo speakers. Breezone does not keep the password.",
+  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.": "In the Amazon account, turn on the two-step verification with an authenticator app.",
+  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.": "Enter the e-mail, the password and the code of the app. If Amazon asks for a code afterwards, enter it and connect again.",
+  "E-mail du compte Amazon": "E-mail of the Amazon account",
+  "Code de la validation en deux étapes": "Two-step verification code",
+  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.": "Off: the Amazon Echo module stops, the devices keep their last state.",
+  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa": "Amazon's cloud, through the linked account, as the Alexa app",
+  "chaque minute": "every minute",
+  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle": "what plays, volume, Do Not Disturb; temperature, light and motion depending on the model",
+  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger": "spoken announcements, requests to Alexa, playback, volume, Do Not Disturb",
+  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.": "An announcement is chosen for each speaker, in an automation, a scene or on its card. “Ask the assistant” does what the same words said aloud would.",
   "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "The account of the Blink app: cameras and doorbells. Breezone does not keep the password.",
   "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Enter the e-mail and the password of the Blink account and connect: Blink sends a code by text message or e-mail.",
   "E-mail du compte Blink": "E-mail of the Blink account",
@@ -4669,6 +4680,14 @@ const en: Record<string, string> = {
   "Débit descendant": "Download",
   "Débit montant": "Upload",
   "Connexion internet": "Internet connection",
+  "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon":
+    "Remote of the Fire TV (port 8080, as Amazon's Fire TV app): paired with the 4-digit code the TV shows, without an Amazon account",
+  "allumé ou en veille, applications installées ; avec le débogage ADB : application en cours et lecture":
+    "on or in standby, apps installed; with ADB debugging: current app and playback",
+  "allumage et mise en veille, application à lancer, touches de la télécommande":
+    "wake and standby, app to open, remote keys",
+  "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille.":
+    "For a sure state, the current app and the volume keys, turn on ADB debugging (Settings › My Fire TV › Developer options), then answer “Always allow” to the question shown once on the TV. Without it, a Fire TV turned on with its remote may stay shown in standby.",
 }
 
 export default en

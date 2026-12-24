@@ -140,6 +140,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-alexa"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "breezone-module-ambiance"
 version = "1.16.0"
 dependencies = [
@@ -389,6 +399,15 @@ dependencies = [
  "hkdf 0.12.4",
  "p256",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "breezone-module-firetv"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "rsa",
 ]
 
 [[package]]
@@ -779,7 +798,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-rainbird"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "aes 0.9.4",
  "breezone-module-sdk",
@@ -1351,6 +1370,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
 dependencies = [
  "const-oid 0.9.6",
+ "pem-rfc7468",
  "zeroize",
 ]
 
@@ -1772,6 +1792,15 @@ dependencies = [
  "ecdsa",
  "elliptic-curve",
  "primeorder",
+]
+
+[[package]]
+name = "pem-rfc7468"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88b39c9bfcfc231068454382784bb460aae594343fb030d46e9f50a645418412"
+dependencies = [
+ "base64ct",
 ]
 
 [[package]]

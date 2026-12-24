@@ -224,3 +224,24 @@ fn the_account() {
     testing::account("melcloud", &json!({"email": "a@example.com"}));
     assert!(matches!(Account::check(), Err(Error::Invalid(_))));
 }
+
+#[test]
+fn a_service_that_fails_from_the_start_is_not_asked_each_minute() {
+    account(vec![air()]);
+    let tries = Rc::new(Cell::new(0));
+    let count = Rc::clone(&tries);
+    testing::respond("GET", "User/ListDevices", move |_, _| {
+        count.set(count.get() + 1);
+        host::Answer { status: 500, headers: vec![], body: vec![] }
+    });
+    let d: Melcloud = testing::open(json!({}), None);
+    for minute in 0..10 {
+        testing::set_now(NOW + minute * 60);
+        assert!(d.read().is_err());
+    }
+    assert_eq!(tries.get(), 2);
+    // Another password is tried at once.
+    testing::account("melcloud", &json!({"email": "a@example.com", "password": "autre", "context_key": "K1"}));
+    assert!(d.read().is_err());
+    assert_eq!(tries.get(), 3);
+}

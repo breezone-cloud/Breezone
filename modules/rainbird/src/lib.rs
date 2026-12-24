@@ -230,7 +230,8 @@ impl Driver for RainBird {
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
         match (trait_name, action) {
             ("generic.switch", "set") => {
-                let zone = reference.strip_prefix("zone").and_then(|z| z.parse::<u16>().ok()).filter(|z| self.unit().is_ok_and(|u| u.zones.contains(z)));
+                let u = self.unit()?;
+                let zone = reference.strip_prefix("zone").and_then(|z| z.parse::<u16>().ok()).filter(|z| u.zones.contains(z));
                 let zone = zone.ok_or_else(|| Error::Invalid(format!("{reference}: unknown zone")))?;
                 if params.get("on").and_then(Value::as_bool).unwrap_or(false) {
                     self.sip(&format!("39{zone:04X}{:02X}", self.minutes), 4, "01")?;
@@ -238,7 +239,6 @@ impl Driver for RainBird {
                 } else {
                     // The controller only stops everything: not for a zone already stopped, which
                     // would end the watering of another.
-                    let u = self.unit()?;
                     let running = match self.ordered.get().filter(|(_, at)| host::now() - at < SETTLE_S) {
                         Some((z, _)) => z == Some(zone),
                         None => self.mask(u.model, "3F", "BF")?.contains(&zone),

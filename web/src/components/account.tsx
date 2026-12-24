@@ -18,6 +18,7 @@ import {
   Puzzle,
   RefreshCw,
   Snowflake,
+  Speaker,
   Sun,
   WashingMachine,
   Trash2,
@@ -388,6 +389,37 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     ],
     off: t(
       "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
+    ),
+  },
+  alexa: {
+    title: "Amazon Echo",
+    icon: Speaker,
+    description: t(
+      "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification."
+      ),
+      t(
+        "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau."
+      ),
+    ],
+    link: {
+      url: "https://www.amazon.com/a/settings/approval",
+      label: "amazon.com",
+    },
+    fields: [
+      { name: "email", label: t("E-mail du compte Amazon") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code de la validation en deux étapes"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état."
     ),
   },
   blink: {
@@ -797,6 +829,7 @@ function summary(a: AccountView): string | null {
       a.kind === "melcloud_home" ||
       a.kind === "ring" ||
       a.kind === "blink" ||
+      a.kind === "alexa" ||
       a.kind === "dyson_cloud") &&
     c.email
   )

@@ -56,8 +56,10 @@ impl Service for Account {
 #[derive(Default)]
 pub struct Melcloud {
     cloud: Cloud,
-    /// The account the units are of.
-    email: RefCell<Value>,
+    /// The account the units are of: its e-mail and password.
+    of: RefCell<(Value, Value)>,
+    /// What the last reading failed with, told until the next one is due.
+    failed: RefCell<Option<Error>>,
     units: RefCell<BTreeMap<i64, Unit>>,
     read_at: Cell<i64>,
     next_at: Cell<i64>,
@@ -67,29 +69,31 @@ impl Melcloud {
     /// Reads the units when it is time; those known when the service does not answer.
     fn refresh(&self) -> Result<()> {
         let account = host::account(ACCOUNT).map_err(|_| Error::Invalid(LINK.into()))?;
-        if *self.email.borrow() != account["email"] {
-            *self.email.borrow_mut() = account["email"].clone();
-            self.units.borrow_mut().clear();
-            self.read_at.set(0);
+        let of = (account["email"].clone(), account["password"].clone());
+        if *self.of.borrow() != of {
+            if self.of.borrow().0 != of.0 {
+                self.units.borrow_mut().clear();
+                self.read_at.set(0);
+            }
+            *self.of.borrow_mut() = of;
+            self.next_at.set(0);
         }
         let now = host::now();
         let stale = now - self.read_at.get() > STALE_S;
-        if now < self.next_at.get() && !stale {
-            return Ok(());
-        }
-        self.next_at.set(now + EVERY_S);
-        match units(&self.cloud) {
-            Ok(units) => {
+        if now >= self.next_at.get() {
+            self.next_at.set(now + EVERY_S);
+            let read = units(&self.cloud).map(|units| {
                 *self.units.borrow_mut() = units;
                 self.read_at.set(now);
-                Ok(())
-            }
-            Err(e @ Error::Invalid(_)) => Err(e),
-            Err(e) if stale => Err(e),
-            Err(e) => {
+            });
+            if let Err(e) = &read {
                 host::log("info", &format!("{e:?}"));
-                Ok(())
             }
+            *self.failed.borrow_mut() = read.err();
+        }
+        match self.failed.borrow().as_ref() {
+            Some(e) if stale || matches!(e, Error::Invalid(_)) => Err(e.clone()),
+            _ => Ok(()),
         }
     }
 }

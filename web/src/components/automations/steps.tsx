@@ -64,9 +64,11 @@ export function defaultParams(
         ? true
         : p.type === "enum" || p.values?.length
           ? p.values![0]
-          : p.name === "minutes"
-            ? 30
-            : (p.min ?? 0)
+          : p.type === "string"
+            ? ""
+            : p.name === "minutes"
+              ? 30
+              : (p.min ?? 0)
   return out
 }
 
@@ -215,6 +217,21 @@ export function ParamInput({
           ...field.values!.map((v): Option => [v, valueLabel(field, v)]),
         ]}
         className="w-full lg:w-52"
+      />
+    )
+  if (field.type === "string")
+    return (
+      <Input
+        className="w-full lg:w-96"
+        maxLength={500}
+        value={typeof value === "string" ? value : ""}
+        placeholder={tl(field.label)}
+        aria-label={tl(field.label)}
+        onChange={(e) =>
+          onChange(
+            field.optional && !e.target.value ? undefined : e.target.value
+          )
+        }
       />
     )
   return (

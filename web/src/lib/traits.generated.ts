@@ -1369,14 +1369,30 @@ export type RadioAdapterRestartRadio = {
   radio: string
 }
 
+/** Voice assistant (`voice.assistant@1`): state, without values. */
+export type VoiceAssistantState = Record<string, never>
+
+/** Voice assistant (`voice.assistant@1`): action `ask`. */
+export type VoiceAssistantAsk = {
+  text: string
+}
+
+/** Spoken announcements (`voice.speech@1`): state, without values. */
+export type VoiceSpeechState = Record<string, never>
+
+/** Spoken announcements (`voice.speech@1`): action `say`. */
+export type VoiceSpeechSay = {
+  text: string
+}
+
 /** Traits described by this version (`trait@version`). */
-export const TRAITS = ["audio.deck@1", "audio.mixer@1", "button@1", "calendar.agenda@1", "calendar.day@1", "camera@1", "climate.heater@1", "climate.zone@1", "cover.position@1", "energy.battery@1", "energy.meter@1", "ev.charger@1", "fan@1", "gateway@1", "light@1", "light.show@1", "lock@1", "media.catalog@1", "media.player@1", "media.tv@1", "solar.inverter@1", "solar.panel@1", "energy.power@1", "environment.sensor@1", "generic.button@1", "generic.number@1", "generic.select@1", "generic.sensor@1", "generic.switch@1", "sensor.contact@1", "sensor.leak@1", "sensor.motion@1", "sensor.presence@1", "sensor.smoke@1", "sensor.vibration@1", "solar.forecast@1", "switch.relay@1", "ventilation.room@1", "ventilation.unit@1", "remote.codes@1", "remote.learner@1", "network.mesh@1", "zigbee.bridge@1", "vacuum@1", "radio.adapter@1"] as const
+export const TRAITS = ["audio.deck@1", "audio.mixer@1", "button@1", "calendar.agenda@1", "calendar.day@1", "camera@1", "climate.heater@1", "climate.zone@1", "cover.position@1", "energy.battery@1", "energy.meter@1", "ev.charger@1", "fan@1", "gateway@1", "light@1", "light.show@1", "lock@1", "media.catalog@1", "media.player@1", "media.tv@1", "solar.inverter@1", "solar.panel@1", "energy.power@1", "environment.sensor@1", "generic.button@1", "generic.number@1", "generic.select@1", "generic.sensor@1", "generic.switch@1", "sensor.contact@1", "sensor.leak@1", "sensor.motion@1", "sensor.presence@1", "sensor.smoke@1", "sensor.vibration@1", "solar.forecast@1", "switch.relay@1", "ventilation.room@1", "ventilation.unit@1", "remote.codes@1", "remote.learner@1", "network.mesh@1", "zigbee.bridge@1", "vacuum@1", "radio.adapter@1", "voice.assistant@1", "voice.speech@1"] as const
 
 /** Highest revision of each trait known to this version. */
-export const TRAIT_REVISIONS: Record<string, number> = { "audio.deck@1": 11, "audio.mixer@1": 2, "button@1": 1, "calendar.agenda@1": 0, "calendar.day@1": 0, "camera@1": 1, "climate.heater@1": 0, "climate.zone@1": 1, "cover.position@1": 0, "energy.battery@1": 0, "energy.meter@1": 0, "ev.charger@1": 2, "fan@1": 0, "gateway@1": 0, "light@1": 2, "light.show@1": 1, "lock@1": 0, "media.catalog@1": 0, "media.player@1": 13, "media.tv@1": 0, "solar.inverter@1": 0, "solar.panel@1": 0, "energy.power@1": 1, "environment.sensor@1": 0, "generic.button@1": 0, "generic.number@1": 0, "generic.select@1": 0, "generic.sensor@1": 1, "generic.switch@1": 0, "sensor.contact@1": 0, "sensor.leak@1": 0, "sensor.motion@1": 0, "sensor.presence@1": 0, "sensor.smoke@1": 0, "sensor.vibration@1": 0, "solar.forecast@1": 0, "switch.relay@1": 0, "ventilation.room@1": 0, "ventilation.unit@1": 0, "remote.codes@1": 0, "remote.learner@1": 0, "network.mesh@1": 0, "zigbee.bridge@1": 1, "vacuum@1": 0, "radio.adapter@1": 0 }
+export const TRAIT_REVISIONS: Record<string, number> = { "audio.deck@1": 11, "audio.mixer@1": 2, "button@1": 1, "calendar.agenda@1": 0, "calendar.day@1": 0, "camera@1": 1, "climate.heater@1": 0, "climate.zone@1": 1, "cover.position@1": 0, "energy.battery@1": 0, "energy.meter@1": 0, "ev.charger@1": 2, "fan@1": 0, "gateway@1": 0, "light@1": 2, "light.show@1": 1, "lock@1": 0, "media.catalog@1": 0, "media.player@1": 13, "media.tv@1": 0, "solar.inverter@1": 0, "solar.panel@1": 0, "energy.power@1": 1, "environment.sensor@1": 0, "generic.button@1": 0, "generic.number@1": 0, "generic.select@1": 0, "generic.sensor@1": 1, "generic.switch@1": 0, "sensor.contact@1": 0, "sensor.leak@1": 0, "sensor.motion@1": 0, "sensor.presence@1": 0, "sensor.smoke@1": 0, "sensor.vibration@1": 0, "solar.forecast@1": 0, "switch.relay@1": 0, "ventilation.room@1": 0, "ventilation.unit@1": 0, "remote.codes@1": 0, "remote.learner@1": 0, "network.mesh@1": 0, "zigbee.bridge@1": 1, "vacuum@1": 0, "radio.adapter@1": 0, "voice.assistant@1": 0, "voice.speech@1": 0 }
 
 /** Kind of device each trait makes (its `ui.kind`). */
-export const TRAIT_KINDS: Record<string, string> = { "audio.deck": "other", "audio.mixer": "other", "button": "remote", "calendar.agenda": "other", "calendar.day": "other", "camera": "camera", "climate.heater": "climate", "climate.zone": "climate", "cover.position": "shutter", "energy.battery": "battery", "energy.meter": "energy", "ev.charger": "charger", "fan": "other", "gateway": "other", "light": "light", "light.show": "light", "lock": "other", "media.catalog": "other", "media.player": "speaker", "media.tv": "tv", "solar.inverter": "solar", "solar.panel": "solar", "energy.power": "energy", "environment.sensor": "sensor", "generic.button": "other", "generic.number": "other", "generic.select": "other", "generic.sensor": "other", "generic.switch": "other", "sensor.contact": "sensor", "sensor.leak": "sensor", "sensor.motion": "sensor", "sensor.presence": "sensor", "sensor.smoke": "sensor", "sensor.vibration": "sensor", "solar.forecast": "solar", "switch.relay": "switch", "ventilation.room": "room-air", "ventilation.unit": "ventilation", "remote.codes": "remote", "remote.learner": "other", "network.mesh": "other", "zigbee.bridge": "other", "vacuum": "other", "radio.adapter": "other" }
+export const TRAIT_KINDS: Record<string, string> = { "audio.deck": "other", "audio.mixer": "other", "button": "remote", "calendar.agenda": "other", "calendar.day": "other", "camera": "camera", "climate.heater": "climate", "climate.zone": "climate", "cover.position": "shutter", "energy.battery": "battery", "energy.meter": "energy", "ev.charger": "charger", "fan": "other", "gateway": "other", "light": "light", "light.show": "light", "lock": "other", "media.catalog": "other", "media.player": "speaker", "media.tv": "tv", "solar.inverter": "solar", "solar.panel": "solar", "energy.power": "energy", "environment.sensor": "sensor", "generic.button": "other", "generic.number": "other", "generic.select": "other", "generic.sensor": "other", "generic.switch": "other", "sensor.contact": "sensor", "sensor.leak": "sensor", "sensor.motion": "sensor", "sensor.presence": "sensor", "sensor.smoke": "sensor", "sensor.vibration": "sensor", "solar.forecast": "solar", "switch.relay": "switch", "ventilation.room": "room-air", "ventilation.unit": "ventilation", "remote.codes": "remote", "remote.learner": "other", "network.mesh": "other", "zigbee.bridge": "other", "vacuum": "other", "radio.adapter": "other", "voice.assistant": "speaker", "voice.speech": "speaker" }
 
 /** Kinds of devices, in the order of lists (`contracts/ui.json`). */
 export const KINDS = ["climate", "charger", "light", "shutter", "window", "door", "ventilation", "room-air", "switch", "solar", "battery", "energy", "sensor", "camera", "speaker", "tv", "remote", "other"] as const
@@ -1453,6 +1469,8 @@ export const TRAIT = {
   vacuum: "vacuum@1",
   ventilationRoom: "ventilation.room@1",
   ventilationUnit: "ventilation.unit@1",
+  voiceAssistant: "voice.assistant@1",
+  voiceSpeech: "voice.speech@1",
   zigbeeBridge: "zigbee.bridge@1",
 } as const
 

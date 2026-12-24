@@ -511,6 +511,15 @@ plus courantes : le téléviseur ne donne pas sa liste), `model`. Actions `set {
 est lu `on: false`, et ne se rallume depuis Breezone que si son service réseau reste actif en veille.
 Lecture toutes les 5 s.
 
+Pilote `firetv` (Amazon Fire TV : le service de l'application Fire TV d'Amazon, HTTPS sur le port 8080,
+lancé par `POST :8009/apps/FireTVRemote` quand il dort) : `config: {host, device_id?}` ; ajouté par
+`pairing: code` (4 chiffres affichés par le téléviseur). Le jeton obtenu et la clé ADB de Breezone sont
+le secret de la source. Un appareil `tv` (`media.tv@1`) : `on`, `apps` (installées, relues toutes les dix
+minutes), et par ADB (port 5555, si le débogage est activé) `app`, `playing`, `model`. Le téléviseur
+demande une seule fois s'il autorise la clé. Sans ADB, `on` dit si le service répond. Actions `set {on}`,
+`launch_app {app}`, `key {key}` (volume, son coupé, chaînes et infos : par ADB seulement) ; le volume n'est
+pas connu. Lecture toutes les 10 s.
+
 Pilote `wled` (contrôleurs de LED WLED 0.13 et après, API JSON locale sans mot de passe) :
 `config: {host, device_id?}` (l'adresse MAC). Appareils : `light` (`light@1`, tout le ruban : `on` et
 `brightness` généraux, `color`, `color_temp`, `mode` du segment principal, selon ce que le ruban sait
@@ -584,6 +593,18 @@ direct (WebRTC seulement) ; l'image d'une caméra sur batterie est celle de son 
 `system-…` (`generic.switch@1`) arme ou désarme un système, `siren-…` (`generic.switch@1`) sonne 30 s.
 Les événements arrivent par le service de notifications de Google et par les clips, lus chaque minute.
 Pas de direct (format propre à Blink) ; l'image est la dernière faite.
+
+**Amazon Echo** (`alexa`, compte et pilote) : les enceintes du compte Amazon, par l'API de l'appli Alexa.
+Compte `{email, password, code?}` : Amazon demande le code de la validation en deux étapes, donné tout de
+suite dans `code` ou à une seconde connexion après le `400` ; seul le refresh token est gardé, et un
+appareil « Breezone » apparaît dans le compte. `echo-…` : `media.player@1` (`set`, `next`, `previous`,
+`play_mode` avec `shuffle`), `voice.speech@1` (`say {text}` : l'enceinte dit le texte) et
+`voice.assistant@1` (`ask {text}` : comme une demande à voix haute, « joue du jazz »), avec `/dnd`
+(`generic.switch@1`, Ne pas déranger) et selon le modèle `/sensor` (`environment.sensor@1` : température,
+luminosité) et `/motion` (`sensor.motion@1`). `group-…` : un groupe de l'appli Alexa, `media.player@1` et
+`voice.speech@1` (dit par chaque enceinte). `air-…` : le moniteur de qualité de l'air (`environment.sensor@1`),
+avec `/pm25`, `/pm10`, `/voc`, `/co` (`generic.sensor@1`). Lu chaque minute. Couper le son met le volume à
+0, et le rend ensuite.
 
 **Ecovacs** (`ecovacs`, compte et pilote) : les aspirateurs Deebot de l'appli Ecovacs Home, par le
 cloud d'Ecovacs (les robots n'ont pas d'interface locale). Le compte se connecte comme l'appli ;
@@ -1181,7 +1202,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :

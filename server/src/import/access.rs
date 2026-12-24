@@ -47,10 +47,11 @@ pub enum Need {
 }
 
 /// The modules added by pairing.
-const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "homekit", "hue", "nanoleaf", "nuki", "samsungtv", "webos"];
+const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "firetv", "homekit", "hue", "nanoleaf", "nuki", "samsungtv", "webos"];
 /// Those that go through an account or a service's key.
 const ACCOUNTS: &[&str] = &[
     "agenda",
+    "alexa",
     "anker_cloud",
     "blink",
     "daikin_onecta",

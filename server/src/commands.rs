@@ -119,6 +119,13 @@ pub fn check_action(view: &DeviceView, input: &ActionInput) -> ApiResult<()> {
     if (input.trait_name.as_str(), input.action.as_str()) == ("climate.zone", "set") && ZoneCommand::from_value_strict(Value::Object(input.params.clone()))?.is_empty() {
         return Err(ApiError::bad_request("every action must change at least one setting"));
     }
+    // An announcement kept without its text would only fail once run. Elsewhere an empty text may
+    // mean something (the colour of a track given back to its deck).
+    let action = view.trait_def(&input.trait_name).and_then(|t| t.action(&input.action));
+    let empty = |name: &str| input.params.get(name).and_then(Value::as_str).is_some_and(|s| s.trim().is_empty());
+    if input.trait_name.starts_with("voice.") && action.is_some_and(|a| a.params.iter().any(|p| !p.optional && empty(&p.name))) {
+        return Err(ApiError::bad_request(crate::text!("il manque un texte dans une action", "a text is missing in an action", "falta un texto en una acción")));
+    }
     Ok(())
 }
 
@@ -147,5 +154,16 @@ mod tests {
         let group = json!({"device_type": "shutter", "room_id": 2, "trait": "cover.position", "action": "set", "params": {"position": 0}});
         let g: GroupCommand = serde_json::from_value(group.clone()).unwrap();
         assert_eq!(serde_json::to_value(&g).unwrap(), group);
+    }
+
+    #[test]
+    fn an_announcement_is_not_kept_without_its_text() {
+        let view: DeviceView = DeviceView { kind: "speaker".into(), traits: vec!["voice.speech@1".into()], ..crate::automations::test_device(1) };
+        let say = |text: &str| check_action(&view, &serde_json::from_value(json!({"trait": "voice.speech", "action": "say", "params": {"text": text}})).unwrap());
+        assert!(say("Le linge est prêt").is_ok() && say("  ").is_err());
+
+        let deck: DeviceView = DeviceView { kind: "speaker".into(), traits: vec!["audio.deck@1".into()], ..crate::automations::test_device(1) };
+        let own_color = json!({"trait": "audio.deck", "action": "set_track_color", "params": {"title": "So What", "color": ""}});
+        assert!(check_action(&deck, &serde_json::from_value(own_color).unwrap()).is_ok());
     }
 }

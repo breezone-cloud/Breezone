@@ -1,0 +1,71 @@
+{
+  "id": "firetv",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Fire TV",
+    "es": "Fire TV",
+    "fr": "Fire TV"
+  },
+  "description": {
+    "en": "Amazon Fire TV sticks, Fire TV Cube and Fire TV sets, on the local network: wake and sleep, apps and remote",
+    "es": "Amazon Fire TV Stick, Fire TV Cube y televisores Fire TV, en la red local: encendido y reposo, aplicaciones y mando",
+    "fr": "Clés Amazon Fire TV Stick, Fire TV Cube et téléviseurs Fire TV, sur le réseau local : allumage et veille, applications et télécommande"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.12"
+  },
+  "provides": {
+    "traits": [
+      "media.tv@1.0"
+    ]
+  },
+  "models": [
+    "Fire TV Stick, Stick Lite, Stick 4K, Stick 4K Max",
+    "Fire TV Cube",
+    "Fire TV Edition (Toshiba, Insignia, Xiaomi, Hisense…)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "pairing": "code",
+  "pairing_code": {
+    "length": 4,
+    "alphabet": "digits",
+    "help": {
+      "en": "Type the code of 4 digits the TV now shows on its screen.",
+      "es": "Escriba el código de 4 cifras que el televisor muestra ahora en pantalla.",
+      "fr": "Saisissez le code à 4 chiffres que le téléviseur affiche maintenant à l'écran."
+    }
+  },
+  "discovery": {
+    "tcp": [
+      8009
+    ],
+    "mdns": [
+      {
+        "service": "_amzn-fireTv._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 10
+}

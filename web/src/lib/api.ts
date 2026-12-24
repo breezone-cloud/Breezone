@@ -1982,6 +1982,7 @@ export type AccountKind =
   | "ezviz"
   | "ring"
   | "blink"
+  | "alexa"
   | "anker_cloud"
   | "deltadore"
   | "meross_cloud"

@@ -22,6 +22,17 @@ const es: Record<string, string> = {
     "Aires acondicionados ya conectados al Wi-Fi con la aplicación Smart M-Air. La unidad recuerda cuatro clientes como máximo: Breezone ocupa uno. Dé a la unidad una dirección fija en el router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Conexión directa al aparato (MQTT) en la red local, con la clave de su etiqueta o de la cuenta Dyson",
+  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.": "La cuenta de Amazon de los altavoces Echo. Breezone no guarda la contraseña.",
+  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.": "En la cuenta de Amazon, active la verificación en dos pasos con una aplicación de autenticación.",
+  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.": "Introduzca el correo, la contraseña y el código de la aplicación. Si Amazon pide un código después, introdúzcalo y vuelva a conectar.",
+  "E-mail du compte Amazon": "Correo de la cuenta de Amazon",
+  "Code de la validation en deux étapes": "Código de la verificación en dos pasos",
+  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.": "Desactivado: el módulo Amazon Echo se detiene, los aparatos conservan su último estado.",
+  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa": "Nube de Amazon, mediante la cuenta vinculada, como la aplicación Alexa",
+  "chaque minute": "cada minuto",
+  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle": "lo que suena, volumen, No molestar; temperatura, luz y movimiento según el modelo",
+  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger": "anuncios de voz, peticiones a Alexa, reproducción, volumen, No molestar",
+  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.": "Un anuncio se elige para cada altavoz, en una automatización, una escena o en su tarjeta. «Pedir al asistente» hace lo que harían las mismas palabras dichas en voz alta.",
   "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "La cuenta de la aplicación Blink: cámaras y timbres. Breezone no guarda la contraseña.",
   "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Introduzca el correo y la contraseña de la cuenta Blink y conecte: Blink envía un código por SMS o correo.",
   "E-mail du compte Blink": "Correo de la cuenta Blink",
@@ -4724,6 +4735,14 @@ const es: Record<string, string> = {
   "Débit descendant": "Bajada",
   "Débit montant": "Subida",
   "Connexion internet": "Conexión a internet",
+  "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon":
+    "Mando del Fire TV (puerto 8080, como la aplicación Fire TV de Amazon): emparejado con el código de 4 cifras que muestra el televisor, sin cuenta de Amazon",
+  "allumé ou en veille, applications installées ; avec le débogage ADB : application en cours et lecture":
+    "encendido o en espera, aplicaciones instaladas; con la depuración ADB: aplicación en curso y reproducción",
+  "allumage et mise en veille, application à lancer, touches de la télécommande":
+    "encendido y espera, aplicación que abrir, teclas del mando",
+  "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille.":
+    "Para un estado seguro, la aplicación en curso y las teclas de volumen, active la depuración ADB (Configuración › Mi Fire TV › Opciones para desarrolladores) y responda «Permitir siempre» a la pregunta que el televisor muestra una sola vez. Sin ella, un Fire TV encendido con su mando puede seguir mostrándose en espera.",
 }
 
 export default es

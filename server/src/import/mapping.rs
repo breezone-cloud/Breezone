@@ -104,6 +104,8 @@ const MODULES: &[(&str, &str)] = &[
     ("heos", "heos"),
     ("yamaha_musiccast", "musiccast"),
     ("soundtouch", "soundtouch"),
+    ("alexa_devices", "alexa"),
+    ("alexa_media", "alexa"),
     ("dlna_dmr", "dlna"),
     // Cameras
     ("generic", "generic_camera"),

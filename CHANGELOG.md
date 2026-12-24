@@ -16,10 +16,16 @@ All notable changes are documented here. The format follows
   time, picture, floodlight, siren, motion detection, volume, door opening. No live video.
 - Blink cameras and doorbells, through the account of the Blink app: rings, motion, last picture, photo on demand,
   arming, motion detection, floodlight, siren, low battery, temperature. No live video.
+- Amazon Echo speakers, through the Amazon account: spoken announcements, requests to Alexa (« play some
+  jazz »), playback, volume, Do Not Disturb, temperature, light and motion, groups of speakers.
+- Amazon Fire TV (Stick, Cube, TVs), on the local network, paired with the code the TV shows: wake and standby,
+  apps and remote. With ADB debugging turned on: current app, playback and volume keys.
+- Automations and scenes: an action that takes a text, such as an announcement, has a field to type it.
 
 ### Fixed
 
 - Gree air conditioners: the automatic fan speed is shown and can be chosen.
+- Rain Bird: a controller busy or that refuses the password is no longer told as an unknown zone.
 
 ## [0.20.0-beta.14] - 2026-12-23
 

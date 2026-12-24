@@ -116,3 +116,12 @@ fn a_text_of_whole_blocks_is_not_padded() {
         assert_eq!(seal::open(&out, "secret").unwrap(), json!("a".repeat(len - 2)));
     }
 }
+
+#[test]
+fn a_controller_out_of_reach_is_not_an_unknown_zone() {
+    let (r, _) = controller("other", TM2);
+    let on = json!({"on": true}).as_object().cloned().unwrap();
+    assert!(matches!(r.act("zone3", "generic.switch", "set", &on), Err(Error::Invalid(m)) if m.contains("mot de passe")));
+    let (r, _) = controller("secret", TM2);
+    assert!(matches!(r.act("zone4", "generic.switch", "set", &on), Err(Error::Invalid(m)) if m.contains("unknown zone")));
+}

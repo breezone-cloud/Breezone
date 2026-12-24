@@ -1,0 +1,18 @@
+{
+  "trait": "voice.assistant",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Assistant vocal", "en": "Voice assistant", "es": "Asistente de voz" },
+  "state": [],
+  "actions": [
+    { "name": "ask", "label": { "fr": "Demander à l'assistant", "en": "Ask the assistant", "es": "Pedir al asistente" }, "params": [
+      { "name": "text", "type": "string", "label": { "fr": "Demande (« joue du jazz »)", "en": "Request (“play some jazz”)", "es": "Petición («pon jazz»)" } }
+    ] }
+  ],
+  "ui": {
+    "kind": "speaker",
+    "card": [
+      {"widget": "text", "action": "ask", "param": "text"}
+    ]
+  }
+}

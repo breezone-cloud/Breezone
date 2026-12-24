@@ -971,6 +971,21 @@ const DRIVER: Record<
       "L'API est celle de l'application Anker, sans documentation d'Anker : elle peut changer sans prévenir. Le cloud met à jour une SolarBank 2 toutes les quelques minutes."
     ),
   },
+  alexa: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud d'Amazon, par le compte lié, comme l'appli Alexa"),
+    every: t("chaque minute"),
+    reads: t(
+      "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle"
+    ),
+    writes: t(
+      "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger"
+    ),
+    note: t(
+      "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute."
+    ),
+  },
   blink: {
     icon: Cctv,
     tone: "bg-primary/15 text-primary",
@@ -1408,6 +1423,23 @@ const DRIVER: Record<
     writes: t("marche et veille, volume, son coupé, entrée"),
     note: t(
       "Zone principale seulement. L'ampli apparaît avec les téléviseurs, avec sa télécommande."
+    ),
+  },
+  firetv: {
+    icon: Tv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "allumé ou en veille, applications installées ; avec le débogage ADB : application en cours et lecture"
+    ),
+    writes: t(
+      "allumage et mise en veille, application à lancer, touches de la télécommande"
+    ),
+    note: t(
+      "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille."
     ),
   },
   roku: {

@@ -227,6 +227,7 @@ async fn accounts_are_linked_used_and_removed() {
         kinds,
         [
             "airzone",
+            "alexa",
             "anker_cloud",
             "blink",
             "daikin_onecta",
@@ -266,6 +267,7 @@ async fn accounts_are_linked_used_and_removed() {
     let account = |list: &Value, kind: &str| list.as_array().unwrap().iter().find(|a| a["kind"] == kind).cloned().unwrap();
     assert!([
         "airzone",
+        "alexa",
         "blink",
         "daikin_onecta",
         "deltadore",
@@ -895,4 +897,67 @@ async fn blink_is_linked_with_a_code_and_keeps_no_password() {
     let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/blink/test", None).await;
     assert_eq!(v["state"], "ok", "without the password: {v}");
     assert!(["blink-secret", "blink-refresh", "blink-access", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Amazon: the pages of a sign-in held by a cookie, then the code of the two-step verification.
+fn amazon() -> Router {
+    use axum::response::{Html, IntoResponse};
+    let page = |action: &str, input: &str| {
+        Html(format!(r#"<form name="signIn" method="post" action="{action}"><input type="hidden" name="step" value="1"/><input name="{input}"/></form>"#))
+    };
+    let password = page("/ap/password", "password");
+    let code = page("/ap/mfa", "otpCode");
+    let again = code.clone();
+    let start = page("/ax/claim", "email");
+    Router::new()
+        .route("/ap/signin", get(move || async move { (Code::NOT_FOUND, [("set-cookie", "sid=s1; Path=/")], start) }))
+        .route("/ax/claim", post(move || async move { password }))
+        .route("/ap/password", post(move || async move { code }))
+        .route(
+            "/ap/mfa",
+            post(move |h: axum::http::HeaderMap, body: String| async move {
+                let same = h.get("cookie").and_then(|c| c.to_str().ok()).is_some_and(|c| c.contains("sid=s1"));
+                if same && body.contains("otpCode=123456") {
+                    (Code::FOUND, [("location", "https://www.amazon.com/ap/maplanding?openid.oa2.authorization_code=k1")]).into_response()
+                } else {
+                    again.into_response()
+                }
+            }),
+        )
+        .route(
+            "/auth/register",
+            post(|| async {
+                Json(json!({"response": {"success": {"tokens": {"bearer": {"refresh_token": "amazon-refresh"}, "website_cookies": [{"Name": "session-id", "Value": "i1"}]}}}}))
+            }),
+        )
+        .route("/auth/token", post(|| async { Json(json!({"response": {"tokens": {"cookies": {".amazon.fr": [{"Name": "at-acbfr", "Value": "amazon-cookie"}]}}}})) }))
+        .route("/api/welcome", get(|| async { Json(json!({"alexaHostName": "alexa.amazon.fr"})) }))
+        .route("/api/users/me", get(|| async { Json(json!({"id": "AMAZONCUSTOMER"})) }))
+        .route(
+            "/api/devices-v2/device",
+            get(|| async {
+                Json(json!({"devices": [{"accountName": "Salon", "serialNumber": "G0", "deviceType": "A1", "deviceFamily": "ECHO", "capabilities": ["AUDIO_PLAYER", "MICROPHONE"]}]}))
+            }),
+        )
+        .route("/nexus/v1/graphql", post(|| async { Json(json!({"data": {"listEndpoints": {"endpoints": []}}})) }))
+}
+
+#[tokio::test]
+async fn amazon_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(amazon()).await);
+    for host in ["www.amazon.com", "api.amazon.com", "alexa.amazon.com", "alexa.amazon.fr"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("alexa").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/alexa", Some(json!({"email": "a@example.com", "password": "amazon-secret", "code": code})));
+    for (code, says) in [("", "Amazon asks for the code"), ("000000", "Amazon refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/alexa/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["amazon-secret", "amazon-refresh", "amazon-cookie", "AMAZONCUSTOMER", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
 }

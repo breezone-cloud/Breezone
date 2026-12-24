@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +51,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.CatalogField
@@ -81,7 +87,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** The widgets this version of the app knows; any other shows its field as a value. */
-private val KNOWN = setOf("value", "toggle", "slider", "stepper", "gauge", "enum", "button", "color", "remote", "buttons")
+private val KNOWN = setOf("value", "toggle", "slider", "stepper", "gauge", "enum", "button", "color", "remote", "buttons", "text")
 
 /** The colours offered by the « color » widget (no colour picker in Compose Multiplatform). */
 private val SWATCHES = listOf("#ffffff", "#ffd8a8", "#ffa94d", "#ff6b6b", "#f06595", "#cc5de8", "#5c7cfa", "#22b8cf", "#51cf66", "#fcc419")
@@ -254,6 +260,31 @@ private fun RemoteControl(d: DeviceView, piece: Piece, state: JsonObject, ctx: H
     }
 }
 
+/** A line to type a text, sent once validated (an announcement). */
+@Composable
+private fun TextControl(piece: Piece, enabled: Boolean, send: (JsonElement) -> Unit) {
+    val action = piece.trait.actions.firstOrNull { it.name == piece.widget.action }
+    val hint = action?.params?.firstOrNull { it.name == piece.widget.param }?.label?.text().orEmpty()
+    var typed by remember { mutableStateOf("") }
+    val text = typed.trim()
+    val validate = {
+        if (enabled && text.isNotEmpty()) {
+            send(JsonPrimitive(text))
+            typed = ""
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            typed, { typed = it.take(500) }, Modifier.weight(1f), enabled = enabled, singleLine = true,
+            placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { validate() }),
+            shape = Fz.shapes.button,
+        )
+        OutlinedButton(onClick = validate, enabled = enabled && text.isNotEmpty()) { Text(action?.label?.text().orEmpty(), maxLines = 1) }
+    }
+}
+
 /** One button per entry of a list field (the buttons of a remote driven by codes). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -284,6 +315,7 @@ private fun PieceControl(d: DeviceView, piece: Piece, state: JsonObject, ctx: Ho
     }
     val kind = if (w.widget in KNOWN && w.action != null) w.widget else "value"
     when (kind) {
+        "text" -> TextControl(piece, enabled, send)
         "remote" -> RemoteControl(d, piece, state, ctx, inline, send)
         "buttons" -> {
             // The words of the parameter's values, when it has some (an enum); the one in use stands out.

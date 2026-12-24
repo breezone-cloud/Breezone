@@ -92,8 +92,10 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Android TV · Google TV](androidtv.fr.md) | réseau local | 🔜 |
 | [Apple TV](appletv.fr.md) | réseau local | 🔜 |
 | [Bose SoundTouch](soundtouch.fr.md) | réseau local | 🔜 |
+| [Amazon Echo](amazon-echo.fr.md) | compte cloud | 🔜 |
 | [Denon · Marantz · HEOS](denon.fr.md) | réseau local | 🔜 |
 | [DLNA · UPnP](dlna.fr.md) | réseau local | 🔜 |
+| [Fire TV](fire-tv.fr.md) | réseau local | 🔜 |
 | [Google Cast](google-cast.fr.md) | réseau local | 🔜 |
 | [LG](lg.fr.md) | réseau local et compte cloud | 🔜 |
 | [Roku](roku.fr.md) | réseau local | 🔜 |

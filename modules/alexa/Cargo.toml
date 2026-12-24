@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-alexa"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Amazon Echo speakers, through the account of the Alexa app"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-fcm = { path = "../fcm" }
+base64 = "0.23.1"
+sha2 = "0.10"
+
+[lints]
+workspace = true
