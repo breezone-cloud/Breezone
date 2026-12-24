@@ -470,20 +470,6 @@ fn once(found: Vec<discovery::Found>, known: &[String]) -> Vec<discovery::Found>
     out
 }
 
-#[cfg(test)]
-mod scan_tests {
-    use super::{discovery::Found, once};
-
-    #[test]
-    fn a_webserver_at_two_addresses_is_told_once() {
-        let at = |host: &str, mac: Option<&str>| Found { host: host.into(), port: 3000, mac: mac.map(String::from), ws_type: None, firmware: None, zones: None };
-        let found = || vec![at("a", Some("AA:01")), at("b", Some("AA:02")), at("c", Some("aa01")), at("d", None), at("e", None)];
-        let hosts = |known: &[String]| once(found(), known).into_iter().map(|f| f.host).collect::<Vec<_>>();
-        assert_eq!(hosts(&[]), ["a", "b", "d", "e"]);
-        assert_eq!(hosts(&["c".into()]), ["c", "b", "d", "e"]);
-    }
-}
-
 /// Default subnet scanned to find WebServers (and the server's own guess).
 pub(super) async fn discovery_settings(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Json<Value>> {
     let saved = db::get_setting(&state.db, "scan.subnet").await?;
@@ -526,4 +512,18 @@ fn default_limit() -> i64 {
 pub(super) async fn events(State(state): State<AppState>, user: AuthUser, Query(q): Query<EventsQuery>) -> ApiResult<Json<Vec<Event>>> {
     let visible = Access::of(&state.db, &user).await?.visible();
     Ok(Json(db::list_visible_events(&state.db, q.limit.clamp(1, 500), q.before, q.installation_id, visible.as_deref()).await?))
+}
+
+#[cfg(test)]
+mod scan_tests {
+    use super::{discovery::Found, once};
+
+    #[test]
+    fn a_webserver_at_two_addresses_is_told_once() {
+        let at = |host: &str, mac: Option<&str>| Found { host: host.into(), port: 3000, mac: mac.map(String::from), ws_type: None, firmware: None, zones: None };
+        let found = || vec![at("a", Some("AA:01")), at("b", Some("AA:02")), at("c", Some("aa01")), at("d", None), at("e", None)];
+        let hosts = |known: &[String]| once(found(), known).into_iter().map(|f| f.host).collect::<Vec<_>>();
+        assert_eq!(hosts(&[]), ["a", "b", "d", "e"]);
+        assert_eq!(hosts(&["c".into()]), ["c", "b", "d", "e"]);
+    }
 }
