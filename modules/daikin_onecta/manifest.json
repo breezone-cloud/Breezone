@@ -1,0 +1,28 @@
+{
+  "id": "daikin_onecta",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Daikin Onecta", "en": "Daikin Onecta", "es": "Daikin Onecta"},
+  "description": {
+    "fr": "Les climatiseurs et pompes à chaleur Altherma de l'appli Daikin Onecta, par l'API officielle de Daikin : mode, consigne, ventilation, eau chaude",
+    "en": "The air conditioners and Altherma heat pumps of the Daikin Onecta app, through Daikin's official API: mode, setpoint, fan, hot water",
+    "es": "Los aires acondicionados y bombas de calor Altherma de la app Daikin Onecta, por la API oficial de Daikin: modo, consigna, ventilación, agua caliente"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.0", "generic.switch@1.0", "generic.number@1.0", "environment.sensor@1.0"]},
+  "models": [
+    "Climatiseurs Daikin reliés à l'appli Onecta",
+    "Pompes à chaleur Daikin Altherma reliées à l'appli Onecta"
+  ],
+  "permissions": {"network": {"lan": false, "hosts": ["api.onecta.daikineurope.com", "idp.onecta.daikineurope.com"]}},
+  "oauth": {"token_url": "https://idp.onecta.daikineurope.com/v1/oidc/token"},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic"],
+  "config": [
+    {"name": "client_id", "type": "string", "label": {"fr": "ID client de l'application", "en": "Client id of the application", "es": "ID de cliente de la aplicación"}},
+    {"name": "client_secret", "type": "password", "label": {"fr": "Secret client", "en": "Client secret", "es": "Secreto de cliente"}},
+    {"name": "redirect_uri", "type": "string", "optional": true, "label": {"fr": "Adresse de retour (vide : https://192.0.2.1/breezone)", "en": "Redirect address (empty: https://192.0.2.1/breezone)", "es": "Dirección de retorno (vacío: https://192.0.2.1/breezone)"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code (l'adresse obtenue après l'autorisation)", "en": "Code (the address reached after the authorisation)", "es": "Código (la dirección obtenida tras la autorización)"}}
+  ]
+}

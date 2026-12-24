@@ -234,7 +234,7 @@ impl Driver for Gree {
             st.insert("room_temp".into(), json!(t));
         }
         // 0 is automatic; 1 to 5, slowest to fastest.
-        if let Some(sp) = num("WdSpd").filter(|s| (1..=5).contains(s)) {
+        if let Some(sp) = num("WdSpd").filter(|s| (0..=5).contains(s)) {
             st.insert("speed".into(), json!(sp * 20));
         }
         st.insert("demand".into(), json!(on));
@@ -267,7 +267,7 @@ impl Driver for Gree {
             put("TemRec", json!(0));
         }
         if let Some(s) = params.get("speed").and_then(Value::as_f64) {
-            put("WdSpd", json!(((s / 20.0).ceil() as i64).clamp(1, 5)));
+            put("WdSpd", json!(((s / 20.0).ceil() as i64).clamp(0, 5)));
         }
         if opt.is_empty() {
             return Err(Error::Invalid("nothing to change".into()));

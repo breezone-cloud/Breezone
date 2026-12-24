@@ -356,6 +356,7 @@ const BY_MODULE: Record<string, keyof typeof LOGOS> = {
   bond: "bond",
   broadlink: "broadlink",
   daikin: "daikin",
+  daikin_onecta: "daikin",
   deezer: "deezer",
   deltadore: "deltadore",
   denonavr: "denon",

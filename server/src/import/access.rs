@@ -52,6 +52,8 @@ const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "homekit", "hue", "nan
 const ACCOUNTS: &[&str] = &[
     "agenda",
     "anker_cloud",
+    "blink",
+    "daikin_onecta",
     "dyson_cloud",
     "ecovacs",
     "electricity_maps",
@@ -63,9 +65,12 @@ const ACCOUNTS: &[&str] = &[
     "homeconnect",
     "lg_thinq",
     "linky",
+    "melcloud",
+    "melcloud_home",
     "meross_cloud",
     "netatmo",
     "openweathermap",
+    "ring",
     "roborock",
     "sonoff",
     "switchbot",
@@ -280,6 +285,8 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "openweathermap" => plain(form(&[("api_key", Some(t("api_key")?))])),
         "entsoe" => plain(form(&[("token", Some(t("api_key")?))])),
         "heatzy" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?))])),
+        // MELCloud keeps no password there: its account is typed again.
+        "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
         "lg_thinq" => plain(form(&[("token", Some(t("access_token")?)), ("country", t("country"))])),
         "anker_solix" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?)), ("country", t("country"))])),
         "co2signal" => {

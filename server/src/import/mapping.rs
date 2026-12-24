@@ -114,6 +114,8 @@ const MODULES: &[(&str, &str)] = &[
     ("hikvision", "hikvision"),
     ("ezviz", "ezviz"),
     ("unifiprotect", "unifiprotect"),
+    ("ring", "ring"),
+    ("blink", "blink"),
     // Heating, appliances
     ("netatmo", "netatmo"),
     ("gree", "gree"),
@@ -124,9 +126,13 @@ const MODULES: &[(&str, &str)] = &[
     ("dyson_cloud", "dyson_cloud"),
     ("philips_airpurifier_coap", "philips_air"),
     ("daikin", "daikin"),
+    ("daikin_onecta", "daikin_onecta"),
     ("renson", "renson"),
     ("heatzy", "heatzy"),
     ("tado", "tado"),
+    ("melcloud", "melcloud"),
+    ("melcloud_home", "melcloud_home"),
+    ("melcloudhome", "melcloud_home"),
     ("home_connect", "homeconnect"),
     ("lg_thinq", "lg_thinq"),
     ("smartthinq_sensors", "lg_thinq"),
@@ -217,6 +223,7 @@ mod tests {
         assert_eq!(fate("zha"), Some(Fate::Radio(Radio::Zha)));
         assert_eq!(fate("hue"), Some(Fate::Module("hue")));
         assert_eq!(fate("upnp"), Some(Fate::Ignored), "the router");
-        assert_eq!(fate("ring"), None);
+        assert_eq!(fate("ring"), Some(Fate::Module("ring")));
+        assert_eq!(fate("not_a_brand"), None);
     }
 }

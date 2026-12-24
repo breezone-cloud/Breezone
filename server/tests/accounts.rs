@@ -228,6 +228,8 @@ async fn accounts_are_linked_used_and_removed() {
         [
             "airzone",
             "anker_cloud",
+            "blink",
+            "daikin_onecta",
             "deezer",
             "deltadore",
             "dyson_cloud",
@@ -238,6 +240,8 @@ async fn accounts_are_linked_used_and_removed() {
             "heatzy",
             "homeconnect",
             "linky",
+            "melcloud",
+            "melcloud_home",
             "meross_cloud",
             "met",
             "weather",
@@ -247,6 +251,7 @@ async fn accounts_are_linked_used_and_removed() {
             "octopus",
             "plex",
             "pvpc",
+            "ring",
             "roborock",
             "rte",
             "spotify",
@@ -261,6 +266,8 @@ async fn accounts_are_linked_used_and_removed() {
     let account = |list: &Value, kind: &str| list.as_array().unwrap().iter().find(|a| a["kind"] == kind).cloned().unwrap();
     assert!([
         "airzone",
+        "blink",
+        "daikin_onecta",
         "deltadore",
         "dyson_cloud",
         "ecovacs",
@@ -268,9 +275,12 @@ async fn accounts_are_linked_used_and_removed() {
         "ezviz",
         "homeconnect",
         "linky",
+        "melcloud",
+        "melcloud_home",
         "meross_cloud",
         "netatmo",
         "openweathermap",
+        "ring",
         "roborock",
         "rte",
         "switchbot",
@@ -689,6 +699,58 @@ async fn a_failed_test_keeps_the_access_it_renewed() {
     assert_eq!(v["state"], "ok", "still linked: {v}");
 }
 
+/// MELCloud Home: the pages of its sign-in, on three sites, with a cookie at each.
+fn melcloud_home() -> Router {
+    use axum::http::header::{COOKIE, LOCATION, SET_COOKIE};
+    const LOGIN: &str = "https://live-melcloudhome.auth.eu-west-1.amazoncognito.com/login?client_id=c";
+    let go = |to: &'static str| (Code::FOUND, [(LOCATION, to)]);
+    let form = r#"<form action="/login?client_id=c" method="post"><input type="hidden" name="_csrf" value="t"/><input name="username"/><input name="password"/></form>"#;
+    Router::new()
+        .route("/connect/par", post(|| async { (Code::CREATED, Json(json!({"request_uri": "urn:1"}))) }))
+        .route("/connect/authorize", get(move || async move { go(LOGIN) }))
+        .route(
+            "/login",
+            get(move || async move {
+                let mut h = axum::http::HeaderMap::new();
+                h.append(SET_COOKIE, "one=1; Path=/".parse().unwrap());
+                h.append(SET_COOKIE, "two=2; Path=/".parse().unwrap());
+                (h, form)
+            })
+            .post(move |h: axum::http::HeaderMap, Form(f): Form<HashMap<String, String>>| async move {
+                assert_eq!((h[COOKIE].to_str().unwrap(), f["_csrf"].as_str()), ("one=1; two=2", "t"));
+                go(if f["password"] == "bon" { "https://auth.melcloudhome.com/signin-oidc" } else { LOGIN })
+            }),
+        )
+        .route("/signin-oidc", get(move || async move { go("melcloudhome://?code=C") }))
+        .route("/connect/token", post(|| async { Json(json!({"access_token": "access", "refresh_token": "refresh", "expires_in": 3600})) }))
+        .route(
+            "/context",
+            get(|h: axum::http::HeaderMap| async move {
+                assert_eq!(h["authorization"], "Bearer access");
+                Json(json!({"buildings": [{"id": "b", "name": "Maison", "airToAirUnits": [{"id": "u", "givenDisplayName": "Salon", "settings": []}], "airToWaterUnits": []}]}))
+            }),
+        )
+}
+
+#[tokio::test]
+async fn melcloud_home_signs_in_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(melcloud_home()).await);
+    for host in ["auth.melcloudhome.com", "mobile.bff.melcloudhome.com", "live-melcloudhome.auth.eu-west-1.amazoncognito.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("melcloud_home").await;
+    let connect = |password: &str| c.call(reqwest::Method::PUT, "/api/accounts/melcloud_home", Some(json!({"email": "a@example.com", "password": password})));
+    let (s, v) = connect("faux").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = connect("bon").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    assert!(!v.to_string().contains("refresh\""), "{v}");
+    // The access kept is enough: the password is gone.
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/melcloud_home/test", None).await;
+    assert_eq!(v["state"], "ok", "{v}");
+}
+
 /// A Telegram bot: who wrote to it, and what it was asked to send.
 fn telegram(sent: Arc<Mutex<Vec<Value>>>) -> Router {
     Router::new().route(
@@ -746,4 +808,91 @@ async fn notifications_go_by_telegram_for_the_home_that_has_it() {
     let sent = sent.lock().unwrap();
     assert_eq!(sent.len(), 2, "not the message of the other home: {sent:?}");
     assert_eq!(sent[1]["chat_id"], "42");
+}
+
+/// Ring: a code by text message at each password, then one refresh token after another.
+fn ring() -> Router {
+    Router::new()
+        .route(
+            "/oauth/token",
+            post(|h: axum::http::HeaderMap, Json(b): Json<Value>| async move {
+                match (b["grant_type"].as_str(), h.get("2fa-code").and_then(|c| c.to_str().ok()).unwrap_or_default()) {
+                    (Some("password"), "") => (Code::PRECONDITION_FAILED, Json(json!({"tsv_state": "sms"}))),
+                    (Some("password"), "123456") if b["password"] == "ring-secret" => {
+                        (Code::OK, Json(json!({"access_token": "ring-access", "refresh_token": "ring-refresh", "expires_in": 3600})))
+                    }
+                    _ => (Code::BAD_REQUEST, Json(json!({"error": "Verification Code is invalid or expired"}))),
+                }
+            }),
+        )
+        .route("/clients_api/session", post(|| async { (Code::CREATED, Json(json!({}))) }))
+        .route("/clients_api/ring_devices", get(|| async { Json(json!({"doorbots": [{"id": 1, "description": "Entrée", "settings": {}}]})) }))
+}
+
+#[tokio::test]
+async fn ring_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(ring()).await);
+    for host in ["oauth.ring.com", "api.ring.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("ring").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/ring", Some(json!({"email": "a@example.com", "password": "ring-secret", "code": code})));
+    for (code, says) in [("", "Ring has sent a code"), ("000000", "Ring refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Entrée"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/ring/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["ring-secret", "ring-refresh", "ring-access"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Blink: the pages of a sign-in held by a cookie, then a code by text message.
+fn blink() -> Router {
+    let page = r#"<script id="oauth-args" type="application/json">{"csrf-token": "c1"}</script>"#;
+    Router::new()
+        .route(
+            "/oauth/v2/authorize",
+            get(|axum::extract::RawQuery(q): axum::extract::RawQuery| async move {
+                let to = if q.is_some() { "/oauth/v2/signin" } else { "https://applinks.blink.com/signin/callback?code=k1" };
+                (Code::FOUND, [("location", to), ("set-cookie", "sid=s1; Path=/")])
+            }),
+        )
+        .route("/oauth/v2/signin", get(move || async move { axum::response::Html(page) }).post(|| async { Code::PRECONDITION_FAILED }))
+        .route(
+            "/oauth/v2/2fa/verify",
+            post(|h: axum::http::HeaderMap, body: String| async move {
+                let same = h.get("cookie").is_some_and(|c| c == "sid=s1");
+                if same && body.contains("2fa_code=123456") {
+                    Code::CREATED
+                } else {
+                    Code::BAD_REQUEST
+                }
+            }),
+        )
+        .route("/oauth/token", post(|| async { Json(json!({"access_token": "blink-access", "refresh_token": "blink-refresh", "expires_in": 3600})) }))
+        .route("/api/v1/users/tier_info", get(|| async { Json(json!({"tier": "e002", "account_id": 7})) }))
+        .route("/api/v3/accounts/7/homescreen", get(|| async { Json(json!({"networks": [{"id": 1, "name": "Maison"}], "owls": [{"id": 2, "network_id": 1, "name": "Salon"}]})) }))
+}
+
+#[tokio::test]
+async fn blink_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(blink()).await);
+    for host in ["api.oauth.blink.com", "rest-prod.immedia-semi.com", "rest-e002.immedia-semi.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("blink").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/blink", Some(json!({"email": "a@example.com", "password": "blink-secret", "code": code})));
+    for (code, says) in [("", "Blink has sent a code"), ("000000", "Blink refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/blink/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["blink-secret", "blink-refresh", "blink-access", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
 }

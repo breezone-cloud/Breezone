@@ -193,6 +193,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-blink"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "chrono",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "breezone-module-bond"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -218,6 +229,13 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-daikin"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-daikin_onecta"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
@@ -361,6 +379,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-fcm"
+version = "1.0.0"
+dependencies = [
+ "aes-gcm",
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hkdf 0.12.4",
+ "p256",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "breezone-module-forecast_solar"
 version = "1.0.1"
 dependencies = [
@@ -413,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-gree"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "aes 0.9.4",
  "base64",
@@ -547,6 +578,23 @@ name = "breezone-module-matter"
 version = "1.0.0-beta.4"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-melcloud"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-melcloud_home"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -752,6 +800,15 @@ name = "breezone-module-reolink"
 version = "1.2.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-ring"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "chrono",
 ]
 
 [[package]]

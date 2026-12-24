@@ -6,6 +6,21 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Mitsubishi Electric air conditioners and Ecodan heat pumps, through the account of the MELCloud Home app
+  or of the MELCloud app: on, mode, setpoint, fan speed, zones, hot water, outdoor temperature.
+- Daikin air conditioners and Altherma heat pumps of the Onecta app, through Daikin's official API: on,
+  mode, setpoint, fan speed, water temperature, hot water. The readings keep within its 200 requests a day.
+- Ring doorbells, cameras, chimes and intercoms, through the account of the Ring app: rings and motion in real
+  time, picture, floodlight, siren, motion detection, volume, door opening. No live video.
+- Blink cameras and doorbells, through the account of the Blink app: rings, motion, last picture, photo on demand,
+  arming, motion detection, floodlight, siren, low battery, temperature. No live video.
+
+### Fixed
+
+- Gree air conditioners: the automatic fan speed is shown and can be chosen.
+
 ## [0.20.0-beta.14] - 2026-12-23
 
 ### Added

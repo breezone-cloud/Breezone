@@ -549,6 +549,42 @@ expiration. Un appareil `climate.heater@1` par boîtier, référence son `did` :
 suit son planning), `modes`, `room_temp`. Le premier Pilote reçoit une trame (`raw`), les autres le nom
 du mode. Lecture toutes les minutes.
 
+**MELCloud** (`melcloud` et `melcloud_home`, comptes et pilotes) : les climatiseurs et pompes à chaleur
+Ecodan de Mitsubishi Electric, par le compte de l'une ou l'autre appli (comptes séparés). Compte
+`{email, password}` ; `melcloud_home` ne garde que le refresh token, `melcloud` garde le mot de passe
+(chiffré) pour rouvrir sa session. Climatiseur : `climate.zone@1`, référence son identifiant. Pompe à
+chaleur : `{id}/zone1`, `{id}/zone2` (`climate.zone@1`, sans `setpoint` quand la zone suit une loi d'eau),
+`{id}/power` (`generic.switch@1`, toute la machine, présent avec un ballon ou deux zones : une zone
+refuse alors l'arrêt), `{id}/tank` et `{id}/outdoor` (`environment.sensor@1`), `{id}/tank-setpoint`
+(`generic.number@1`), `{id}/hot-water-now` (`generic.switch@1`). Lecture toutes les minutes
+(`melcloud_home`) ou toutes les 5 minutes (`melcloud`, puis une heure d'arrêt si le service refuse).
+
+**Daikin Onecta** (`daikin_onecta`, compte et pilote) : les climatiseurs et pompes à chaleur Altherma de
+l'appli Onecta, par l'API officielle de Daikin. Compte `{client_id, client_secret, redirect_uri?, code}` :
+une application créée sur developer.cloud.daikineurope.com, et le code d'une autorisation (l'adresse
+obtenue convient), échangé contre un refresh token. 200 requêtes par jour : une lecture toutes les 12
+minutes environ, le reste pour les ordres (une requête par réglage). Références `{passerelle}/{point}` :
+zone `climate.zone@1`, avec `/water` et `/offset` (`generic.number@1`, température d'eau et décalage de la
+loi d'eau) et `/outdoor` ; eau chaude `generic.switch@1`, avec `/tank`, `/setpoint` et `/boost`.
+
+**Ring** (`ring`, compte et pilote) : sonnettes, caméras, carillons et interphones de l'appli Ring. Compte
+`{email, password, code?}` : la première connexion fait envoyer un code (`400`), à redonner dans `code` ;
+seul le refresh token est gardé. Sonnette `camera@1` et `button@1`, caméra `camera@1`, référence leur
+identifiant, avec selon le modèle `/light` (`light@1`), `/siren` et `/detection` (`generic.switch@1`) et
+`/battery` (`generic.sensor@1`) ; carillon `generic.number@1` (volume) ; interphone `lock@1` (`open` ouvre
+la porte) et `button@1`. La sonnerie et le mouvement arrivent en temps réel par le service de
+notifications de Google, sinon par l'historique lu chaque minute. L'état est lu chaque minute. Pas de
+direct (WebRTC seulement) ; l'image d'une caméra sur batterie est celle de son dernier événement.
+
+**Blink** (`blink`, compte et pilote) : caméras et sonnettes de l'appli Blink. Compte
+`{email, password, code?}`, comme Ring. Références `camera-`, `mini-`, `doorbell-` et l'identifiant :
+`camera@1` (et `button@1` pour une sonnette), avec `/detection` (`generic.switch@1`), `/photo`
+(`generic.button@1` : une nouvelle image) et selon le modèle `/light` (`light@1`), `/battery`
+(`generic.sensor@1`, `code` `yes` quand elle est faible) et `/temperature` (`environment.sensor@1`) ;
+`system-…` (`generic.switch@1`) arme ou désarme un système, `siren-…` (`generic.switch@1`) sonne 30 s.
+Les événements arrivent par le service de notifications de Google et par les clips, lus chaque minute.
+Pas de direct (format propre à Blink) ; l'image est la dernière faite.
+
 **Ecovacs** (`ecovacs`, compte et pilote) : les aspirateurs Deebot de l'appli Ecovacs Home, par le
 cloud d'Ecovacs (les robots n'ont pas d'interface locale). Le compte se connecte comme l'appli ;
 Ecovacs peut demander de confirmer le nouvel appareil par un code envoyé par e-mail. Seul le jeton
@@ -1145,7 +1181,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :

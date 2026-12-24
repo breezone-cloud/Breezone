@@ -11,11 +11,12 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [Airzone](airzone.fr.md) | réseau local et compte cloud | ✅ |
-| [Daikin](daikin.fr.md) | réseau local | 🔜 |
+| [Daikin](daikin.fr.md) | réseau local et compte cloud | 🔜 |
 | [Dyson](dyson.fr.md) | réseau local | 🔜 |
 | [Gree](gree.fr.md) | réseau local | 🔜 |
 | [Heatzy](heatzy.fr.md) | compte cloud | 🔜 |
 | [Hoben · Fondis](hoben.fr.md) | réseau local | ✅ 🟡 |
+| [MELCloud · Mitsubishi Electric](melcloud.fr.md) | compte cloud | 🔜 |
 | [Midea](midea.fr.md) | réseau local | 🔜 |
 | [Mitsubishi Heavy](mitsubishi-heavy.fr.md) | réseau local | 🔜 |
 | [Netatmo · Legrand](netatmo.fr.md) | compte cloud | ✅ 🟡 🔜 |
@@ -109,6 +110,8 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [IP cameras (generic)](camera.fr.md) | réseau local | ✅ 🟡 |
 | [ONVIF](onvif.fr.md) | réseau local | 🔜 |
 | [Reolink](reolink.fr.md) | réseau local | 🟡 🔜 |
+| [Blink](blink.fr.md) | compte cloud | 🔜 |
+| [Ring](ring.fr.md) | compte cloud | 🔜 |
 | [UniFi Protect](unifi.fr.md) | réseau local | 🔜 |
 
 ## Électroménager et aspirateurs

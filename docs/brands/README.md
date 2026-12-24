@@ -11,11 +11,12 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Airzone](airzone.md) | local network and cloud account | ✅ |
-| [Daikin](daikin.md) | local network | 🔜 |
+| [Daikin](daikin.md) | local network and cloud account | 🔜 |
 | [Dyson](dyson.md) | local network | 🔜 |
 | [Gree](gree.md) | local network | 🔜 |
 | [Heatzy](heatzy.md) | cloud account | 🔜 |
 | [Hoben · Fondis](hoben.md) | local network | ✅ 🟡 |
+| [MELCloud · Mitsubishi Electric](melcloud.md) | cloud account | 🔜 |
 | [Midea](midea.md) | local network | 🔜 |
 | [Mitsubishi Heavy](mitsubishi-heavy.md) | local network | 🔜 |
 | [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
@@ -109,6 +110,8 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [IP cameras (generic)](camera.md) | local network | ✅ 🟡 |
 | [ONVIF](onvif.md) | local network | 🔜 |
 | [Reolink](reolink.md) | local network | 🟡 🔜 |
+| [Blink](blink.md) | cloud account | 🔜 |
+| [Ring](ring.md) | cloud account | 🔜 |
 | [UniFi Protect](unifi.md) | local network | 🔜 |
 
 ## Appliances and robot vacuums

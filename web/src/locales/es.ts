@@ -22,6 +22,33 @@ const es: Record<string, string> = {
     "Aires acondicionados ya conectados al Wi-Fi con la aplicación Smart M-Air. La unidad recuerda cuatro clientes como máximo: Breezone ocupa uno. Dé a la unidad una dirección fija en el router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Conexión directa al aparato (MQTT) en la red local, con la clave de su etiqueta o de la cuenta Dyson",
+  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "La cuenta de la aplicación Blink: cámaras y timbres. Breezone no guarda la contraseña.",
+  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Introduzca el correo y la contraseña de la cuenta Blink y conecte: Blink envía un código por SMS o correo.",
+  "E-mail du compte Blink": "Correo de la cuenta Blink",
+  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.": "Desactivado: el módulo Blink se detiene, los aparatos conservan su último estado.",
+  "Cloud de Blink, par le compte lié, comme l'appli Blink": "Nube de Blink, mediante la cuenta vinculada, como la aplicación Blink",
+  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes": "cámaras y timbres: timbre, movimiento, última imagen, batería baja, temperatura; armado de los sistemas",
+  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)": "armado, detección de movimiento, foto a petición, foco, sirena (30 s)",
+  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.": "Blink solo vigila el movimiento si el sistema está armado. Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo.",
+  "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
+    "La cuenta de la aplicación Ring: timbres, cámaras, carillones e interfonos. Breezone no guarda la contraseña.",
+  "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
+    "Introduzca el correo y la contraseña de la cuenta Ring y conecte: Ring envía un código por SMS o correo.",
+  "E-mail du compte Ring": "Correo de la cuenta Ring",
+  "Code reçu (laissez vide la première fois)":
+    "Código recibido (vacío la primera vez)",
+  "Désactivé : le module Ring s'arrête, les appareils gardent leur dernier état.":
+    "Desactivado: el módulo Ring se detiene, los aparatos conservan su último estado.",
+  "Cloud de Ring, par le compte lié, comme l'appli Ring":
+    "Nube de Ring, mediante la cuenta vinculada, como la aplicación Ring",
+  "sonnerie et mouvement en temps réel, le reste chaque minute":
+    "timbre y movimiento en tiempo real, el resto cada minuto",
+  "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène":
+    "timbres, cámaras e interfonos: timbre, movimiento, imagen, batería, foco, sirena",
+  "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)":
+    "foco, sirena (30 s), detección de movimiento, volumen del carillón, apertura de la puerta (interfono)",
+  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement.":
+    "Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo. La imagen de una cámara con batería es la de su último evento.",
   "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
     "Aparatos ya conectados al Wi-Fi con la aplicación MyDyson. Vincule la cuenta Dyson en Cuentas y servicios, o copie el nombre y la contraseña Wi-Fi de la etiqueta. Los aspiradores no son compatibles.",
   "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":
@@ -51,6 +78,53 @@ const es: Record<string, string> = {
   Gaz: "Gas",
   Naturel: "Natural",
   "Vitesse {n}": "Velocidad {n}",
+  "Les climatiseurs et pompes à chaleur du compte apparaissent ensuite.":
+    "Los aires acondicionados y bombas de calor de la cuenta aparecen después.",
+  "Désactivé : Breezone ne lit et ne pilote plus ces appareils.":
+    "Desactivado: Breezone ya no lee ni controla estos aparatos.",
+  "Le compte de l'appli MELCloud Home, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Breezone ne garde pas le mot de passe.":
+    "La cuenta de la app MELCloud Home, para sus aires acondicionados y bombas de calor Mitsubishi Electric. Breezone no guarda la contraseña.",
+  "Connectez le compte de l'appli MELCloud Home. Si vos appareils sont encore dans l'ancienne appli MELCloud, utilisez le module MELCloud.":
+    "Conecte la cuenta de la app MELCloud Home. Si sus aparatos siguen en la antigua app MELCloud, use el módulo MELCloud.",
+  "E-mail du compte MELCloud Home": "Correo de la cuenta MELCloud Home",
+  "Le compte de l'appli MELCloud, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Le mot de passe est gardé chiffré : MELCloud le redemande quand la session expire.":
+    "La cuenta de la app MELCloud, para sus aires acondicionados y bombas de calor Mitsubishi Electric. La contraseña se guarda cifrada: MELCloud la vuelve a pedir cuando caduca la sesión.",
+  "Connectez le compte de l'appli MELCloud. Si vos appareils sont passés à MELCloud Home, utilisez le module MELCloud Home.":
+    "Conecte la cuenta de la app MELCloud. Si sus aparatos han pasado a MELCloud Home, use el módulo MELCloud Home.",
+  "E-mail du compte MELCloud": "Correo de la cuenta MELCloud",
+  "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure":
+    "marcha, modo, consigna, temperatura de las habitaciones y velocidad de ventilación; bombas de calor: zonas, agua caliente, temperatura exterior",
+  "marche, mode, consigne, vitesse de ventilation, eau chaude":
+    "marcha, modo, consigna, velocidad de ventilación, agua caliente",
+  "Compte de l'appli MELCloud (cloud)": "Cuenta de la app MELCloud (nube)",
+  "Pour les appareils restés dans l'appli MELCloud, qui refuse des lectures plus fréquentes. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "Para los aparatos que siguen en la app MELCloud, que rechaza lecturas más frecuentes. Detener una bomba de calor la detiene por completo, agua caliente incluida: con depósito o dos zonas, lo hace un interruptor aparte.",
+  "Compte de l'appli MELCloud Home (cloud)":
+    "Cuenta de la app MELCloud Home (nube)",
+  "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "Para los aparatos de la app MELCloud Home. Detener una bomba de calor la detiene por completo, agua caliente incluida: con depósito o dos zonas, lo hace un interruptor aparte.",
+  "toutes les 5 min": "cada 5 min",
+  "Le compte Daikin Onecta, par l'API officielle de Daikin, pour vos climatiseurs et pompes à chaleur Altherma.":
+    "La cuenta Daikin Onecta, por la API oficial de Daikin, para sus aires acondicionados y bombas de calor Altherma.",
+  "Sur developer.cloud.daikineurope.com, créez un compte développeur avec l'e-mail et le mode de connexion de votre compte Onecta.":
+    "En developer.cloud.daikineurope.com, cree una cuenta de desarrollador con el correo y el modo de conexión de su cuenta Onecta.",
+  "Créez-y une application avec l'adresse de retour https://192.0.2.1/breezone, puis copiez ici son ID client et son secret.":
+    "Cree allí una aplicación con la dirección de retorno https://192.0.2.1/breezone y copie aquí su ID de cliente y su secreto.",
+  "Ouvrez le lien d'autorisation qui apparaît et donnez votre accord. Le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez.":
+    "Abra el enlace de autorización que aparece y acepte. El navegador va a una página que no se muestra: copie su dirección en « Código » y conecte.",
+  "Adresse de retour": "Dirección de retorno",
+  "Adresse de retour : à remplir seulement si vous en avez donné une autre à l'application.":
+    "Dirección de retorno: solo si ha dado otra a la aplicación.",
+  "Autoriser Breezone auprès de {name}": "Autorizar Breezone en {name}",
+  "API officielle de Daikin (cloud), avec une application gratuite de son portail développeur":
+    "API oficial de Daikin (nube), con una aplicación gratuita de su portal de desarrolladores",
+  "environ toutes les 12 min": "unas cada 12 min",
+  "marche, mode, consigne, température et humidité de la pièce, ventilation, température extérieure ; Altherma : température d'eau, eau chaude":
+    "marcha, modo, consigna, temperatura y humedad de la habitación, ventilación, temperatura exterior; Altherma: temperatura del agua, agua caliente",
+  "marche et arrêt, mode, consigne, ventilation ; Altherma : température d'eau ou décalage de la loi d'eau, eau chaude":
+    "encendido y apagado, modo, consigna, ventilación; Altherma: temperatura del agua o desfase de la curva, agua caliente",
+  "Daikin accepte 200 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici se voit tout de suite ; un réglage fait à la télécommande, à la lecture suivante.":
+    "Daikin acepta 200 solicitudes al día: Breezone reparte sus lecturas y guarda algunas para sus órdenes. Un ajuste hecho aquí se ve enseguida; uno hecho con el mando, en la lectura siguiente.",
   "Compte tado° (cloud), relié par un code":
     "Cuenta tado° (nube), vinculada con un código",
   "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°":
@@ -109,8 +183,8 @@ const es: Record<string, string> = {
     "encendido, modo, consigna, temperatura y humedad de la estancia, ventilación, compresor en marcha",
   "marche et arrêt, mode, consigne, ventilation":
     "encendido y apagado, modo, consigna, ventilación",
-  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale.":
-    "Los aires acondicionados vinculados a la app Daikin Onecta (adaptadores desde 2021) ya no tienen API local.",
+  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale : ajoutez-les par le module Daikin Onecta.":
+    "Los aires acondicionados vinculados a la app Daikin Onecta (adaptadores desde 2021) ya no tienen API local. Añádalos con el módulo Daikin Onecta.",
   "API locale Yamaha Extended Control : sans compte":
     "API local Yamaha Extended Control: sin cuenta",
   "marche et veille, volume, sourdine, entrée et morceau en cours, zone par zone":

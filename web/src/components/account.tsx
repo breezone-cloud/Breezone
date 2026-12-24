@@ -17,6 +17,7 @@ import {
   Plug,
   Puzzle,
   RefreshCw,
+  Snowflake,
   Sun,
   WashingMachine,
   Trash2,
@@ -27,6 +28,7 @@ import type { AccountKind, AccountView, ModuleView } from "@/lib/api"
 import { api } from "@/lib/api"
 import { errorText, relativeTime } from "@/lib/format"
 import { lang, t } from "@/lib/i18n"
+import { DAIKIN_REDIRECT, daikinAuthorizeUrl } from "@/lib/daikin-onecta"
 import { cn } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/confirm"
 import { Badge } from "@/components/ui/badge"
@@ -64,6 +66,8 @@ type Kind = {
   /** Where to get what it asks (none for a module's own account). */
   link?: { url: string; label: string }
   fields: Field[]
+  /** Where to give Breezone the right to reach it, once enough is typed. */
+  authorize?: (values: Record<string, string>) => string | null
   /** What switching it off does. */
   off: string
 }
@@ -386,6 +390,58 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
       "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
     ),
   },
+  blink: {
+    title: "Blink",
+    icon: Cctv,
+    description: t(
+      "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+    ],
+    link: { url: "https://blinkforhome.com", label: "blinkforhome.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Blink") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code reçu (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  ring: {
+    title: "Ring",
+    icon: Cctv,
+    description: t(
+      "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+    ],
+    link: { url: "https://ring.com", label: "ring.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Ring") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code reçu (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Ring s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
   dyson_cloud: {
     title: "Dyson",
     icon: Fan,
@@ -437,6 +493,85 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     off: t(
       "Désactivé : Breezone ne lit plus les pièces tado°, qui suivent leurs plannings."
     ),
+  },
+  daikin_onecta: {
+    title: "Daikin Onecta",
+    icon: Snowflake,
+    description: t(
+      "Le compte Daikin Onecta, par l'API officielle de Daikin, pour vos climatiseurs et pompes à chaleur Altherma."
+    ),
+    steps: [
+      t(
+        "Sur developer.cloud.daikineurope.com, créez un compte développeur avec l'e-mail et le mode de connexion de votre compte Onecta."
+      ),
+      t(
+        "Créez-y une application avec l'adresse de retour https://192.0.2.1/breezone, puis copiez ici son ID client et son secret."
+      ),
+      t(
+        "Ouvrez le lien d'autorisation qui apparaît et donnez votre accord. Le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez."
+      ),
+    ],
+    link: {
+      url: "https://developer.cloud.daikineurope.com",
+      label: "developer.cloud.daikineurope.com",
+    },
+    fields: [
+      { name: "client_id", label: t("ID client") },
+      { name: "client_secret", label: t("Secret client"), secret: true },
+      {
+        name: "code",
+        label: t("Code (l'adresse obtenue après l'autorisation)"),
+      },
+      {
+        name: "redirect_uri",
+        label: t("Adresse de retour"),
+        placeholder: DAIKIN_REDIRECT,
+        optional: true,
+        help: t(
+          "Adresse de retour : à remplir seulement si vous en avez donné une autre à l'application."
+        ),
+      },
+    ],
+    authorize: daikinAuthorizeUrl,
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  melcloud: {
+    title: "MELCloud",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli MELCloud, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Le mot de passe est gardé chiffré : MELCloud le redemande quand la session expire."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli MELCloud. Si vos appareils sont passés à MELCloud Home, utilisez le module MELCloud Home."
+      ),
+      t("Les climatiseurs et pompes à chaleur du compte apparaissent ensuite."),
+    ],
+    link: { url: "https://app.melcloud.com", label: "app.melcloud.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte MELCloud") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  melcloud_home: {
+    title: "MELCloud Home",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli MELCloud Home, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli MELCloud Home. Si vos appareils sont encore dans l'ancienne appli MELCloud, utilisez le module MELCloud."
+      ),
+      t("Les climatiseurs et pompes à chaleur du compte apparaissent ensuite."),
+    ],
+    link: { url: "https://melcloudhome.com", label: "melcloudhome.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte MELCloud Home") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
   },
   xiaomi_cloud: {
     title: "Xiaomi",
@@ -648,6 +783,7 @@ function summary(a: AccountView): string | null {
         )
   if (
     (a.kind === "homeconnect" ||
+      a.kind === "daikin_onecta" ||
       a.kind === "switchbot" ||
       a.kind === "roborock" ||
       a.kind === "ecovacs") &&
@@ -657,6 +793,10 @@ function summary(a: AccountView): string | null {
   if (
     (a.kind === "meross_cloud" ||
       a.kind === "xiaomi_cloud" ||
+      a.kind === "melcloud" ||
+      a.kind === "melcloud_home" ||
+      a.kind === "ring" ||
+      a.kind === "blink" ||
       a.kind === "dyson_cloud") &&
     c.email
   )
@@ -831,6 +971,7 @@ export function AccountDetail({
   })
   const filled = kind.fields.every((f) => f.optional || values[f.name]?.trim())
   const what = summary(a)
+  const authorize = kind.authorize?.(values)
   const link = a.state === "pending" ? a.config.link : null
   return (
     <div className="grid gap-4">
@@ -921,6 +1062,17 @@ export function AccountDetail({
                 {f.help}
               </p>
             ))}
+          {authorize && (
+            <a
+              href={authorize}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              {t("Autoriser Breezone auprès de {name}", { name: kind.title })}{" "}
+              <ExternalLink className="size-3.5" />
+            </a>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!filled || connect.isPending}>
               {connect.isPending && <Loader2 className="animate-spin" />}

@@ -19,6 +19,7 @@ import {
   Cpu,
   CloudSun,
   Plug,
+  Snowflake,
   ToggleRight,
   EyeOff,
   Fan,
@@ -970,6 +971,36 @@ const DRIVER: Record<
       "L'API est celle de l'application Anker, sans documentation d'Anker : elle peut changer sans prévenir. Le cloud met à jour une SolarBank 2 toutes les quelques minutes."
     ),
   },
+  blink: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud de Blink, par le compte lié, comme l'appli Blink"),
+    every: t("sonnerie et mouvement en temps réel, le reste chaque minute"),
+    reads: t(
+      "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes"
+    ),
+    writes: t(
+      "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)"
+    ),
+    note: t(
+      "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct."
+    ),
+  },
+  ring: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud de Ring, par le compte lié, comme l'appli Ring"),
+    every: t("sonnerie et mouvement en temps réel, le reste chaque minute"),
+    reads: t(
+      "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène"
+    ),
+    writes: t(
+      "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)"
+    ),
+    note: t(
+      "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement."
+    ),
+  },
   ezviz: {
     icon: Cctv,
     tone: "bg-primary/15 text-primary",
@@ -1539,7 +1570,24 @@ const DRIVER: Record<
     ),
     writes: t("marche et arrêt, mode, consigne, ventilation"),
     note: t(
-      "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale."
+      "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale : ajoutez-les par le module Daikin Onecta."
+    ),
+  },
+  daikin_onecta: {
+    icon: AirVent,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API officielle de Daikin (cloud), avec une application gratuite de son portail développeur"
+    ),
+    every: t("environ toutes les 12 min"),
+    reads: t(
+      "marche, mode, consigne, température et humidité de la pièce, ventilation, température extérieure ; Altherma : température d'eau, eau chaude"
+    ),
+    writes: t(
+      "marche et arrêt, mode, consigne, ventilation ; Altherma : température d'eau ou décalage de la loi d'eau, eau chaude"
+    ),
+    note: t(
+      "Daikin accepte 200 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici se voit tout de suite ; un réglage fait à la télécommande, à la lecture suivante."
     ),
   },
   magichome: {
@@ -1673,6 +1721,32 @@ const DRIVER: Record<
     ),
     note: t(
       "Sans abonnement, tado° accepte 100 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici dure ce que vous avez choisi dans l'appli tado° pour chaque pièce. En local, un tado° V3+ s'ajoute aussi par HomeKit et un tado° X par Matter."
+    ),
+  },
+  melcloud: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli MELCloud (cloud)"),
+    every: t("toutes les 5 min"),
+    reads: t(
+      "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, eau chaude"),
+    note: t(
+      "Pour les appareils restés dans l'appli MELCloud, qui refuse des lectures plus fréquentes. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge."
+    ),
+  },
+  melcloud_home: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli MELCloud Home (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, eau chaude"),
+    note: t(
+      "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge."
     ),
   },
   heatzy: {

@@ -22,6 +22,33 @@ const en: Record<string, string> = {
     "Air conditioners already connected to the Wi-Fi with the Smart M-Air app. The unit remembers four clients at most: Breezone takes one. Give the unit a fixed address in your router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Direct connection to the machine (MQTT) on the local network, with the key of its label or of the Dyson account",
+  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "The account of the Blink app: cameras and doorbells. Breezone does not keep the password.",
+  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Enter the e-mail and the password of the Blink account and connect: Blink sends a code by text message or e-mail.",
+  "E-mail du compte Blink": "E-mail of the Blink account",
+  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.": "Off: the Blink module stops, the devices keep their last state.",
+  "Cloud de Blink, par le compte lié, comme l'appli Blink": "Blink's cloud, through the linked account, as the Blink app",
+  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes": "cameras and doorbells: ring, motion, last picture, low battery, temperature; arming of the systems",
+  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)": "arming, motion detection, photo on demand, floodlight, siren (30 s)",
+  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.": "Blink only watches for motion while the system is armed. A ring is a button press: it can start an automation. No live video.",
+  "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
+    "The account of the Ring app: doorbells, cameras, chimes and intercoms. Breezone does not keep the password.",
+  "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
+    "Enter the e-mail and the password of the Ring account and connect: Ring sends a code by text message or e-mail.",
+  "E-mail du compte Ring": "E-mail of the Ring account",
+  "Code reçu (laissez vide la première fois)":
+    "Code received (leave empty the first time)",
+  "Désactivé : le module Ring s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Ring module stops, the devices keep their last state.",
+  "Cloud de Ring, par le compte lié, comme l'appli Ring":
+    "Ring's cloud, through the linked account, as the Ring app",
+  "sonnerie et mouvement en temps réel, le reste chaque minute":
+    "rings and motion in real time, the rest every minute",
+  "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène":
+    "doorbells, cameras and intercoms: ring, motion, picture, battery, floodlight, siren",
+  "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)":
+    "floodlight, siren (30 s), motion detection, volume of the chime, door opening (intercom)",
+  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement.":
+    "A ring is a button press: it can start an automation. No live video. The picture of a camera on battery is that of its last event.",
   "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
     "Machines already connected to the Wi-Fi with the MyDyson app. Link the Dyson account in Accounts and services, or copy the Wi-Fi name and password of the label. Vacuum cleaners are not supported.",
   "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":
@@ -51,6 +78,53 @@ const en: Record<string, string> = {
   Gaz: "Gas",
   Naturel: "Natural",
   "Vitesse {n}": "Speed {n}",
+  "Les climatiseurs et pompes à chaleur du compte apparaissent ensuite.":
+    "The air conditioners and heat pumps of the account then appear.",
+  "Désactivé : Breezone ne lit et ne pilote plus ces appareils.":
+    "Off: Breezone no longer reads or controls these units.",
+  "Le compte de l'appli MELCloud Home, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Breezone ne garde pas le mot de passe.":
+    "The account of the MELCloud Home app, for your Mitsubishi Electric air conditioners and heat pumps. Breezone does not keep the password.",
+  "Connectez le compte de l'appli MELCloud Home. Si vos appareils sont encore dans l'ancienne appli MELCloud, utilisez le module MELCloud.":
+    "Connect the account of the MELCloud Home app. If your units are still in the older MELCloud app, use the MELCloud module.",
+  "E-mail du compte MELCloud Home": "MELCloud Home account e-mail",
+  "Le compte de l'appli MELCloud, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Le mot de passe est gardé chiffré : MELCloud le redemande quand la session expire.":
+    "The account of the MELCloud app, for your Mitsubishi Electric air conditioners and heat pumps. The password is kept encrypted: MELCloud asks for it again when the session expires.",
+  "Connectez le compte de l'appli MELCloud. Si vos appareils sont passés à MELCloud Home, utilisez le module MELCloud Home.":
+    "Connect the account of the MELCloud app. If your units have moved to MELCloud Home, use the MELCloud Home module.",
+  "E-mail du compte MELCloud": "MELCloud account e-mail",
+  "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure":
+    "on, mode, setpoint, room temperature and fan speed; heat pumps: zones, hot water, outdoor temperature",
+  "marche, mode, consigne, vitesse de ventilation, eau chaude":
+    "on, mode, setpoint, fan speed, hot water",
+  "Compte de l'appli MELCloud (cloud)": "Account of the MELCloud app (cloud)",
+  "Pour les appareils restés dans l'appli MELCloud, qui refuse des lectures plus fréquentes. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "For the units still in the MELCloud app, which refuses more frequent readings. Stopping a heat pump stops all of it, hot water included: with a tank or two zones, a separate switch does it.",
+  "Compte de l'appli MELCloud Home (cloud)":
+    "Account of the MELCloud Home app (cloud)",
+  "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "For the units of the MELCloud Home app. Stopping a heat pump stops all of it, hot water included: with a tank or two zones, a separate switch does it.",
+  "toutes les 5 min": "every 5 min",
+  "Le compte Daikin Onecta, par l'API officielle de Daikin, pour vos climatiseurs et pompes à chaleur Altherma.":
+    "The Daikin Onecta account, through Daikin's official API, for your air conditioners and Altherma heat pumps.",
+  "Sur developer.cloud.daikineurope.com, créez un compte développeur avec l'e-mail et le mode de connexion de votre compte Onecta.":
+    "On developer.cloud.daikineurope.com, create a developer account with the e-mail and the sign-in method of your Onecta account.",
+  "Créez-y une application avec l'adresse de retour https://192.0.2.1/breezone, puis copiez ici son ID client et son secret.":
+    "Create an application there with the redirect address https://192.0.2.1/breezone, then copy its client id and secret here.",
+  "Ouvrez le lien d'autorisation qui apparaît et donnez votre accord. Le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez.":
+    "Open the authorisation link that appears and agree. The browser goes to a page that does not show: copy its address in « Code », then connect.",
+  "Adresse de retour": "Redirect address",
+  "Adresse de retour : à remplir seulement si vous en avez donné une autre à l'application.":
+    "Redirect address: only if you gave another one to the application.",
+  "Autoriser Breezone auprès de {name}": "Authorise Breezone with {name}",
+  "API officielle de Daikin (cloud), avec une application gratuite de son portail développeur":
+    "Daikin's official API (cloud), with a free application of its developer portal",
+  "environ toutes les 12 min": "about every 12 min",
+  "marche, mode, consigne, température et humidité de la pièce, ventilation, température extérieure ; Altherma : température d'eau, eau chaude":
+    "on, mode, setpoint, room temperature and humidity, fan, outdoor temperature; Altherma: water temperature, hot water",
+  "marche et arrêt, mode, consigne, ventilation ; Altherma : température d'eau ou décalage de la loi d'eau, eau chaude":
+    "on and off, mode, setpoint, fan; Altherma: water temperature or offset of the curve, hot water",
+  "Daikin accepte 200 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici se voit tout de suite ; un réglage fait à la télécommande, à la lecture suivante.":
+    "Daikin takes 200 requests a day: Breezone spreads its readings and keeps some for your orders. A change made here shows at once; one made with the remote control, at the next reading.",
   "Compte tado° (cloud), relié par un code":
     "tado° account (cloud), linked with a code",
   "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°":
@@ -108,8 +182,8 @@ const en: Record<string, string> = {
     "on, mode, setpoint, room temperature and humidity, fan, compressor running",
   "marche et arrêt, mode, consigne, ventilation":
     "on and off, mode, setpoint, fan",
-  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale.":
-    "Air conditioners linked to the Daikin Onecta app (adapters since 2021) no longer have a local API.",
+  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale : ajoutez-les par le module Daikin Onecta.":
+    "Air conditioners linked to the Daikin Onecta app (adapters since 2021) no longer have a local API. Add them with the Daikin Onecta module.",
   "API locale Yamaha Extended Control : sans compte":
     "Yamaha Extended Control local API: no account",
   "marche et veille, volume, sourdine, entrée et morceau en cours, zone par zone":
