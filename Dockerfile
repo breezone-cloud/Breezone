@@ -88,7 +88,7 @@ LABEL org.opencontainers.image.title="Breezone" \
       org.opencontainers.image.description="Local control of Airzone HVAC systems: server, web UI and API for the mobile app. Not affiliated with Airzone." \
       org.opencontainers.image.source="https://github.com/breezone-cloud/breezone" \
       org.opencontainers.image.url="https://github.com/breezone-cloud/breezone" \
-      org.opencontainers.image.licenses="LicenseRef-PolyForm-Noncommercial-1.0.0" \
+      org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.version="${VERSION}"
 RUN apk add --no-cache ca-certificates tzdata \
  && adduser -D -H -u 10001 breezone \

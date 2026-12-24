@@ -10,6 +10,7 @@ All notable changes are documented here. The format follows
 
 - Ecovacs: each Deebot is asked which commands it takes, in place of a list of models: new models work
   without an update. The four suction powers are offered; a robot refuses the one it lacks.
+- Licence: Breezone is now under the Apache License 2.0, in place of PolyForm Noncommercial 1.0.0.
 
 ### Fixed
 

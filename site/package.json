@@ -1,6 +1,7 @@
 {
   "name": "breezone-site",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Showcase site for breezone.cloud: static HTML, styles compiled by Tailwind.",
   "scripts": {
     "build": "tailwindcss -i src/site.css -o assets/site.css --minify",

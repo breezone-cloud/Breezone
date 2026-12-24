@@ -8,8 +8,8 @@ Thanks for your interest! Issues and pull requests are welcome, in English or Fr
   (`docker logs breezone`, without personal information).
 - For a larger change, open an issue first to discuss it.
 - By contributing, you agree that your contribution is licensed under the
-  [PolyForm Noncommercial 1.0.0](LICENSE.md) license of the project, and that the author may also
-  license it under other terms (to grant commercial licenses).
+  [Apache License 2.0](LICENSE.md) of the project (its section 5). You keep the copyright of your work;
+  the holder named by the project is "The Breezone authors".
 
 ## Development
 
@@ -78,7 +78,8 @@ cd mobile && ./gradlew :androidApp:assembleDebug :shared:iosSimulatorArm64Test
   one, regenerate them: `node scripts/third-party-licenses.mjs` (server and web, served at
   `/third-party-licenses.txt`) and `cd mobile && node scripts/third-party-licenses.mjs` (the app's
   Settings › Licences). Only permissive licences (MIT, Apache, BSD, ISC…): nothing under GPL, LGPL or
-  AGPL, whose terms do not allow the noncommercial restriction of Breezone's licence.
+  AGPL, whose terms would extend to what Breezone ships and could not be met under the Apache License
+  alone.
 
 ## Android release signing (maintainers)
 

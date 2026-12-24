@@ -219,7 +219,9 @@ Failles de sécurité : voir [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md) : vous pouvez utiliser, étudier, modifier et partager Breezone
-pour tout usage **non commercial** (personnel, domestique, associatif, enseignement…). Tout usage
-commercial — le vendre, l'intégrer à un produit ou service payant — nécessite un accord avec l'auteur.
-Licence « source-available », non reconnue comme licence open source par l'OSI.
+Copyright 2026 The Breezone authors.
+
+[Apache License 2.0](LICENSE.md) : vous pouvez utiliser, étudier, modifier et partager Breezone pour tout
+usage, y compris commercial, à condition de conserver la licence et les mentions de copyright et de
+signaler les fichiers modifiés. Le logiciel est fourni sans garantie, et la licence ne donne aucun droit
+sur le nom Breezone.

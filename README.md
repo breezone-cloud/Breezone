@@ -7,7 +7,7 @@ and on your phone.**
 ![The Breezone app: the home at a glance, the setpoint of a room, live energy, and a lamp with its colours](docs/images/hero-en.jpg)
 
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
-![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
+![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Image](https://img.shields.io/badge/image-ghcr.io%2Fbreezone--cloud%2Fbreezone-2496ED?logo=docker&logoColor=white)
 
 🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Supported devices](docs/brands/README.md) · 🇫🇷 [Lire en français](README.fr.md)
@@ -244,7 +244,8 @@ Cloud. Security issues: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): you may use, study, modify and share Breezone for any
-**noncommercial** purpose (personal use, home, associations, education…). Commercial use — selling it,
-including it in a paid product or service — requires a separate agreement with the author.
-This is a *source-available* license, not an OSI-approved open-source license.
+Copyright 2026 The Breezone authors.
+
+[Apache License 2.0](LICENSE.md): you may use, study, modify and share Breezone for any purpose,
+commercial use included, provided you keep the license and the copyright notices and state the files
+you changed. It comes without warranty and gives no right to the Breezone name.
