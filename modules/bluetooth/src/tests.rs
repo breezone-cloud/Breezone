@@ -305,7 +305,7 @@ struct Fake {
     calls: Vec<String>,
 }
 
-fn shelly(bluetooth: bool, code: Option<&str>) -> Rc<RefCell<Fake>> {
+fn shelly(bluetooth: Option<bool>, code: Option<&str>) -> Rc<RefCell<Fake>> {
     let fake = Rc::new(RefCell::new(Fake { code: code.map(str::to_string), running: code.is_some(), calls: vec![] }));
     let state = Rc::clone(&fake);
     testing::answer_json("GET", "http://192.168.1.80/shelly", &json!({"name": "Entrée", "id": "shellyplus1-aabbccddeeff", "gen": 2}));
@@ -315,7 +315,7 @@ fn shelly(bluetooth: bool, code: Option<&str>) -> Rc<RefCell<Fake>> {
         let method = q["method"].as_str().unwrap();
         f.calls.push(method.to_string());
         let result = match method {
-            "BLE.GetConfig" => json!({"enable": bluetooth}),
+            "BLE.GetConfig" => bluetooth.map_or(json!({"rpc": {"enable": false}}), |on| json!({"enable": on, "rpc": {"enable": false}})),
             "Script.List" => {
                 json!({"scripts": f.code.iter().map(|_| json!({"id": 3, "name": "breezone-bluetooth", "running": f.running})).chain([json!({"id": 1, "name": "à moi", "running": true})]).collect::<Vec<_>>()})
             }
@@ -362,7 +362,7 @@ fn shelly(bluetooth: bool, code: Option<&str>) -> Rc<RefCell<Fake>> {
 fn a_shelly_passes_on_what_it_hears_through_a_script() {
     testing::reset();
     testing::set_now(1_000_000);
-    let fake = shelly(true, None);
+    let fake = shelly(Some(true), None);
     let config = json!({"host": "192.168.1.80"});
     let b: Bluetooth = testing::open(config.clone(), None);
     assert_eq!(b.describe().unwrap().model, "Bluetooth · Entrée");
@@ -402,10 +402,16 @@ fn a_shelly_passes_on_what_it_hears_through_a_script() {
 #[test]
 fn a_shelly_whose_bluetooth_is_off_is_left_as_it_is() {
     testing::reset();
-    let fake = shelly(false, None);
+    let fake = shelly(Some(false), None);
     let b: Bluetooth = testing::open(json!({"host": "192.168.1.80"}), None);
     assert!(matches!(b.describe(), Err(Error::Invalid(m)) if m.contains("éteint")));
     assert_eq!(fake.borrow().calls, ["BLE.GetConfig"]);
+    // The firmwares from 2.0 have no such setting.
+    testing::reset();
+    let fake = shelly(None, None);
+    let b: Bluetooth = testing::open(json!({"host": "192.168.1.80"}), None);
+    b.describe().unwrap();
+    assert!(fake.borrow().running);
 }
 
 #[test]
@@ -494,6 +500,8 @@ fn xiaomi_sensors_in_clear_are_read() {
     }
     // An object cut short, or known by no one, does not hide the others.
     assert_eq!(xiaomi_says("A4:C1:38:00:00:01", "40505b0501 0410 01b4 7777 0101 0610 02f401", "").0, [("humidity", 50.0)]);
+    // A cube turned to the left is not a button pressed.
+    assert!(matches!(xiaomi::read(&hex("5030e1048e54d3e63053e2011003010000"), DOOR, |_| None), Some(Heard::Reading(r)) if r.presses.is_empty() && r.buttons == 0));
 }
 
 #[test]

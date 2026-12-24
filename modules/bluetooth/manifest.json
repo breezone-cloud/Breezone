@@ -1,6 +1,6 @@
 {
   "id": "bluetooth",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "name": {"en": "Bluetooth", "es": "Bluetooth", "fr": "Bluetooth"},
   "description": {
     "en": "Bluetooth sensors (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, BTHome format), heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",

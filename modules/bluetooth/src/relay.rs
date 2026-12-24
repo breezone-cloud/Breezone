@@ -188,7 +188,8 @@ impl Shelly {
 
     /// Puts the script on it and starts it, when it is not there already.
     fn prepare(&mut self) -> Result<()> {
-        if self.call("BLE.GetConfig", json!({}))?["enable"] != true {
+        // The latest firmwares have no such setting: it is on when a script listens.
+        if self.call("BLE.GetConfig", json!({}))?["enable"] == false {
             return Err(Error::Invalid("Bluetooth : le Bluetooth de ce Shelly est éteint : activez-le dans ses réglages".into()));
         }
         let (id, running) = match self.script()? {

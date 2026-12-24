@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-bluetooth"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 edition.workspace = true
 description = "Bluetooth sensors (BTHome, Xiaomi, Govee, Inkbird, ThermoPro), heard by the relays of the home: an ESPHome proxy, a Shelly"
 

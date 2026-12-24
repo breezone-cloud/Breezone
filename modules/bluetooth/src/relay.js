@@ -24,7 +24,8 @@ function heard(event, r) {
 }
 // Active: some sensors give their name and their measures only when asked.
 let scan = { duration_ms: -1, active: true };
-if (typeof BLE.Scanner.start === "function") BLE.Scanner.start(scan);
-else BLE.Scanner.Start(scan);
-if (typeof BLE.Scanner.subscribe === "function") BLE.Scanner.subscribe(heard);
-else BLE.Scanner.Subscribe(heard);
+// The first names first: some firmwares have the later ones without doing anything of them.
+if (typeof BLE.Scanner.Start === "function") BLE.Scanner.Start(scan);
+else BLE.Scanner.start(scan);
+if (typeof BLE.Scanner.Subscribe === "function") BLE.Scanner.Subscribe(heard);
+else BLE.Scanner.subscribe(heard);

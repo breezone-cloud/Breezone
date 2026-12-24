@@ -223,6 +223,8 @@ fn first_press(r: &mut Reading, model: &str, d: &[u8]) -> Option<()> {
             (3, 1, _) => r.press(1, Press::Long),
             _ => {}
         },
+        // On a product not known, this may be a cube that is turned.
+        "" => {}
         _ if button < 9 => r.press(
             u32::from(button) + 1,
             match how {
