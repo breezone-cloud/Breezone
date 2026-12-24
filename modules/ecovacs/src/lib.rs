@@ -8,10 +8,10 @@
 //! (`api/iot/devmanager.do`, the JSON commands of the app: `getCleanInfo`, `clean`, `charge`…).
 //!
 //! The robots are only reached through the Ecovacs cloud: they have no local interface. The
-//! commands and fan speeds of each model come from the table of Home Assistant's library
-//! (`classes.txt`: the model's class, then 0/1/3 for `clean`/`clean_V2`/`clean_V2` with
-//! `getCleanInfo_V2`, then the number of fan speeds); the mowers and the older robots (XML) are
-//! listed with the account, not driven.
+//! newer models have a second version of some commands (`getCleanInfo_V2`, `clean_V2`): each robot
+//! is asked which it takes (`Speaks`), the account does not tell. Only the devices Ecovacs names
+//! DEEBOT are driven: the mowers (GOAT) take the same commands, and the older robots speak XML;
+//! they are listed with the account.
 
 mod crypt;
 
@@ -30,7 +30,6 @@ const AUTH_CLIENT_SECRET: &str = "77ef58ce3afbe337da74aa8c5ab963a9";
 const REALM: &str = "ecouser.net";
 const APP_VERSION: &str = "3.14.0";
 const USER_AGENT: &str = "Dalvik/2.1.0 (Linux; U; Android 5.1.1; A5010 Build/LMY48Z)";
-const CLASSES: &str = include_str!("classes.txt");
 
 /// The countries of each server of Ecovacs (`ww` for the others).
 const EU: &str = "AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA";
@@ -298,7 +297,7 @@ impl Cloud {
             4200 => Refused::Error(Error::Unreachable(format!("{} est hors ligne", robot.name))),
             3 | 1001 | 1002 => Refused::Session,
             _ if error.to_lowercase().contains("token") || error.to_lowercase().contains("auth") => Refused::Session,
-            _ => Refused::Error(Error::Unreachable(format!("{} refuse {name} : {errno} {error}", robot.name))),
+            _ => Refused::Command(Error::Unreachable(format!("{} refuse {name} : {errno} {error}", robot.name))),
         })
     }
 }
@@ -308,6 +307,8 @@ impl Cloud {
 pub enum Refused {
     /// The session is no longer taken.
     Session,
+    /// The robot was reached and did not take this command.
+    Command(Error),
     Error(Error),
 }
 
@@ -331,12 +332,10 @@ fn account_of(d: &Value) -> Result<(String, String)> {
     Ok((token.into(), uid))
 }
 
-/// What the table knows of a model: (variant of the commands, number of fan speeds).
-pub fn class_of(class: &str) -> Option<(u8, u8)> {
-    CLASSES.split_whitespace().find(|e| e.len() > 2 && &e[..e.len() - 2] == class).map(|e| {
-        let b = e.as_bytes();
-        (b[b.len() - 2] - b'0', b[b.len() - 1] - b'0')
-    })
+/// Whether a device of the account is a robot vacuum this module drives: by its product name, so
+/// that a mower is never started as a vacuum.
+fn is_deebot(d: &Value) -> bool {
+    d["company"] == "eco-ng" && d["deviceName"].as_str().is_some_and(|n| n.to_uppercase().contains("DEEBOT"))
 }
 
 /// The robots this module drives, by id, and the names of the other devices.
@@ -345,12 +344,11 @@ pub fn robots_of(devices: &Map<String, Value>) -> (Map<String, Value>, Vec<Strin
     let mut others = vec![];
     for (did, d) in devices {
         let name = ["nick", "deviceName", "name"].iter().find_map(|k| d[*k].as_str().filter(|n| !n.is_empty())).unwrap_or(did).to_string();
-        let class = d["class"].as_str().unwrap_or_default();
-        match class_of(class).filter(|_| d["company"] == "eco-ng") {
-            Some((v, fans)) => {
-                robots.insert(did.clone(), json!({"name": name, "class": class, "resource": d["resource"].as_str().unwrap_or_default(), "v": v, "fans": fans}));
-            }
-            None => others.push(name),
+        if is_deebot(d) {
+            let text = |k: &str| d[k].as_str().unwrap_or_default().to_string();
+            robots.insert(did.clone(), json!({"name": name, "model": text("deviceName"), "class": text("class"), "resource": text("resource")}));
+        } else {
+            others.push(name);
         }
     }
     (robots, others)
@@ -426,7 +424,8 @@ impl Service for Account {
 
 // ---------------------------------------------------------------- driver
 
-/// The fan speeds, as Ecovacs numbers them.
+/// The fan speeds, as Ecovacs numbers them. A robot does not tell which it has: all are offered,
+/// and it refuses the one it lacks.
 const FANS: [(i64, &str); 4] = [(1000, "quiet"), (0, "standard"), (1, "max"), (2, "max_plus")];
 
 /// The robot's error codes, as values of the trait (`other` for the rest).
@@ -450,11 +449,18 @@ const ERRORS: [(i64, &str); 13] = [
 pub struct Robot {
     pub did: String,
     pub name: String,
+    pub model: String,
     pub class: String,
     pub resource: String,
-    /// 1: `clean_V2`; 3: and `getCleanInfo_V2`.
-    pub v: u8,
-    pub fans: u8,
+}
+
+/// Which version of the commands a robot takes, as found by asking it (`None`: not known yet).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Speaks {
+    /// `getCleanInfo_V2` rather than `getCleanInfo`.
+    pub info_v2: Option<bool>,
+    /// `clean_V2` rather than `clean`. A robot with `getCleanInfo_V2` has it; one without may.
+    pub clean_v2: Option<bool>,
 }
 
 /// What a robot answered at a reading (the `data` of each command).
@@ -485,19 +491,16 @@ pub fn status_of(r: &Reading) -> &'static str {
 }
 
 /// The state of the trait.
-pub fn state_of(r: &Reading, fans: u8) -> State {
+pub fn state_of(r: &Reading) -> State {
     let mut out = Map::new();
     out.insert("status".into(), json!(status_of(r)));
     if let Some(b) = r.battery["value"].as_i64() {
         out.insert("battery".into(), json!(b.clamp(0, 100)));
     }
-    let table = &FANS[..usize::from(fans).min(4)];
-    if !table.is_empty() {
-        if let Some((_, n)) = r.speed["speed"].as_i64().and_then(|s| table.iter().find(|(c, _)| *c == s)) {
-            out.insert("fan_speed".into(), json!(n));
-        }
-        out.insert("fan_speeds".into(), json!(table.iter().map(|(_, n)| *n).collect::<Vec<_>>()));
+    if let Some((_, n)) = r.speed["speed"].as_i64().and_then(|s| FANS.iter().find(|(c, _)| *c == s)) {
+        out.insert("fan_speed".into(), json!(n));
     }
+    out.insert("fan_speeds".into(), json!(FANS.iter().map(|(_, n)| *n).collect::<Vec<_>>()));
     match r.error["code"].as_array().and_then(|c| c.last()).and_then(Value::as_i64) {
         None | Some(0) | Some(100) => {}
         Some(e) => {
@@ -515,8 +518,7 @@ pub fn state_of(r: &Reading, fans: u8) -> State {
 }
 
 /// What the app sends for an action of the trait: the command and its data.
-pub fn command_of(action: &str, params: &State, v: u8, fans: u8, paused: bool) -> Result<(&'static str, Value)> {
-    let v2 = v & 1 == 1;
+pub fn command_of(action: &str, params: &State, v2: bool, paused: bool) -> Result<(&'static str, Value)> {
     let clean = if v2 { "clean_V2" } else { "clean" };
     let act = |a: &str| match (v2, a) {
         (false, "start") => json!({"act": "start", "type": "auto"}),
@@ -533,8 +535,7 @@ pub fn command_of(action: &str, params: &State, v: u8, fans: u8, paused: bool) -
         "locate" => ("playSound", json!({"count": 1, "sid": 30})),
         "set" => {
             let wanted = params.get("fan_speed").and_then(Value::as_str).ok_or_else(|| Error::Invalid("puissance manquante".into()))?;
-            let code =
-                FANS[..usize::from(fans).min(4)].iter().find(|(_, n)| *n == wanted).map(|(c, _)| *c).ok_or_else(|| Error::Invalid(format!("puissance inconnue : {wanted}")))?;
+            let code = FANS.iter().find(|(_, n)| *n == wanted).map(|(c, _)| *c).ok_or_else(|| Error::Invalid(format!("puissance inconnue : {wanted}")))?;
             ("setSpeed", json!({ "speed": code }))
         }
         _ => return Err(Error::Unsupported(format!("{TRAIT}.{action}"))),
@@ -547,6 +548,16 @@ pub struct Ecovacs {
     portal: RefCell<Option<(String, Portal)>>,
     /// The status of each robot at the last reading.
     last: RefCell<BTreeMap<String, String>>,
+    /// The commands each robot takes.
+    speaks: RefCell<BTreeMap<String, Speaks>>,
+}
+
+/// An answer that says the command was not carried out (`body.code`).
+fn body_error(robot: &Robot, name: &str, body: &Value) -> Option<Error> {
+    match body["code"].as_i64() {
+        Some(0) | None => None,
+        Some(c) => Some(Error::Invalid(format!("{} refuse {name} : {c} {}", robot.name, body["msg"].as_str().unwrap_or_default()))),
+    }
 }
 
 impl Ecovacs {
@@ -562,10 +573,9 @@ impl Ecovacs {
             .map(|(did, r)| Robot {
                 did: did.clone(),
                 name: r["name"].as_str().unwrap_or(did).to_string(),
+                model: r["model"].as_str().unwrap_or_default().to_string(),
                 class: r["class"].as_str().unwrap_or_default().to_string(),
                 resource: r["resource"].as_str().unwrap_or_default().to_string(),
-                v: r["v"].as_u64().unwrap_or(0) as u8,
-                fans: r["fans"].as_u64().unwrap_or(4) as u8,
             })
             .collect()
     }
@@ -595,33 +605,95 @@ impl Ecovacs {
         Ok(p)
     }
 
-    /// A command, with a new session when the one used is refused.
+    /// A command, with a new session when the one used is refused. Its answer (`body`), or why the
+    /// robot did not take it (`Refused::Command`: reached, but not this command).
+    fn ask(&self, a: &Value, cloud: &Cloud, robot: &Robot, name: &str, data: Option<Value>) -> std::result::Result<Value, Refused> {
+        let send = |renew: bool| {
+            let p = self.portal(a, cloud, renew).map_err(Refused::Error)?;
+            cloud.command(&p, robot, name, data.clone())
+        };
+        let body = match send(false) {
+            Err(Refused::Session) => send(true).map_err(|e| match e {
+                Refused::Session => Refused::Error(Error::Invalid("la session Ecovacs est refusée : connectez à nouveau le compte".into())),
+                e => e,
+            })?,
+            r => r?,
+        };
+        match body_error(robot, name, &body) {
+            Some(e) => Err(Refused::Command(e)),
+            None => Ok(body),
+        }
+    }
+
     fn command(&self, a: &Value, cloud: &Cloud, robot: &Robot, name: &str, data: Option<Value>) -> Result<Value> {
-        let p = self.portal(a, cloud, false)?;
-        match cloud.command(&p, robot, name, data.clone()) {
-            Ok(v) => Ok(v),
-            Err(Refused::Error(e)) => Err(e),
-            Err(Refused::Session) => {
-                let p = self.portal(a, cloud, true)?;
-                cloud.command(&p, robot, name, data).map_err(|e| match e {
-                    Refused::Session => Error::Invalid("la session Ecovacs est refusée : connectez à nouveau le compte".into()),
-                    Refused::Error(e) => e,
-                })
+        self.ask(a, cloud, robot, name, data).map_err(Refused::into_error)
+    }
+
+    fn speaks(&self, r: &Robot) -> Speaks {
+        self.speaks.borrow().get(&r.did).copied().unwrap_or_default()
+    }
+
+    fn learn(&self, r: &Robot, s: Speaks) {
+        self.speaks.borrow_mut().insert(r.did.clone(), s);
+    }
+
+    /// What the robot is doing. The first time, the newer command is asked, then the older one if
+    /// the robot does not take it; the one that gives a state is kept. A robot that no longer takes
+    /// it (another firmware) is asked again from the start at the next reading.
+    fn info(&self, a: &Value, cloud: &Cloud, r: &Robot) -> Result<Value> {
+        // `Unreachable`, for this robot alone: `Invalid` would stop the reading of the others.
+        let get = |name: &str| match self.ask(a, cloud, r, name, None) {
+            Ok(b) if b["data"]["state"].is_string() => Ok(b["data"].clone()),
+            Ok(_) | Err(Refused::Command(_)) => Err(Refused::Command(Error::Unreachable(format!("{} ne donne pas son état ({name})", r.name)))),
+            Err(e) => Err(e),
+        };
+        let known = self.speaks(r);
+        if known.info_v2 != Some(false) {
+            match get("getCleanInfo_V2") {
+                Ok(d) => {
+                    self.learn(r, Speaks { info_v2: Some(true), clean_v2: Some(true) });
+                    return Ok(d);
+                }
+                Err(Refused::Command(_)) if known.info_v2.is_none() => {}
+                Err(Refused::Command(e)) => {
+                    self.learn(r, Speaks::default());
+                    return Err(e);
+                }
+                Err(e) => return Err(e.into_error()),
             }
+        }
+        match get("getCleanInfo") {
+            Ok(d) => {
+                self.learn(r, Speaks { info_v2: Some(false), ..known });
+                Ok(d)
+            }
+            Err(Refused::Command(e)) => {
+                self.learn(r, Speaks::default());
+                Err(e)
+            }
+            Err(e) => Err(e.into_error()),
         }
     }
 
     fn reading(&self, a: &Value, cloud: &Cloud, r: &Robot) -> Result<Reading> {
-        let data = |name: &str| self.command(a, cloud, r, name, None).map(|b| b["data"].clone());
-        let info = data(if r.v & 2 == 2 { "getCleanInfo_V2" } else { "getCleanInfo" })?;
-        let other = |name: &str| data(name).unwrap_or(Value::Null);
+        let info = self.info(a, cloud, r)?;
+        let other = |name: &str| self.command(a, cloud, r, name, None).map_or(Value::Null, |b| b["data"].clone());
         Ok(Reading { info, charge: other("getChargeState"), battery: other("getBattery"), error: other("getError"), speed: other("getSpeed"), stats: other("getStats") })
+    }
+}
+
+impl Refused {
+    fn into_error(self) -> Error {
+        match self {
+            Refused::Session => Error::Invalid("la session Ecovacs est refusée : connectez à nouveau le compte".into()),
+            Refused::Command(e) | Refused::Error(e) => e,
+        }
     }
 }
 
 impl Driver for Ecovacs {
     fn open(_config: Value, _secret: Option<Value>) -> Result<Self> {
-        Ok(Ecovacs { portal: RefCell::new(None), last: RefCell::new(BTreeMap::new()) })
+        Ok(Ecovacs { portal: RefCell::new(None), last: RefCell::new(BTreeMap::new()), speaks: RefCell::new(BTreeMap::new()) })
     }
 
     fn describe(&self) -> Result<Described> {
@@ -636,7 +708,7 @@ impl Driver for Ecovacs {
         for r in Self::robots(&a) {
             match self.reading(&a, &cloud, &r) {
                 Ok(reading) => {
-                    let s = state_of(&reading, r.fans);
+                    let s = state_of(&reading);
                     if let Some(st) = s.get("status").and_then(Value::as_str) {
                         self.last.borrow_mut().insert(r.did.clone(), st.to_string());
                     }
@@ -657,18 +729,39 @@ impl Driver for Ecovacs {
         // Only a robot of this account.
         let r = Self::robots(&a).into_iter().find(|r| r.did == reference).ok_or_else(|| Error::Invalid(format!("{reference} : inconnu de ce compte")))?;
         let paused = self.last.borrow().get(reference).is_some_and(|s| s == "paused");
-        let (name, data) = command_of(action, params, r.v, r.fans, paused)?;
-        let body = self.command(&a, &Self::cloud(&a)?, &r, name, Some(data))?;
-        match body["code"].as_i64() {
-            Some(0) | None => Ok(()),
-            Some(c) => Err(Error::Invalid(format!("{} refuse {name} : {c} {}", r.name, body["msg"].as_str().unwrap_or_default()))),
+        let cloud = Self::cloud(&a)?;
+        if !matches!(action, "start" | "pause" | "stop") {
+            let (name, data) = command_of(action, params, true, paused)?;
+            return self.command(&a, &cloud, &r, name, Some(data)).map(|_| ());
         }
+        // Not read yet since the start: its reading tells what it takes.
+        if self.speaks(&r).info_v2.is_none() {
+            self.info(&a, &cloud, &r)?;
+        }
+        let speaks = self.speaks(&r);
+        let send = |v2: bool| {
+            let (name, data) = command_of(action, params, v2, paused).map_err(Refused::Error)?;
+            self.ask(&a, &cloud, &r, name, Some(data)).map(|_| self.learn(&r, Speaks { clean_v2: Some(v2), ..speaks }))
+        };
+        match speaks.clean_v2 {
+            Some(v2) => send(v2),
+            // Some robots take `clean_V2` without `getCleanInfo_V2`: the newer one first, as an
+            // older robot cannot know it and refuses it.
+            None => match send(true) {
+                Err(Refused::Command(_)) => send(false),
+                r => r,
+            },
+        }
+        .map_err(Refused::into_error)
     }
 
     fn diagnostic(&self) -> Result<Value> {
         let a = Self::account().unwrap_or(Value::Null);
         Ok(json!({
-            "robots": Self::robots(&a).len(),
+            "robots": Self::robots(&a).iter().map(|r| {
+                let s = self.speaks(r);
+                json!({"model": r.model, "class": r.class, "getCleanInfo_V2": s.info_v2, "clean_V2": s.clean_v2})
+            }).collect::<Vec<_>>(),
             "server": Self::cloud(&a).map(|c| c.portal_url()).unwrap_or_default(),
             "session_renewed": self.portal.borrow().is_some(),
         }))

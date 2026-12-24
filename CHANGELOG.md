@@ -6,6 +6,11 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Ecovacs: each Deebot is asked which commands it takes, in place of a list of models: new models work
+  without an update. The four suction powers are offered; a robot refuses the one it lacks.
+
 ### Fixed
 
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.

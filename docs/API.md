@@ -554,8 +554,10 @@ cloud d'Ecovacs (les robots n'ont pas d'interface locale). Le compte se connecte
 Ecovacs peut demander de confirmer le nouvel appareil par un code envoyé par e-mail. Seul le jeton
 du compte est gardé, et l'empreinte MD5 du mot de passe : la session du portail (7 jours) en est
 refaite. Un appareil par robot, référence son `did`, avec le même trait `vacuum@1` que Roborock.
-Les commandes et les puissances de chaque modèle viennent d'une table par classe de modèle ; les
-tondeuses et les plus anciens robots (XML) sont listés, pas pilotés. Lecture toutes les 30 s.
+Breezone demande à chaque robot quelles commandes il accepte (`getCleanInfo_V2` et `clean_V2`, ou
+les anciennes) et propose les quatre puissances ; un robot refuse celle qu'il n'a pas. Seuls les
+appareils nommés DEEBOT par Ecovacs sont pilotés : les tondeuses et les plus anciens robots (XML)
+sont listés. Lecture toutes les 30 s.
 
 Pilote `homekit` (accessoires et ponts HomeKit en IP : passerelle Legrand Home + Control, VELUX App
 Control…) : Breezone est un contrôleur HomeKit. Il s'appaire avec le code de l'accessoire (SRP-6a,

@@ -25,7 +25,7 @@ fn the_manifest_is_valid() {
 fn signed_as_the_app_does() {
     let mut p = pairs(&[("account", "a@b.fr"), ("password", "x"), ("requestId", "r"), ("authTimespan", "1000"), ("authTimeZone", "GMT-8")]);
     sign(&mut p, &pairs(&[("lang", "EN"), ("country", "fr")]), CLIENT_KEY, CLIENT_SECRET);
-    // Computed with Python, as deebot-client signs.
+    // Computed apart with Python: md5 of the key, the sorted parameters and the secret.
     assert!(p.contains(&("authSign".into(), "31b975c9eea63b39707c491c7af62f06".into())));
     assert!(p.contains(&("authAppkey".into(), CLIENT_KEY.into())));
 }
@@ -40,16 +40,6 @@ fn the_servers_of_each_country() {
     assert_eq!(c("CN").portal_url(), "https://portal.ecouser.net");
     assert_eq!(c("GB").gl("api"), "https://gl-uk-api.ecovacs.com");
     assert_eq!(c("CN").gl("openapi"), "https://gl-cn-openapi.ecovacs.cn");
-}
-
-#[test]
-fn the_table_of_models() {
-    assert_eq!(class_of("02qwum"), Some((3, 4)));
-    assert_eq!(class_of("0bdtzz"), Some((0, 4)));
-    assert_eq!(class_of("12baap"), Some((0, 3)));
-    assert_eq!(class_of("0jv4ti"), Some((1, 4)));
-    assert_eq!(class_of("nope"), None);
-    assert_eq!(class_of(""), None);
 }
 
 // ---------------------------------------------------------------- the cloud
@@ -108,10 +98,11 @@ fn the_e_mail_is_encrypted_with_the_key_ecovacs_gives() {
 
 fn devices() -> Value {
     json!({"result": "ok", "devices": [
-        {"did": "r1", "class": "02qwum", "resource": "res1", "company": "eco-ng", "nick": "Salon", "deviceName": "DEEBOT X1"},
-        {"did": "r2", "class": "12baap", "resource": "res2", "company": "eco-ng", "nick": "", "deviceName": "DEEBOT N8"},
-        {"did": "m1", "class": "goat", "resource": "res3", "company": "eco-ng", "nick": "Tondeuse"},
-        {"did": "x1", "class": "ls1ok3", "resource": "res4", "company": "eco-legacy", "name": "Vieux"}
+        {"did": "r1", "class": "newer1", "resource": "res1", "company": "eco-ng", "nick": "Salon", "deviceName": "DEEBOT X1"},
+        {"did": "r2", "class": "older1", "resource": "res2", "company": "eco-ng", "nick": "", "deviceName": "DEEBOT N8"},
+        {"did": "m1", "class": "goat", "resource": "res3", "company": "eco-ng", "nick": "Tondeuse", "deviceName": "GOAT G1"},
+        {"did": "x1", "class": "ls1ok3", "resource": "res4", "company": "eco-legacy", "nick": "Vieux", "deviceName": "DEEBOT 900"},
+        {"did": "n1", "class": "noname", "resource": "res5", "company": "eco-ng", "nick": "Inconnu"}
     ]})
 }
 
@@ -166,9 +157,9 @@ fn the_account_gives_its_robots_and_keeps_no_password() {
     assert_eq!(a["password"], Value::Null);
     assert_eq!(a["password_md5"], md5_hex(b"secret"));
     assert_eq!(a["access_token"], "acc");
-    assert_eq!(a["devices"]["r1"], json!({"name": "Salon", "class": "02qwum", "resource": "res1", "v": 3, "fans": 4}));
+    assert_eq!(a["devices"]["r1"], json!({"name": "Salon", "model": "DEEBOT X1", "class": "newer1", "resource": "res1"}));
     assert_eq!(a["devices"]["r2"]["name"], "DEEBOT N8");
-    assert_eq!(a["shown"], json!({"devices": ["Salon", "DEEBOT N8"], "not_handled": ["Tondeuse", "Vieux"]}));
+    assert_eq!(a["shown"], json!({"devices": ["Salon", "DEEBOT N8"], "not_handled": ["Tondeuse", "Inconnu", "Vieux"]}));
     // Checked again: the account's token is kept, no new sign-in.
     Account::check().unwrap();
     assert_eq!(count("/user/login"), 1);
@@ -226,17 +217,29 @@ struct Fake {
     got: Vec<(String, String, Value)>,
     data: BTreeMap<&'static str, Value>,
     session_refused: bool,
+    /// The commands a robot does not know, and how it says so.
+    unknown: Vec<(&'static str, &'static str, Value)>,
+}
+
+/// The ways a robot may refuse a command it does not know: by the portal, or in its answer.
+fn by_portal() -> Value {
+    json!({"ret": "fail", "errno": 500, "error": "unknown command"})
+}
+
+fn by_robot() -> Value {
+    json!({"ret": "ok", "resp": {"body": {"code": 20012, "msg": "unknown"}}})
 }
 
 fn robots() -> Rc<RefCell<Fake>> {
     let mut data = BTreeMap::new();
     data.insert("getCleanInfo_V2", json!({"state": "clean", "trigger": "app", "cleanState": {"motionState": "working", "content": {"type": "auto"}}}));
+    data.insert("getCleanInfo", json!({"state": "idle"}));
     data.insert("getChargeState", json!({"isCharging": 0}));
     data.insert("getBattery", json!({"value": 76}));
     data.insert("getError", json!({"code": [0]}));
     data.insert("getSpeed", json!({"speed": 1}));
     data.insert("getStats", json!({"area": 23, "time": 1260, "type": "auto"}));
-    let fake = Rc::new(RefCell::new(Fake { got: vec![], data, session_refused: false }));
+    let fake = Rc::new(RefCell::new(Fake { got: vec![], data, session_refused: false, unknown: vec![("r2", "getCleanInfo_V2", by_portal()), ("r2", "clean_V2", by_robot())] }));
     let f = fake.clone();
     testing::respond("POST", "/api/iot/devmanager.do", move |_, body| {
         let mut f = f.borrow_mut();
@@ -245,7 +248,11 @@ fn robots() -> Rc<RefCell<Fake>> {
             return ok(json!({"ret": "fail", "errno": 3, "error": "auth error"}));
         }
         let name = b["cmdName"].as_str().unwrap().to_string();
-        f.got.push((b["toId"].as_str().unwrap().to_string(), name.clone(), b["payload"]["body"]["data"].clone()));
+        let did = b["toId"].as_str().unwrap();
+        f.got.push((did.to_string(), name.clone(), b["payload"]["body"]["data"].clone()));
+        if let Some((_, _, answer)) = f.unknown.iter().find(|(r, n, _)| *r == did && *n == name) {
+            return ok(answer.clone());
+        }
         let data = f.data.get(name.as_str()).cloned().unwrap_or(Value::Null);
         ok(json!({"ret": "ok", "resp": {"header": {}, "body": {"code": 0, "msg": "ok", "data": data}}}))
     });
@@ -260,8 +267,8 @@ fn account(uid: &str) {
         &json!({"email": "a@b.fr", "uid": uid, "access_token": "acc", "device_id": "0123456789abcdef0123456789abcdef", "country_used": "FR",
         "portal": {"token": "portal", "user_id": uid, "expires": host::now() + 3600},
         "devices": {
-            "r1": {"name": "Salon", "class": "02qwum", "resource": "res1", "v": 3, "fans": 4},
-            "r2": {"name": "Étage", "class": "12baap", "resource": "res2", "v": 0, "fans": 3}
+            "r1": {"name": "Salon", "model": "DEEBOT X1", "class": "newer1", "resource": "res1"},
+            "r2": {"name": "Étage", "model": "DEEBOT N8", "class": "older1", "resource": "res2"}
         }}),
     );
 }
@@ -286,12 +293,9 @@ fn the_robots_are_read_and_driven() {
     assert_eq!(s["fan_speeds"], json!(["quiet", "standard", "max", "max_plus"]));
     assert_eq!((s["area"].clone(), s["duration"].clone()), (json!(23.0), json!(21)));
     assert!(s.get("error").is_none());
-    // The older robot: its own commands and three speeds.
-    assert!(fake.borrow().got.iter().any(|(r, n, _)| r == "r2" && n == "getCleanInfo"));
-    let s2 = &read.iter().find(|(r, _)| r == "r2").unwrap().1;
-    assert_eq!(s2["fan_speeds"], json!(["quiet", "standard", "max"]));
+    assert_eq!(read.iter().find(|(r, _)| r == "r2").unwrap().1["status"], "idle");
     let devmanager = testing::requests().into_iter().find(|r| r.contains("devmanager.do")).unwrap();
-    assert!(devmanager.contains("portal-eu.ecouser.net") && devmanager.contains("mid=02qwum") && devmanager.contains("u=u1"), "{devmanager}");
+    assert!(devmanager.contains("portal-eu.ecouser.net") && devmanager.contains("mid=newer1") && devmanager.contains("u=u1"), "{devmanager}");
 
     fake.borrow_mut().got.clear();
     b.act("r1", TRAIT, "pause", &Map::new()).unwrap();
@@ -299,12 +303,13 @@ fn the_robots_are_read_and_driven() {
     b.act("r1", TRAIT, "dock", &Map::new()).unwrap();
     b.act("r1", TRAIT, "locate", &Map::new()).unwrap();
     b.act("r1", TRAIT, "set", &params(json!({"fan_speed": "quiet"}))).unwrap();
-    assert!(b.act("r2", TRAIT, "set", &params(json!({"fan_speed": "max_plus"}))).is_err());
+    assert!(b.act("r1", TRAIT, "set", &params(json!({"fan_speed": "turbo"}))).is_err());
     let got: Vec<(String, String, Value)> = fake.borrow().got.clone();
     assert_eq!(
         got,
         vec![
             ("r1".into(), "clean_V2".into(), json!({"act": "pause", "content": {"type": ""}})),
+            ("r2".into(), "clean_V2".into(), json!({"act": "start", "content": {"type": "auto"}})),
             ("r2".into(), "clean".into(), json!({"act": "start", "type": "auto"})),
             ("r1".into(), "charge".into(), json!({"act": "go"})),
             ("r1".into(), "playSound".into(), json!({"count": 1, "sid": 30})),
@@ -316,6 +321,69 @@ fn the_robots_are_read_and_driven() {
     b.read().unwrap();
     b.act("r1", TRAIT, "start", &Map::new()).unwrap();
     assert_eq!(fake.borrow().got.last().unwrap().2, json!({"act": "resume", "content": {}}));
+}
+
+/// The names of the commands a robot got, then forgotten.
+fn names(fake: &Rc<RefCell<Fake>>, did: &str) -> Vec<String> {
+    let mut f = fake.borrow_mut();
+    let n = f.got.iter().filter(|(r, n, _)| r == did && n.to_lowercase().contains("clean")).map(|(_, n, _)| n.clone()).collect();
+    f.got.clear();
+    n
+}
+
+#[test]
+fn each_robot_is_asked_once_which_commands_it_takes() {
+    testing::reset();
+    let fake = robots();
+    account("u1");
+    let b: Ecovacs = testing::open(json!({}), None);
+    b.read().unwrap();
+    assert_eq!(names(&fake, "r2"), ["getCleanInfo_V2", "getCleanInfo"]);
+    b.read().unwrap();
+    assert_eq!(names(&fake, "r2"), ["getCleanInfo"]);
+    b.act("r2", TRAIT, "start", &Map::new()).unwrap();
+    assert_eq!(names(&fake, "r2"), ["clean_V2", "clean"]);
+    b.act("r2", TRAIT, "stop", &Map::new()).unwrap();
+    assert_eq!(names(&fake, "r2"), ["clean"]);
+    let d = b.diagnostic().unwrap();
+    assert_eq!(d["robots"][1], json!({"model": "DEEBOT N8", "class": "older1", "getCleanInfo_V2": false, "clean_V2": false}));
+
+    // Between the two: `clean_V2` with the older state.
+    fake.borrow_mut().unknown = vec![("r2", "getCleanInfo_V2", by_robot())];
+    let b: Ecovacs = testing::open(json!({}), None);
+    b.act("r2", TRAIT, "start", &Map::new()).unwrap();
+    assert_eq!(names(&fake, "r2"), ["getCleanInfo_V2", "getCleanInfo", "clean_V2"]);
+    b.act("r2", TRAIT, "stop", &Map::new()).unwrap();
+    assert_eq!(names(&fake, "r2"), ["clean_V2"]);
+    // An answer without a state is not one either.
+    fake.borrow_mut().unknown = vec![("r2", "getCleanInfo_V2", json!({"ret": "ok", "resp": {"body": {"code": 0, "data": {}}}}))];
+    let b: Ecovacs = testing::open(json!({}), None);
+    assert_eq!(b.read().unwrap().len(), 2);
+    assert_eq!(names(&fake, "r2"), ["getCleanInfo_V2", "getCleanInfo"]);
+}
+
+#[test]
+fn a_robot_offline_teaches_nothing() {
+    testing::reset();
+    let fake = robots();
+    account("u1");
+    let offline = json!({"ret": "fail", "errno": 4200, "error": "endpoint offline"});
+    fake.borrow_mut().unknown = vec![("r1", "getCleanInfo_V2", offline.clone()), ("r1", "clean_V2", offline)];
+    let b: Ecovacs = testing::open(json!({}), None);
+    assert_eq!(b.read().unwrap().len(), 1);
+    assert_eq!(names(&fake, "r1"), ["getCleanInfo_V2"], "the older command is not tried");
+    assert!(b.act("r1", TRAIT, "start", &Map::new()).is_err());
+    assert_eq!(names(&fake, "r1"), ["getCleanInfo_V2"], "nothing started");
+    // Back: found then.
+    fake.borrow_mut().unknown.clear();
+    b.act("r1", TRAIT, "start", &Map::new()).unwrap();
+    assert_eq!(names(&fake, "r1"), ["getCleanInfo_V2", "clean_V2"]);
+    // A command it no longer takes: asked again from the start at the next reading.
+    fake.borrow_mut().unknown = vec![("r1", "getCleanInfo_V2", by_robot())];
+    assert_eq!(b.read().unwrap().len(), 1);
+    fake.borrow_mut().got.clear();
+    assert_eq!(b.read().unwrap().len(), 2);
+    assert_eq!(names(&fake, "r1"), ["getCleanInfo_V2", "getCleanInfo"]);
 }
 
 #[test]
@@ -347,7 +415,7 @@ fn nothing_leaks_between_installations() {
         "ecovacs",
         &json!({"email": "c@d.fr", "uid": "u2", "access_token": "acc2", "device_id": "fedcba9876543210fedcba9876543210", "country_used": "FR",
             "portal": {"token": "portal2", "user_id": "u2", "expires": host::now() + 3600},
-            "devices": {"r9": {"name": "Autre", "class": "02qwum", "resource": "res9", "v": 3, "fans": 4}}}),
+            "devices": {"r9": {"name": "Autre", "class": "newer1", "resource": "res9"}}}),
     );
     fake.borrow_mut().got.clear();
     let read = b.read().unwrap();
@@ -364,13 +432,12 @@ fn states_and_commands() {
     assert_eq!(status_of(&r(json!({"state": "goCharging"}), Value::Null, Value::Null)), "returning");
     assert_eq!(status_of(&r(json!({"state": "clean", "cleanState": {"motionState": "goCharging"}}), Value::Null, Value::Null)), "returning");
     assert_eq!(status_of(&r(json!({"state": "idle", "trigger": "alert"}), Value::Null, Value::Null)), "error");
-    let s = state_of(&r(json!({"state": "idle"}), Value::Null, json!({"code": [0, 105]})), 4);
+    let s = state_of(&r(json!({"state": "idle"}), Value::Null, json!({"code": [0, 105]})));
     assert_eq!((s["status"].clone(), s["error"].clone(), s["error_code"].clone()), (json!("error"), json!("trapped"), json!(105)));
-    assert_eq!(state_of(&r(Value::Null, Value::Null, json!({"code": [777]})), 4)["error"], "other");
-    assert!(state_of(&r(Value::Null, Value::Null, json!({"code": [100]})), 4).get("error").is_none());
-    assert!(state_of(&Reading::default(), 0).get("fan_speeds").is_none());
-    assert_eq!(command_of("stop", &Map::new(), 0, 4, false).unwrap(), ("clean", json!({"act": "stop"})));
-    assert_eq!(command_of("start", &Map::new(), 1, 4, false).unwrap(), ("clean_V2", json!({"act": "start", "content": {"type": "auto"}})));
-    assert_eq!(command_of("start", &Map::new(), 0, 4, true).unwrap(), ("clean", json!({"act": "resume"})));
-    assert!(command_of("fly", &Map::new(), 0, 4, false).is_err());
+    assert_eq!(state_of(&r(Value::Null, Value::Null, json!({"code": [777]})))["error"], "other");
+    assert!(state_of(&r(Value::Null, Value::Null, json!({"code": [100]}))).get("error").is_none());
+    assert_eq!(command_of("stop", &Map::new(), false, false).unwrap(), ("clean", json!({"act": "stop"})));
+    assert_eq!(command_of("start", &Map::new(), true, false).unwrap(), ("clean_V2", json!({"act": "start", "content": {"type": "auto"}})));
+    assert_eq!(command_of("start", &Map::new(), false, true).unwrap(), ("clean", json!({"act": "resume"})));
+    assert!(command_of("fly", &Map::new(), false, false).is_err());
 }
