@@ -1,26 +1,80 @@
+<div align="center">
+
+<img src="site/assets/logo.svg" width="80" alt="">
+
 # Breezone
 
-**The most common devices of your home in one simple app: air conditioning, lights, shutters,
-energy, solar panels, EV charging and ventilation. Local first, for one home or several, on the web
-and on your phone.**
+**Your whole home in one app, running on your own server.**
 
-![The Breezone app: the home at a glance, the setpoint of a room, live energy, and a lamp with its colours](docs/images/hero-en.jpg)
+[Website](https://breezone.cloud) · [Android](https://play.google.com/store/apps/details?id=com.breezone.app) · [iOS](https://apps.apple.com/app/id6837482814) · [Supported devices](docs/brands/README.md) · [Français](README.fr.md)
 
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)
-![Image](https://img.shields.io/badge/image-ghcr.io%2Fbreezone--cloud%2Fbreezone-2496ED?logo=docker&logoColor=white)
 
-🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Supported devices](docs/brands/README.md) · 🇫🇷 [Lire en français](README.fr.md)
+<img src="docs/images/hero-en.webp" alt="Breezone in a browser and on two phones; its server and the devices are inside the home">
 
-If Breezone is useful to you, a star on this repository helps other people find it.
+</div>
 
-## Try it without hardware
+## Contents
 
-- **On your phone**: install the app ([Android](https://play.google.com/store/apps/details?id=com.breezone.app),
-  [iOS](https://apps.apple.com/app/id6837482814)) and tap "Try the demo" on the first screen. It opens a
-  simulated home; no server is needed.
-- **On your computer**, with Git and Docker, to see the web interface with a simulated Airzone air
-  conditioning system:
+- [Why Breezone](#why-breezone)
+- [Screenshots](#screenshots)
+- [Try the demo](#try-the-demo)
+- [Install](#install)
+- [Supported devices](#supported-devices)
+- [What you can do with it](#what-you-can-do-with-it)
+- [Under the hood](#under-the-hood)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Why Breezone
+
+Air conditioning in one app, lights in another, solar panels in a third. Each has its own account and
+its own idea of what a switch looks like. Breezone puts them side by side, and **a lamp is a lamp,
+whoever made it**: same page, same controls, on the web and on the phone.
+
+![The devices and the Breezone server are in the home; the web app, the phones, the notifications and your other homes connect to it](docs/images/architecture-en.webp)
+
+| | |
+| --- | --- |
+| **One interface** | You don't build a dashboard. Add a device and its page is there, already laid out. No YAML. |
+| **What you expect from a cloud service** | A web app, Android and iOS apps, notifications, several homes, an account for each member of the family. |
+| **On your own machine** | A NAS, a mini PC or a Raspberry Pi. Your history stays there, and devices are driven over the local network whenever they allow it. |
+| **Made to last** | Free and open source. The features you use today won't move behind a subscription. |
+
+That last point is how the project began. In 2026, features of the Airzone app that had been free
+[became paid](https://next.ink/265416/airzone-withings-quand-des-fonctions-connectees-gratuites-deviennent-payantes/)
+(article in French), although the hardware has a documented local API. Breezone started as a
+replacement for that one app.
+
+The aim now is for Breezone to become one of the references in home automation. Not by supporting
+everything: the devices found in most homes come first, in France and Europe to begin with, and they
+have to work well.
+
+## Screenshots
+
+| | |
+| :---: | :---: |
+| ![Energy page](docs/images/web/en/energy.webp) | ![Heating and cooling page](docs/images/web/en/climate.webp) |
+| **Energy**: where the power comes from, where it goes | **Heating & cooling**: every room, its setpoint |
+| ![Lights page](docs/images/web/en/lights.webp) | ![Shutters page](docs/images/web/en/shutters.webp) |
+| **Lights**: brightness, whites, colours, scenes | **Shutters**: one by one, by room or all at once |
+| ![Solar page](docs/images/web/en/solar.webp) | ![Ventilation page](docs/images/web/en/ventilation.webp) |
+| **Solar**: today, the last 30 days, tomorrow's forecast | **Ventilation**: air flow, humidity and CO₂ |
+
+<p align="center">
+  <img src="docs/images/mobile/en/1-home.jpg" width="23%" alt="Mobile app: the home">
+  <img src="docs/images/mobile/en/2-energy.jpg" width="23%" alt="Mobile app: energy">
+  <img src="docs/images/mobile/en/3-zone.jpg" width="23%" alt="Mobile app: a room's temperature">
+  <img src="docs/images/mobile/en/4-lights.jpg" width="23%" alt="Mobile app: lights">
+</p>
+
+## Try the demo
+
+**On your phone**, install the app and tap "Try the demo" on the first screen. You get a simulated home,
+without a server.
+
+**On your computer**, with Git and Docker:
 
 ```bash
 git clone https://github.com/breezone-cloud/breezone.git
@@ -28,224 +82,69 @@ cd breezone
 ./scripts/run-local.sh --demo
 ```
 
-The first run builds the Docker images from the sources, which takes several minutes. Then open
-`http://localhost:8427` and create the administrator account. The script replaces a Breezone already
-running on the same computer.
-
-## Why Breezone
-
-Breezone is home automation for people who do not want to *do* home automation. You add a device,
-its pages are ready: no YAML, no templates, no dashboard to build, no broker to install.
-
-- **Simple.** Breezone finds your devices on the network; you add one with a button, a code or an
-  address. Each kind of device gets its own page (climate, lights, shutters, energy…), the same on
-  the web and on the phone.
-- **The common devices, not every device.** Breezone supports the integrations found in most homes
-  (France and Europe first), and says no to niche or complicated ones. It will never have as many
-  integrations as the big home automation platforms: that is not the goal.
-- **Local first.** Devices are driven on your home network, through their local API. A cloud account
-  is only used when it stays simple and occasional (importing your Airzone account, for instance),
-  never to drive what can be driven locally.
-- **Several sites.** Your home, your parents', a holiday home: each site runs its own small Breezone
-  server, and they can be linked **without a VPN** (single-use invitation, signed requests, read-only
-  or control, revocable). The web UI and the app show all of them.
-- **Small.** A server under 60 MB, a few MB of RAM: it runs on a NAS or a Raspberry Pi.
-
-Breezone started in 2026, when features of the Airzone app that used to be free became part of a
-paid subscription ([Next.ink, in French](https://next.ink/265416/airzone-withings-quand-des-fonctions-connectees-gratuites-deviennent-payantes/))
-while the Airzone WebServer has a documented local API. It now covers much more than air
-conditioning.
-
-## Supported devices
-
-**Every brand, with the devices supported and those to come: [docs/brands](docs/brands/README.md).**
-
-Breezone already drives, among others: **Airzone** (air conditioning and heating), **Philips Hue**,
-**Legrand** Home + Control and **VELUX** (HomeKit), **Shelly**, **Hoymiles** and **Anker SOLIX**
-(solar and batteries), **V2C Trydan** (EV charging), **Sonos**, **Renson Healthbox**, **Delta Dore
-Tydom**, **TP-Link** Tapo / Kasa, **Somfy TaHoma**, cameras (**Reolink**, **EZVIZ**, any RTSP camera),
-**ESPHome**, **Tasmota**, and services such as Linky, RTE Tempo and the weather. Almost everything
-stays on your local network.
-
-Many more are coming: Matter, Zigbee, Z-Wave, Tuya, WiZ, Enphase, Fronius, Samsung and LG TVs, robot
-vacuums…
-
-Brand by brand, [docs/brands](docs/brands/README.md) tells what was validated on real hardware, what
-is probably supported and what is coming. A common device is missing? Open an issue.
-
-> Breezone is an independent project, **not affiliated with, endorsed by or supported by** any of the
-> manufacturers it works with. Their names and trademarks belong to their owners and are used only to
-> describe compatibility.
-
-## Features
-
-- **A page per kind of device**: climate (zones, setpoint, mode, fan speed, sleep, groups), lights
-  (brightness, white, colours, Hue scenes), openings: shutters, blinds, curtains, awnings, gates and garage doors (open, close, position, a button per sort, gates kept out of « open all »), plugs and remotes (what is plugged in, a timer,
-  a safety stop, plugs never switched off by scenes, favourites), energy (the home now,
-  the day, use by use), solar (each panel), charging, ventilation.
-- **Rooms**: the same rooms for every module; those of the Hue and Renson apps can be taken as they
-  are.
-- **Schedules**: the schedules of the Airzone app, created and edited from Breezone, run by Airzone.
-- **Routines**: scenes started on demand, run by your server (each step can wait, e.g. "switch the
-  living room off now, the bedrooms in 2 hours"), and timers ("in 2 hours, switch everything off").
-- **History** of every device and a real-time **activity feed**, with the server's errors explained.
-- **Several sites without VPN**: see [Linking two sites](docs/federation.md) (in French).
-- **Users and devices**: administrators and users; each user only sees the installations given to
-  them, read-only or with control; sessions revocable per device.
-- **Backup and moving**: export and import of the configuration (without secrets or history).
-
-## Screenshots
-
-### Web UI
-
-<picture>
-
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/web/overview-light.webp">
-
-  <img alt="Breezone overview: each room with its air conditioning, lights, shutters, measures and sensors" src="docs/images/web/overview.webp">
-
-</picture>
-
-
-| | |
-| --- | --- |
-| ![Air conditioning: the Airzone zones](docs/images/web/climate.webp) | ![Energy: production, consumption and grid](docs/images/web/energy.webp) |
-| **Air conditioning**: each zone, its setpoint and its curve | **Energy**: solar production, consumption, grid, by day or by year |
-| ![Lights: brightness, white and colours](docs/images/web/lights.webp) | ![Shutters](docs/images/web/shutters.webp) |
-| **Lights** (Hue, Tasmota, ESPHome…): brightness, white, colours and scenes | **Shutters**: position, open and close by room |
-| ![Ventilation: flow and humidity of each room](docs/images/web/ventilation.webp) | ![Vehicle charging](docs/images/web/charging.webp) |
-| **Ventilation**: flow, humidity and CO₂ of each room, boosts | **Charging**: the charger, its session and the solar surplus |
-| ![Zone: setpoint, mode and history](docs/images/web/zone.webp) | ![Routines: timers and scenes](docs/images/web/routines.webp) |
-| **Zone**: setpoint, mode, fan speed, sleep and history | **Routines**: timers and scenes |
-| ![Modules: an ESPHome module](docs/images/web/modules.webp) | ![Installations: Airzone account and access](docs/images/web/settings-installations.webp) |
-| **Modules**: Shelly, Hue, ESPHome, Tasmota, TP-Link, Reolink… found on the network | **Installations**: on this network or through another site |
-
-
-### Mobile app
-
-
-| Home | Energy | A zone | Lights |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/images/mobile/en/1-home.jpg" width="200" alt="The home at a glance"> | <img src="docs/images/mobile/en/2-energy.jpg" width="200" alt="Live energy: solar, home, grid"> | <img src="docs/images/mobile/en/3-zone.jpg" width="200" alt="A zone: setpoint, on/off, mode"> | <img src="docs/images/mobile/en/4-lights.jpg" width="200" alt="The lights, room by room"> |
-
+The first build takes several minutes. Then open `http://localhost:8427`: a simulated Airzone system is
+waiting. If Breezone already runs on this computer, the script replaces it.
 
 ## Install
 
-The quickest way, with Docker:
+On a Linux machine or a NAS with Docker:
 
 ```bash
 docker run -d --name breezone --restart unless-stopped --network host \
   -v breezone_data:/data -e TZ=Europe/Paris ghcr.io/breezone-cloud/breezone:latest
 ```
 
-Then open `http://<your-server>:8427`: the first page creates the administrator account.
+Open `http://<your-server>:8427`, create your account, and let Breezone search your network. Then give
+the same address to the mobile app.
 
-| How | Guide |
+Step by step: [Docker](docs/installation/docker.md) ·
+[Synology](docs/installation/synology.md) (in French) ·
+[Linux without Docker](docs/installation/linux.md) ·
+[access from outside, updates, backup, settings](docs/installation/README.md)
+
+## Supported devices
+
+<a id="matter-alpha"></a>
+
+Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C and many others. The
+**[list by brand](docs/brands/README.md)** says what was tested on real hardware, what should work and
+what is coming.
+
+Something common is missing? [Open an issue](https://github.com/breezone-cloud/breezone/issues).
+
+## What you can do with it
+
+- **Automate**: "when the last person leaves, switch everything off", "charge the car on solar surplus".
+- **Prepare scenes and timers**: living room off now, bedrooms in two hours.
+- **Look back**: the history of each device, and a live feed of what happened and why.
+- **Share**: each person sees only what you give them, to look at or to control. A lost phone can be
+  signed out from the web.
+- **Link homes**: yours, your parents', the holiday house. Each keeps its own server
+  ([guide](docs/federation.md), in French).
+
+## Under the hood
+
+The server is written in Rust and stores everything in SQLite. Device support comes as WebAssembly
+modules, which can be updated without touching the rest.
+
+| Folder | |
 | --- | --- |
-| Docker, Docker Compose | [docs/installation/docker.md](docs/installation/docker.md) |
-| Synology NAS, step by step (in French) | [docs/installation/synology.md](docs/installation/synology.md) |
-| Without Docker (Linux, systemd) | [docs/installation/linux.md](docs/installation/linux.md) |
-| Everything else: network, remote access without VPN, reverse proxy, updates, backup, settings | [docs/installation](docs/installation/README.md) |
-
-### Zigbee (alpha)
-
-From a clone of the `alpha-gde` branch, with a network coordinator (such as a SMLIGHT SLZB):
-
-1. Run `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
-2. In Breezone, Modules › Add a module, choose Zigbee2MQTT: "Turn Zigbee on" lists the
-   coordinators announced on the network, or asks for the address. The module is added once Zigbee
-   has started.
-
-Coordinators are only found by themselves when Breezone is on the host network
-(`network_mode: host`, then with `BREEZONE_ZIGBEE_HOST=127.0.0.1:8088` in `.env`). If the
-coordinator's address changes, give the new one in the module's page (« Zigbee coordinator » card):
-the network and its devices are kept. You can also set
-`ZIGBEE_COORDINATOR=<address>` in `.env`; the token is then given by `docker logs breezone-zigbee`.
-
-Zigbee runs [Zigbee2MQTT](https://www.zigbee2mqtt.io) in the `zigbee` service, from the radio image
-that also holds Z-Wave and the Matter server. Details in [radio/README.md](radio/README.md).
-
-### Z-Wave (alpha)
-
-Z-Wave runs in the radio container, through [zwave-bridge](https://github.com/pulzar-net/zwave-bridge) (Rust), and reaches Breezone through its own MQTT broker.
-
-1. For a USB stick, give it to the `radio` service (`devices` in `docker-compose.yml`). A controller on the network (ser2net) needs nothing.
-2. In Breezone, Modules › Add a module, choose MQTT: "Z-Wave (alpha)" asks for the controller (`/dev/…` or `tcp://address:port`), turns the broker on and adds the MQTT module.
-3. Add the devices from the Z-Wave controller in the module's Network tab (plain inclusion, S2 PIN or SmartStart).
-
-Only tried with zwave-bridge's simulator so far.
-
-### Matter (alpha)
-
-Breezone controls Matter devices through a separate [Matter server](https://github.com/matter-js/matterjs-server), which holds the Matter network and runs from the same image as Zigbee and Z-Wave (`breezone-radio`); the Matter module connects to it. It needs a Linux host with IPv6 on the local network, and about 300 MB of memory. No certification and no third-party account are needed.
-
-1. Put `COMPOSE_PROFILES=matter` in `.env`.
-2. Run `docker compose up -d`.
-3. In Breezone, Modules › Add a module, choose Matter with the address `host.docker.internal` (filled in for you).
-4. In the module's page, "Add a device" with its Matter code.
-
-It reads and drives lights, plugs and switches, shutters, thermostats, sensors, fans and air purifiers (speed, modes, oscillation) and door locks. In the app, add the Matter server to a page as a device and touch it to see the network.
-
-The Matter server has **no password**, so it only listens on Docker's internal network (`172.17.0.1`). If that network has another address on your host, or to open the server's own page from your browser, set `MATTER_LISTEN=<address>` in `.env`; `0.0.0.0` opens it to your whole network, never expose it to the Internet. For now it only adds devices already on the network, for instance shared from another app (no Bluetooth pairing), and Thread devices need a Thread border router.
-
-**Thread devices** go through the border router already in the home (a smart speaker, a TV box, a coordinator in border router mode): add them to its app, then share them to Breezone with the code it gives. Some NAS kernels ignore the route to the Thread network that border routers announce, which leaves these devices out of reach; the `thread` service, started with the same profile, adds those routes itself (the Network tab of the Matter module and `docker logs breezone-thread` list them). It runs on the host's network with the `NET_ADMIN` and `NET_RAW` rights and uses a few MB. To listen on given interfaces only, set `THREAD_INTERFACES=eth0` in `.env`.
-
-## Mobile app
-
-An Android and iOS app (English, French, Spanish) to drive your homes from your phone: the same pages
-as the web (climate, lights, shutters, energy, solar, charging, ventilation), routines and schedules,
-live updates, several servers.
-
-**Android: [Breezone on Google Play](https://play.google.com/store/apps/details?id=com.breezone.app). iOS:
-[Breezone on the App Store](https://apps.apple.com/app/id6837482814).** You can also build it yourself from [`mobile/`](mobile).
-
-Add your server's address (`http://192.168.1.10:8427` at home, or your tunnel's `https://` address)
-and sign in; add one server per site. The device session is kept in the Android Keystore / iOS
-Keychain: you sign in again only if it changes or if the device is revoked from the web UI. No server
-yet? « Try the demo » on the first screen opens a simulated home.
-
-## How it works
-
-```
- Airzone WebServers  ─┐
- Hue, Shelly, Trydan  ├─(local APIs, LAN)── Breezone server ──(REST + WebSocket)── mobile app
- Hoymiles, Renson     │                      Rust · SQLite                         web UI (served by the server)
- HomeKit accessories ─┘                       ├─ other Breezone servers (federation, HTTPS)
-                                              └─ Airzone Cloud (optional: import, schedules)
-```
-
-
-| Folder                               | Content                                                                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`server/`](server)                  | Rust server (axum, sqlx/SQLite): API, Airzone polling, device drivers (Hue, HomeKit, Shelly, Hoymiles, Trydan, Renson), routines, timers, auth, federation, a fake Airzone for demos and tests |
-| [`web/`](web)                        | Web UI: React 19, Vite, Tailwind 4, shadcn/ui                                                                                 |
-| [`mobile/`](mobile)                  | Compose Multiplatform app (Android and iOS)                                                                                   |
-| [`docs/installation/`](docs/installation/README.md) | Installation, settings, modules                         |
-| [`modules/`](modules/README.md)      | Modules in WebAssembly, and how to write one             |
-| [`docs/API.md`](docs/API.md)         | API reference (in French)                                                                                                     |
-
-
-Airzone APIs used:
-
-- **Local** (WebServer, port 3000): `POST /api/v1/hvac` to read, `PUT /api/v1/hvac` to write,
-`POST /api/v1/webserver`. The mode can only be written on the master zone of a system; Breezone
-handles it.
-- **Airzone Cloud** (optional, with your account): import of the organisation (read-only) and the
-schedules of the Airzone app (the local API has none).
-
-Thanks to [`aioairzone`](https://github.com/Noltari/aioairzone) and
-[`aioairzone-cloud`](https://github.com/Noltari/aioairzone-cloud) for documenting these APIs.
+| [`server/`](server) | Rust server: API, automations, history, accounts |
+| [`modules/`](modules/README.md) | Device modules, and how to write one |
+| [`web/`](web) | React web app |
+| [`mobile/`](mobile) | Android and iOS app, in Compose Multiplatform |
+| [`docs/API.md`](docs/API.md) | API reference (in French) |
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Try it
-without hardware: `./scripts/run-local.sh --demo` starts a fake Airzone WebServer and a fake 
-Cloud. Security issues: see [SECURITY.md](SECURITY.md).
+Try it at home and tell us what broke: a report from real hardware is worth a lot here. For code, start
+with [CONTRIBUTING.md](CONTRIBUTING.md); for a security problem, [SECURITY.md](SECURITY.md).
+
+If you like Breezone, a star helps others find it.
 
 ## License
 
-Copyright 2026 The Breezone authors.
+[Apache 2.0](LICENSE.md). Copyright 2026 The Breezone authors.
 
-[Apache License 2.0](LICENSE.md): you may use, study, modify and share Breezone for any purpose,
-commercial use included, provided you keep the license and the copyright notices and state the files
-you changed. It comes without warranty and gives no right to the Breezone name.
+Breezone is independent: it is not affiliated with, endorsed or supported by the manufacturers it works
+with. Their names and trademarks belong to them and are used only to describe compatibility.
