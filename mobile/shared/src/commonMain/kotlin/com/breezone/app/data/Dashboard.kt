@@ -131,6 +131,7 @@ object BlockTypes {
     const val PLUG_ROOM = "plug_room"
     const val PLUG_BUTTONS = "plug_buttons"
     const val PLUG_REMOTES = "plug_remotes"
+    const val PLUG_TVS = "plug_tvs"
     const val PLUG_VACUUMS = "plug_vacuums"
     const val PLUG_FANS = "plug_fans"
     const val VENTILATION_VALVES = "ventilation_valves"

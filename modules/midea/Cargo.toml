@@ -1,0 +1,21 @@
+[package]
+name = "breezone-module-midea"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Midea air conditioners and the brands with the same Wi-Fi module, on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aes = "0.9.4"
+breezone-module-sdk = { path = "../sdk" }
+cbc = "0.2.1"
+getrandom = "0.4.3"
+hex = "0.4.3"
+hmac = "0.13.0"
+md-5 = "0.11.0"
+sha2 = "0.11.1"
+
+[lints]
+workspace = true

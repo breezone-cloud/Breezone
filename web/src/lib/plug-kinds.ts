@@ -10,6 +10,12 @@ export const isCodeRemote = (d: DeviceView) =>
   d.traits.includes("remote.codes@1")
 export const isVacuum = (d: DeviceView) => d.traits.includes("vacuum@1")
 export const isFan = (d: DeviceView) => d.traits.includes("fan@1")
+export const isTv = (d: DeviceView) => deviceType(d).id === "tv"
 
 export const onPlugsPage = (d: DeviceView) =>
-  isPlug(d) || isButton(d) || isCodeRemote(d) || isVacuum(d) || isFan(d)
+  isPlug(d) ||
+  isButton(d) ||
+  isCodeRemote(d) ||
+  isTv(d) ||
+  isVacuum(d) ||
+  isFan(d)

@@ -8,6 +8,231 @@ const en: Record<string, string> = {
     "on and off, brightness, white, colour",
   "Key Light, Key Light Air, Key Light Mini, Ring Light et Light Strip déjà connectés au Wi-Fi avec l'appli Control Center.":
     "Key Light, Key Light Air, Key Light Mini, Ring Light and Light Strip already on the Wi-Fi with the Control Center app.",
+  "Module Wi-Fi Midea sur le réseau local ; un compte n'est demandé qu'une fois, pour la clé des appareils récents":
+    "Midea Wi-Fi module on the local network; an account is asked only once, for the key of recent units",
+  "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle":
+    "on, speed, mode, oscillation, heating, air quality, temperature and humidity, depending on the model",
+  "marche, vitesse, mode, oscillation, chauffage et réglages du modèle":
+    "on, speed, mode, oscillation, heating and settings of the model",
+  "Module Wi-Fi WF-RAC sur le réseau local, sans cloud":
+    "WF-RAC Wi-Fi module on the local network, without the cloud",
+  "marche, mode, consigne, températures de la pièce et de l'extérieur, ventilation":
+    "on, mode, setpoint, room and outdoor temperatures, fan",
+  "Climatiseurs déjà connectés au Wi-Fi avec l'appli Smart M-Air. L'appareil retient quatre clients au plus : Breezone en prend un. Donnez une adresse fixe à l'unité dans la box.":
+    "Air conditioners already connected to the Wi-Fi with the Smart M-Air app. The unit remembers four clients at most: Breezone takes one. Give the unit a fixed address in your router.",
+  "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
+    "Direct connection to the machine (MQTT) on the local network, with the key of its label or of the Dyson account",
+  "Le compte de l'appli Comfort Cloud, pour vos climatiseurs Panasonic. Breezone ne garde pas le mot de passe.":
+    "The account of the Comfort Cloud app, for your Panasonic air conditioners. Breezone does not keep the password.",
+  "Connectez le compte de l'appli Comfort Cloud (Panasonic ID). S'il a la validation en deux étapes, saisissez ensuite le code et connectez à nouveau.":
+    "Connect the account of the Comfort Cloud app (Panasonic ID). If it has the two-step verification, then enter the code and connect again.",
+  "Les climatiseurs du compte apparaissent ensuite.":
+    "The air conditioners of the account then appear.",
+  "E-mail du compte Panasonic ID": "Panasonic ID account e-mail",
+  "Compte de l'appli Comfort Cloud (cloud)":
+    "Account of the Comfort Cloud app (cloud)",
+  "toutes les 3 min": "every 3 min",
+  "marche, mode, consigne, vitesse de ventilation, températures de la pièce et de l'extérieur":
+    "on, mode, setpoint, fan speed, room and outdoor temperatures",
+  "marche, mode, consigne, vitesse de ventilation":
+    "on, mode, setpoint, fan speed",
+  "Quand Panasonic change ses conditions d'utilisation, acceptez-les dans l'appli Comfort Cloud. Les pompes à chaleur Aquarea ne sont pas prises en charge.":
+    "When Panasonic changes its terms of use, accept them in the Comfort Cloud app. The Aquarea heat pumps are not handled.",
+  "Vos climatiseurs pilotés par un boîtier Sensibo, par l'API officielle.":
+    "Your air conditioners driven by a Sensibo controller, through the official API.",
+  "Créez une clé sur home.sensibo.com/me/api, avec le compte de l'appli Sensibo, puis copiez-la ici.":
+    "Create a key at home.sensibo.com/me/api, with the account of the Sensibo app, then copy it here.",
+  "Les climatiseurs et les capteurs du compte apparaissent ensuite.":
+    "The air conditioners and sensors of the account then appear.",
+  "Clé API": "API key",
+  "API officielle de Sensibo, avec la clé du compte":
+    "Official Sensibo API, with the key of the account",
+  "marche, mode, consigne, vitesse de ventilation, température, humidité, mouvement, qualité de l'air":
+    "on, mode, setpoint, fan speed, temperature, humidity, motion, air quality",
+  "marche, mode, consigne, vitesse de ventilation, Climate React":
+    "on, mode, setpoint, fan speed, Climate React",
+  "Sensibo commande le climatiseur en infrarouge, sans retour : si le climatiseur a été réglé autrement, l'état affiché peut être faux.":
+    "Sensibo drives the air conditioner by infrared, without an answer: if it was set another way, the state shown may be wrong.",
+  "Vos thermostats Nest, par l'API officielle de Google. Google demande un projet à votre nom et un paiement unique de 5 $.":
+    "Your Nest thermostats, through Google's official API. Google asks for a project in your name and a one-time payment of $5.",
+  "Sur console.nest.google.com/device-access, avec le compte Google des thermostats, acceptez les conditions et réglez les 5 $.":
+    "At console.nest.google.com/device-access, with the Google account of the thermostats, accept the terms and pay the $5.",
+  "Sur console.cloud.google.com, créez un projet, activez l'API « Smart Device Management », puis publiez l'application (page « Audience ») : laissée en test, elle perd l'accès au bout de 7 jours.":
+    "At console.cloud.google.com, create a project, enable the “Smart Device Management” API, then publish the application (“Audience” page): left in testing, it loses its access after 7 days.",
+  "Créez-y un client OAuth « Application Web » avec l'adresse de retour https://www.google.com, puis un projet Device Access avec cet ID client. Copiez ici l'ID du projet Device Access, l'ID client et le secret.":
+    "Create a “Web application” OAuth client there with the redirect address https://www.google.com, then a Device Access project with that client ID. Copy here the ID of the Device Access project, the client ID and the secret.",
+  "Ouvrez le lien d'autorisation qui apparaît, cochez la maison et ses thermostats, et donnez votre accord. Le navigateur arrive sur Google : copiez son adresse dans « Code », puis connectez.":
+    "Open the authorisation link that appears, tick the home and its thermostats, and agree. The browser reaches Google: copy its address in “Code”, then connect.",
+  "ID du projet Device Access": "Device Access project ID",
+  "API officielle de Google (cloud), avec un projet à votre nom":
+    "Google's official API (cloud), with a project in your name",
+  "marche, mode, consigne, Eco, ventilateur, température et humidité de la pièce":
+    "on, mode, setpoint, Eco, fan, temperature and humidity of the room",
+  "marche et arrêt, mode, consigne, Eco, ventilateur":
+    "on and off, mode, setpoint, Eco, fan",
+  "Régler une consigne ou choisir un mode quitte le mode Eco. Les caméras et les sonnettes Nest ne sont pas prises en charge.":
+    "Setting a temperature or choosing a mode leaves the Eco mode. Nest cameras and doorbells are not supported.",
+  "chauffage par pièce, station météo, caméras, détecteurs, lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
+    "heating by room, weather station, cameras, detectors, lines of the Ecometer, and what the local does not have: shutters, plugs, lights missing from HomeKit",
+  "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité":
+    "setpoint by room, heating mode (schedule, away, frost protection) and schedule of the home, pilot-wire radiators, position and stop of the shutters, on and off, brightness",
+  "capteurs Bluetooth au format BTHome, entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly":
+    "Bluetooth sensors in the BTHome format, heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
+  "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol et autres mesures":
+    "temperature, humidity, opening, motion, presence, leak, smoke, buttons, power, soil moisture and other measures",
+  "rien : ces capteurs ne se commandent pas":
+    "nothing: these sensors take no command",
+  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici.":
+    "ESPHome: add “bluetooth_proxy:” to the configuration of the ESP32. Shelly (2nd generation or later): turn its Bluetooth on, Breezone puts a small script on it. An encrypted sensor shows up with its address, to give its key here.",
+  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
+    "The Amazon account of the Echo speakers. Breezone does not keep the password.",
+  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":
+    "In the Amazon account, turn on the two-step verification with an authenticator app.",
+  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.":
+    "Enter the e-mail, the password and the code of the app. If Amazon asks for a code afterwards, enter it and connect again.",
+  "E-mail du compte Amazon": "E-mail of the Amazon account",
+  "Code de la validation en deux étapes": "Two-step verification code",
+  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Amazon Echo module stops, the devices keep their last state.",
+  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa":
+    "Amazon's cloud, through the linked account, as the Alexa app",
+  "chaque minute": "every minute",
+  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle":
+    "what plays, volume, Do Not Disturb; temperature, light and motion depending on the model",
+  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger":
+    "spoken announcements, requests to Alexa, playback, volume, Do Not Disturb",
+  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.":
+    "An announcement is chosen for each speaker, in an automation, a scene or on its card. “Ask the assistant” does what the same words said aloud would.",
+  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.":
+    "The account of the Blink app: cameras and doorbells. Breezone does not keep the password.",
+  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.":
+    "Enter the e-mail and the password of the Blink account and connect: Blink sends a code by text message or e-mail.",
+  "E-mail du compte Blink": "E-mail of the Blink account",
+  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Blink module stops, the devices keep their last state.",
+  "Cloud de Blink, par le compte lié, comme l'appli Blink":
+    "Blink's cloud, through the linked account, as the Blink app",
+  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes":
+    "cameras and doorbells: ring, motion, last picture, low battery, temperature; arming of the systems",
+  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)":
+    "arming, motion detection, photo on demand, floodlight, siren (30 s)",
+  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.":
+    "Blink only watches for motion while the system is armed. A ring is a button press: it can start an automation. No live video.",
+  "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
+    "The account of the Ring app: doorbells, cameras, chimes and intercoms. Breezone does not keep the password.",
+  "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
+    "Enter the e-mail and the password of the Ring account and connect: Ring sends a code by text message or e-mail.",
+  "E-mail du compte Ring": "E-mail of the Ring account",
+  "Code reçu (laissez vide la première fois)":
+    "Code received (leave empty the first time)",
+  "Désactivé : le module Ring s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Ring module stops, the devices keep their last state.",
+  "Cloud de Ring, par le compte lié, comme l'appli Ring":
+    "Ring's cloud, through the linked account, as the Ring app",
+  "sonnerie et mouvement en temps réel, le reste chaque minute":
+    "rings and motion in real time, the rest every minute",
+  "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène":
+    "doorbells, cameras and intercoms: ring, motion, picture, battery, floodlight, siren",
+  "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)":
+    "floodlight, siren (30 s), motion detection, volume of the chime, door opening (intercom)",
+  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement.":
+    "A ring is a button press: it can start an automation. No live video. The picture of a camera on battery is that of its last event.",
+  "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
+    "Machines already connected to the Wi-Fi with the MyDyson app. Link the Dyson account in Accounts and services, or copy the Wi-Fi name and password of the label. Vacuum cleaners are not supported.",
+  "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":
+    "Local protocol of the Air+ app (CoAP, UDP 5683), without an account",
+  "Appareils déjà connectés au Wi-Fi avec l'appli Air+. Donnez une adresse fixe à l'appareil dans la box.":
+    "Appliances already connected to the Wi-Fi with the Air+ app. Give the appliance a fixed address in your router.",
+  "Le compte de l'appli MyDyson, une seule fois, pour la clé et le nom de vos appareils. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud.":
+    "The account of the MyDyson app, once, for the key and the name of your machines. Breezone does not keep the password, then drives the machines locally, without the cloud.",
+  "Saisissez l'e-mail et le mot de passe du compte Dyson et connectez : Dyson envoie un code par e-mail.":
+    "Enter the e-mail and password of the Dyson account and connect: Dyson sends a code by e-mail.",
+  "Ajoutez ensuite les appareils dans Modules (Dyson) : la recherche sur le réseau les trouve.":
+    "Then add the machines in Modules (Dyson): the network search finds them.",
+  "E-mail du compte Dyson": "E-mail of the Dyson account",
+  "Pays du compte (FR, ES, GB… ; vide : FR)":
+    "Country of the account (FR, ES, GB…; empty: FR)",
+  "Automatique +": "Automatic +",
+  Nuit: "Night",
+  Sommeil: "Sleep",
+  "Sommeil, allergies": "Sleep, allergies",
+  Doux: "Gentle",
+  Faible: "Low",
+  Fort: "High",
+  Turbo: "Turbo",
+  Allergènes: "Allergens",
+  Bactéries: "Bacteria",
+  Pollution: "Pollution",
+  Gaz: "Gas",
+  Naturel: "Natural",
+  "Vitesse {n}": "Speed {n}",
+  "Les climatiseurs et pompes à chaleur du compte apparaissent ensuite.":
+    "The air conditioners and heat pumps of the account then appear.",
+  "Désactivé : Breezone ne lit et ne pilote plus ces appareils.":
+    "Off: Breezone no longer reads or controls these units.",
+  "Le compte de l'appli MELCloud Home, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Breezone ne garde pas le mot de passe.":
+    "The account of the MELCloud Home app, for your Mitsubishi Electric air conditioners and heat pumps. Breezone does not keep the password.",
+  "Connectez le compte de l'appli MELCloud Home. Si vos appareils sont encore dans l'ancienne appli MELCloud, utilisez le module MELCloud.":
+    "Connect the account of the MELCloud Home app. If your units are still in the older MELCloud app, use the MELCloud module.",
+  "E-mail du compte MELCloud Home": "MELCloud Home account e-mail",
+  "Le compte de l'appli MELCloud, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Le mot de passe est gardé chiffré : MELCloud le redemande quand la session expire.":
+    "The account of the MELCloud app, for your Mitsubishi Electric air conditioners and heat pumps. The password is kept encrypted: MELCloud asks for it again when the session expires.",
+  "Connectez le compte de l'appli MELCloud. Si vos appareils sont passés à MELCloud Home, utilisez le module MELCloud Home.":
+    "Connect the account of the MELCloud app. If your units have moved to MELCloud Home, use the MELCloud Home module.",
+  "E-mail du compte MELCloud": "MELCloud account e-mail",
+  "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure":
+    "on, mode, setpoint, room temperature and fan speed; heat pumps: zones, hot water, outdoor temperature",
+  "marche, mode, consigne, vitesse de ventilation, eau chaude":
+    "on, mode, setpoint, fan speed, hot water",
+  "Compte de l'appli MELCloud (cloud)": "Account of the MELCloud app (cloud)",
+  "Pour les appareils restés dans l'appli MELCloud, qui refuse des lectures plus fréquentes. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "For the units still in the MELCloud app, which refuses more frequent readings. Stopping a heat pump stops all of it, hot water included: with a tank or two zones, a separate switch does it.",
+  "Compte de l'appli MELCloud Home (cloud)":
+    "Account of the MELCloud Home app (cloud)",
+  "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge.":
+    "For the units of the MELCloud Home app. Stopping a heat pump stops all of it, hot water included: with a tank or two zones, a separate switch does it.",
+  "toutes les 5 min": "every 5 min",
+  "Le compte Daikin Onecta, par l'API officielle de Daikin, pour vos climatiseurs et pompes à chaleur Altherma.":
+    "The Daikin Onecta account, through Daikin's official API, for your air conditioners and Altherma heat pumps.",
+  "Sur developer.cloud.daikineurope.com, créez un compte développeur avec l'e-mail et le mode de connexion de votre compte Onecta.":
+    "On developer.cloud.daikineurope.com, create a developer account with the e-mail and the sign-in method of your Onecta account.",
+  "Créez-y une application avec l'adresse de retour https://192.0.2.1/breezone, puis copiez ici son ID client et son secret.":
+    "Create an application there with the redirect address https://192.0.2.1/breezone, then copy its client id and secret here.",
+  "Ouvrez le lien d'autorisation qui apparaît et donnez votre accord. Le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez.":
+    "Open the authorisation link that appears and agree. The browser goes to a page that does not show: copy its address in « Code », then connect.",
+  "Adresse de retour": "Redirect address",
+  "Adresse de retour : à remplir seulement si vous en avez donné une autre à l'application.":
+    "Redirect address: only if you gave another one to the application.",
+  "Autoriser Breezone auprès de {name}": "Authorise Breezone with {name}",
+  "API officielle de Daikin (cloud), avec une application gratuite de son portail développeur":
+    "Daikin's official API (cloud), with a free application of its developer portal",
+  "environ toutes les 12 min": "about every 12 min",
+  "marche, mode, consigne, température et humidité de la pièce, ventilation, température extérieure ; Altherma : température d'eau, eau chaude":
+    "on, mode, setpoint, room temperature and humidity, fan, outdoor temperature; Altherma: water temperature, hot water",
+  "marche et arrêt, mode, consigne, ventilation ; Altherma : température d'eau ou décalage de la loi d'eau, eau chaude":
+    "on and off, mode, setpoint, fan; Altherma: water temperature or offset of the curve, hot water",
+  "Daikin accepte 200 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici se voit tout de suite ; un réglage fait à la télécommande, à la lecture suivante.":
+    "Daikin takes 200 requests a day: Breezone spreads its readings and keeps some for your orders. A change made here shows at once; one made with the remote control, at the next reading.",
+  "Compte tado° (cloud), relié par un code":
+    "tado° account (cloud), linked with a code",
+  "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°":
+    "about every 25 min; every minute with a tado° subscription",
+  "marche, mode, consigne, température et humidité des pièces, demande de chauffage, eau chaude, présence":
+    "on, mode, setpoint, temperature and humidity of the rooms, heating demand, hot water, presence",
+  "marche, mode, consigne, ventilation des climatiseurs, eau chaude, mode absent, retour aux plannings":
+    "on, mode, setpoint, fan of the air conditioners, hot water, away mode, back to the schedules",
+  "Sans abonnement, tado° accepte 100 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici dure ce que vous avez choisi dans l'appli tado° pour chaque pièce. En local, un tado° V3+ s'ajoute aussi par HomeKit et un tado° X par Matter.":
+    "Without a subscription, tado° takes 100 requests a day: Breezone spreads its readings and keeps some for your orders. A change made here lasts as chosen in the tado° app for each room. Locally, a tado° V3+ can also be added through HomeKit and a tado° X through Matter.",
+  "Le compte tado°, relié par un code sur le site de tado° : Breezone ne voit pas votre mot de passe.":
+    "The tado° account, linked with a code on the site of tado°: Breezone does not see your password.",
+  "Connectez : Breezone affiche un code, à confirmer sur le site de tado° dans les 5 minutes.":
+    "Connect: Breezone shows a code, to confirm on the site of tado° within 5 minutes.",
+  "Les pièces apparaissent ensuite toutes seules.":
+    "The rooms then appear by themselves.",
+  "Désactivé : Breezone ne lit plus les pièces tado°, qui suivent leurs plannings.":
+    "Off: Breezone no longer reads the tado° rooms, which follow their schedules.",
+  "Climatiseurs déjà connectés au Wi-Fi avec l'appli MSmartHome ou NetHome Plus. Pour un appareil récent, donnez l'e-mail et le mot de passe de cette appli : Breezone demande la clé de l'appareil à Midea, la garde, puis le pilote sans cloud. Donnez une adresse fixe à l'unité dans la box.":
+    "Air conditioners already connected to the Wi-Fi with the MSmartHome or NetHome Plus app. For a recent unit, give the e-mail and password of that app: Breezone asks Midea for the key of the unit, keeps it, then drives it without the cloud. Give the unit a fixed address in your router.",
   "API locale du module Wi-Fi Gree (UDP chiffré) : sans compte":
     "Local API of the Gree Wi-Fi module (encrypted UDP): no account",
   "marche, mode, consigne, température de la pièce, ventilation":
@@ -45,8 +270,8 @@ const en: Record<string, string> = {
     "on, mode, setpoint, room temperature and humidity, fan, compressor running",
   "marche et arrêt, mode, consigne, ventilation":
     "on and off, mode, setpoint, fan",
-  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale.":
-    "Air conditioners linked to the Daikin Onecta app (adapters since 2021) no longer have a local API.",
+  "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale : ajoutez-les par le module Daikin Onecta.":
+    "Air conditioners linked to the Daikin Onecta app (adapters since 2021) no longer have a local API. Add them with the Daikin Onecta module.",
   "API locale Yamaha Extended Control : sans compte":
     "Yamaha Extended Control local API: no account",
   "marche et veille, volume, sourdine, entrée et morceau en cours, zone par zone":
@@ -181,6 +406,8 @@ const en: Record<string, string> = {
   "Coordinateur Zigbee": "Zigbee coordinator",
   "Si le coordinateur a changé d'adresse, donnez la nouvelle : le réseau Zigbee et ses appareils sont gardés.":
     "If the coordinator's address changed, give the new one: the Zigbee network and its devices are kept.",
+  "Zigbee2MQTT ne répond pas : son coordinateur ({coordinator}) est sans doute injoignable. Vérifiez qu'il est allumé et sur le réseau ; Zigbee2MQTT réessaie de lui-même.":
+    "Zigbee2MQTT does not answer: its coordinator ({coordinator}) is probably out of reach. Check that it is on and on the network; Zigbee2MQTT tries again by itself.",
   "Le réseau Zigbee démarre : Zigbee2MQTT rejoint son coordinateur et, la première fois, crée le réseau. Cela prend environ une minute.":
     "The Zigbee network is starting: Zigbee2MQTT reaches its coordinator and, the first time, forms the network. It takes about a minute.",
   "Utilisé par Matter": "Used by Matter",
@@ -201,6 +428,7 @@ const en: Record<string, string> = {
   "Pas encore pris en charge": "Not supported yet",
   "La configuration a échoué : rapprochez-le et recommencez":
     "Setting it up failed: bring it closer and try again",
+  "Ajout…": "Adding…",
   "Ajouter des appareils Zigbee": "Add Zigbee devices",
   "Mettez l'appareil en mode appairage (souvent un appui long, ou l'allumer et l'éteindre cinq fois).":
     "Put the device in pairing mode (often a long press, or switching it on and off five times).",
@@ -256,8 +484,6 @@ const en: Record<string, string> = {
   " depuis {address}": " from {address}",
   "« {name} » : {failed} action(s) en échec":
     "“{name}”: {failed} action(s) failed",
-  "« {name} » activée chez Airzone": "“{name}” enabled on Airzone",
-  "« {name} » désactivée chez Airzone": "“{name}” disabled on Airzone",
   "« {name} » est pilotée par ce serveur ({local})":
     "“{name}” is driven by this server ({local})",
   "« {name} » est reliée": "“{name}” is linked",
@@ -379,9 +605,6 @@ const en: Record<string, string> = {
   Auto: "Auto",
   "Automatique ({name})": "Automatic ({name})",
   Baisser: "Lower",
-  "Bienvenue 👋": "Welcome 👋",
-  "Breezone pilote vos installations Airzone en local, sans abonnement ni cloud.":
-    "Breezone drives your Airzone installations locally, with no subscription and no cloud.",
   Bureau: "Office",
   "C'est une installation déjà présente ici":
     "It is an installation already here",
@@ -462,7 +685,6 @@ const en: Record<string, string> = {
   Connexion: "Connection",
   "Connexion…": "Connecting…",
   Consigne: "Setpoint",
-  "Consigne (°)": "Setpoint (°)",
   "Consigne °": "Setpoint °",
   Copier: "Copy",
   "aucun téléphone": "no phone",
@@ -519,8 +741,6 @@ const en: Record<string, string> = {
   Créer: "Create",
   "Créer le compte": "Create the account",
   "Créer le jeton": "Create the token",
-  "Créez le compte administrateur de ce serveur Breezone.":
-    "Create the administrator account of this Breezone server.",
   Dans: "In",
   "dans {h} h {m}": "in {h} h {m}",
   "dans {m} min": "in {m} min",
@@ -556,12 +776,9 @@ const en: Record<string, string> = {
     "In return for the invitation of “{name}”.",
   "En semaine": "Weekdays",
   "Enregistré dans les réglages.": "Saved in the settings.",
-  "Enregistrée dans votre compte Airzone, qui l'exécute — comme si vous l'aviez créée dans l'application Airzone.":
-    "Saved in your Airzone account, which runs it — as if you had created it in the Airzone app.",
   Enregistrer: "Save",
   "Enregistrer et tester": "Save and test",
   "Enregistrer l'adresse": "Save the address",
-  "Envoi à Airzone…": "Sending to Airzone…",
   "Envoi en cours": "Sending",
   Erreur: "Error",
   "et {n} autre": "and {n} other",
@@ -639,8 +856,6 @@ const en: Record<string, string> = {
     "The other server may also share its installations with you: they will show under “Which servers share with this one” once the request is accepted.",
   "L'installation est sur un autre site, pilotée par le serveur Breezone installé là-bas. Sur ce serveur : Réglages › Serveurs › Nouveau partage, puis ajoutez son jeton ici. Les installations partagées sont reconnues automatiquement (même WebServer).":
     "The installation is on another site, driven by the Breezone server installed there. On that server: Settings › Servers › New share, then add its token here. Shared installations are recognised automatically (same WebServer).",
-  "La programmation est supprimée de votre compte Airzone.":
-    "The schedule is deleted from your Airzone account.",
   "La synchronisation s'arrête. Vos installations et groupes restent dans Breezone.":
     "Synchronisation stops. Your installations and groups stay in Breezone.",
   "Lancée à la demande et exécutée par le serveur Breezone. Chaque action peut attendre (« après 2 h »). Pour une heure fixe, créez une programmation.":
@@ -738,6 +953,13 @@ const en: Record<string, string> = {
     "Not enough readings yet: they accumulate every 5 minutes.",
   "Passer en mode {mode} ?": "Switch to {mode} mode?",
   Personnaliser: "Customise",
+  "Modes de {name}": "Modes of {name}",
+  "Pièce mise à jour": "Room updated",
+  "Personnaliser la pièce": "Customise the room",
+  "Nom du radiateur": "Heater name",
+  "Nom du radiateur {n}": "Name of heater {n}",
+  "Le nom de la pièce change partout où elle apparaît. L'ordre et l'icône des pièces se règlent dans Réglages › Pièces.":
+    "The name of the room changes everywhere it appears. The order and the icons of the rooms are set in Settings › Rooms.",
   "Personnaliser la zone": "Customise the zone",
   Pilotage: "Control",
   "Pilotée ici": "Driven here",
@@ -745,10 +967,7 @@ const en: Record<string, string> = {
     "Several actions started at once; each one can wait (e.g. switch the living room off right away, upstairs after 2 h).",
   Port: "Port",
   "Pour qui": "For whom",
-  "Programmation enregistrée chez Airzone": "Schedule saved on Airzone",
-  "Programmation supprimée chez Airzone": "Schedule deleted on Airzone",
   Programmations: "Schedules",
-  "Programmations Airzone": "Airzone schedules",
   Programmer: "Schedule",
   "Proposer à l'autre serveur de partager aussi ses installations avec celui-ci. Il choisira lesquelles en ajoutant le jeton ; elles apparaîtront ici quand vous accepterez sa demande.":
     "Offer the other server to share its installations with this one too. It will choose which ones when adding the token; they will show here when you accept its request.",
@@ -868,8 +1087,6 @@ const en: Record<string, string> = {
   "Vos installations Airzone": "Your Airzone installations",
   "Vos installations et groupes restent dans Breezone.":
     "Your installations and groups stay in Breezone.",
-  "Vous resterez connecté sur cet appareil.":
-    "You will stay signed in on this device.",
   "vue {when}": "seen {when}",
   "WebServer joignable": "WebServer reachable",
   "WebServers sur le réseau de ce serveur":
@@ -971,8 +1188,8 @@ const en: Record<string, string> = {
   "Non pris en charge": "Not supported",
   "Ajouter un module": "Add a module",
   Réseau: "Network",
-  "Recherche sur le réseau… (quelques secondes)":
-    "Searching the network… (a few seconds)",
+  "Recherche sur le réseau… (une demi-minute environ)":
+    "Searching the network… (about half a minute)",
   "Aucun produit trouvé sur {subnet}.": "No product found on {subnet}.",
   Modules: "Modules",
   "Mettre à jour automatiquement": "Update automatically",
@@ -1075,8 +1292,6 @@ const en: Record<string, string> = {
   "Réseau électrique": "Grid",
   Recharge: "Charging",
   "{value} cette session": "{value} this session",
-  "Ou par son adresse": "Or by its address",
-  Produit: "Product",
   Disponible: "Available",
   "Câble branché": "Cable plugged in",
   "En charge": "Charging",
@@ -1238,7 +1453,6 @@ const en: Record<string, string> = {
   "Module Airzone": "Airzone module",
   "Appairé ailleurs": "Paired elsewhere",
   Appairer: "Pair",
-  "Appairer « {name} » avec Breezone": "Pair “{name}” with Breezone",
   "Saisissez le code HomeKit à 8 chiffres : celui qui vient de s'afficher sur l'écran de l'appareil s'il en a un, sinon celui imprimé sur l'appareil ou sa notice. Rien ne change dans l'application du fabricant : vos équipements restent configurés comme aujourd'hui.":
     "Type the 8-digit HomeKit code: the one just shown on the device's screen if it has one, else the one printed on the device or its manual. Nothing changes in the manufacturer's app: your equipment stays set up as it is.",
   "Démarrage de l'appairage…": "Starting the pairing…",
@@ -1329,23 +1543,7 @@ const en: Record<string, string> = {
     "The device goes in it as soon as it is created.",
   "Salon, Chambre parents…": "Living room, Main bedroom…",
   "Nom de la pièce": "Room name",
-  "« {name} » supprimée": "“{name}” deleted",
-  "Ses objets restent, sans pièce : vous pourrez les ranger ailleurs.":
-    "Its objects stay, without a room: you can put them elsewhere.",
   "Airzone · {name}": "Airzone · {name}",
-  "Pièces de la maison": "Rooms of the house",
-  "Les mêmes pièces pour tous les modules : climatisation, lumières, volets… L'ordre est celui des pages.":
-    "The same rooms for every module: air conditioning, lights, shutters… The order is the one of the pages.",
-  "Aucune pièce pour l'instant.": "No rooms yet.",
-  "Objets des modules": "Objects of the modules",
-  "Chaque module a ses propres objets, et parfois ses propres pièces : rangez-les dans celles de la maison.":
-    "Each module has its own objects, and sometimes its own rooms: put them in the rooms of the house.",
-  "Sans pièce seulement": "Without a room only",
-  "Tous les objets ont une pièce.": "Every object has a room.",
-  "Aucun objet pour l'instant : ajoutez un module.":
-    "No objects yet: add a module.",
-  "{n} objet": "{n} object",
-  "{n} objets": "{n} objects",
   Pièces: "Rooms",
   "Monter dans la liste": "Move up the list",
   "Descendre dans la liste": "Move down the list",
@@ -1377,6 +1575,7 @@ const en: Record<string, string> = {
     "The key is given to the Healthbox, which keeps it: Breezone does not store it.",
   "API locale de la Healthbox : aucun compte Renson nécessaire":
     "Local API of the Healthbox: no Renson account needed",
+  "toutes les 20 s": "every 20 s",
   "toutes les 30 s": "every 30 s",
   "débit d'air de la maison et de chaque bouche, profil, boost en cours, qualité de l'air et pièce la plus en demande ; avec la clé API : humidité, CO₂, COV et température de chaque pièce":
     "air flow of the house and of each valve, profile, current boost, air quality and the room most in demand; with the API key: humidity, CO₂, VOC and temperature of each room",
@@ -1463,7 +1662,6 @@ const en: Record<string, string> = {
   Pays: "Country",
   "Pour la météo et le soleil. Ajoutez le département ou la région s'il y a plusieurs villes du même nom. Vide : celle du compte Airzone.":
     "For the weather and the sun. Add the county or region if several cities have the same name. Empty: the one of the Airzone account.",
-  "Icône de « {name} »": "Icon of “{name}”",
   "Deviner d'après le nom": "Guess from the name",
   "Injection au réseau": "Grid export",
   "Soutirage du réseau": "Grid import",
@@ -1722,14 +1920,6 @@ const en: Record<string, string> = {
   "Le navigateur n'a pas donné votre position.":
     "The browser did not give your position.",
   "Où est la maison": "Where the home is",
-  "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone.":
-    "Used for the weather, sunrise and sunset, the solar production and the presence of the iPhones.",
-  "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison.":
-    "Click the map or move the pin. The circle is the zone where an iPhone is home.",
-  "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville.":
-    "Click the map where the home is. Without a pin, Breezone uses the centre of the city.",
-  "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur.":
-    "The map comes from OpenFreeMap, which sees the area shown. The address is looked up by a public service, then forgotten: only the city and the position stay, on your server.",
   "Utiliser ma position": "Use my position",
   "Revenir à la ville": "Back to the city",
   "N'importe qui": "Anyone",
@@ -2021,17 +2211,11 @@ const en: Record<string, string> = {
   "Coût réseau / gain solaire": "Grid cost / solar gain",
   "achetés au réseau / économisés ou revendus":
     "bought from the grid / saved or sold",
-  "Programmations Airzone actives": "Airzone schedules on",
-  "Désactivées par Breezone, sur toutes les installations : seuls les automatismes et les programmations de Breezone pilotent la climatisation. Réactivez-les pour qu'Airzone les exécute à nouveau, comme elles étaient.":
-    "Switched off by Breezone, on every installation: only Breezone's automations and schedules drive the climate. Switch them on for Airzone to run them again, as they were.",
   "Avec son port HomeKit : l'adresse IP, deux-points, puis le port (souvent dans l'application du fabricant, ou trouvé par la recherche).":
     "With its HomeKit port: the IP address, a colon, then the port (often in the maker's app, or found by the search).",
   "Autoconsommation / autonomie": "Self-consumption / autonomy",
   "de la production utilisée sur place / de la consommation couverte":
     "of the production used on site / of the consumption covered",
-  "Les noms, les groupes et les programmations de vos installations Airzone. La climatisation, elle, se pilote toujours en local.":
-    "The names, groups and schedules of your Airzone installations. The climate itself is always driven locally.",
-  "Gérer dans Modules › Airzone": "Manage in Modules › Airzone",
   "La couleur officielle des jours Tempo, publiée par RTE, pour les prix et les automatismes. Sans compte, Breezone lit un relais public.":
     "The official colour of the Tempo days, published by RTE, for the prices and automations. Without an account, Breezone reads a public relay.",
   "Créez un compte gratuit sur data.rte-france.com.":
@@ -2111,8 +2295,8 @@ const en: Record<string, string> = {
   Direct: "Live",
   "L'image de chaque caméra et sonnette, et leur dernier événement ; le direct pour celles qui ont un flux.":
     "The picture of each camera and doorbell, and their last event; the live view for those with a stream.",
-  "Aucune caméra : ajoutez une caméra générique ou Reolink dans Réglages › Modules, ou connectez un compte EZVIZ dans Réglages › Comptes et services.":
-    "No camera: add a generic or Reolink camera in Settings › Modules, or connect an EZVIZ account in Settings › Accounts and services.",
+  "Aucune caméra : ajoutez-en une dans Réglages › Modules.":
+    "No camera: add one in Settings › Modules.",
   "Caméras génériques": "Generic cameras",
   caméra: "camera",
   Flux: "Stream",
@@ -2165,7 +2349,6 @@ const en: Record<string, string> = {
     "The days read by Linky only have the whole home: their consumption counts in “Other uses”.",
   "Réseau, en relève": "Grid, as backup",
   "Changer les identifiants": "Change the credentials",
-  Synchroniser: "Synchronise",
   "Retirer le compte {name} ?": "Remove the {name} account?",
   "Breezone oublie ses identifiants. Ce qu'il a déjà lu reste ; ce qui en dépend s'arrête.":
     "Breezone forgets its credentials. What it already read stays; what depends on it stops.",
@@ -2178,7 +2361,6 @@ const en: Record<string, string> = {
   "Relevé par Enedis, le lendemain.": "Read by Enedis, the next day.",
   "Consommation Linky": "Linky consumption",
   "90 jours": "90 days",
-  "Comptes et services": "Accounts and services",
   "Surplus solaire : chauffer ou rafraîchir la maison":
     "Solar surplus: heat or cool the home",
   "Plutôt que de rendre le surplus au réseau, chauffer les pièces choisies quand il fait froid dehors, ou les rafraîchir quand il fait chaud, jusqu'à la température voulue ; tout remettre comme avant quand le surplus s'arrête.":
@@ -2196,18 +2378,13 @@ const en: Record<string, string> = {
   "Créer les {n} automatismes": "Create the {n} automations",
   "Créer l'automatisme": "Create the automation",
   "Retour aux recettes": "Back to the recipes",
-  "Cloud de Netatmo, par le compte lié (Réglages › Comptes et services) : en complément du local":
-    "Netatmo's cloud, through the linked account (Settings › Accounts and services): on top of the local",
+  "Cloud de Netatmo, par le compte lié : en complément du local":
+    "Netatmo's cloud, through the linked account: on top of the local",
   "toutes les minutes (le cloud limite les appels)":
     "every minute (the cloud limits the calls)",
-  "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
-    "the Ecometer's lines, and what the local lacks: shutters, plugs, lights missing from HomeKit",
-  "position et arrêt des volets, marche et arrêt, intensité":
-    "position and stop of the shutters, on and off, brightness",
   "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus.":
     "A device already there locally (same name and type, through HomeKit) is not added a second time: it stays driven locally, and goes through the cloud only for what the local cannot do (stopping a Legrand shutter midway) or when the local does not answer.",
   Compte: "Account",
-  "Réglages › Comptes et services": "Settings › Accounts and services",
   "Rapprochement avec vos appareils": "Matching with your devices",
   "Un appareil déjà présent en local n'est pas ajouté une seconde fois : reliez-le à son appareil local (il reste piloté en local, le cloud ne sert qu'à ce que le local ne sait pas faire), ou ignorez-le. {n} relié(s) sur {total}.":
     "A device already there locally is not added a second time: link it to its local device (it stays driven locally, the cloud only does what the local cannot), or ignore it. {n} linked out of {total}.",
@@ -2229,8 +2406,6 @@ const en: Record<string, string> = {
   "Le module les voit toujours, Breezone les laisse de côté. Rétablis, ils reviennent sans leur ancien historique.":
     "The module still sees them, Breezone leaves them out. Brought back, they return without their former history.",
   Rétablir: "Bring back",
-  "Désactivé : plus de synchronisation avec Airzone Cloud.":
-    "Off: no more sync with Airzone Cloud.",
   "Désactivé : les couleurs Tempo viennent du relais public.":
     "Off: the Tempo colours come from the public relay.",
   "Désactivé : plus de relevés Enedis ; ceux déjà lus restent.":
@@ -2243,11 +2418,6 @@ const en: Record<string, string> = {
     "Off: no more weather nor outdoor temperature; the automations that depend on them wait.",
   Actif: "On",
   "Activer {name}": "Turn on {name}",
-  "Un compte ou un service relie Breezone à internet, toujours en plus de ce qu'il lit en local : rien n'en dépend pour piloter la maison. Chacun se désactive sans être oublié ; les identifiants restent chiffrés sur ce serveur.":
-    "An account or a service links Breezone to the internet, always in addition to what it reads locally: nothing depends on it to drive the home. Each can be turned off without being forgotten; credentials stay encrypted on this server.",
-  "Rechercher un compte ou un service": "Search an account or a service",
-  "Aucun compte ni service ne correspond à « {query} ».":
-    "No account or service matches “{query}”.",
   "Vos caméras et sonnettes EZVIZ : leur dernier événement et son image, et les coups de sonnette pour les automatismes. Le même compte que l'application EZVIZ, sans clé développeur.":
     "Your EZVIZ cameras and doorbells: their last event and its picture, and the rings for the automations. The same account as the EZVIZ app, no developer key.",
   "Conseil : créez un second compte EZVIZ et partagez-lui vos appareils depuis l'application ; Breezone n'a pas le mot de passe de votre compte principal.":
@@ -2342,7 +2512,6 @@ const en: Record<string, string> = {
   Playlist: "Playlist",
   "Replier la playlist": "Fold the playlist",
   "Aucun favori.": "No favourite.",
-  "Ou sans adresse": "Or without an address",
   "Aucun matériel nécessaire : la table joue sur cet appareil (le navigateur) ou sur les enceintes des autres modules (Sonos…)":
     "No hardware needed: the table plays on this device (the browser) or on the speakers of the other modules (Sonos…)",
   "toutes les 3 s": "every 3 s",
@@ -2371,8 +2540,8 @@ const en: Record<string, string> = {
     "One source for the whole Sonos household: the surrounds, the sub and the second speaker of a stereo pair belong to their room. Separate or attach them from the devices above; the name given to a device becomes that of its Sonos room. Favourites are managed in the Sonos app.",
   "en ligne": "online",
   "hors ligne": "offline",
-  "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ":
-    "EZVIZ's cloud, through the linked account (Settings › Accounts and services), as the EZVIZ app does",
+  "Cloud d'EZVIZ, par le compte lié, comme l'application EZVIZ":
+    "EZVIZ's cloud, through the linked account, as the EZVIZ app does",
   "toutes les 8 s (pour les coups de sonnette)": "every 8 s (for the rings)",
   "caméras et sonnettes : en ligne, dernier événement (mouvement, personne, appel) et son image":
     "cameras and doorbells: online, last event (motion, person, call) and its picture",
@@ -2436,20 +2605,76 @@ const en: Record<string, string> = {
     "Tapo and recent Kasa devices ask for the e-mail address and password of the TP-Link account (the app's): they stay encrypted on the server.",
   "API locale de la caméra ou du NVR Reolink, avec son identifiant : aucun compte Reolink nécessaire":
     "Local API of the Reolink camera or NVR, with its login: no Reolink account needed",
-  "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image":
-    "each camera: motion and what caused it (person, vehicle, animal), doorbell rings, picture",
-  "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme.":
-    "A Reolink doorbell ring is a button press: it can trigger an automation.",
+  "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image, direct vidéo, état du projecteur":
+    "each camera: motion and what caused it (person, vehicle, animal), doorbell rings, picture, live video, state of the floodlight",
+  "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme. Pour le direct, activez RTSP dans l'application Reolink (Réglages › Réseau › Avancé › Ports) ; les caméras sur batterie n'en ont pas. Un flux principal en H.265 est remplacé par le sous-flux, lisible partout.":
+    "A Reolink doorbell ring is a button press: it can trigger an automation. For the live view, switch RTSP on in the Reolink app (Settings › Network › Advanced › Ports); battery cameras do not have it. A main stream in H.265 gives way to the sub-stream, which plays everywhere.",
+  "allumer et régler le projecteur, déclencher la sirène (arrêtée seule après 3 minutes)":
+    "switch and dim the floodlight, set off the siren (stopped by itself after 3 minutes)",
+  "API locale de la caméra ou de l'enregistreur Hikvision (ISAPI), avec un utilisateur de la caméra : aucun compte Hik-Connect nécessaire ; événements reçus aussitôt":
+    "Local API of the Hikvision camera or recorder (ISAPI), with a user of the camera: no Hik-Connect account needed; events received at once",
+  "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé (personne, véhicule, franchissement de ligne, intrusion)":
+    "each camera: picture, live video, motion and what caused it (person, vehicle, line crossing, intrusion)",
+  "Un utilisateur en lecture seule suffit, avec le droit de voir les événements. Les détections se règlent dans l'interface de la caméra. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte.":
+    "A read-only user is enough, with the right to see the events. What is detected is set in the camera's own pages. After a refused password, Breezone waits half an hour before trying again, so as not to lock the account.",
+  "Protocole ONVIF de la caméra, avec un utilisateur de la caméra : aucun compte du fabricant nécessaire ; événements reçus aussitôt":
+    "ONVIF protocol of the camera, with a user of the camera: no account of the maker needed; events received at once",
+  "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé selon le modèle (personne, véhicule, animal, franchissement de ligne, intrusion), coups de sonnette, positions enregistrées":
+    "each camera: picture, live video, motion and what caused it depending on the model (person, vehicle, animal, line crossing, intrusion), doorbell rings, saved positions",
+  "aller à une position enregistrée dans la caméra":
+    "go to a position saved in the camera",
+  "Activez ONVIF dans l'application de la caméra ; plusieurs marques demandent d'y créer un compte à part (Tapo : Paramètres avancés › Compte de la caméra). Une caméra Hikvision ou Reolink a son propre module, plus complet. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte.":
+    "Switch ONVIF on in the app of the camera; several brands ask for an account of its own there (Tapo: Advanced settings › Camera account). A Hikvision or Reolink camera has its own module, which does more. After a refused password, Breezone waits half an hour before trying again, so as not to lock the account.",
+  "API locale de l'enceinte (port 8090), sans compte et sans le cloud de Bose":
+    "Local API of the speaker (port 8090), without an account or the Bose cloud",
+  "lecture ou pause, volume, son coupé, titre, artiste, album ou station, pochette, position, présélections et entrées":
+    "playing or paused, volume, mute, title, artist, album or station, cover, position, presets and inputs",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, aléatoire et répétition, jouer une présélection ou une entrée, jouer un fichier":
+    "play and pause, volume, mute, next and previous track, shuffle and repeat, play a preset or an input, play a file",
+  "Les six présélections et les entrées (AUX, Bluetooth) sont les favoris de l'enceinte. Une présélection qui dépendait du cloud de Bose peut ne plus jouer depuis son arrêt. Les groupes d'enceintes SoundTouch ne sont pas repris.":
+    "The six presets and the inputs (AUX, Bluetooth) are the favourites of the speaker. A preset that relied on the Bose cloud may no longer play since it closed. Groups of SoundTouch speakers are not taken over.",
+  "API locale du Nuki Bridge (port 8080), associée par son bouton, sans compte":
+    "Local API of the Nuki Bridge (port 8080), paired with its button, without an account",
+  "état de chaque serrure et de chaque Opener, batterie, porte ouverte ou fermée, coups de sonnette":
+    "state of each lock and each Opener, battery, door open or closed, doorbell rings",
+  "verrouiller, déverrouiller, ouvrir la porte ; sur un Opener, l'ouverture à la sonnerie":
+    "lock, unlock, open the door; on an Opener, ring to open",
+  "Il faut un Nuki Bridge : une serrure connectée seulement en Wi-Fi ou en Thread n'a pas cette API (elle s'ajoute par Matter). Activez l'API HTTP dans l'application Nuki, gestion du bridge, puis appuyez sur le bouton du bridge pendant l'ajout. Un coup de sonnette de l'Opener est un appui de bouton : il peut déclencher un automatisme.":
+    "A Nuki Bridge is needed: a lock connected only by Wi-Fi or Thread does not have this API (it is added through Matter). Switch the HTTP API on in the Nuki app, bridge management, then press the button of the bridge while adding it. A ring at the Opener is a button press: it can trigger an automation.",
+  "Module LNK WiFi du programmateur, avec son mot de passe, sans compte":
+    "LNK WiFi module of the controller, with its password, without an account",
+  "zones en cours d'arrosage, capteur de pluie, pause pluie":
+    "zones being watered, rain sensor, rain delay",
+  "arroser une zone, arrêter l'arrosage, régler la pause pluie (0 à 14 jours)":
+    "water a zone, stop watering, set the rain delay (0 to 14 days)",
+  "Une zone allumée s'arrête seule après la durée choisie (6 minutes sinon). Le programmateur n'arrose qu'une zone à la fois et garde ses programmes. « Allumer toutes les prises » n'arrose jamais. Fermez l'application Rain Bird pendant l'ajout : le programmateur ne répond qu'à un appareil à la fois.":
+    "A zone switched on stops by itself after the time chosen (6 minutes otherwise). The controller waters one zone at a time and keeps its programmes. « Switch all the plugs on » never waters. Close the Rain Bird app while adding it: the controller answers one device at a time.",
+  "Protocole local UPnP / DLNA, sans compte : une source par lecteur":
+    "Local UPnP / DLNA protocol, without an account: one source per player",
+  "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, position":
+    "playing or paused, volume, mute, title, artist, album, cover, position",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, position, aléatoire et répétition, jouer un fichier":
+    "play and pause, volume, mute, next and previous track, position, shuffle and repeat, play a file",
+  "Pour les enceintes, amplis et lecteurs réseau sans module à eux. Une marque qui a son module (Sonos, Bose, HEOS, MusicCast…) n'est pas proposée ici. Si l'adresse IP seule ne suffit pas, donnez l'adresse complète de la description du lecteur. Beaucoup de lecteurs ne répondent pas quand ils sont en veille.":
+    "For the speakers, amplifiers and network players without a module of their own. A brand that has its module (Sonos, Bose, HEOS, MusicCast…) is not offered here. If the IP address alone is not enough, give the whole address of the description of the player. Many players do not answer while on standby.",
+  "API web de DSM sur le réseau local, avec un compte administrateur du NAS":
+    "Web API of DSM on the local network, with an administrator account of the NAS",
+  "toutes les minutes ; volumes et disques tous les quarts d'heure":
+    "every minute; volumes and disks every quarter of an hour",
+  "processeur, mémoire, débit réseau, température, occupation et état des volumes, température et état des disques":
+    "processor, memory, network rate, temperature, use and state of the volumes, temperature and state of the disks",
+  "Créez pour Breezone un compte administrateur sans double authentification : DSM ne donne ces mesures qu'aux administrateurs. Breezone ne redémarre ni n'éteint le NAS. Après un refus, il attend une demi-heure avant de réessayer, pour que le NAS ne bloque pas son adresse.":
+    "Create an administrator account without two-step sign-in for Breezone: DSM gives these measures to administrators only. Breezone neither restarts nor shuts down the NAS. After a refusal, it waits half an hour before trying again, so that the NAS does not block its address.",
   "toutes les 30 min": "every 30 min",
   "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain":
     "power expected now, production expected today, still to come and tomorrow",
-  "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse.":
-    "Breezone looks on the network for the products it can drive: Airzone WebServers, Shelly, V2C Trydan chargers, Hoymiles Wi-Fi sticks, Deye micro-inverters, Anker SOLIX plugs and meters, Philips Hue bridges, Delta Dore Tydom gateways, Renson Healthbox ventilation, HomeKit accessories (Legrand, VELUX…), ESPHome and Tasmota modules, Kasa plugs, Reolink cameras and LG, Samsung and Android TV TVs. Matter and Zigbee2MQTT servers and MQTT brokers included. Tapo plugs and bulbs are added by their address.",
   Capteurs: "Sensors",
   "Personne détectée": "Person detected",
   "Véhicule détecté": "Vehicle detected",
   "Animal détecté": "Animal detected",
   "Mouvement détecté": "Motion detected",
+  "Ligne franchie": "Line crossed",
+  "Intrusion détectée": "Intrusion detected",
   "Coup de sonnette": "Doorbell ring",
   "Aucune présence": "No presence",
   "Aucun mouvement": "No motion",
@@ -2480,11 +2705,10 @@ const en: Record<string, string> = {
     "Off: no production forecast; the automations that depend on it wait.",
   "{kwp} kWc · inclinaison {dec}° · orientation {az}°":
     "{kwp} kWp · tilt {dec}° · orientation {az}°",
-  "Service en ligne Forecast.Solar, réglé dans Réglages › Comptes et services : la prévision de production selon la météo":
-    "Forecast.Solar online service, set in Settings › Accounts and services: the production forecast from the weather",
-  "Ses panneaux (puissance, inclinaison, orientation) se règlent dans Comptes et services ; la prévision est faite pour la ville de l'installation.":
-    "Its panels (power, tilt, orientation) are set in Accounts and services; the forecast is made for the city of the installation.",
-  "Compte ou service": "Account or service",
+  "Service en ligne Forecast.Solar : la prévision de production selon la météo":
+    "Forecast.Solar online service: the production forecast from the weather",
+  "Ses panneaux (puissance, inclinaison, orientation) se règlent ici ; la prévision est faite pour la ville de l'installation.":
+    "Its panels (power, tilt, orientation) are set here; the forecast is made for the city of the installation.",
   "À 20 h, si la production prévue demain dépasse 10 kWh, prévenir pour y décaler lessives et recharges.":
     "At 8 pm, if tomorrow's expected production is above 10 kWh, notify to move laundry and charging to it.",
   "aujourd'hui": "today",
@@ -2496,8 +2720,8 @@ const en: Record<string, string> = {
   Prévue: "Expected",
   "Production, prévision et consommation toutes les 15 minutes":
     "Production, forecast and consumption every 15 minutes",
-  "Réglez Forecast.Solar dans Réglages › Comptes et services pour voir la production attendue.":
-    "Set up Forecast.Solar in Settings › Accounts and services to see the expected production.",
+  "Ajoutez Forecast.Solar dans Réglages › Modules pour voir la production attendue.":
+    "Add Forecast.Solar in Settings › Modules to see the expected production.",
   "Reste à produire": "Still to produce",
   "Selon la météo, l'orientation et la puissance des panneaux":
     "From the weather, the orientation and the power of the panels",
@@ -2631,11 +2855,7 @@ const en: Record<string, string> = {
     "Scan this QR code with the phone's camera to open Breezone on the server {server} with the username {name}.",
   "Partage impossible": "Sharing failed",
   "Connecter un téléphone pour {name}": "Connect a phone for {name}",
-  "Scannez ce QR code avec l'appareil photo du téléphone : l'application Breezone s'ouvre avec le serveur et l'identifiant remplis. Il ne reste qu'à saisir le mot de passe, qui n'est pas dans le QR code.":
-    "Scan this QR code with the phone's camera: the Breezone app opens with the server and the username filled in. Only the password is left to type; it is not in the QR code.",
   "Adresse du serveur": "Server address",
-  "L'adresse que le téléphone joint : celle du réseau local à la maison, ou l'adresse publique pour l'utiliser de partout.":
-    "The address the phone reaches: the one on the home network, or the public address to use it from anywhere.",
   "Cette adresse ne marche que sur cet ordinateur : mettez celle que le téléphone joint (par exemple http://192.168.1.20:8427).":
     "This address only works on this computer: put the one the phone reaches (for example http://192.168.1.20:8427).",
   "QR code de connexion": "Sign-in QR code",
@@ -2771,8 +2991,8 @@ const en: Record<string, string> = {
   "Désactivé : le module Anker SOLIX (cloud) s'arrête, la SolarBank n'est plus lue.":
     "Off: the Anker SOLIX (cloud) module stops, the SolarBank is no longer read.",
   "{email} : {n} SolarBank": "{email}: {n} SolarBank",
-  "Cloud d'Anker, par le compte lié (Réglages › Comptes et services) : la SolarBank n'a pas d'accès local":
-    "Anker's cloud, through the linked account (Settings › Accounts and services): the SolarBank has no local access",
+  "Cloud d'Anker, par le compte lié : la SolarBank n'a pas d'accès local":
+    "Anker's cloud, through the linked account: the SolarBank has no local access",
   "toutes les minutes": "every minute",
   "Service MyHoben, par l'identifiant du poêle (menu Wi-Fi) : le poêle n'a pas d'accès local":
     "MyHoben service, with the stove's identifier (Wi-Fi menu): the stove has no local access",
@@ -2794,8 +3014,8 @@ const en: Record<string, string> = {
     "opening, closing and stopping of the shutters, on, off and brightness of the lights",
   "WebSocket local de la passerelle Tydom (adresse MAC et mot de passe de la passerelle) : le cloud Delta Dore ne sert qu'à donner ce mot de passe, s'il n'est pas saisi":
     "Local WebSocket of the Tydom gateway (MAC address and password of the gateway): the Delta Dore cloud only gives that password, when it is not typed",
-  "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore (Réglages › Comptes et services), qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite.":
-    "The password is the gateway's, not the Delta Dore account's. It is often on no label: leave it empty and connect the Delta Dore account (Settings › Accounts and services), which gives it. The other devices (alarm, heating, sensors…) show in the diagnostic of the module, to be supported next.",
+  "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore, qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite.":
+    "The password is the gateway's, not the Delta Dore account's. It is often on no label: leave it empty and connect the Delta Dore account, which gives it. The other devices (alarm, heating, sensors…) show in the diagnostic of the module, to be supported next.",
   "Le compte de l'application Tydom, seulement pour le mot de passe de vos passerelles Tydom : Delta Dore le garde, il n'est sur aucune étiquette. Breezone le reçoit une fois, le garde chiffré, puis pilote les passerelles en local, sans le cloud.":
     "The account of the Tydom app, only for the password of your Tydom gateways: Delta Dore keeps it, it is on no label. Breezone gets it once, keeps it encrypted, then drives the gateways locally, without the cloud.",
   "Connectez ici le compte de l'application Tydom (e-mail et mot de passe).":
@@ -2936,6 +3156,8 @@ const en: Record<string, string> = {
     "Empty the playlist of deck {letter}?",
   "Tous ses titres sont retirés, celui qui joue aussi. Les fichiers restent dans la bibliothèque.":
     "All its titles are removed, the one playing too. The files stay in the library.",
+  "Lecture aléatoire": "Shuffle",
+  "Lecture aléatoire sur {letter}": "Shuffle on {letter}",
   "Vider la playlist": "Empty the playlist",
   "Glissez des titres de la bibliothèque ici, ou déposez des fichiers audio ou vidéo sur la platine.":
     "Drag titles of the library here, or drop audio or video files on the deck.",
@@ -3069,10 +3291,6 @@ const en: Record<string, string> = {
   "déclenché (événement)": "triggered (event)",
   minuterie: "timer",
   "programmation Airzone": "Airzone schedule",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures · dernière {when}.":
-    "Climate only. Saved in your Airzone account and run by Airzone, even when Breezone is stopped: so they cannot start a scene (create an automation, or use “At a set time” on the scene's card). Synced every hour · last {when}.",
-  "Climatisation seulement. Enregistrées dans votre compte Airzone et exécutées par Airzone, même quand Breezone est arrêté : elles ne peuvent donc pas lancer une scène (créez un automatisme, ou « À heure fixe » sur la carte de la scène). Synchronisées toutes les heures.":
-    "Climate only. Saved in your Airzone account and run by Airzone, even when Breezone is stopped: so they cannot start a scene (create an automation, or use “At a set time” on the scene's card). Synced every hour.",
   "Quand quelque chose se produit, Breezone agit tout seul : heure, soleil, surplus solaire, température… Une action peut lancer une scène.":
     "When something happens, Breezone acts on its own: time, sun, solar surplus, temperature… An action can start a scene.",
   "{days} au lever du soleil": "{days} at sunrise",
@@ -3092,8 +3310,6 @@ const en: Record<string, string> = {
     "A scene or an action, once, later: on any device, not only the climate.",
   Programmées: "Planned",
   "Lancer plus tard": "Start later",
-  "Ce qui se déclenche tout seul : à une heure, au soleil ou quand quelque chose se produit (automatismes de Breezone, pour tous les appareils et les scènes), et le planning de la climatisation enregistré chez Airzone.":
-    "What runs on its own: at a time, with the sun or when something happens (Breezone's automations, for every device and the scenes), and the climate schedule saved at Airzone.",
   "Une scène regroupe plusieurs actions. Lancez-la tout de suite, plus tard une seule fois (minuterie) ou à heure fixe (programmation).":
     "A scene groups several actions. Start it now, later just once (timer) or at a set time (schedule).",
   Poêles: "Stoves",
@@ -3267,35 +3483,43 @@ const en: Record<string, string> = {
     "Address not found: place the home on the map.",
   Chercher: "Search",
   "Votre compte": "Your account",
+  "Vous avez déjà une box domotique ?": "Do you already have a smart home hub?",
+  "Breezone reprend ses pièces et ses appareils, sans rien y changer.":
+    "Breezone copies its rooms and devices, and changes nothing on it.",
+  "L'appli sur votre téléphone": "The app on your phone",
+  "Les étapes passées restent dans « Premiers pas », sur la Vue d'ensemble.":
+    "The steps you skipped stay in “First steps”, on the Overview.",
+  "Ouvrir Breezone": "Open Breezone",
+  "Passer cette étape": "Skip this step",
+  "Aucun appareil trouvé sur ce réseau.": "No device found on this network.",
+  "Ajouter un autre appareil": "Add another device",
+  "À partir d'une sauvegarde complète (.tar)": "From a full backup (.tar)",
+  "Ses appareils sont gardés, sans pièce.":
+    "Its devices are kept, without a room.",
+  "Tous les appareils ont une pièce.": "Every device has a room.",
+  "Créer le compte administrateur": "Create the administrator account",
+  "À ranger · {n}": "To place · {n}",
+  "Rangés · {n}": "Placed · {n}",
+  "Accepter la pièce proposée": "Accept the suggested room",
+  "Accepter les {n} pièces proposées": "Accept the {n} suggested rooms",
+  "Tout sélectionner : {name}": "Select all: {name}",
+  "Mettre « {name} » dans « {room} »": "Put “{name}” in “{room}”",
+  "Mettre dans…": "Put in…",
+  Renommer: "Rename",
+  "Changer l'icône": "Change the icon",
+  "Adresse publique (facultatif)": "Public address (optional)",
+  "Sans elle, l'appli ne marche qu'à la maison.":
+    "Without it, the app only works at home.",
+  "Installez l'appli, puis scannez le code avec l'appareil photo du téléphone.":
+    "Install the app, then scan the code with the phone's camera.",
   "Vos appareils": "Your devices",
   "Vos pièces": "Your rooms",
   "Votre téléphone": "Your phone",
   "C'est prêt": "All set",
   "Recherche sur votre réseau…": "Searching your network…",
   "Chercher à nouveau": "Search again",
-  "Rien trouvé pour l'instant : vos appareils sont peut-être sur un autre réseau, ou demandent un compte.":
-    "Nothing found yet: your devices may be on another network, or need an account.",
-  "Mon appareil n'est pas dans la liste : parcourir les modules":
-    "My device is not in the list: browse the modules",
-  "L'appli Breezone pilote la maison depuis votre téléphone, chez vous ou à distance. Scannez le code avec l'appareil photo du téléphone : elle s'ouvre sur ce serveur, votre identifiant déjà rempli.":
-    "The Breezone app drives the home from your phone, at home or away. Scan the code with the phone's camera: it opens on this server, your username already filled in.",
-  "Trouvons vos appareils": "Let's find your devices",
-  "Breezone a cherché sur votre réseau local. Ajoutez ce que vous voulez piloter, le reste pourra venir plus tard.":
-    "Breezone searched your local network. Add what you want to drive; the rest can come later.",
-  "Rangez-les par pièce": "Put them in rooms",
-  "Créez vos pièces et mettez-y vos appareils : la maison se range d'elle-même.":
-    "Create your rooms and put your devices in them: the home arranges itself.",
-  "Breezone dans votre poche": "Breezone in your pocket",
-  "Installez l'appli et connectez-la à ce serveur en un geste.":
-    "Install the app and connect it to this server in one go.",
-  "C'est prêt !": "All set!",
-  "Votre maison vous attend. Les étapes qui restent sont rappelées dans « Premiers pas », en haut de la Vue d'ensemble.":
-    "Your home is waiting. The steps left are listed in “First steps”, at the top of the Overview.",
   "Étape {n} sur {total}": "Step {n} of {total}",
-  "Ajoutez ensuite une routine ou une automatisation : Breezone s'occupe du reste.":
-    "Then add a routine or an automation: Breezone takes care of the rest.",
   "Terminer plus tard": "Finish later",
-  "Découvrir ma maison": "Discover my home",
   Continuer: "Continue",
   "Recherche terminée · {n} trouvé": "Search done · {n} found",
   "Recherche terminée · {n} trouvés": "Search done · {n} found",
@@ -3586,8 +3810,8 @@ const en: Record<string, string> = {
   "Code de validation (s'il est demandé)": "Verification code (if asked)",
   "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne.":
     "Off: the devices keep the key already learnt; a device added later asks for its own.",
-  "HTTP local des appareils Meross, avec la clé du compte Meross (Réglages › Comptes et services) ou saisie ici : le cloud ne sert qu'à donner cette clé":
-    "Local HTTP of the Meross devices, with the key of the Meross account (Settings › Accounts and services) or entered here: the cloud only gives this key",
+  "HTTP local des appareils Meross, avec la clé du compte Meross ou saisie ici : le cloud ne sert qu'à donner cette clé":
+    "Local HTTP of the Meross devices, with the key of the Meross account or entered here: the cloud only gives this key",
   "marche et arrêt de chaque prise, puissance, tension et intensité des prises qui les mesurent, état, intensité, blanc et couleur des lumières, position des volets, porte de garage ouverte ou fermée":
     "on and off of each outlet, power, voltage and current of the plugs that measure them, state, brightness, white and colour of the lights, position of the shutters, garage door open or closed",
   "marche et arrêt, intensité, blanc et couleur, position et arrêt des volets, ouverture et fermeture de la porte de garage":
@@ -3655,8 +3879,8 @@ const en: Record<string, string> = {
     "Code received by e-mail (when asked)",
   "Désactivé : les appareils gardent le jeton déjà appris ; un appareil ajouté ensuite demande le sien.":
     "Off: the devices keep the token already learnt; a device added later asks for its own.",
-  "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi (Réglages › Comptes et services) ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois":
-    "Local miIO protocol (UDP 54321), encrypted with the token of the Xiaomi account (Settings › Accounts and services) or entered here; the description of each model comes from miot-spec.org, once",
+  "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois":
+    "Local miIO protocol (UDP 54321), encrypted with the token of the Xiaomi account or entered here; the description of each model comes from miot-spec.org, once",
   "marche et arrêt, puissance des prises qui la mesurent, intensité, blanc et couleur des lumières, vitesse, mode et oscillation des ventilateurs et purificateurs, position des rideaux, température, humidité, CO₂ et PM2,5":
     "on and off, power of the plugs that measure it, brightness, white and colour of the lights, speed, mode and oscillation of the fans and purifiers, position of the curtains, temperature, humidity, CO₂ and PM2.5",
   "marche et arrêt, intensité, blanc et couleur, vitesse, mode et oscillation, position et arrêt des rideaux":
@@ -3676,8 +3900,8 @@ const en: Record<string, string> = {
   "Désactivé : le module Home Connect s'arrête, les appareils gardent leur dernier état.":
     "Off: the Home Connect module stops, the devices keep their last state.",
   "{n} appareil(s)": "{n} device(s)",
-  "API officielle de Home Connect, avec l'application du compte (Réglages › Comptes et services) ; les changements arrivent en direct par son flux d'événements":
-    "Official API of Home Connect, with the application of the account (Settings › Accounts and services); changes come live through its stream of events",
+  "API officielle de Home Connect, avec l'application du compte ; les changements arrivent en direct par son flux d'événements":
+    "Official API of Home Connect, with the application of the account; changes come live through its stream of events",
   "état et temps restant du programme, porte, marche et arrêt, température du four, programme en cours, fin de programme":
     "state and time left of the program, door, on and off, oven temperature, running program, end of program",
   "marche et arrêt, programme à lancer, arrêt du programme":
@@ -3696,8 +3920,8 @@ const en: Record<string, string> = {
   "Clé secrète": "Secret key",
   "Désactivé : le module SwitchBot s'arrête, les appareils gardent leur dernier état.":
     "Off: the SwitchBot module stops, the devices keep their last state.",
-  "API officielle de SwitchBot, avec le jeton et la clé secrète du compte (Réglages › Comptes et services)":
-    "Official SwitchBot API, with the token and secret key of the account (Settings › Accounts and services)",
+  "API officielle de SwitchBot, avec le jeton et la clé secrète du compte":
+    "Official SwitchBot API, with the token and secret key of the account",
   "toutes les minutes, moins souvent au-delà de 5 appareils":
     "every minute, less often beyond 5 devices",
   "marche et arrêt et puissance des prises, position des rideaux et stores, température, humidité et CO₂, ouverture, mouvement, fuite d'eau, lumières, serrures":
@@ -3719,8 +3943,8 @@ const en: Record<string, string> = {
     "Code received by e-mail (leave empty the first time)",
   "Désactivé : le module Roborock s'arrête, les aspirateurs gardent leur dernier état.":
     "Off: the Roborock module stops, the vacuums keep their last state.",
-  "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois (Réglages › Comptes et services) ; les robots s'annoncent sur le port UDP 58866":
-    "Local network (TCP 58867), with the key the Roborock account gives once (Settings › Accounts and services); the robots announce themselves on UDP port 58866",
+  "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois ; les robots s'annoncent sur le port UDP 58866":
+    "Local network (TCP 58867), with the key the Roborock account gives once; the robots announce themselves on UDP port 58866",
   "état, batterie, puissance d'aspiration, erreur, surface et durée du dernier nettoyage":
     "state, battery, suction power, error, area and time of the last cleaning",
   "lancer, mettre en pause, arrêter, renvoyer à la base, localiser, puissance d'aspiration":
@@ -3747,8 +3971,8 @@ const en: Record<string, string> = {
     "Country of the account (two-letter code, FR by default)",
   "Désactivé : le module Ecovacs s'arrête, les aspirateurs gardent leur dernier état.":
     "Disabled: the Ecovacs module stops, the vacuums keep their last state.",
-  "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home (Réglages › Comptes et services)":
-    "Ecovacs cloud, with the account of the Ecovacs Home app (Settings › Accounts and services)",
+  "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home":
+    "Ecovacs cloud, with the account of the Ecovacs Home app",
   "état, batterie, puissance d'aspiration, erreur, surface et durée du nettoyage":
     "state, battery, suction power, error, area and time of the cleaning",
   "Aspirateurs Deebot de l'appli Ecovacs Home (T8 à T30, X1 à X8, N8 à N30, OZMO, Ultra…). Les tondeuses GOAT, les plus anciens Deebot et le nettoyage pièce par pièce viendront plus tard.":
@@ -3820,8 +4044,8 @@ const en: Record<string, string> = {
     "on and off of the relays; mode of the pilot-wire heaters",
   "Des relais câblés sur le fil pilote de radiateurs avec des diodes deviennent des radiateurs (case « fil pilote » de la source) : les relais 1 et 2 pilotent un radiateur, le premier pour l'alternance négative (Hors-gel), le second pour la positive (Arrêt). Un relais seul donne Confort et Hors-gel.":
     "Relays wired to the pilot wire of heaters through diodes become heaters (« pilot wire » box of the source): relays 1 and 2 drive one heater, the first for the negative half-wave (Frost guard), the second for the positive one (Off). A lone relay gives Comfort and Frost guard.",
-  "Cloud de Heatzy, avec le compte de l'appli Heatzy (Réglages › Comptes et services)":
-    "Heatzy cloud, with the account of the Heatzy app (Settings › Accounts and services)",
+  "Cloud de Heatzy, avec le compte de l'appli Heatzy":
+    "Heatzy cloud, with the account of the Heatzy app",
   "mode de chaque radiateur, planning, température de la pièce":
     "mode of each heater, schedule, room temperature",
   "mode (Confort, Éco, Hors-gel, Arrêt…) et retour au planning":
@@ -4063,6 +4287,480 @@ const en: Record<string, string> = {
   "« {name} » est compté une seule fois, par cette ligne.":
     "“{name}” is counted once, through this line.",
   "Pas affichée dans Énergie": "Not shown in Energy",
+  "{n} programmation(s) recopiée(s) et désactivée(s) chez Airzone":
+    "{n} schedule(s) copied and switched off in Airzone",
+  "Rendue à Airzone": "Given back to Airzone",
+  "Programmations de l'application Airzone": "Schedules of the Airzone app",
+  "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois.":
+    "Copy them into automations to set everything in Breezone. Each schedule copied is switched off in Airzone, so that it does not run twice.",
+  "Connectez votre compte Airzone (onglet « Compte Airzone ») pour lire ses programmations.":
+    "Connect your Airzone account (“Airzone account” tab) to read its schedules.",
+  désactivée: "off",
+  "À recopier à la main : {why}": "To copy by hand: {why}",
+  "Lues chez Airzone {when}": "Read from Airzone {when}",
+  "Recopier et désactiver chez Airzone ?": "Copy, and switch off in Airzone?",
+  "Breezone crée les automatismes, puis désactive ces programmations dans votre compte Airzone. Elles n'y sont pas supprimées : vous pourrez les rendre à Airzone d'ici.":
+    "Breezone creates the automations, then switches these schedules off in your Airzone account. They are not deleted there: you can give them back to Airzone from here.",
+  "Recopier en automatismes ({n})": "Copy into automations ({n})",
+  "Déjà recopiées": "Already copied",
+  "encore active chez Airzone": "still on in Airzone",
+  "Rendre « {name} » à Airzone ?": "Give “{name}” back to Airzone?",
+  "Ses automatismes sont désactivés, et la programmation est réactivée dans votre compte Airzone.":
+    "Its automations are switched off, and the schedule is switched on again in your Airzone account.",
+  "Rendre à Airzone": "Give back to Airzone",
+  "Confort matin et soir": "Comfort morning and evening",
+  "Éco nuit et journée": "Eco night and day",
+  "{label} : début": "{label}: start",
+  "{label} : fin": "{label}: end",
+  "Pendant ces heures": "During these hours",
+  "Le reste du temps": "The rest of the time",
+  "Matin, en semaine": "Morning, on weekdays",
+  "Soir, en semaine": "Evening, on weekdays",
+  "Samedi et dimanche": "Saturday and Sunday",
+  "Seulement si quelqu'un est à la maison": "Only if someone is home",
+  "Personne n'a encore dit s'il est à la maison : avec cette condition, rien ne se déclencherait.":
+    "Nobody has said yet whether they are home: with this condition, nothing would start.",
+  "Crée deux automatismes ordinaires, que vous pourrez modifier ensuite.":
+    "Creates two ordinary automations, which you can change afterwards.",
+  "Créer les automatismes": "Create the automations",
+  "Un appareil répond, ou non": "A device answers, or not",
+  répond: "answers",
+  "Dans un message de « Prévenir », {word} est remplacé par le nom de l'appareil. Plusieurs appareils perdus ensemble sont réunis en un seul message.":
+    "In a “Notify” message, {word} is replaced by the name of the device. Several devices lost together are told in a single message.",
+  appareil: "device",
+  "Un profil de confort au réveil et en soirée, un autre le reste du temps, avec d'autres heures le week-end. Crée deux automatismes, à ajuster.":
+    "One comfort profile when you wake up and in the evening, another the rest of the time, with other hours at the weekend. Creates two automations, to adjust.",
+  "Maison vide : profil Absent": "Empty home: Away profile",
+  "Quand le dernier quitte la maison, suivre le profil d'absence ; quand quelqu'un rentre, celui prévu à cette heure.":
+    "When the last one leaves, follow the away profile; when someone comes back, the one planned at that hour.",
+  "Être prévenu quand un appareil ne répond plus":
+    "Be told when a device stops answering",
+  "Une notification quand un appareil de la maison reste muet 30 min, et une autre à son retour.":
+    "A notification when a device of the home stays silent for 30 min, and another when it is back.",
+  "Appareils muets": "Silent devices",
+  "{word} ne répond plus": "{word} no longer answers",
+  "{word} répond de nouveau": "{word} answers again",
+  "Celui prévu à cette heure": "The one planned at this hour",
+  "Toute la maison": "The whole home",
+  "Ce profil change aussi le mode : dans une installation Airzone, il vaut pour tout le système, donc pour les autres pièces aussi.":
+    "This profile also changes the mode: in an Airzone installation it applies to the whole system, so to the other rooms too.",
+  "Suivre un profil de confort": "Follow a comfort profile",
+  "Un appareil ne répond plus": "A device no longer answers",
+  "N'importe quel appareil": "Any device",
+  "pendant {d}": "for {d}",
+  "Les enceintes et les téléviseurs, qu'on éteint, ne comptent que choisis par leur nom.":
+    "Speakers and TVs, which one switches off, only count when chosen by name.",
+  "Prévu maintenant : « {what} », par {rule}":
+    "Planned now: “{what}”, by {rule}",
+  "Prévu maintenant : « {what} »": "Planned now: “{what}”",
+  "Rien de prévu à cette heure.": "Nothing planned at this hour.",
+  "Aucun automatisme ne pilote ce radiateur.":
+    "No automation drives this heater.",
+  "Aucun automatisme ne pilote cette zone.": "No automation drives this zone.",
+  "Le planning du radiateur décide des heures de chauffe":
+    "The heater's own schedule decides when it heats",
+  "Il est réglé dans l'application du fabricant. Les profils de confort laissent ce radiateur tranquille tant qu'il est en mode Programme.":
+    "It is set in the maker's app. The comfort profiles leave this heater alone while it is in Schedule mode.",
+  "Un réglage fait à la main tient jusqu'au prochain automatisme. Ce qui est éteint le reste.":
+    "A setting made by hand holds until the next automation. What is off stays off.",
+  "{n} appareil(s) en échec": "{n} device(s) failed",
+  "Rien à régler : ce qui est éteint le reste.":
+    "Nothing to set: what is off stays off.",
+  "Profil appliqué": "Profile applied",
+  "Profils de confort": "Comfort profiles",
+  "Gérer les profils": "Manage the profiles",
+  Absent: "Away",
+  "Ne rien changer": "Change nothing",
+  "Comme le profil": "As the profile",
+  "{name} : exceptions par pièce": "{name}: exceptions by room",
+  "Les autres pièces suivent le profil.": "The other rooms follow the profile.",
+  "Pièce supprimée": "Deleted room",
+  "Dans cette pièce": "In this room",
+  "Un autre réglage": "Another setting",
+  Climatisation: "Cooling",
+  "Radiateurs à fil pilote": "Pilot-wire heaters",
+  "Ajouter une pièce…": "Add a room…",
+  "Ne pas changer": "Do not change",
+  "« {name} » ne règle rien : choisissez au moins un réglage.":
+    "“{name}” sets nothing: choose at least one setting.",
+  "Trois profils pour commencer : ajustez-les, puis enregistrez.":
+    "Three profiles to start with: adjust them, then save.",
+  "Aucun profil pour l'instant.": "No profile yet.",
+  "Mode des zones et clims": "Mode of the zones and air conditioners",
+  "Utilisé par {names}": "Used by {names}",
+  "+ Exception par pièce": "+ Exception by room",
+  "Mode « Ne pas changer » : chaque zone prend la température du mode en cours, chaud ou froid. Avec « Chaud » ou « Froid », le profil change aussi le mode ; dans une installation Airzone, il vaut pour tout le système.":
+    "“Do not change” mode: each zone takes the temperature of its current mode, heat or cool. With “Heat” or “Cool”, the profile also changes the mode; in an Airzone installation it applies to the whole system.",
+  "Un profil n'allume pas ce qui est éteint, sauf si un profil l'avait éteint.":
+    "A profile does not switch on what is off, unless a profile had switched it off.",
+  "Pour toute la maison. Ils se règlent dans Automatismes.":
+    "For the whole home. They are set in Automations.",
+  "Aucun automatisme ne suit encore un profil : partez d'une recette ci-dessus.":
+    "No automation follows a profile yet: start from a recipe above.",
+  "Sans heure fixe, donc hors des barres.":
+    "At no fixed time, so not on the bars.",
+  "Les conditions qui ne se savent qu'au moment venu (présence, mesure, appareil) sont supposées vraies.":
+    "The conditions only known when the time comes (presence, measure, device) are taken as true.",
+  "Ce que chaque appareil doit tenir. Quand les suivre, ce sont les automatismes qui le disent.":
+    "What each device has to hold. When to follow them is up to the automations.",
+  "Matin et soir": "Morning and evening",
+  "Ni chauffage ni climatisation dans cette maison.":
+    "No heating nor air conditioning in this home.",
+  "le profil de confort prévu à cette heure":
+    "the comfort profile planned at this hour",
+  "profil « {name} »": "profile “{name}”",
+  "Profil de confort": "Comfort profile",
+  "Ce qui se déclenche tout seul, pour tous les appareils et les scènes : à une heure, au soleil ou quand quelque chose se produit.":
+    "What starts by itself, for every device and scene: at a time, with the sun or when something happens.",
+  "Adresse ICS ou webcal de l'agenda, ou compte CalDAV (iCloud, Nextcloud) ; l'adresse et le mot de passe sont gardés chiffrés":
+    "ICS or webcal address of the calendar, or CalDAV account (iCloud, Nextcloud); the address and the password are kept encrypted",
+  "tous les quarts d'heure ; le début et la fin d'un événement sont vus en 30 s":
+    "every quarter of an hour; the beginning and the end of an event are seen within 30 s",
+  "événement en cours et temps avant sa fin, prochain événement et temps avant son début, sur deux mois ; un agenda par mot suivi":
+    "event in progress and time before its end, next event and time before its start, two months ahead; one calendar per word followed",
+  "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé.":
+    "To start before an event, take “Time before the next one” below 15 min. Two events that follow without a pause count as one. The title of the events is seen by the accounts that see this device: do not share it if it is private.",
+  "Données ouvertes d'OpenHolidays, sans compte":
+    "Open data of OpenHolidays, no account",
+  "tous les trois jours ; le jour change à minuit":
+    "every three days; the day changes at midnight",
+  "jour férié, week-end et vacances scolaires, aujourd'hui et demain, et le nombre de jours avant les prochaines vacances":
+    "public holiday, weekend and school holidays, today and tomorrow, and the number of days before the next school holidays",
+  "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont.":
+    "To follow a second school zone, add the module a second time. The school holidays are missing for Corsica, some overseas territories and Spain; their public holidays are there.",
+  "rien à faire": "nothing to do",
+  "Suivre l'import": "Follow the import",
+  "Lancer l'assistant": "Start the assistant",
+  "Revoir ce qu'il reste à faire": "See what is left to do",
+  "{n} chose à faire": "{n} thing to do",
+  "{n} choses à faire": "{n} things to do",
+  Bientôt: "Soon",
+  Source: "Source",
+  Sauvegarde: "Backup",
+  Rapport: "Report",
+  Choix: "Choice",
+  Import: "Import",
+  o: "B",
+  Ko: "kB",
+  Mo: "MB",
+  Go: "GB",
+  To: "TB",
+  "Choisir la sauvegarde": "Choose the backup",
+  "ou déposez ici le fichier .tar téléchargé":
+    "or drop the downloaded .tar file here",
+  "Clé de chiffrement": "Encryption key",
+  "Les sauvegardes récentes sont chiffrées. La clé est dans le kit de secours que Home Assistant vous a fait enregistrer, ou dans Paramètres › Système › Sauvegardes › Paramètres. Laissez vide si la vôtre ne l'est pas.":
+    "Recent backups are encrypted. The key is in the emergency kit Home Assistant had you save, or in Settings › System › Backups › Settings. Leave it empty if yours is not.",
+  "La clé ne déchiffre pas cette sauvegarde. Vérifiez-la dans le kit de secours : c'est celle de la sauvegarde, pas votre mot de passe Home Assistant.":
+    "The key does not decrypt this backup. Check it in the emergency kit: it is the key of the backup, not your Home Assistant password.",
+  "Obtenir la sauvegarde": "Get the backup",
+  "Dans Home Assistant : Paramètres › Système › Sauvegardes.":
+    "In Home Assistant: Settings › System › Backups.",
+  "« Sauvegarder maintenant », puis « Sauvegarde complète ».":
+    "“Back up now”, then a full backup.",
+  "Ouvrez la sauvegarde et choisissez « Télécharger ».":
+    "Open the backup and choose “Download”.",
+  "Envoyée, lecture en cours…": "Sent, being read…",
+  "{sent} sur {total}": "{sent} of {total}",
+  "Envoi de la sauvegarde": "Sending the backup",
+  "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu.":
+    "The history of Home Assistant, often the largest part, goes by unread.",
+  Repris: "Taken over",
+  "Module à installer": "Module to install",
+  "À ajouter": "To add",
+  "À reconnecter": "To reconnect",
+  "Non géré": "Not supported",
+  "Son adresse et ses accès sont repris":
+    "Its address and access are taken over",
+  "Le module est installé pendant l'import, avec ses accès":
+    "The module is installed during the import, with its access",
+  "Son compte est à reconnecter": "Its account is to be connected again",
+  "À associer de nouveau avec Breezone": "To pair again with Breezone",
+  "Son adresse ne peut pas être reprise": "Its address cannot be taken over",
+  "Pas encore géré par Breezone": "Not supported by Breezone yet",
+  "Breezone ne sait pas encore déplacer ce réseau. Gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone.":
+    "Breezone cannot move this network yet. Keep it on the former box meanwhile, or pair its devices again with the Zigbee of Breezone.",
+  "Pas encore": "Not yet",
+  "Le réseau est dans la clé USB : il suffit de la brancher sur la machine de Breezone. Les clés de sécurité ne sont pas reprises, recopiez-les dans Z-Wave JS UI.":
+    "The network is in the USB stick: just plug it into the machine of Breezone. The security keys are not taken over, copy them into Z-Wave JS UI.",
+  "Déplacer la clé": "Move the stick",
+  "Breezone s'ajoute comme box supplémentaire sur chaque appareil, sans rien retirer à l'ancienne. Il faut un code d'appairage par appareil.":
+    "Breezone is added to each device as one more hub, taking nothing from the former one. It takes one pairing code per device.",
+  "En parallèle": "Side by side",
+  "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
+    "ZHA cannot be taken over: these devices are to be paired again with the Zigbee of Breezone. The list will be waiting at the end.",
+  "À réappairer": "To pair again",
+  "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables.":
+    "The “thread” service was not found: without it, the Matter devices on Thread may stay out of reach.",
+  "Il manque le conteneur Zigbee de Breezone : ajoutez le service « zigbee » et le volume « radio_setup » à votre docker-compose.yml.":
+    "The Zigbee container of Breezone is missing: add the “zigbee” service and the “radio_setup” volume to your docker-compose.yml.",
+  "Le conteneur Zigbee est là : reste à activer le Zigbee depuis le module Zigbee2MQTT.":
+    "The Zigbee container is there: Zigbee is still to be turned on from the Zigbee2MQTT module.",
+  "Il manque le conteneur Z-Wave de Breezone : ajoutez le service « radio » et le volume « radio_setup » à votre docker-compose.yml.":
+    "The Z-Wave container of Breezone is missing: add the “radio” service and the “radio_setup” volume to your docker-compose.yml.",
+  "Le conteneur Z-Wave est là : reste à activer le Z-Wave depuis le module MQTT.":
+    "The Z-Wave container is there: Z-Wave is still to be turned on from the MQTT module.",
+  "Les conteneurs « matter » et « thread » n'ont pas été trouvés : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis ajoutez le module Matter. Il faut une machine Linux.":
+    "The “matter” and “thread” containers were not found: set COMPOSE_PROFILES=matter in the .env file, then add the Matter module. It takes a Linux machine.",
+  "Les conteneurs Matter sont là : reste à ajouter le module Matter.":
+    "The Matter containers are there: the Matter module is still to be added.",
+  "Breezone est prêt pour ce réseau.": "Breezone is ready for this network.",
+  "l'historique des mesures": "the history of the measures",
+  "les tableaux de bord": "the dashboards",
+  "les modules complémentaires": "the add-ons",
+  "appareils gérés sur {total}": "devices supported out of {total}",
+  "intégrations gérées sur {total}": "integrations supported out of {total}",
+  Intégrations: "Integrations",
+  "Chacune devient un module Breezone.": "Each becomes a Breezone module.",
+  "Réseaux radio": "Radio networks",
+  "Une clé radio ne sert qu'à une box à la fois : ces réseaux ne se copient pas.":
+    "A radio stick serves one box at a time: these networks cannot be copied.",
+  "Pas repris": "Not taken over",
+  "Mettre l'étage devant le nom de la pièce":
+    "Put the floor before the name of the room",
+  "existe déjà, fusionnée": "already exists, merged",
+  "Intégrations et leurs appareils": "Integrations and their devices",
+  "module installé": "module installed",
+  "compte à reconnecter": "account to reconnect",
+  "à associer": "to pair",
+  "adresse à donner": "address to give",
+  "Tout s'ajoute à cette maison, sans rien remplacer : un appareil que Breezone pilote déjà n'est pas ajouté une seconde fois.":
+    "Everything is added to this home, replacing nothing: a device Breezone already drives is not added twice.",
+  "Intégrations ajoutées avec leurs accès":
+    "Integrations added with their access",
+  "{n} sur {total}": "{n} of {total}",
+  "Appareils rangés dans leurs pièces": "Devices put in their rooms",
+  "en attente des appareils qui répondent": "waiting for the devices to answer",
+  "Reconnecter {name}": "Reconnect {name}",
+  "son accès ne se transfère pas : connectez-vous une fois":
+    "its access does not carry over: sign in once",
+  "Associer {name}": "Pair {name}",
+  "à associer une fois avec Breezone": "to pair once with Breezone",
+  Associer: "Pair",
+  "Ajouter {name}": "Add {name}",
+  "son adresse ne peut pas être reprise : cherchez-le sur le réseau":
+    "its address cannot be taken over: search for it on the network",
+  "Installer le module de {name}": "Install the module of {name}",
+  "Ajouter {name} à la main": "Add {name} by hand",
+  "Réseau Zigbee2MQTT": "Zigbee2MQTT network",
+  "gardez-le sur l'ancienne box en attendant, ou réappairez ses appareils avec le Zigbee de Breezone":
+    "keep it on the former box meanwhile, or pair its devices again with the Zigbee of Breezone",
+  "Avec le Zigbee de Breezone": "With the Zigbee of Breezone",
+  "Brancher la clé Z-Wave sur la machine de Breezone":
+    "Plug the Z-Wave stick into the machine of Breezone",
+  "quand vous arrêtez l'ancienne box": "when you stop the former box",
+  "Breezone devient une box de plus sur chacun, l'ancienne les garde":
+    "Breezone becomes one more hub on each, the former one keeps them",
+  "Fait : {task}": "Done: {task}",
+  "Voir la liste": "See the list",
+  "L'import s'est arrêté avant la fin. Ce qui est ajouté reste : relancez-le avec la même sauvegarde pour prendre la suite.":
+    "The import stopped before the end. What was added stays: start it again with the same backup to go on.",
+  "Ce qu'il reste à faire": "What is left to do",
+  "leurs appareils iront dans leur pièce dès qu'ils répondent, pendant sept jours":
+    "their devices go to their rooms as soon as they answer, for seven days",
+  automatique: "automatic",
+  "Cette liste reste dans Réglages › Breezone.":
+    "This list stays in Settings › Breezone.",
+  "Aucun import": "No import",
+  "Aucune maison n'a encore été importée ici.":
+    "No home was imported here yet.",
+  "Un administrateur peut importer une maison.":
+    "An administrator can import a home.",
+  "Import en cours…": "Import running…",
+  "Vous pouvez quitter cette page : l'import continue, et le résultat vous attendra dans Réglages › Breezone.":
+    "You can leave this page: the import goes on, and the result will be waiting in Settings › Breezone.",
+  "Continuer en arrière-plan": "Go on in the background",
+  "Import interrompu": "Import interrupted",
+  "Votre maison est arrivée": "Your home has arrived",
+  "L'ancienne box continue de fonctionner : arrêtez-la quand tout vous convient ici.":
+    "The former box keeps working: stop it once everything suits you here.",
+  "D'où venez-vous ?": "Where do you come from?",
+  "Choisissez la box dont vous reprenez la maison.":
+    "Choose the box whose home you are moving.",
+  "Lecture de la sauvegarde…": "Reading the backup…",
+  "Gardez cette page ouverte le temps de l'envoi.":
+    "Keep this page open while the file is sent.",
+  "Envoyez la sauvegarde de Home Assistant": "Send the Home Assistant backup",
+  Analyser: "Analyse",
+  "Voici ce que Breezone peut reprendre": "Here is what Breezone can take over",
+  "Maison « {name} » de Home Assistant {version}.":
+    "Home “{name}” of Home Assistant {version}.",
+  "Rien n'est encore importé.": "Nothing is imported yet.",
+  "Choisir quoi importer": "Choose what to import",
+  "Que voulez-vous importer ?": "What do you want to import?",
+  "Tout est coché, sauf ce qui demande une action de votre part.":
+    "Everything is ticked, except what needs something from you.",
+  Importer: "Import",
+  "étape {n} sur {total}": "step {n} of {total}",
+  "Voir lesquelles, et pourquoi": "See which ones, and why",
+  "scènes et automatisations reprises sur {total}":
+    "scenes and automations taken over out of {total}",
+  "Ce qui n'est pas repris vous sera rappelé à la fin, pour le refaire si besoin.":
+    "What is not taken over will be listed at the end, to make it again if needed.",
+  "chacune devient une routine": "each becomes a routine",
+  "{n} actions sur {total}": "{n} actions out of {total}",
+  "importées désactivées, à vérifier avant de les activer":
+    "imported disabled, to check before you enable them",
+  "Routines et automatisations": "Routines and automations",
+  "Revoir {n} scène": "Review {n} scene",
+  "Revoir {n} scènes": "Review {n} scenes",
+  "Ce qui n'a pas pu en être repris est à refaire si besoin":
+    "What could not be taken over is to be made again if needed",
+  "Revoir {n} automatisation, puis l'activer":
+    "Review {n} automation, then enable it",
+  "Revoir {n} automatisations, puis les activer":
+    "Review {n} automations, then enable them",
+  "Et {n} qui n'a pas pu être traduite, à refaire si besoin":
+    "And {n} that could not be translated, to make again if needed",
+  "Et {n} qui n'ont pas pu être traduites, à refaire si besoin":
+    "And {n} that could not be translated, to make again if needed",
+  "Elles sont arrivées désactivées": "They arrived disabled",
+  "Pas de traduction possible, à refaire si besoin":
+    "No translation possible, to make again if needed",
+  "automatisation désactivée": "disabled automation",
+  "automatisations désactivées": "disabled automations",
+  "{n} scène ou automatisation attend ses appareils":
+    "{n} scene or automation waits for its devices",
+  "{n} scènes ou automatisations attendent leurs appareils":
+    "{n} scenes or automations wait for their devices",
+  "création dès que les appareils sont là, pendant trente jours":
+    "made as soon as their devices are here, for thirty days",
+  Automatisations: "Automations",
+  routine: "routine",
+  routines: "routines",
+  "Demande d'intégrations : {names}": "Integration request: {names}",
+  "Bonjour,": "Hello,",
+  "Ces intégrations manquent dans Breezone :":
+    "These integrations are missing in Breezone:",
+  "Informations techniques, pour nous aider :":
+    "Technical information, to help us:",
+  "Scènes reprises": "Scenes taken over",
+  "Automatisations reprises": "Automations taken over",
+  "Intégrations gérées (module et version, appareils) :":
+    "Supported integrations (module and version, devices):",
+  "réseau radio": "radio network",
+  "à reconnecter": "to reconnect",
+  "Cette page n'a pas pu s'afficher": "This page could not be shown",
+  "Breezone vient peut-être d'être mis à jour. Votre maison continue de fonctionner.":
+    "Breezone may just have been updated. Your home keeps working.",
+  "Recharger la page": "Reload the page",
+  "Autres modules installés": "Other modules installed",
+  Objet: "Subject",
+  Message: "Message",
+  "Message copié": "Message copied",
+  "Demander des intégrations": "Request integrations",
+  "Votre messagerie s'ouvre avec ce message. Rien ne part sans vous, et vous pouvez le modifier avant.":
+    "Your mail app opens with this message. Nothing is sent without you, and you can change it first.",
+  "Seulement des marques, des modèles, des versions et des nombres : ni nom de pièce ou d'appareil, ni adresse, ni identifiant.":
+    "Only brands, models, versions and numbers: no room or device name, no address, no credentials.",
+  "Ce message est long : votre messagerie en ouvre une version raccourcie. Pour tout envoyer, copiez-le.":
+    "This message is long: your mail program opens a shortened version. To send it all, copy it.",
+  "Copier le message": "Copy the message",
+  "Ouvrir ma messagerie": "Open my mail app",
+  "{n} intégration n'est pas encore gérée":
+    "{n} integration is not supported yet",
+  "{n} intégrations ne sont pas encore gérées":
+    "{n} integrations are not supported yet",
+  "Dites-le-nous : les plus demandées passent en premier.":
+    "Tell us: the most requested come first.",
+  "Demander cette intégration": "Request this integration",
+  "Demander ces intégrations": "Request these integrations",
+  "{n} intégration pas encore gérée": "{n} integration not supported yet",
+  "{n} intégrations pas encore gérées": "{n} integrations not supported yet",
+  "les plus demandées passent en premier": "the most requested come first",
+  Demander: "Request",
+  "{n} scène": "{n} scene",
+  "{n} scènes": "{n} scenes",
+  "{n} automatisation": "{n} automation",
+  "{n} automatisations": "{n} automations",
+  "pièce sur {floors} étages": "room on {floors} floors",
+  "pièces sur {floors} étages": "rooms on {floors} floors",
+  pièce: "room",
+  pièces: "rooms",
+  "Voir la dernière": "See the last one",
+  "Voir les {n} autres": "See the {n} others",
+  "{n} intégration": "{n} integration",
+  "{n} intégrations": "{n} integrations",
+  "{n} créée": "{n} created",
+  "{n} créées": "{n} created",
+  "{n} fusionnée": "{n} merged",
+  "{n} fusionnées": "{n} merged",
+  "Réappairer {n} appareil ZHA": "Pair {n} ZHA device again",
+  "Réappairer {n} appareils ZHA": "Pair {n} ZHA devices again",
+  "Ajouter {n} appareil Matter": "Add {n} Matter device",
+  "Ajouter {n} appareils Matter": "Add {n} Matter devices",
+  "Refaire {n} automatisation": "Make {n} automation again",
+  "Refaire {n} automatisations": "Make {n} automations again",
+  "appareil ajouté": "device added",
+  "appareils ajoutés": "devices added",
+  "rangé dans sa pièce": "put in its room",
+  "rangés dans leur pièce": "put in their rooms",
+  "{n} intégration était déjà dans cette maison : elle n'a pas été ajoutée une seconde fois.":
+    "{n} integration was already in this home: it was not added twice.",
+  "{n} intégrations étaient déjà dans cette maison : elles n'ont pas été ajoutées une seconde fois.":
+    "{n} integrations were already in this home: they were not added twice.",
+  "{n} module n'a pas encore répondu": "{n} module has not answered yet",
+  "{n} modules n'ont pas encore répondu": "{n} modules have not answered yet",
+  "Importer {n} appareil": "Import {n} device",
+  "Importer {n} appareils": "Import {n} devices",
+  "Votre ancienne box": "Your former box",
+  "Importer depuis une autre box domotique":
+    "Import from another home automation box",
+  "S'ajoute à cette maison, sans rien remplacer.":
+    "Added to this home, without replacing anything.",
+  "{n} téléviseur": "{n} TV",
+  "{n} téléviseurs": "{n} TVs",
+  "Importer depuis une autre box": "Import from another box",
+  "Dernier import le {date}": "Last import on {date}",
+  "Mesures en {unit}": "Measures in {unit}",
+  "Autres mesures": "Other measures",
+  "Ne répond plus. Dernier relevé : {date}.":
+    "No longer answers. Last reading: {date}.",
+  "Ne répond plus.": "No longer answers.",
+  "Dernier relevé {when}": "Last reading {when}",
+  "Ouvrir ses commandes": "Open its controls",
+  "Réglages de l'appareil": "Device settings",
+  "Cette pièce n'est pas dans cette maison.": "This room is not in this home.",
+  "Aucun appareil de cette pièce ne donne de mesure à tracer.":
+    "No device in this room gives a measure to draw.",
+  "Afficher aussi": "Also show",
+  "Connecter le compte {name}": "Connect the {name} account",
+  "Modèles compatibles": "Compatible models",
+  "Les appareils trouvés sur votre réseau, ou par leur marque.":
+    "The devices found on your network, or by their brand.",
+  "Rechercher une marque ou un appareil": "Search for a brand or a device",
+  Catégories: "Categories",
+  "Trouvés sur votre réseau": "Found on your network",
+  "Masquer les appareils déjà ajoutés": "Hide the devices already added",
+  "Afficher les appareils déjà ajoutés ({n})":
+    "Show the devices already added ({n})",
+  "Tous les modules": "All modules",
+  "Aucun module.": "No module.",
+  "Ses appareils disparaissent de Breezone, avec leurs réglages, et son compte est oublié. Le matériel n'est pas modifié.":
+    "Its devices disappear from Breezone, with their settings, and its account is forgotten. The hardware is not changed.",
+  "Compte {name}": "{name} account",
+  Service: "Service",
+  Services: "Services",
+  Climat: "Climate",
+  "Son et TV": "Sound and TV",
+  "Choisir l'offre du contrat": "Choose the contract's offer",
+  "Débit, temps de réponse et coupures":
+    "Download and upload speed, response time and outages",
+  "Rechercher un bloc": "Search for a block",
+  Coupure: "Outage",
+  "Internet accessible": "Internet reachable",
+  "Temps de réponse": "Response time",
+  "Débit descendant": "Download",
+  "Débit montant": "Upload",
+  "Connexion internet": "Internet connection",
+  "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon":
+    "Remote of the Fire TV (port 8080, as Amazon's Fire TV app): paired with the 4-digit code the TV shows, without an Amazon account",
+  "allumé ou en veille, applications installées ; avec le débogage ADB : application en cours et lecture":
+    "on or in standby, apps installed; with ADB debugging: current app and playback",
+  "allumage et mise en veille, application à lancer, touches de la télécommande":
+    "wake and standby, app to open, remote keys",
+  "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille.":
+    "For a sure state, the current app and the volume keys, turn on ADB debugging (Settings › My Fire TV › Developer options), then answer “Always allow” to the question shown once on the TV. Without it, a Fire TV turned on with its remote may stay shown in standby.",
 }
 
 export default en

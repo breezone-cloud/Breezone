@@ -1,0 +1,18 @@
+{
+  "trait": "voice.speech",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Annonces vocales", "en": "Spoken announcements", "es": "Anuncios de voz" },
+  "state": [],
+  "actions": [
+    { "name": "say", "label": { "fr": "Annoncer", "en": "Announce", "es": "Anunciar" }, "params": [
+      { "name": "text", "type": "string", "label": { "fr": "Texte à dire", "en": "Text to say", "es": "Texto que decir" } }
+    ] }
+  ],
+  "ui": {
+    "kind": "speaker",
+    "card": [
+      {"widget": "text", "action": "say", "param": "text"}
+    ]
+  }
+}

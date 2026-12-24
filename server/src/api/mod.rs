@@ -6,6 +6,7 @@ mod automations;
 mod catalog;
 mod charging;
 mod cloud;
+mod comfort;
 mod dashboard;
 pub(crate) mod energy;
 mod federation;
@@ -17,10 +18,13 @@ mod live;
 mod mcp;
 pub mod media;
 mod modules;
+pub mod moving;
 mod mqtt;
 pub(crate) mod price;
 mod push;
 pub(crate) use automations::sees as sees_rule;
+pub(crate) use price::tariffs_of_home;
+mod radio_state;
 pub mod relay;
 mod routines;
 mod schedules;
@@ -71,7 +75,10 @@ pub fn router() -> Router<AppState> {
         .route("/api/media", post(media::upload).layer(axum::extract::DefaultBodyLimit::max(media::MAX_BYTES + 1)))
         .route("/api/media/settings", get(media::settings).put(media::save_settings))
         .route("/api/import/analyze", post(import::analyze).layer(axum::extract::DefaultBodyLimit::disable()))
+        .route("/api/import/last", get(moving::last))
+        .route("/api/import/last/tasks/{key}", put(moving::set_task))
         .route("/api/import/{id}", get(import::report).delete(import::forget))
+        .route("/api/import/{id}/run", post(moving::run))
         .route("/api/version", get(version))
         // First start & authentication
         .route("/api/setup", get(account::setup_status).post(account::setup))
@@ -171,6 +178,8 @@ pub fn router() -> Router<AppState> {
         // Schedules of the Airzone app (Airzone Cloud)
         .route("/api/airzone/schedules", get(schedules::list).post(schedules::create))
         .route("/api/airzone/schedules/sync", post(schedules::sync))
+        .route("/api/airzone/schedules/copy", get(schedules::copies).post(schedules::copy))
+        .route("/api/airzone/schedules/restore", post(schedules::restore))
         .route("/api/airzone/schedules/enabled", put(schedules::set_all_enabled))
         .route("/api/airzone/schedules/{cloud_id}/{id}", put(schedules::update).delete(schedules::delete))
         .route("/api/airzone/schedules/{cloud_id}/{id}/enabled", put(schedules::set_enabled))
@@ -201,6 +210,11 @@ pub fn router() -> Router<AppState> {
         .route("/api/charging/profiles", get(charging::list_profiles).post(charging::create_profile))
         .route("/api/charging/profiles/{id}", put(charging::update_profile).delete(charging::delete_profile))
         .route("/api/charging/automations", get(charging::automations))
+        .route("/api/comfort/profiles", get(comfort::list_profiles).post(comfort::create_profile))
+        .route("/api/comfort/profiles/{id}", put(comfort::update_profile).delete(comfort::delete_profile))
+        .route("/api/comfort/plan", get(comfort::plan))
+        .route("/api/comfort/apply", post(comfort::apply))
+        .route("/api/devices/{id}/comfort", get(comfort::device))
         .route("/api/devices/{id}/charging", get(charging::get))
         .route("/api/devices/{id}/charging/now", post(charging::charge_now).delete(charging::cancel_now))
         .route("/api/devices/{id}/charging/current", put(charging::set_takes_current))

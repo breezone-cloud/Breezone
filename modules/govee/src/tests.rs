@@ -148,6 +148,7 @@ fn nothing_leaks_between_two_installations() {
     assert_eq!(a.describe().unwrap().model, "Govee H6199");
     a.act("light", "light", "set", &set(json!({"on": false}))).unwrap();
     assert!(theirs.orders.borrow().is_empty());
+    assert!(Govee::open(json!({"host": "10.0.0.50", "device_id": "1f80c53232367250"}), None).is_ok_and(|g| g.read().is_ok()), "as Breezone keeps it");
     // Their light now at our address: refused once its id is known.
     let pinned = Govee::open(json!({"host": "10.0.0.60", "device_id": "1F:80:C5:32:32:36:72:50"}), None).unwrap();
     assert!(matches!(pinned.read(), Err(Error::Unreachable(e)) if e.contains("address changed")));

@@ -8,8 +8,10 @@ pub enum Fate {
     Module(&'static str),
     /// A radio network: moved or paired again, never copied (see `Radio`).
     Radio(Radio),
-    /// Breezone itself does it (Airzone).
-    Builtin,
+    /// An Airzone WebServer, which Breezone drives itself.
+    Webserver,
+    /// The Airzone account, connected to Breezone itself.
+    AirzoneAccount,
     /// Nothing to take over: a tool of the box, not a device.
     Ignored,
 }
@@ -23,6 +25,9 @@ pub enum Radio {
     Matter,
 }
 
+/// A network of its own, whose devices come through another integration.
+pub const ZIGBEE2MQTT: &str = "zigbee2mqtt";
+
 const MODULES: &[(&str, &str)] = &[
     // Weather, energy, services
     ("met", "met"),
@@ -35,6 +40,14 @@ const MODULES: &[(&str, &str)] = &[
     ("pvpc_hourly_pricing", "pvpc"),
     ("entsoe", "entsoe"),
     ("linky", "linky"),
+    ("remote_calendar", "agenda"),
+    ("caldav", "agenda"),
+    ("google", "agenda"),
+    ("workday", "holidays"),
+    ("holiday", "holidays"),
+    ("telegram_bot", "telegram"),
+    ("ping", "network_presence"),
+    ("speedtestdotnet", "internet"),
     // Protocols and hubs
     ("mqtt", "mqtt"),
     ("tuya", "tuya"),
@@ -74,8 +87,12 @@ const MODULES: &[(&str, &str)] = &[
     ("homewizard", "homewizard"),
     ("nut", "nut"),
     ("smlight", "smlight"),
+    ("synology_dsm", "synology_dsm"),
+    ("nuki", "nuki"),
+    ("rainbird", "rainbird"),
     // TV and audio
     ("sonos", "sonos"),
+    ("cast", "google_cast"),
     ("androidtv_remote", "androidtv"),
     ("braviatv", "androidtv"),
     ("philips_js", "androidtv"),
@@ -86,20 +103,41 @@ const MODULES: &[(&str, &str)] = &[
     ("denonavr", "denonavr"),
     ("heos", "heos"),
     ("yamaha_musiccast", "musiccast"),
+    ("soundtouch", "soundtouch"),
+    ("alexa_devices", "alexa"),
+    ("alexa_media", "alexa"),
+    ("dlna_dmr", "dlna"),
     // Cameras
     ("generic", "generic_camera"),
-    ("onvif", "generic_camera"),
+    ("onvif", "onvif"),
     ("mjpeg", "generic_camera"),
     ("tapo_control", "generic_camera"),
     ("reolink", "reolink"),
+    ("hikvision", "hikvision"),
     ("ezviz", "ezviz"),
     ("unifiprotect", "unifiprotect"),
+    ("ring", "ring"),
+    ("blink", "blink"),
     // Heating, appliances
+    ("nest", "nest"),
     ("netatmo", "netatmo"),
     ("gree", "gree"),
+    ("midea_ac", "midea"),
+    ("midea_ac_lan", "midea"),
+    ("mitsubishi_wf_rac", "mitsubishi_heavy"),
+    ("dyson_local", "dyson"),
+    ("dyson_cloud", "dyson_cloud"),
+    ("philips_airpurifier_coap", "philips_air"),
     ("daikin", "daikin"),
+    ("daikin_onecta", "daikin_onecta"),
     ("renson", "renson"),
     ("heatzy", "heatzy"),
+    ("tado", "tado"),
+    ("melcloud", "melcloud"),
+    ("melcloud_home", "melcloud_home"),
+    ("melcloudhome", "melcloud_home"),
+    ("panasonic_cc", "panasonic"),
+    ("sensibo", "sensibo"),
     ("home_connect", "homeconnect"),
     ("lg_thinq", "lg_thinq"),
     ("smartthinq_sensors", "lg_thinq"),
@@ -115,7 +153,7 @@ const MODULES: &[(&str, &str)] = &[
     ("tesla_wall_connector", "tesla_wall_connector"),
 ];
 
-/// The box's own tools, its hardware, its phones: nothing to take over.
+/// The box's own tools, its hardware, its phones, the router of the network: nothing to take over.
 const IGNORED: &[&str] = &[
     "backup",
     "bluetooth",
@@ -135,6 +173,7 @@ const IGNORED: &[&str] = &[
     "shopping_list",
     "sun",
     "thread",
+    "upnp",
     "usb",
 ];
 
@@ -143,7 +182,8 @@ pub fn fate(domain: &str) -> Option<Fate> {
         "zha" => return Some(Fate::Radio(Radio::Zha)),
         "zwave_js" => return Some(Fate::Radio(Radio::ZwaveJs)),
         "matter" => return Some(Fate::Radio(Radio::Matter)),
-        "airzone" | "airzone_cloud" => return Some(Fate::Builtin),
+        "airzone" => return Some(Fate::Webserver),
+        "airzone_cloud" => return Some(Fate::AirzoneAccount),
         _ => {}
     }
     if IGNORED.contains(&domain) {
@@ -155,6 +195,16 @@ pub fn fate(domain: &str) -> Option<Fate> {
 /// A device that Zigbee2MQTT gives Home Assistant through MQTT (`zigbee2mqtt_0x…`).
 pub fn is_zigbee2mqtt(identifiers: &[(String, String)]) -> bool {
     identifiers.iter().any(|(domain, id)| domain == "mqtt" && id.starts_with("zigbee2mqtt_"))
+}
+
+/// The module that drives the devices of a radio network once they are here; `None` for Z-Wave, which
+/// goes through the MQTT broker with others.
+pub fn module_of(radio: Radio) -> Option<&'static str> {
+    match radio {
+        Radio::Zigbee2mqtt | Radio::Zha => Some("zigbee2mqtt"),
+        Radio::Matter => Some("matter"),
+        Radio::ZwaveJs => None,
+    }
 }
 
 #[cfg(test)]
@@ -177,6 +227,8 @@ mod tests {
         }
         assert_eq!(fate("zha"), Some(Fate::Radio(Radio::Zha)));
         assert_eq!(fate("hue"), Some(Fate::Module("hue")));
-        assert_eq!(fate("ring"), None);
+        assert_eq!(fate("upnp"), Some(Fate::Ignored), "the router");
+        assert_eq!(fate("ring"), Some(Fate::Module("ring")));
+        assert_eq!(fate("not_a_brand"), None);
     }
 }

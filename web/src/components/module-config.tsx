@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2, Plus, Save } from "lucide-react"
 import { toast } from "sonner"
 import { api, type DriverInfo, type SourceView } from "@/lib/api"
+import { ADD_PRODUCT, type Adding } from "@/lib/adding"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -15,6 +17,13 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 type Field = DriverInfo["config"][number]
 
@@ -54,6 +63,36 @@ function missing(fields: Field[], values: Record<string, string>) {
   )
 }
 
+/** A field with a few values: a list. One set otherwise before stays offered. */
+function ChoiceField({
+  id,
+  choices,
+  value,
+  onChange,
+}: {
+  id: string
+  choices: NonNullable<Field["choices"]>
+  value: string
+  onChange: (value: string) => void
+}) {
+  const known = choices.some((c) => String(c.value) === value)
+  return (
+    <Select value={value || String(choices[0].value)} onValueChange={onChange}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {value && !known && <SelectItem value={value}>{value}</SelectItem>}
+        {choices.map((c) => (
+          <SelectItem key={c.value} value={String(c.value)}>
+            {c.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function Fields({
   fields,
   values,
@@ -76,27 +115,36 @@ function Fields({
           // Bottom-aligned: a label on two lines does not push its field below its neighbour's.
           <div key={f.name} className="grid content-end gap-1.5">
             <Label htmlFor={`${id}-${f.name}`}>{f.label}</Label>
-            <Input
-              id={`${id}-${f.name}`}
-              type={f.type === "password" ? "password" : "text"}
-              inputMode={
-                f.type === "number"
-                  ? "decimal"
-                  : f.type === "integer"
-                    ? "numeric"
-                    : undefined
-              }
-              autoComplete={f.type === "password" ? "new-password" : "off"}
-              value={values[f.name] ?? ""}
-              placeholder={
-                f.type === "password" && keptSecrets
-                  ? t("inchangé")
-                  : f.optional
-                    ? t("facultatif")
-                    : undefined
-              }
-              onChange={(e) => onChange(f.name, e.target.value)}
-            />
+            {f.choices?.length ? (
+              <ChoiceField
+                id={`${id}-${f.name}`}
+                choices={f.choices}
+                value={values[f.name] ?? ""}
+                onChange={(v) => onChange(f.name, v)}
+              />
+            ) : (
+              <Input
+                id={`${id}-${f.name}`}
+                type={f.type === "password" ? "password" : "text"}
+                inputMode={
+                  f.type === "number"
+                    ? "decimal"
+                    : f.type === "integer"
+                      ? "numeric"
+                      : undefined
+                }
+                autoComplete={f.type === "password" ? "new-password" : "off"}
+                value={values[f.name] ?? ""}
+                placeholder={
+                  f.type === "password" && keptSecrets
+                    ? t("inchangé")
+                    : f.optional
+                      ? t("facultatif")
+                      : undefined
+                }
+                onChange={(e) => onChange(f.name, e.target.value)}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -121,6 +169,7 @@ export function AddWithConfig({
   deviceId,
   mac,
   note,
+  plain,
   onDone,
   onCancel,
 }: {
@@ -131,8 +180,10 @@ export function AddWithConfig({
   /** The MAC the scan found, for a module that asks for it (a Tydom). */
   mac?: string | null
   note?: string | null
+  /** Alone on its page: without a frame, a title nor a way to cancel. */
+  plain?: boolean
   onDone: (s: SourceView) => void
-  onCancel: () => void
+  onCancel?: () => void
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => ({
     ...(host ? { host } : {}),
@@ -140,31 +191,47 @@ export function AddWithConfig({
   }))
   const fields = info.config.filter((f) => f.name !== "device_id")
   const add = useMutation({
-    mutationFn: () =>
+    mutationKey: ADD_PRODUCT,
+    mutationFn: (p: Adding) =>
       api.createSource({
-        driver: info.id,
+        driver: p.driver,
         // A module whose form asks a name (one source per camera) is named by it.
         name: values.name?.trim() || name,
         config: {
           ...configOf(fields, values),
-          ...(deviceId ? { device_id: deviceId } : {}),
+          ...(p.device_id ? { device_id: p.device_id } : {}),
         },
       }),
     onSuccess: onDone,
-    onError: (e) => toast.error(errorText(e)),
+    // Said in the form; once it is closed, only a message can tell it.
+    onError: (e) => {
+      if (!open.current) toast.error(errorText(e))
+    },
   })
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    add.mutate()
+    add.mutate({ driver: info.id, host, device_id: deviceId })
   }
   return (
     <form
-      className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3"
+      className={cn(
+        "grid gap-3",
+        !plain && "rounded-2xl border border-primary/40 bg-primary/5 p-3"
+      )}
       onSubmit={submit}
     >
-      <div className="text-sm font-medium">
-        {t("Ajouter « {name} »", { name })}
-      </div>
+      {!plain && (
+        <div className="text-sm font-medium">
+          {t("Ajouter « {name} »", { name })}
+        </div>
+      )}
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <Fields
         id="add"
@@ -172,6 +239,11 @@ export function AddWithConfig({
         values={values}
         onChange={(k, v) => setValues((o) => ({ ...o, [k]: v }))}
       />
+      {add.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorText(add.error)}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
@@ -180,9 +252,11 @@ export function AddWithConfig({
           {add.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
           {t("Ajouter")}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          {t("Annuler")}
-        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t("Annuler")}
+          </Button>
+        )}
       </div>
     </form>
   )

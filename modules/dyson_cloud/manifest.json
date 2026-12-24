@@ -1,0 +1,68 @@
+{
+  "id": "dyson_cloud",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Dyson",
+    "es": "Dyson",
+    "fr": "Dyson"
+  },
+  "description": {
+    "en": "The account of the MyDyson app, once: it gives the key and the name of your Dyson fans and purifiers, which are then read and driven on the local network.",
+    "es": "La cuenta de la aplicación MyDyson, una sola vez: da la clave y el nombre de sus ventiladores y purificadores Dyson, que luego se leen y controlan en la red local.",
+    "fr": "Le compte de l'appli MyDyson, une seule fois : il donne la clé et le nom de vos ventilateurs et purificateurs Dyson, qui sont ensuite lus et pilotés sur le réseau local."
+  },
+  "roles": [
+    "account"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Dyson account",
+        "es": "Correo de la cuenta Dyson",
+        "fr": "E-mail du compte Dyson"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (FR, ES, GB…; empty: FR)",
+        "es": "País de la cuenta (FR, ES, GB…; vacío: FR)",
+        "fr": "Pays du compte (FR, ES, GB… ; vide : FR)"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code received by e-mail (leave empty the first time)",
+        "es": "Código recibido por correo (vacío la primera vez)",
+        "fr": "Code reçu par e-mail (laissez vide la première fois)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "appapi.cp.dyson.com"
+      ]
+    }
+  }
+}

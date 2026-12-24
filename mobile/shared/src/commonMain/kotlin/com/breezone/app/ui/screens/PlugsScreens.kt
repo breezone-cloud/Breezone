@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.BlockTypes
-import com.breezone.app.data.DeviceHistory
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnergyPowerState
 import com.breezone.app.data.Hub
@@ -53,10 +52,10 @@ import com.breezone.app.data.TimerInput
 import com.breezone.app.data.TraitIds
 import com.breezone.app.data.fixedBlock
 import com.breezone.app.resources.*
+import com.breezone.app.ui.home.DeviceHistorySection
 import com.breezone.app.ui.clock
 import com.breezone.app.ui.components.CommandIndicator
 import com.breezone.app.ui.components.DeviceGroupCard
-import com.breezone.app.ui.components.Sparkline
 import com.breezone.app.ui.components.groupByRoom
 import com.breezone.app.ui.home.DeviceEntry
 import com.breezone.app.ui.home.DeviceKind
@@ -87,6 +86,7 @@ enum class PlugFilter(val label: StringResource) {
     Plugs(Res.string.plugs_filter_plugs),
     Buttons(Res.string.plugs_filter_buttons),
     Remotes(Res.string.plugs_filter_remotes),
+    Tvs(Res.string.block_plug_tvs),
     Vacuums(Res.string.plugs_filter_vacuums),
     Fans(Res.string.plugs_filter_fans),
 }
@@ -105,7 +105,9 @@ fun isVacuum(d: DeviceView) = d.has(TraitIds.VACUUM)
 
 fun isFan(d: DeviceView) = d.has(TraitIds.FAN)
 
-fun isPlugsDevice(d: DeviceView) = isPlug(d) || isButton(d) || isCodeRemote(d) || isVacuum(d) || isFan(d)
+fun isTv(d: DeviceView) = d.has(TraitIds.MEDIA_TV)
+
+fun isPlugsDevice(d: DeviceView) = isPlug(d) || isButton(d) || isCodeRemote(d) || isTv(d) || isVacuum(d) || isFan(d)
 
 fun isOn(d: DeviceView) = d.available && d.stateAs(SwitchRelayState.serializer())?.on == true
 
@@ -181,6 +183,17 @@ internal fun PlugRemotesCard(ctx: HomeContext) {
     }
 }
 
+/** The TVs and the boxes plugged into one: their remote, as their trait describes it. */
+@Composable
+internal fun PlugTvsCard(ctx: HomeContext) {
+    if (!shows(PlugFilter.Tvs)) return
+    val list = ctx.server.withTrait(TraitIds.MEDIA_TV)
+    if (list.isEmpty()) return
+    DeviceGroupCard(stringResource(Res.string.block_plug_tvs), list.size.toString()) {
+        list.forEach { GenericEntry(it, ctx) }
+    }
+}
+
 /** The robot vacuums, for now on this page: their state and controls, as their trait describes them. */
 @Composable
 internal fun PlugVacuumsCard(ctx: HomeContext) {
@@ -228,6 +241,7 @@ fun PlugsScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (
                     }
                     if (all.any { isButton(it) && !isCodeRemote(it) }) add(fixedBlock("buttons", BlockTypes.PLUG_BUTTONS))
                     if (all.any(::isCodeRemote)) add(fixedBlock("remotes", BlockTypes.PLUG_REMOTES))
+                    if (all.any(::isTv)) add(fixedBlock("tvs", BlockTypes.PLUG_TVS))
                     if (all.any(::isVacuum)) add(fixedBlock("vacuums", BlockTypes.PLUG_VACUUMS))
                     if (all.any(::isFan)) add(fixedBlock("fans", BlockTypes.PLUG_FANS))
                 }
@@ -332,10 +346,6 @@ fun PlugScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
         timers = hub.attempt(serverId) { timers() }.orEmpty().filter { it.deviceId == deviceId }.sortedBy { it.runAt }
     }
     val measures = d?.has(TraitIds.ENERGY_POWER) == true
-    var history by remember { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(serverId, deviceId, measures) {
-        if (measures) history = hub.attempt(serverId) { deviceHistory(deviceId, 24, 96) }
-    }
     val plan: (Long, Boolean) -> Unit = { delay, on ->
         scope.launch {
             hub.attempt(serverId) { createTimer(TimerInput(delay, relayTimer(deviceId, on))) }
@@ -417,18 +427,7 @@ fun PlugScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
                         }
                     }
                 }
-                val points = history?.series?.get("power")
-                if (measures && points != null && points.size > 1) {
-                    item(key = "power", contentType = "measure") {
-                        SectionCard {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(Res.string.plug_power), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                Text(formatPower(power(d)), fontWeight = FontWeight.SemiBold)
-                            }
-                            Sparkline(points, Fz.colors.warning, Modifier.fillMaxWidth().height(72.dp))
-                        }
-                    }
-                }
+                item(key = "history", contentType = "history") { DeviceHistorySection(serverId, d) }
                 if (admin) {
                     item(key = "settings", contentType = "settings") {
                         PlugSettings(d) { fields -> scope.launch { hub.updateDevice(serverId, d.id, fields) } }

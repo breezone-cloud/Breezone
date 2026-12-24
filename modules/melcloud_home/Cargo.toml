@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-melcloud_home"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Mitsubishi Electric air conditioners and heat pumps, through the MELCloud Home account"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+base64 = "0.23.1"
+getrandom = "0.4.3"
+sha2 = "0.11.1"
+
+[lints]
+workspace = true

@@ -298,6 +298,10 @@ impl Context {
                 let what = self.tariff_stretch(profile.as_deref(), slot.as_deref());
                 crate::text!("quand le tarif passe en {0}", "when the tariff comes into {0}", "cuando la tarifa pasa a {0}", what.arg())
             }
+            Trigger::Unreachable { device_id, for_minutes } => {
+                let which = device_id.map_or_else(|| crate::text!("un appareil", "a device", "un dispositivo"), |id| self.device_name(id));
+                crate::text!("{0} ne répond plus depuis {1}", "{0} has not answered for {1}", "{0} no responde desde hace {1}", which.arg(), duration(for_minutes * 60))
+            }
             Trigger::Button { device_id, button, press } => {
                 let name = self.device_name(*device_id);
                 let how = press_name(press.as_deref().unwrap_or("single"));
@@ -350,6 +354,14 @@ impl Context {
                     TempoDay::Tomorrow => crate::text!("le tarif de demain est en {0}", "tomorrow's tariff is in {0}", "la tarifa de mañana está en {0}", what.arg()),
                 }
             }
+            Condition::Reachable { device_id, reachable } => {
+                let name = self.device_name(*device_id);
+                if *reachable {
+                    crate::text!("{0} répond", "{0} answers", "{0} responde", name.arg())
+                } else {
+                    crate::text!("{0} ne répond pas", "{0} does not answer", "{0} no responde", name.arg())
+                }
+            }
             Condition::Group { joined, conditions } => {
                 let inner = self.describe_conditions(*joined, conditions);
                 crate::text!("({0})", "({0})", "({0})", inner.arg())
@@ -383,6 +395,7 @@ impl Context {
             },
             Step::Device { device_id, trait_name, action, params } => self.describe_device_action(*device_id, trait_name, action, params),
             Step::Group(g) => self.describe_group(g),
+            Step::Comfort(c) => self.describe_comfort(c),
             Step::Wait { seconds } => crate::text!("attendre {0}", "wait {0}", "esperar {0}", duration(*seconds)),
             Step::WaitUntil { condition, for_seconds, timeout_seconds, on_timeout } => {
                 let what = self.describe_condition(condition);
@@ -489,6 +502,32 @@ impl Context {
                 crate::text!("{0} : charger maintenant {1}, {2}", "{0}: charge now {1}, {2}", "{0}: cargar ahora {1}, {2}", name.arg(), power.arg(), end.arg())
             }
         }
+    }
+
+    /// "Profil « Éco » : toute la maison".
+    pub(crate) fn describe_comfort(&self, c: &crate::comfort::ComfortCommand) -> Text {
+        let what = match c.profile_id.map(|id| self.comfort.profiles.get(&id)) {
+            Some(Some(p)) => crate::text!("profil « {0} »", "profile “{0}”", "perfil «{0}»", p.name),
+            Some(None) => crate::text!("profil supprimé", "deleted profile", "perfil eliminado"),
+            None => crate::text!("profil prévu à cette heure", "the profile planned at this hour", "perfil previsto a esta hora"),
+        };
+        let place = match c.room_id {
+            Some(r) => self.rooms.get(&r).map_or_else(|| crate::text!("pièce supprimée", "deleted room", "estancia eliminada"), |n| Text::plain(n.clone())),
+            None => crate::text!("toute la maison", "whole home", "toda la casa"),
+        };
+        crate::text!("{0} : {1}", "{0}: {1}", "{0}: {1}", place.arg(), what.arg())
+    }
+
+    /// "Prise du salon, Lampe, Volet et 4 autres".
+    pub(super) fn names(&self, ids: &[i64]) -> String {
+        const SHOWN: usize = 5;
+        let mut names: Vec<String> = ids.iter().map(|id| self.device_name(*id).current()).collect();
+        names.sort();
+        if names.len() <= SHOWN + 1 {
+            return names.join(", ");
+        }
+        let (shown, more) = (names[..SHOWN].join(", "), names.len() - SHOWN);
+        crate::tr!("{0} et {1} autres", "{0} and {1} others", "{0} y {1} más", shown, more)
     }
 
     /// "Salon : allumer, 21°".

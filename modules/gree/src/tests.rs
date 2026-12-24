@@ -104,12 +104,22 @@ fn a_unit_of_the_first_firmwares() {
 }
 
 #[test]
+fn the_automatic_speed() {
+    testing::reset();
+    let u = unit(Cipher::V1, "f4911e000003", &[("Pow", 1), ("Mod", 1), ("SetTem", 24), ("WdSpd", 0)]);
+    let g: Gree = testing::open(json!({"host": "10.0.0.93"}), None);
+    assert_eq!(testing::check(&g, MANIFEST)["unit"]["speed"], 0);
+    g.act("unit", "climate.zone", "set", &params(json!({"speed": 0}))).unwrap();
+    assert_eq!(u.borrow().commands, [json!({"opt": ["WdSpd"], "p": [0]})]);
+}
+
+#[test]
 fn a_newer_unit_binds_with_gcm() {
     testing::reset();
     let u = unit(Cipher::V2, "f4911e000002", &[("Pow", 0), ("Mod", 1), ("SetTem", 25), ("TemSen", 0)]);
     let g: Gree = testing::open(json!({"host": "10.0.0.91", "device_id": "F4:91:1E:00:00:02"}), None);
     let states = testing::check(&g, MANIFEST);
-    assert_eq!(states["unit"], params(json!({"on": false, "mode": "stop", "setpoint": 25, "demand": false})));
+    assert_eq!(states["unit"], params(json!({"on": false, "mode": "stop", "setpoint": 25, "speed": 0, "demand": false})));
     g.act("unit", "climate.zone", "set", &params(json!({"on": true}))).unwrap();
     assert_eq!(u.borrow().commands, [json!({"opt": ["Pow"], "p": [1]})]);
 }

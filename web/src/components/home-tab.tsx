@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -163,6 +162,8 @@ function PlaceCard({
     onError: (e) => toast.error(errorText(e)),
   })
   const changed = moved || pin !== undefined
+  // Browsers only give the position to a page in https.
+  const canLocate = window.isSecureContext && "geolocation" in navigator
   useEffect(() => {
     if (!saveRef) return
     saveRef.current = async () => {
@@ -193,11 +194,6 @@ function PlaceCard({
       {!saveRef && (
         <CardHeader>
           <CardTitle>{t("Où est la maison")}</CardTitle>
-          <CardDescription>
-            {t(
-              "Sert à la météo, au lever et au coucher du soleil, à la production solaire et à la présence des iPhone."
-            )}
-          </CardDescription>
         </CardHeader>
       )}
       <CardContent className="grid gap-4">
@@ -278,40 +274,36 @@ function PlaceCard({
             onChange={setPin}
           />
         </Suspense>
-        <p className="text-sm text-muted-foreground">
-          {shownPin
-            ? t(
-                "Touchez la carte ou déplacez le repère. Le cercle est la zone où un iPhone est à la maison."
-              )
-            : t(
-                "Touchez la carte à l'endroit de la maison. Sans repère, Breezone se sert du centre de la ville."
-              )}{" "}
-          {t(
-            "La carte vient d'OpenFreeMap, qui voit la zone affichée. L'adresse est cherchée par un service public, puis oubliée : seules la ville et la position restent, sur votre serveur."
-          )}
-        </p>
       </CardContent>
-      <CardFooter className="flex-wrap gap-2">
-        <Button
-          disabled={!changed || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {save.isPending && <Loader2 className="animate-spin" />}
-          {t("Enregistrer")}
-        </Button>
-        {/* Browsers only give the position to a page in https. */}
-        {window.isSecureContext && "geolocation" in navigator && (
-          <Button variant="outline" disabled={locating} onClick={locate}>
-            {locating ? <Loader2 className="animate-spin" /> : <LocateFixed />}
-            {t("Utiliser ma position")}
-          </Button>
-        )}
-        {shownPin && (
-          <Button variant="outline" onClick={() => setPin(null)}>
-            {t("Revenir à la ville")}
-          </Button>
-        )}
-      </CardFooter>
+      {/* The welcome saves when one goes on. */}
+      {(!saveRef || canLocate || shownPin) && (
+        <CardFooter className="flex-wrap gap-2">
+          {!saveRef && (
+            <Button
+              disabled={!changed || save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {save.isPending && <Loader2 className="animate-spin" />}
+              {t("Enregistrer")}
+            </Button>
+          )}
+          {canLocate && (
+            <Button variant="outline" disabled={locating} onClick={locate}>
+              {locating ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <LocateFixed />
+              )}
+              {t("Utiliser ma position")}
+            </Button>
+          )}
+          {shownPin && (
+            <Button variant="outline" onClick={() => setPin(null)}>
+              {t("Revenir à la ville")}
+            </Button>
+          )}
+        </CardFooter>
+      )}
     </Card>
   )
 }

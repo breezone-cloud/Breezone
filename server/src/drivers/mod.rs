@@ -271,6 +271,16 @@ pub struct ConfigField {
     /// Where to find what it asks, shown under the field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub help: Option<crate::i18n::Text>,
+    /// The values offered, instead of a free one; the first is the one it has when not given.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Choice>,
+}
+
+/// A value offered for a field.
+#[derive(Debug, Clone, Serialize)]
+pub struct Choice {
+    pub value: &'static Value,
+    pub label: crate::i18n::Text,
 }
 
 /// A driver this server has (`GET /api/drivers`), from its module's manifest.
@@ -301,6 +311,11 @@ impl DriverInfo {
                     optional: f.optional,
                     label: crate::i18n::Text { fr: f.label.fr.clone(), en: f.label.en.clone(), es: f.label.es.clone() },
                     help: f.help.as_ref().map(|h| crate::i18n::Text { fr: h.fr.clone(), en: h.en.clone(), es: h.es.clone() }),
+                    choices: f
+                        .choices
+                        .iter()
+                        .map(|c| Choice { value: &c.value, label: crate::i18n::Text { fr: c.label.fr.clone(), en: c.label.en.clone(), es: c.label.es.clone() } })
+                        .collect(),
                 })
                 .collect(),
         }
@@ -322,7 +337,8 @@ pub struct SourceStatus {
     /// "online" | "offline" | "error" | "unknown" | "disabled"
     pub state: &'static str,
     pub last_seen: Option<i64>,
-    pub last_error: Option<String>,
+    /// In the language of the reader, for what the modules most often say.
+    pub last_error: Option<crate::i18n::Text>,
     pub model: Option<String>,
     pub firmware: Option<String>,
 }
@@ -568,6 +584,9 @@ struct Dated {
     written: Option<i64>,
 }
 
+/// Longest time between two readings of a heater during which its mode is taken as known (seconds).
+const MODE_GAP: i64 = 1800;
+
 /// A period a device dates its numbers over is never longer than this (seconds).
 const MAX_DATED: i64 = 6 * 3600;
 
@@ -597,15 +616,42 @@ fn dated_times(end: i64, over: i64, written: Option<i64>, interval: i64) -> Vec<
     times
 }
 
+/// Who a piece of hardware is, without the name of its module some put before (`elgato-BW1`): the
+/// search and the modules themselves know it bare.
+fn bare_identity<'a>(driver: &str, identity: &'a str) -> &'a str {
+    let identity = identity.trim();
+    identity.strip_prefix(driver).and_then(|i| i.strip_prefix('-')).filter(|i| !i.is_empty()).unwrap_or(identity)
+}
+
+/// Whether two identities are of one piece of hardware, however its MAC address is written.
+pub(crate) fn same_hardware(driver: &str, a: &str, b: &str) -> bool {
+    let plain = |i| bare_identity(driver, i).chars().filter(|c| !matches!(c, ':' | '-')).flat_map(char::to_lowercase).collect::<String>();
+    plain(a) == plain(b)
+}
+
 /// The identity of the hardware a source was configured with (`device_id`).
 fn config_identity(source: &db::Source) -> Option<String> {
     let config: Value = serde_json::from_str(&source.config).ok()?;
-    config["device_id"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
+    config["device_id"].as_str().map(|i| bare_identity(&source.driver, i)).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 /// A number of the state worth a history (a switch counts as 0 or 1: its mean is the time on).
 fn number(v: &Value) -> Option<f64> {
     v.as_f64().or_else(|| v.as_bool().map(|b| if b { 1.0 } else { 0.0 }))
+}
+
+/// What the history keeps of a field: its number, or 1 and 0 for the « yes » and « no » of a measure
+/// (its mean is the share of the time it was so: how long the Internet was up). Settings and fixed
+/// values of the hardware have no history.
+fn recorded(field: &str, v: &Value) -> Option<f64> {
+    if field == crate::traits::YES_NO {
+        return match v.as_str()? {
+            "yes" => Some(1.0),
+            "no" => Some(0.0),
+            _ => None,
+        };
+    }
+    crate::traits::keeps_history(field).then(|| number(v)).flatten()
 }
 
 /// A device of a source, with its last known state.
@@ -830,7 +876,10 @@ impl Runtime {
                     r
                 }
                 None => {
-                    let config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
+                    let mut config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
+                    if let Some(identity) = config_identity(&source) {
+                        config["device_id"] = Value::from(identity);
+                    }
                     let secret = source.secret.as_deref().and_then(|s| crate::crypto::decrypt(&self.key, s));
                     // A module is loaded only for a source that runs.
                     let created = if !source.enabled {
@@ -853,7 +902,8 @@ impl Runtime {
                         }
                         Err(e) => (None, Some(e)),
                     };
-                    let status = SourceStatus { state: if error.is_some() { "error" } else { "unknown" }, last_error: error, ..Default::default() };
+                    let status =
+                        SourceStatus { state: if error.is_some() { "error" } else { "unknown" }, last_error: error.as_deref().map(crate::i18n::fault), ..Default::default() };
                     Running {
                         source,
                         driver,
@@ -970,11 +1020,7 @@ impl Runtime {
                         }
                         let pending = r.pending.entry(reference.clone()).or_default();
                         for (field, v) in state {
-                            // Settings and fixed values of the hardware have no history.
-                            if !crate::traits::keeps_history(field) {
-                                continue;
-                            }
-                            let Some(v) = number(v) else { continue };
+                            let Some(v) = recorded(field, v) else { continue };
                             let p = pending.entry(field.clone()).or_insert(Pending { sum: 0.0, count: 0, last: v });
                             p.sum += v;
                             p.count += 1;
@@ -996,7 +1042,7 @@ impl Runtime {
                     if !(recent && r.status.state == "online" && matches!(e, DriverError::Unreachable(_))) {
                         r.status.state = if matches!(e, DriverError::Unreachable(_)) { "offline" } else { "error" };
                     }
-                    r.status.last_error = Some(e.to_string());
+                    r.status.last_error = Some(crate::i18n::fault(&e.to_string()));
                 }
             }
         }
@@ -1020,7 +1066,7 @@ impl Runtime {
         if let Some((source, identity)) = identity {
             let mut config: Value = serde_json::from_str(&source.config).unwrap_or_else(|_| Value::Object(Map::new()));
             if let Some(o) = config.as_object_mut() {
-                o.insert("device_id".into(), Value::from(identity));
+                o.insert("device_id".into(), Value::from(bare_identity(&source.driver, &identity)));
             }
             let text = config.to_string();
             match db::update_source(&self.db, id, &source.name, &text, source.enabled).await {
@@ -1124,7 +1170,7 @@ impl Runtime {
             self.poll_all().await;
             if recorded.elapsed() >= record_every {
                 recorded = Instant::now();
-                self.record().await;
+                self.record(record_every).await;
                 self.record_dated(record_every.as_secs() as i64, tz).await;
             }
             if checked.elapsed() >= RELOCATE_CHECK {
@@ -1209,7 +1255,7 @@ impl Runtime {
         self.searched.write().await.insert(id, Instant::now());
         let identity = self.sources.read().await.get(&id).and_then(|r| Some((config_identity(&r.source)?, r.source.driver.clone())));
         let seen = identity.as_ref().and_then(|(identity, driver)| {
-            let p = products.iter().find(|p| p.driver == driver.as_str() && p.device_id.as_deref() == Some(identity.as_str()))?;
+            let p = products.iter().find(|p| p.driver == driver.as_str() && p.device_id.as_deref().is_some_and(|d| same_hardware(driver, d, identity)))?;
             // Hardware paired with a code (HomeKit) that can be added again is no longer paired with anyone.
             let by_code = crate::modules::manifest(p.driver).is_some_and(|m| m.pairing == crate::modules::manifest::Pairing::Code);
             Some(Seen { host: p.host.clone(), paired: by_code.then_some(!p.supported) })
@@ -1227,7 +1273,9 @@ impl Runtime {
             let Some(identity) = config_identity(&source) else { continue };
             let mut config: Value = serde_json::from_str(&source.config).unwrap_or(Value::Null);
             let old = config["host"].as_str().unwrap_or_default().to_string();
-            let Some(found) = products.iter().find(|p| p.driver == source.driver && p.device_id.as_deref() == Some(identity.as_str()) && p.host != old) else {
+            let Some(found) =
+                products.iter().find(|p| p.driver == source.driver && p.device_id.as_deref().is_some_and(|d| same_hardware(&source.driver, d, &identity)) && p.host != old)
+            else {
                 continue;
             };
             config["host"] = Value::from(found.host.clone());
@@ -1255,14 +1303,21 @@ impl Runtime {
     }
 
     /// Writes a history point of every device read since the last one: the mean of each number,
-    /// the last value of a counter.
-    pub async fn record(&self) {
+    /// the last value of a counter, and the mode of the heaters. `every`: the pace of the history.
+    pub async fn record(&self, every: Duration) {
+        let mut modes: Vec<(String, String)> = vec![];
         let taken: Vec<(String, HashMap<String, Pending>)> = {
             let mut sources = self.sources.write().await;
             sources
                 .values_mut()
                 .flat_map(|r| {
                     let id = r.source.id;
+                    // Only the heaters read since the last point: the others may have changed since.
+                    for d in r.devices.iter().filter(|d| d.kind == "climate.heater" && r.pending.contains_key(&d.reference)) {
+                        if let Some(mode) = r.states.get(&d.reference).and_then(|s| s.get("mode")).and_then(Value::as_str) {
+                            modes.push((format!("{id}/{}", d.reference), mode.to_string()));
+                        }
+                    }
                     r.pending.drain().map(move |(reference, p)| (format!("{id}/{reference}"), p)).collect::<Vec<_>>()
                 })
                 .collect()
@@ -1275,6 +1330,13 @@ impl Runtime {
             Err(e) => return tracing::error!("cannot record the device history: {e}"),
         };
         let ts = db::now();
+        let gap = MODE_GAP.max(every.as_secs() as i64 * 2);
+        for (key, mode) in modes {
+            let Some(id) = ids.get(&key) else { continue };
+            if let Err(e) = db::record_heater_mode(&self.db, *id, &mode, ts, gap).await {
+                tracing::error!("cannot record the mode of a heater: {e}");
+            }
+        }
         let samples: Vec<db::DeviceSample> = taken
             .into_iter()
             .filter_map(|(key, fields)| ids.get(&key).map(|id| (*id, fields)))
@@ -1549,6 +1611,15 @@ impl Runtime {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hardware_is_known_with_or_without_the_name_of_its_module() {
+        assert_eq!((bare_identity("elgato", "elgato-BW1"), bare_identity("elgato", " BW1 "), bare_identity("elgato", "elgato-")), ("BW1", "BW1", "elgato-"));
+        // Part of the identity itself.
+        assert_eq!(bare_identity("shelly", "shellypro3em-a1b2"), "shellypro3em-a1b2");
+        assert!(same_hardware("lifx", "lifx-d073d5000001", "D0:73:D5:00:00:01"));
+        assert!(!same_hardware("lifx", "lifx-d073d5000001", "D0:73:D5:00:00:02"));
+    }
 
     #[test]
     fn a_device_of_the_cloud_and_one_of_a_local_module_are_the_same_by_name_and_family() {
@@ -1957,8 +2028,22 @@ mod tests {
             samples.iter().map(|s| s.ts).collect::<Vec<_>>()
         };
 
+        // A heater of the same source, read in Éco: its mode becomes a period.
+        {
+            let mut sources = rt.sources.write().await;
+            let r = sources.get_mut(&id).unwrap();
+            r.devices = vec![DeviceInfo { reference: "heater".into(), kind: "climate.heater".into(), traits: vec!["climate.heater@1".into()], name: "Salon".into() }];
+            r.states = HashMap::from([("heater".to_string(), serde_json::from_value(serde_json::json!({"mode": "eco"})).unwrap())]);
+            r.pending = HashMap::from([("heater".to_string(), HashMap::new())]);
+        }
+        db::ensure_source_device(&db, id, "netatmo", "heater", "climate.heater", "Salon").await.unwrap();
+        rt.record(Duration::from_secs(300)).await;
+        let heater = db::source_device_ids(&db).await.unwrap()[&format!("{id}/heater")];
+        let mode: String = sqlx::query_scalar("SELECT mode FROM heater_modes WHERE device_id = ?").bind(heater).fetch_one(&db).await.unwrap();
+        assert_eq!(mode, "eco");
+
         rt.poll(id).await;
-        rt.record().await;
+        rt.record(Duration::from_secs(300)).await;
         assert!(times().await.is_empty(), "nothing with the readings of now");
         rt.record_dated(300, chrono_tz::Europe::Paris).await;
         let first: Vec<i64> = (0..=6).map(|k| end - 1800 + k * 300).collect();
@@ -1974,6 +2059,15 @@ mod tests {
         assert_eq!(times().await.len(), 13);
         assert_eq!(times().await.last(), Some(&(end + 1800)));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_yes_or_no_has_a_history() {
+        assert_eq!(recorded("code", &"yes".into()), Some(1.0));
+        assert_eq!(recorded("code", &"no".into()), Some(0.0));
+        assert_eq!(recorded("code", &"locked".into()), None);
+        assert_eq!(recorded("value", &18.5.into()), Some(18.5));
+        assert_eq!(recorded("unit", &"ms".into()), None);
     }
 
     #[test]

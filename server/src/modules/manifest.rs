@@ -65,8 +65,13 @@ pub struct Manifest {
     /// whether its owner is home.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub finds_phones: bool,
+    /// A kind of device (`kinds` of `contracts/ui.json`): Breezone adds a source of it, without
+    /// configuration, once the home has a device of that kind (the page of the speakers). Only
+    /// once: removed by hand, it does not come back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_with: Option<String>,
     /// A service the core uses by itself (the protocol of the Airzone WebServer): never switched
-    /// off, not listed in Settings › Accounts and services.
+    /// off, never listed in Settings › Modules.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
     /// The calls of the interface it answers beyond the required ones.
@@ -258,6 +263,16 @@ pub struct ConfigField {
     /// Where to find what it asks (a token in the maker's app), shown under the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub help: Option<Label>,
+    /// The values offered, instead of a free one; the first is the one it has when not given.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Choice>,
+}
+
+/// A value offered for a field.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Choice {
+    pub value: serde_json::Value,
+    pub label: Label,
 }
 
 /// How a source is added (docs/roadmap/modules.md § 4.6).
@@ -398,6 +413,10 @@ pub struct Network {
     /// Hosts of the Internet, by name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosts: Vec<String>,
+    /// Fields of its form that hold an address (`["url"]`): each source may reach the host its user
+    /// typed there, on the Internet or the local network, and no other.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub typed_hosts: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub udp_broadcast: bool,
     /// UDP ports of the server it may listen on (`udp://0.0.0.0:<port>`, interface 1.13): what the
@@ -412,7 +431,7 @@ pub struct Network {
 
 impl Default for Network {
     fn default() -> Self {
-        Self { lan: true, hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![] }
+        Self { lan: true, hosts: vec![], typed_hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![] }
     }
 }
 
@@ -589,6 +608,11 @@ impl Manifest {
                 fail(format!("permissions.network.hosts: {h:?} is not a host name"));
             }
         }
+        for f in &self.permissions.network.typed_hosts {
+            if !self.config.iter().any(|c| &c.name == f && matches!(c.kind.as_str(), "string" | "password")) {
+                fail(format!("permissions.network.typed_hosts: {f:?} is not a text field of config"));
+            }
+        }
         for port in &self.permissions.network.udp_listen {
             if *port < 1024 || !self.permissions.network.lan {
                 fail(format!("permissions.network.udp_listen: {port} (from 1024, and with lan)"));
@@ -627,6 +651,14 @@ impl Manifest {
             }
         }
         let vocabulary = crate::traits::vocabulary();
+        if let Some(kind) = &self.added_with {
+            if !vocabulary.kinds.iter().any(|k| &k.id == kind) {
+                fail(format!("added_with: {kind} is not a kind"));
+            }
+            if !self.has(Role::Driver) || self.config.iter().any(|f| !f.optional) {
+                fail("added_with: only a driver that asks for nothing is added by itself".into());
+            }
+        }
         for k in &self.permissions.devices {
             if !vocabulary.kinds.iter().any(|x| &x.id == k) {
                 fail(format!("permissions.devices: {k} is not a kind"));

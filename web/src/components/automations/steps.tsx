@@ -5,7 +5,7 @@ import type {
   TraitField,
   TraitInfo,
 } from "@/lib/api"
-import type { ChargeMode, DeviceAction } from "@/lib/api"
+import type { ChargeMode, ComfortCommand, DeviceAction } from "@/lib/api"
 import { number } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { deviceType, SCENE_TYPE } from "@/lib/device-icons"
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { describeLight, isLightSet } from "@/components/light-action"
 import { ConditionEditor, newCondition } from "./conditions"
-import type { Home, Option } from "./fields"
+import type { ComfortHome, Home, Option } from "./fields"
 import {
   byType,
   MAX_ACTIONS,
@@ -64,9 +64,11 @@ export function defaultParams(
         ? true
         : p.type === "enum" || p.values?.length
           ? p.values![0]
-          : p.name === "minutes"
-            ? 30
-            : (p.min ?? 0)
+          : p.type === "string"
+            ? ""
+            : p.name === "minutes"
+              ? 30
+              : (p.min ?? 0)
   return out
 }
 
@@ -215,6 +217,21 @@ export function ParamInput({
           ...field.values!.map((v): Option => [v, valueLabel(field, v)]),
         ]}
         className="w-full lg:w-52"
+      />
+    )
+  if (field.type === "string")
+    return (
+      <Input
+        className="w-full lg:w-96"
+        maxLength={500}
+        value={typeof value === "string" ? value : ""}
+        placeholder={tl(field.label)}
+        aria-label={tl(field.label)}
+        onChange={(e) =>
+          onChange(
+            field.optional && !e.target.value ? undefined : e.target.value
+          )
+        }
       />
     )
   return (
@@ -524,6 +541,68 @@ function chargers(home: Home) {
       home.drivable.has(d.id) &&
       d.installation_id === null &&
       d.traits.some((x) => x.startsWith("ev.charger@"))
+  )
+}
+
+/** A comfort profile (or the one planned at this hour), for the whole home or a room. */
+export function ComfortPick({
+  home,
+  value,
+  onChange,
+}: {
+  home: ComfortHome
+  value: ComfortCommand
+  onChange: (c: ComfortCommand) => void
+}) {
+  const profiles = home.comfortProfiles ?? []
+  const devices = home.comfortDevices ?? []
+  const rooms = (home.rooms ?? []).filter(
+    (r) => r.id === value.room_id || devices.some((d) => d.room_id === r.id)
+  )
+  const profile = profiles.find((p) => p.id === value.profile_id)
+  const gone = value.profile_id !== null && !profile
+  // In an Airzone installation, the mode is the whole system's.
+  const wide =
+    !!profile?.mode &&
+    value.room_id !== null &&
+    devices.some(
+      (d) => d.room_id === value.room_id && d.installation_id !== null
+    )
+  return (
+    <>
+      <Pick
+        value={String(value.profile_id ?? "planned")}
+        onChange={(v) =>
+          onChange({ ...value, profile_id: v === "planned" ? null : Number(v) })
+        }
+        options={[
+          ...(gone
+            ? [[String(value.profile_id), t("profil supprimé")] as Option]
+            : []),
+          ...profiles.map((p): Option => [String(p.id), p.name]),
+          ["planned", t("Celui prévu à cette heure")],
+        ]}
+        className="w-full lg:w-64"
+      />
+      <Pick
+        value={String(value.room_id ?? "all")}
+        onChange={(v) =>
+          onChange({ ...value, room_id: v === "all" ? null : Number(v) })
+        }
+        options={[
+          ["all", t("Toute la maison")],
+          ...rooms.map((r): Option => [String(r.id), r.name]),
+        ]}
+        className="w-full lg:w-52"
+      />
+      {wide && (
+        <p className="basis-full text-xs text-warning">
+          {t(
+            "Ce profil change aussi le mode : dans une installation Airzone, il vaut pour tout le système, donc pour les autres pièces aussi."
+          )}
+        </p>
+      )}
+    </>
   )
 }
 
@@ -902,6 +981,17 @@ export function StepEditor({
         </>
       )
     }
+    case "comfort":
+      return (
+        <>
+          <span className="text-sm">{t("Suivre un profil de confort")}</span>
+          <ComfortPick
+            home={home}
+            value={step}
+            onChange={(c) => onChange({ ...step, ...c })}
+          />
+        </>
+      )
     case "restore":
       return (
         <span className="text-sm">
@@ -936,6 +1026,9 @@ export function StepList({
   const kinds: Option[] = [
     ...(firstTarget ? [["device", t("Agir sur un appareil")] as Option] : []),
     ...(home.scenes.length ? [["scene", t("Lancer une scène")] as Option] : []),
+    ...(home.comfortProfiles?.length && home.comfortDevices?.length
+      ? [["comfort", t("Suivre un profil de confort")] as Option]
+      : []),
     ["wait", t("Attendre")],
     ["wait_until", t("Attendre que…")],
     ["notify", t("Prévenir")],
@@ -953,6 +1046,12 @@ export function StepList({
     if (k === "device" && firstTarget) step = deviceStep(home, firstTarget)
     else if (k === "scene" && home.scenes[0])
       step = { kind: "scene", routine_id: home.scenes[0].id }
+    else if (k === "comfort")
+      step = {
+        kind: "comfort",
+        profile_id: home.comfortProfiles?.[0]?.id ?? null,
+        room_id: null,
+      }
     else if (k === "wait") step = { kind: "wait", seconds: 600 }
     else if (k === "restore") step = { kind: "restore" }
     else if (k === "notify") step = { kind: "notify", message: "" }

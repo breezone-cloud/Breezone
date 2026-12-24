@@ -1,0 +1,77 @@
+{
+  "id": "hikvision",
+  "version": "1.0.0-beta.2",
+  "name": {
+    "en": "Hikvision",
+    "es": "Hikvision",
+    "fr": "Hikvision"
+  },
+  "description": {
+    "en": "Hikvision cameras and recorders on the local network: picture, live video, and what the camera detects (motion, person, vehicle, line crossing, intrusion) as it happens",
+    "es": "Cámaras y grabadores Hikvision en la red local: imagen, vídeo en directo y lo que detecta la cámara (movimiento, persona, vehículo, cruce de línea, intrusión) en cuanto ocurre",
+    "fr": "Caméras et enregistreurs Hikvision sur le réseau local : image, direct vidéo, et ce que la caméra détecte (mouvement, personne, véhicule, franchissement de ligne, intrusion) dès que ça arrive"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.14"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.1"
+    ]
+  },
+  "models": [
+    "Caméras IP Hikvision (DS-2CD, DS-2DE…) avec ISAPI",
+    "Enregistreurs Hikvision (NVR, DVR) : une caméra par voie"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "User (admin otherwise)",
+        "es": "Usuario (admin si no)",
+        "fr": "Utilisateur (admin sinon)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      80
+    ]
+  },
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify",
+    "picture",
+    "diagnostic",
+    "live_stream"
+  ]
+}

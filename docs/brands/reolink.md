@@ -16,6 +16,12 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 - Reolink cameras, doorbells and recorders
 - Live video (RTSP switched on in the camera; not on battery models), floodlight, siren
 
+## 🔜 Coming
+
+*Developed on the `alpha` branch, in the next versions.*
+
+- Live video (RTSP switched on in the camera; not on battery models), floodlight, siren
+
 ---
 
 [← All brands](https://breezone.cloud/integrations.html?lang=en)

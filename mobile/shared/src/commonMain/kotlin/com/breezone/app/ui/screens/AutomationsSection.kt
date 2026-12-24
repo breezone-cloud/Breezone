@@ -212,6 +212,7 @@ private fun RunLine(r: AutomationRun) {
     val branch = when (r.branch) {
         "then" -> stringResource(Res.string.automations_ran)
         "else" -> stringResource(Res.string.automations_else)
+        "over" -> stringResource(Res.string.automations_over)
         "busy" -> stringResource(Res.string.automations_busy)
         else -> stringResource(Res.string.automations_skipped)
     }

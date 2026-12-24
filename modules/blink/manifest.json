@@ -1,0 +1,40 @@
+{
+  "id": "blink",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Blink", "en": "Blink", "es": "Blink"},
+  "description": {
+    "fr": "Les caméras et sonnettes de l'appli Blink : sonnerie et mouvement, dernière image, photo à la demande, armement, projecteur, sirène",
+    "en": "The cameras and doorbells of the Blink app: rings and motion, last picture, photo on demand, arming, floodlight, siren",
+    "es": "Las cámaras y timbres de la app Blink: timbre y movimiento, última imagen, foto a petición, armado, foco, sirena"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.9"},
+  "provides": {"traits": ["camera@1.0", "button@1.0", "light@1.0", "generic.switch@1.0", "generic.button@1.0", "generic.sensor@1.0", "environment.sensor@1.0"]},
+  "models": [
+    "Caméras Blink Outdoor, Indoor, XT et XT2",
+    "Blink Mini, Mini 2 et Wired Floodlight",
+    "Blink Video Doorbell",
+    "Sirènes Blink"
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.oauth.blink.com",
+        "*.immedia-semi.com",
+        "android.clients.google.com",
+        "firebaseinstallations.googleapis.com",
+        "fcmregistrations.googleapis.com",
+        "mtalk.google.com"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "cloud": true,
+  "optional_calls": ["listen", "picture", "diagnostic"],
+  "config": [
+    {"name": "email", "type": "string", "label": {"fr": "E-mail du compte Blink", "en": "Blink account e-mail", "es": "Correo de la cuenta Blink"}},
+    {"name": "password", "type": "password", "label": {"fr": "Mot de passe", "en": "Password", "es": "Contraseña"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code reçu (laissez vide la première fois)", "en": "Code received (leave empty the first time)", "es": "Código recibido (vacío la primera vez)"}}
+  ]
+}

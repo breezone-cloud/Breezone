@@ -110,10 +110,17 @@ pub(super) async fn create_installation(
     AdminUser(admin): AdminUser,
     Json(req): Json<InstallationInput>,
 ) -> ApiResult<(StatusCode, Json<InstallationView>)> {
-    let (name, host) = validate_installation(&req, false)?;
-    validate_place(&req)?;
+    let id = add_webserver(&state, &req, &admin.username).await?;
+    let view = state.hub.installation(id).await.ok_or_else(|| ApiError::internal("installation not loaded"))?;
+    Ok((StatusCode::CREATED, Json(Access::of(&state.db, &admin).await?.apply(view))))
+}
+
+/// Adds an Airzone WebServer (see `db::add_webserver`), reads it once, and gives its installation.
+pub(super) async fn add_webserver(state: &AppState, req: &InstallationInput, who: &str) -> ApiResult<i64> {
+    let (name, host) = validate_installation(req, false)?;
+    validate_place(req)?;
     let inst = db::add_webserver(&state.db, &name, &host, req.port, req.enabled).await?;
-    save_place(&state, inst.id, &req, None).await?;
+    save_place(state, inst.id, req, None).await?;
     if let Some(record) = req.record_demand {
         db::set_installation_record_demand(&state.db, inst.id, record).await?;
     }
@@ -124,18 +131,17 @@ pub(super) async fn create_installation(
             "system",
             "info",
             Some(inst.id),
-            Some(&admin.username),
+            Some(who),
             crate::text!("Installation « {0} » ajoutée ({1}:{2})", "Installation “{0}” added ({1}:{2})", "Instalación «{0}» añadida ({1}:{2})", name, host, req.port),
             None,
         )
         .await;
     state.hub.poll_one(inst.id).await;
     // Same WebServer as an installation of the Airzone account: link them (no duplicate).
-    if let Err(e) = cloud::auto_link(&state, inst.id, &admin.username).await {
+    if let Err(e) = cloud::auto_link(state, inst.id, who).await {
         tracing::warn!("cannot link to Airzone Cloud: {}", e.message.en);
     }
-    let view = state.hub.installation(inst.id).await.ok_or_else(|| ApiError::internal("installation not loaded"))?;
-    Ok((StatusCode::CREATED, Json(Access::of(&state.db, &admin).await?.apply(view))))
+    Ok(inst.id)
 }
 
 pub(super) async fn update_installation(
@@ -445,7 +451,37 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
     }
     .ok_or_else(|| ApiError::bad_request("indiquez le réseau à analyser, par exemple 192.168.1.0/24"))?;
     let found = discovery::scan(Some(&subnet), state.cfg.scan_port).await.map_err(ApiError::bad_request)?;
-    Ok(Json(json!({ "subnet": subnet, "found": found })))
+    let known: Vec<String> = db::list_installations(&state.db).await?.into_iter().map(|i| i.host).collect();
+    Ok(Json(json!({ "subnet": subnet, "found": once(found, &known) })))
+}
+
+/// A WebServer reached at two addresses (Wi-Fi and cable) is told once: at the address already
+/// added, else the first.
+fn once(found: Vec<discovery::Found>, known: &[String]) -> Vec<discovery::Found> {
+    let mac = |f: &discovery::Found| f.mac.as_deref().map(cloud::normalize_mac);
+    let mut out: Vec<discovery::Found> = vec![];
+    for f in found {
+        match out.iter_mut().find(|o| mac(o).is_some() && mac(o) == mac(&f)) {
+            Some(kept) if known.contains(&f.host) && !known.contains(&kept.host) => *kept = f,
+            Some(_) => {}
+            None => out.push(f),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod scan_tests {
+    use super::{discovery::Found, once};
+
+    #[test]
+    fn a_webserver_at_two_addresses_is_told_once() {
+        let at = |host: &str, mac: Option<&str>| Found { host: host.into(), port: 3000, mac: mac.map(String::from), ws_type: None, firmware: None, zones: None };
+        let found = || vec![at("a", Some("AA:01")), at("b", Some("AA:02")), at("c", Some("aa01")), at("d", None), at("e", None)];
+        let hosts = |known: &[String]| once(found(), known).into_iter().map(|f| f.host).collect::<Vec<_>>();
+        assert_eq!(hosts(&[]), ["a", "b", "d", "e"]);
+        assert_eq!(hosts(&["c".into()]), ["c", "b", "d", "e"]);
+    }
 }
 
 /// Default subnet scanned to find WebServers (and the server's own guess).

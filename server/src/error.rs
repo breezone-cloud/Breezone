@@ -95,9 +95,9 @@ impl From<crate::drivers::DriverError> for ApiError {
     fn from(e: crate::drivers::DriverError) -> Self {
         use crate::drivers::DriverError;
         match e {
-            DriverError::Unreachable(m) => Self::bad_gateway(m),
-            DriverError::Unsupported(m) => Self::new(StatusCode::UNPROCESSABLE_ENTITY, m).with_detail("code", "unsupported"),
-            DriverError::Invalid(m) => Self::bad_request(m),
+            DriverError::Unreachable(m) => Self::bad_gateway(crate::i18n::fault(&m)),
+            DriverError::Unsupported(m) => Self::new(StatusCode::UNPROCESSABLE_ENTITY, crate::i18n::fault(&m)).with_detail("code", "unsupported"),
+            DriverError::Invalid(m) => Self::bad_request(crate::i18n::fault(&m)),
         }
     }
 }

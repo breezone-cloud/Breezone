@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { errorText } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { useAllRooms, useChosenRooms } from "@/lib/selected-installation"
 
 const NEW = "new"
@@ -34,10 +35,16 @@ const NEW = "new"
 export function RoomSelect({
   deviceId,
   roomId,
+  suggested,
+  emptyLabel,
   className,
 }: {
   deviceId: number
   roomId: number | null
+  /** The name of the room proposed while it has none. */
+  suggested?: string
+  /** Said instead of « Sans pièce » while it has none. */
+  emptyLabel?: string
   className?: string
 }) {
   const qc = useQueryClient()
@@ -80,14 +87,20 @@ export function RoomSelect({
         }
       >
         <SelectTrigger
-          className={className}
+          className={cn(
+            !shown &&
+              (suggested
+                ? "border-dashed border-primary/70 text-primary"
+                : emptyLabel && "text-muted-foreground"),
+            className
+          )}
           aria-label={t("Pièce")}
           aria-busy={place.isPending || undefined}
         >
           {place.isPending && (
             <Loader2 className="animate-spin text-muted-foreground" />
           )}
-          <SelectValue />
+          {(!shown && (suggested ?? emptyLabel)) || <SelectValue />}
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="none">{t("Sans pièce")}</SelectItem>

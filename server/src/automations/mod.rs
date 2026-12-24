@@ -5,11 +5,11 @@
 //! * **When** (1 to [`MAX_TRIGGERS`] triggers, any one starts the rule): a measure crossing a
 //!   threshold for some time (the power returned to the grid, the temperature of a room, the
 //!   weather…), a device whose state becomes a value (the charger starts charging), a fixed time,
-//!   sunrise, sunset, dawn or dusk, the sun reaching a façade.
+//!   sunrise, sunset, dawn or dusk, the sun reaching a façade, a device that no longer answers.
 //! * **If** (up to [`MAX_CONDITIONS`] conditions): all true (*and*) or at least one (*or*), with
 //!   one level of groups to mix them ("A and (B or C)").
 //! * **Then** / **else** (up to [`MAX_ACTIONS`] steps each): an action of a trait of a device (ADR
-//!   0013: a zone and a charger are driven the same way), a scene, wait, wait until something is
+//!   0013: a zone and a charger are driven the same way), a scene, a comfort profile, wait, wait until something is
 //!   true (at most some time), put back what the rule changed.
 //!
 //! A trigger that holds (a measure past its threshold, a state, the sun on a façade) starts its
@@ -36,7 +36,7 @@ use chrono::{DateTime, Datelike, NaiveDate, NaiveTime, Timelike, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -282,6 +282,18 @@ pub enum Trigger {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<String>,
     },
+    /// A device no longer answers, for `for_minutes`; any of the home without `device_id`. Those
+    /// that go together start the rule once.
+    Unreachable {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        device_id: Option<i64>,
+        #[serde(default = "ten")]
+        for_minutes: i64,
+    },
+}
+
+fn ten() -> i64 {
+    10
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -340,6 +352,11 @@ pub enum Condition {
         profile: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<String>,
+    },
+    /// A device answers (`reachable`), or not.
+    Reachable {
+        device_id: i64,
+        reachable: bool,
     },
     /// Conditions joined the other way ("A and (B or C)"): one level, no group in a group.
     Group {
@@ -424,6 +441,8 @@ pub enum Step {
     Scene {
         routine_id: i64,
     },
+    /// The heating and the air conditioning of the home, or of a room, follow a comfort profile.
+    Comfort(crate::comfort::ComfortCommand),
     Wait {
         seconds: i64,
     },
@@ -590,13 +609,19 @@ impl Automation {
     pub fn read_devices(&self) -> Vec<i64> {
         let triggers = self.triggers.iter().filter_map(|t| match t {
             Trigger::Measure { measure: Measure::Device { device_id, .. }, .. } | Trigger::State { device_id, .. } | Trigger::Button { device_id, .. } => Some(*device_id),
+            Trigger::Unreachable { device_id, .. } => *device_id,
             _ => None,
         });
         let conditions = self.leaves().into_iter().filter_map(|c| match c {
-            Condition::Measure { measure: Measure::Device { device_id, .. }, .. } | Condition::State { device_id, .. } => Some(*device_id),
+            Condition::Measure { measure: Measure::Device { device_id, .. }, .. } | Condition::State { device_id, .. } | Condition::Reachable { device_id, .. } => Some(*device_id),
             _ => None,
         });
         triggers.chain(conditions).collect()
+    }
+
+    /// It watches every device of the home (any that no longer answers), and may name them.
+    pub fn reads_everything(&self) -> bool {
+        self.triggers.iter().any(|t| matches!(t, Trigger::Unreachable { device_id: None, .. }))
     }
 
     /// The modules whose conditions the rule reads (its triggers, conditions and waits).
@@ -655,14 +680,20 @@ impl Automation {
     /// The installation a rule is about: that of the first zone it drives, else reads (its sun, its
     /// weather); `None`: the home.
     pub fn place(&self, ctx: &Context) -> Option<i64> {
-        self.driven_devices().into_iter().chain(self.read_devices()).find_map(|id| ctx.device(id)?.installation_id)
+        let rooms = self.steps().filter_map(|s| match s {
+            Step::Comfort(c) => c.room_id,
+            _ => None,
+        });
+        let zones = rooms.flat_map(|r| ctx.comfort_members(Some(r))).map(|d| d.id);
+        self.driven_devices().into_iter().chain(self.read_devices()).chain(zones).find_map(|id| ctx.device(id)?.installation_id)
     }
 
-    /// The groups the rule drives: (type, room).
+    /// The groups the rule drives: (type, room); a comfort profile drives the climate.
     pub fn driven_groups(&self) -> Vec<(&str, Option<i64>)> {
         self.steps()
             .filter_map(|s| match s {
                 Step::Group(g) => Some((g.device_type.as_str(), g.room_id)),
+                Step::Comfort(c) => Some(("climate", c.room_id)),
                 _ => None,
             })
             .collect()
@@ -737,6 +768,12 @@ pub struct Context {
     pub tempo: [Option<f64>; 2],
     /// Charging profiles, by id.
     pub charge_profiles: HashMap<i64, String>,
+    /// The comfort profiles, and what they need of the devices.
+    pub comfort: crate::comfort::Comfort,
+    /// The installations of another Breezone server (another home).
+    pub elsewhere: HashSet<i64>,
+    /// The installations that do not answer.
+    pub offline: HashSet<i64>,
     /// The tariff of the home now: its kind of day and its slot (ids, slot names).
     pub tariff_now: Option<(String, String)>,
     /// The kind of day of the tariff tomorrow.
@@ -761,11 +798,15 @@ impl Context {
 
     pub async fn load(state: &AppState) -> ApiResult<Self> {
         let devices = devices::list(state).await?;
+        let installations = state.hub.snapshot().await;
         let flows = crate::energy::live_of(&state.db, &devices).await?.live.flows;
         Ok(Self {
             now: db::now(),
             tz: state.cfg.timezone,
             flows,
+            comfort: crate::comfort::Comfort::load(state, &devices, &installations).await?,
+            elsewhere: installations.iter().filter(|i| i.node.is_some()).map(|i| i.id).collect(),
+            offline: installations.iter().filter(|i| i.airzone && i.connection.state == "offline").map(|i| i.id).collect(),
             devices,
             outdoor: None,
             weather: None,
@@ -881,6 +922,56 @@ impl Context {
             .collect()
     }
 
+    /// The heating and the air conditioning of the home (not those of another Breezone server), in
+    /// a room or everywhere.
+    pub fn comfort_members(&self, room_id: Option<i64>) -> Vec<&DeviceView> {
+        self.devices
+            .iter()
+            .filter(|d| {
+                self.at_home(d)
+                    && room_id.is_none_or(|r| d.room_id == Some(r))
+                    && (d.trait_version(crate::comfort::ZONE).is_some() || d.trait_version(crate::comfort::HEATER).is_some())
+            })
+            .collect()
+    }
+
+    /// A device of this home, not one another Breezone server shares.
+    pub fn at_home(&self, d: &DeviceView) -> bool {
+        d.node_id.is_none() && !d.installation_id.is_some_and(|i| self.elsewhere.contains(&i))
+    }
+
+    /// The device answers (a zone: its installation too).
+    fn answers(&self, d: &DeviceView) -> bool {
+        d.available && !d.installation_id.is_some_and(|i| self.offline.contains(&i))
+    }
+
+    /// The devices of a trigger "no longer answers": the one named, or those of the home. Speakers
+    /// and TVs, which one switches off, and the browsers that play only count when named.
+    fn watched(&self, device_id: Option<i64>) -> Vec<&DeviceView> {
+        match device_id {
+            Some(id) => self.device(id).into_iter().collect(),
+            None => self.devices.iter().filter(|d| self.at_home(d) && devices::type_of(&d.kind, &d.traits) != "speaker" && d.source != crate::web_players::PLAYER_DRIVER).collect(),
+        }
+    }
+
+    /// What a step "follow a comfort profile" sets on each device, for what looks at the devices a
+    /// rule drives (nothing told: the profile planned at that hour).
+    fn comfort_steps(&self, c: &crate::comfort::ComfortCommand) -> Vec<Step> {
+        use crate::comfort::{decide, Decision, HEATER, ZONE};
+        let profile = c.profile_id.and_then(|id| self.comfort.profiles.get(&id));
+        self.comfort_members(c.room_id)
+            .into_iter()
+            .map(|d| {
+                let trait_name = if d.trait_version(HEATER).is_some() { HEATER } else { ZONE };
+                let params = match profile.map(|p| decide(&self.comfort, p, d)) {
+                    Some(Decision::Send { params, .. }) => params,
+                    _ => Map::new(),
+                };
+                Step::Device { device_id: d.id, trait_name: trait_name.into(), action: "set".into(), params }
+            })
+            .collect()
+    }
+
     /// The steps with each group replaced by the action on each of its devices.
     pub fn expand(&self, steps: &[Step]) -> Vec<Step> {
         steps
@@ -891,6 +982,7 @@ impl Context {
                     .into_iter()
                     .map(|d| Step::Device { device_id: d.id, trait_name: g.trait_name.clone(), action: g.action.clone(), params: g.params.clone() })
                     .collect(),
+                Step::Comfort(c) => self.comfort_steps(c),
                 other => vec![other.clone()],
             })
             .collect()
@@ -1039,7 +1131,17 @@ impl Trigger {
     /// It holds for a while (a measure, a state, the sun on a façade, presence): it can tell when
     /// it is over.
     pub fn lasts(&self) -> bool {
-        matches!(self, Self::Measure { .. } | Self::State { .. } | Self::Facade { .. } | Self::Presence { .. } | Self::Daylight { .. } | Self::Tariff { .. } | Self::Module { .. })
+        matches!(
+            self,
+            Self::Measure { .. }
+                | Self::State { .. }
+                | Self::Facade { .. }
+                | Self::Presence { .. }
+                | Self::Daylight { .. }
+                | Self::Tariff { .. }
+                | Self::Module { .. }
+                | Self::Unreachable { .. }
+        )
     }
 
     /// `None`: cannot be told now (a device that does not answer).
@@ -1082,6 +1184,8 @@ impl Trigger {
                 Look::Event(at > since && at <= ctx.now && which && how)
             }
             Self::Time { .. } | Self::Sun { .. } => Look::Event(self.due(ctx, since, ctx.now).is_some()),
+            // Followed device by device (see `engine::Outages`).
+            Self::Unreachable { .. } => return None,
         })
     }
 }
@@ -1110,9 +1214,16 @@ impl Condition {
             Self::Presence { home, user } => ctx.presence(user.as_deref()).map(|p| p == *home),
             Self::Tariff { day, profile, slot } => ctx.in_tariff(*day, profile.as_deref(), slot.as_deref()),
             Self::Module { module, field, value } => ctx.module_value(module, field).map(|v| v == value),
+            Self::Reachable { device_id, reachable } => ctx.device(*device_id).map(|d| ctx.answers(d) == *reachable),
             Self::Group { joined, conditions } => joined.join(conditions.iter().map(|c| c.met(ctx))),
         }
     }
+}
+
+/// A device for the tests of other modules.
+#[cfg(test)]
+pub(crate) fn test_device(id: i64) -> DeviceView {
+    tests::zone(id, "Salon", 20.0)
 }
 
 #[cfg(test)]
@@ -1126,7 +1237,7 @@ mod tests {
         PARIS.with_ymd_and_hms(y, m, d, h, min, 0).unwrap().timestamp()
     }
 
-    fn zone(id: i64, name: &str, temp: f64) -> DeviceView {
+    pub(crate) fn zone(id: i64, name: &str, temp: f64) -> DeviceView {
         DeviceView {
             id,
             kind: "climate.zone".into(),
@@ -1218,6 +1329,9 @@ mod tests {
             currency: "EUR".into(),
             tempo: [Some(1.0), Some(3.0)],
             charge_profiles: HashMap::from([(1, "Nuit bleue".to_string())]),
+            comfort: Default::default(),
+            elsewhere: HashSet::new(),
+            offline: HashSet::new(),
             tariff_now: Some(("blue".into(), "HC".into())),
             tariff_tomorrow: Some("red".into()),
             tariff_profiles: vec![("blue".into(), "Jour bleu".into()), ("red".into(), "Jour rouge".into())],
@@ -1836,5 +1950,96 @@ mod tests {
         assert_eq!(c.describe_step(&stop).fr, "Salon : ne plus suivre le surplus solaire");
         let full = Step::ChargerNow { device_id: 2, kw: None, until: None, kwh: Some(10.0) };
         assert_eq!(c.describe_step(&full).fr, "Borne : charger maintenant au maximum, +10 kWh");
+    }
+
+    /// Three devices of the home and one of another Breezone server; the rule tells when any is gone.
+    fn watched_home(now: i64, gone: &[i64]) -> Context {
+        let mut c = ctx(now, 0.0, 20.0);
+        c.devices = vec![zone(1, "Salon", 20.0), zone(2, "Chambre", 20.0), zone(3, "Bureau", 20.0)];
+        c.devices.push(DeviceView { installation_id: Some(9), ..zone(4, "Ailleurs", 20.0) });
+        c.elsewhere = HashSet::from([9]);
+        for d in &mut c.devices {
+            d.available = !gone.contains(&d.id);
+        }
+        c
+    }
+
+    fn unreachable_rule() -> Automation {
+        let i = input(json!({
+            "name": "Panne",
+            "triggers": [{"kind": "unreachable", "for_minutes": 10}],
+            "actions": [{"kind": "notify", "message": "{appareil} ne répond plus"}],
+            "over": [{"kind": "notify", "message": "{appareil} répond de nouveau"}]
+        }));
+        validate(i, &watched_home(0, &[])).unwrap().1
+    }
+
+    #[test]
+    fn devices_that_no_longer_answer_are_told_together_and_each_once() {
+        let rules = [(row(1, None), unreachable_rule())];
+        let mut e = Engine::new(0);
+        let mut look =
+            |now: i64, gone: &[i64]| -> Vec<(Branch, String)> { e.due(&rules, &watched_home(now, gone)).into_iter().map(|d| (d.branch, d.about.unwrap_or_default())).collect() };
+        // One already out when the server starts, one of another home: not news.
+        assert!(look(0, &[3, 4]).is_empty());
+        assert!(look(700, &[3, 4]).is_empty());
+        assert!(look(760, &[]).is_empty());
+        // Two that go within the minute: told once, together.
+        assert!(look(1000, &[1, 4]).is_empty());
+        assert!(look(1030, &[1, 2, 4]).is_empty());
+        assert!(look(1605, &[1, 2, 4]).is_empty(), "the other one is about to be told");
+        assert_eq!(look(1630, &[1, 2, 4]), [(Branch::Then, "Chambre, Salon".to_string())]);
+        assert!(look(1700, &[1, 2, 4]).is_empty());
+        // Another one later is told too, though the first ones are still out.
+        assert!(look(1800, &[1, 2, 3]).is_empty());
+        assert_eq!(look(2400, &[1, 2, 3]), [(Branch::Then, "Bureau".to_string())]);
+        // Back: told after a minute.
+        assert!(look(2500, &[1, 3]).is_empty());
+        assert_eq!(look(2560, &[1, 3]), [(Branch::Over, "Chambre".to_string())]);
+        assert!(look(2700, &[1, 3]).is_empty());
+    }
+
+    #[test]
+    fn an_installation_that_does_not_answer_takes_its_zones_with_it() {
+        let mut c = watched_home(0, &[]);
+        let here = Condition::Reachable { device_id: 1, reachable: true };
+        assert_eq!(here.met(&c), Some(true));
+        assert_eq!(c.describe_condition(&here).fr, "Salon répond");
+        c.offline = HashSet::from([1]);
+        assert_eq!(here.met(&c), Some(false));
+        assert_eq!(Condition::Reachable { device_id: 99, reachable: false }.met(&c), None, "deleted");
+    }
+
+    #[test]
+    fn a_comfort_step_drives_the_climate_of_the_home_only() {
+        use crate::comfort::ComfortCommand;
+        let mut c = watched_home(0, &[]);
+        c.rooms = HashMap::from([(7, "Séjour".to_string()), (8, "Cave".to_string())]);
+        c.devices[0].room_id = Some(7);
+        for d in &mut c.devices {
+            d.state["on"] = json!(true);
+        }
+        let settings = serde_json::from_value(json!({"heat": 17})).unwrap();
+        c.comfort.profiles = HashMap::from([(1, crate::comfort::Profile { id: 1, name: "Éco".into(), color: None, settings })]);
+        let whole = Step::Comfort(ComfortCommand { profile_id: Some(1), room_id: None });
+        let ids =
+            |s: &Step| c.expand(std::slice::from_ref(s)).iter().filter_map(|s| if let Step::Device { device_id, .. } = s { Some(*device_id) } else { None }).collect::<Vec<_>>();
+        assert_eq!(ids(&whole), [1, 2, 3], "not the zone of another Breezone server");
+        assert_eq!(ids(&Step::Comfort(ComfortCommand { profile_id: Some(1), room_id: Some(7) })), [1]);
+        assert_eq!(c.describe_step(&whole).fr, "toute la maison : profil « Éco »");
+        assert!(ComfortCommand { profile_id: Some(1), room_id: Some(8) }.check(&c).is_err(), "nothing in this room");
+        assert!(ComfortCommand { profile_id: Some(5), room_id: None }.check(&c).is_err(), "unknown profile");
+        // Two rules at the same time with different profiles contradict each other.
+        c.comfort.profiles.insert(2, crate::comfort::Profile { id: 2, name: "Confort".into(), color: None, settings: serde_json::from_value(json!({"heat": 20})).unwrap() });
+        let at_night = |id: i64| Automation {
+            triggers: vec![Trigger::Time { time: "22:00".into(), days: vec![] }],
+            joined: Match::All,
+            conditions: vec![],
+            actions: vec![Step::Comfort(ComfortCommand { profile_id: Some(id), room_id: None })],
+            otherwise: vec![],
+            mode: RunMode::Single,
+            over: vec![],
+        };
+        assert_eq!(conflicts(&[(row(1, None), at_night(1)), (row(2, None), at_night(2))], &c).len(), 2);
     }
 }

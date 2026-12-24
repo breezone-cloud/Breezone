@@ -107,6 +107,7 @@ import com.breezone.app.ui.screens.PlugButtonsCard
 import com.breezone.app.ui.screens.FavoritesCard
 import com.breezone.app.ui.screens.PlugRemotesCard
 import com.breezone.app.ui.screens.PlugFansCard
+import com.breezone.app.ui.screens.PlugTvsCard
 import com.breezone.app.ui.screens.PlugVacuumsCard
 import com.breezone.app.ui.screens.PlugRoomCard
 import com.breezone.app.ui.screens.PlugSummaryCard
@@ -136,8 +137,11 @@ class HomeNav(
     val openPage: (AppPage) -> Unit,
     val openDevice: (DeviceView) -> Unit,
     val openZone: (Zone) -> Unit,
+    val openRoom: (Long) -> Unit,
     /** The charging profiles (the charger of the charging page manages them). */
     val openChargeProfiles: (() -> Unit)? = null,
+    /** The comfort profiles (Confort thermique manages them). */
+    val openComfortProfiles: (() -> Unit)? = null,
 )
 
 /** What the cards of an installation read: read once for the whole home, shared by its cards. */
@@ -223,6 +227,7 @@ enum class BlockKind(
     PlugRoom(BlockTypes.PLUG_ROOM, Res.string.block_plug_room, FzIcons.Power, BlockSize.Full, BlockChoice.Room),
     PlugButtons(BlockTypes.PLUG_BUTTONS, Res.string.block_plug_buttons, FzIcons.Gamepad2, BlockSize.Full),
     PlugRemotes(BlockTypes.PLUG_REMOTES, Res.string.block_plug_remotes, FzIcons.Gamepad2, BlockSize.Full),
+    PlugTvs(BlockTypes.PLUG_TVS, Res.string.block_plug_tvs, FzIcons.Tv, BlockSize.Full),
     PlugVacuums(BlockTypes.PLUG_VACUUMS, Res.string.block_plug_vacuums, FzIcons.Gamepad2, BlockSize.Full),
     PlugFans(BlockTypes.PLUG_FANS, Res.string.block_plug_fans, FzIcons.Fan, BlockSize.Full),
     VentilationValves(BlockTypes.VENTILATION_VALVES, Res.string.block_ventilation_valves, FzIcons.Fan, BlockSize.Full),
@@ -244,6 +249,7 @@ enum class BlockKind(
         PlugSummary, PlugRoom -> ctx.server.modules.any { isPlug(it) }
         PlugButtons -> ctx.server.withTrait(TraitIds.BUTTON).any { isButton(it) }
         PlugRemotes -> ctx.server.withTrait(TraitIds.REMOTE_CODES).isNotEmpty()
+        PlugTvs -> ctx.server.withTrait(TraitIds.MEDIA_TV).isNotEmpty()
         PlugVacuums -> ctx.server.withTrait(TraitIds.VACUUM).isNotEmpty()
         PlugFans -> ctx.server.withTrait(TraitIds.FAN).isNotEmpty()
         VentilationValves -> ctx.server.withTrait(TraitIds.VENTILATION_ROOM).isNotEmpty() && AppPage.Ventilation in ctx.pages
@@ -366,6 +372,7 @@ fun BlockContent(b: DashboardBlock, ctx: HomeContext, editing: Boolean) {
         BlockKind.PlugRoom -> PlugRoomCard(ctx, b.long("room_id"))
         BlockKind.PlugButtons -> PlugButtonsCard(ctx)
         BlockKind.PlugRemotes -> PlugRemotesCard(ctx)
+        BlockKind.PlugTvs -> PlugTvsCard(ctx)
         BlockKind.PlugVacuums -> PlugVacuumsCard(ctx)
         BlockKind.PlugFans -> PlugFansCard(ctx)
         BlockKind.VentilationValves -> ValvesCard(ctx.server) { id -> openDevice(ctx, id) }
@@ -587,10 +594,12 @@ private fun GroupBlock(b: DashboardBlock, ctx: HomeContext) {
         else -> pluralStringResource(Res.plurals.block_devices, list.size, list.size)
     }
     val page = kind?.page?.takeIf { it in ctx.pages }
-    DeviceGroupCard(blockTitle(b, ctx), meta, trailing = {
-        if (page != null) {
+    val roomId = b.long("room_id").takeIf { !b.has("type") }
+    val open = page?.let { { ctx.nav.openPage(it) } } ?: roomId?.let { { ctx.nav.openRoom(it) } }
+    DeviceGroupCard(blockTitle(b, ctx), meta, onTitle = open, trailing = {
+        if (open != null) {
             Spacer(Modifier.width(4.dp))
-            Icon(FzIcons.ChevronRight, null, Modifier.size(18.dp).clickable { ctx.nav.openPage(page) }, tint = Fz.colors.muted)
+            Icon(FzIcons.ChevronRight, null, Modifier.size(18.dp), tint = Fz.colors.muted)
         }
     }) {
         if (list.isEmpty()) Muted(stringResource(Res.string.block_empty))
@@ -927,7 +936,7 @@ fun fieldValue(field: String, v: Double): String = when (field) {
 private fun ScenesBlock(ids: List<Long>, ctx: HomeContext) {
     val scope = rememberCoroutineScope()
     val list = ctx.routines.orEmpty().filter { r ->
-        if (ids.isNotEmpty()) r.id in ids else r.actions.any { it.deviceId != null || it.installationId == ctx.installation?.id }
+        if (ids.isNotEmpty()) r.id in ids else r.actions.any { it.isServers || it.installationId == ctx.installation?.id }
     }
     SectionCard {
         Text(stringResource(Res.string.block_scenes), style = MaterialTheme.typography.titleMedium)

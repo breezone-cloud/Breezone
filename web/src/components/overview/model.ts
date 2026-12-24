@@ -8,6 +8,7 @@ import type {
   TraitInfo,
 } from "@/lib/api"
 import { deviceType, typeOrder } from "@/lib/device-icons"
+import { fieldOf } from "@/lib/generic-device"
 import { lang, t } from "@/lib/i18n"
 import { TRAIT } from "@/lib/traits.generated"
 
@@ -56,9 +57,11 @@ export type BlockType =
   | "plug_room"
   | "plug_buttons"
   | "plug_remotes"
+  | "plug_tvs"
   | "plug_vacuums"
   | "plug_fans"
   | "favorites"
+  | "internet"
 
 export type EnergyFlow = "solar" | "home" | "battery" | "grid"
 
@@ -106,9 +109,11 @@ export const BLOCK_LABEL: Record<BlockType, string> = {
   plug_room: t("Prises d'une pièce"),
   plug_buttons: t("Boutons sans fil"),
   plug_remotes: t("Télécommandes à codes"),
+  plug_tvs: t("Téléviseurs"),
   plug_vacuums: t("Aspirateurs robots"),
   plug_fans: t("Ventilateurs"),
   favorites: t("Favoris"),
+  internet: t("Débit, temps de réponse et coupures"),
 }
 
 /** Where a type of block comes from: the page it is a part of (the menu of blocks groups them). */
@@ -156,9 +161,11 @@ export const BLOCK_GROUP: Record<BlockType, string> = {
   plug_room: t("Prises et télécommandes"),
   plug_buttons: t("Prises et télécommandes"),
   plug_remotes: t("Prises et télécommandes"),
+  plug_tvs: t("Prises et télécommandes"),
   plug_vacuums: t("Prises et télécommandes"),
   plug_fans: t("Prises et télécommandes"),
   favorites: t("Vue d'ensemble"),
+  internet: t("Connexion internet"),
 }
 
 export const FLOW_LABEL: Record<EnergyFlow, string> = {
@@ -219,9 +226,11 @@ export const DEFAULT_SIZE: Record<BlockType, DashboardSize> = {
   plug_room: "full",
   plug_buttons: "full",
   plug_remotes: "full",
+  plug_tvs: "full",
   plug_vacuums: "full",
   plug_fans: "full",
   favorites: "full",
+  internet: "half",
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10)
@@ -322,7 +331,11 @@ export function chartFields(d: DeviceView, traits: TraitInfo[]) {
         f.history !== false &&
         !out.some((o) => o.name === f.name)
       )
-        out.push({ name: f.name, label: f.label[lang()], unit: f.unit })
+        out.push({
+          name: f.name,
+          label: f.label[lang()],
+          unit: fieldOf(f, d.state).unit,
+        })
   }
   return out
 }
@@ -457,6 +470,7 @@ export function plugsLayout(
     ),
     fixed("buttons", "plug_buttons"),
     fixed("remotes", "plug_remotes"),
+    fixed("tvs", "plug_tvs"),
     fixed("vacuums", "plug_vacuums"),
     fixed("fans", "plug_fans"),
   ]
@@ -519,6 +533,10 @@ export function climateLayout(
     ),
   ]
 }
+
+/** Those whose card keeps its commands beside its curve: only the room temperature is drawn there. */
+export const drawsRoomTemp = (d: DeviceView) =>
+  zoneOf(d) !== undefined || d.kind === "climate.heater"
 
 /** The heating or cooling devices of the modules (not the zones of Airzone). */
 export const isModuleClimate = (d: DeviceView) =>

@@ -1,0 +1,33 @@
+{
+  "trait": "calendar.agenda",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Agenda", "en": "Calendar", "es": "Agenda" },
+  "state": [
+    { "name": "busy", "type": "bool", "label": { "fr": "Événement en cours", "en": "Event in progress", "es": "Evento en curso" } },
+    { "name": "title", "type": "string", "optional": true, "history": false, "label": { "fr": "En cours", "en": "Now", "es": "Ahora" } },
+    { "name": "next_title", "type": "string", "optional": true, "history": false, "label": { "fr": "Prochain événement", "en": "Next event", "es": "Próximo evento" } },
+    { "name": "next_at", "type": "string", "optional": true, "history": false, "label": { "fr": "Début du prochain", "en": "Next one starts", "es": "Inicio del próximo" } },
+    { "name": "next_in", "type": "integer", "unit": "min", "optional": true, "history": false, "label": { "fr": "Temps avant le prochain", "en": "Time before the next one", "es": "Tiempo hasta el próximo" } },
+    { "name": "ends_in", "type": "integer", "unit": "min", "optional": true, "history": false, "label": { "fr": "Temps avant la fin", "en": "Time before the end", "es": "Tiempo hasta el final" } }
+  ],
+  "actions": [],
+  "ui": {
+    "kind": "other",
+    "primary": "busy",
+    "card": [
+      {"widget": "value", "field": "busy"},
+      {"widget": "value", "field": "title"},
+      {"widget": "value", "field": "next_title"},
+      {"widget": "value", "field": "next_at"}
+    ],
+    "detail": [
+      {"widget": "value", "field": "busy"},
+      {"widget": "value", "field": "title"},
+      {"widget": "value", "field": "ends_in"},
+      {"widget": "value", "field": "next_title"},
+      {"widget": "value", "field": "next_at"},
+      {"widget": "value", "field": "next_in"}
+    ]
+  }
+}

@@ -126,7 +126,13 @@ function Slot({
         </div>
       )}
       <div
-        className={cn("h-full", editing && "pointer-events-none select-none")}
+        className={cn(
+          "h-full",
+          // Beside another block, the zones and the heaters go down as far as it does.
+          block.size !== "full" &&
+            "[&>section.flex]:mb-0 [&>section.flex]:h-full",
+          editing && "pointer-events-none select-none"
+        )}
       >
         <BlockView block={block} editing={editing} />
       </div>

@@ -1,19 +1,33 @@
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowDown, ArrowUp, House, Loader2, Plus, Trash2 } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  House,
+  Loader2,
+  Pencil,
+  Plus,
+  Shapes,
+  Trash2,
+} from "lucide-react"
 import { toast } from "sonner"
 import type { DeviceView, Room } from "@/lib/api"
 import { api } from "@/lib/api"
 import {
-  goesWith,
   roomsOf,
   useAllRooms,
   useSelectedInstallationId,
 } from "@/lib/selected-installation"
+import { deviceType, typeOrder } from "@/lib/device-icons"
+import { errorText } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
-import { Confirm } from "@/components/confirm"
-import { RoomSelect } from "@/components/room-select"
+import { ROOM_ICONS, roomIconName } from "@/lib/room-icons"
+import { guessRoom, sortByRoom } from "@/lib/room-sorting"
 import { cn } from "@/lib/utils"
+import { ConfirmDialog } from "@/components/confirm"
+import { RoomSelect } from "@/components/room-select"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,20 +36,95 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ROOM_ICONS, roomIconName } from "@/lib/room-icons"
-import { Switch } from "@/components/ui/switch"
-import { errorText } from "@/lib/format"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-/** A room of the house: renamed in place, moved up or down, deleted. */
-function RoomRow({
+function useRefresh() {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["rooms"] }),
+      qc.invalidateQueries({ queryKey: ["devices"] }),
+    ])
+}
+
+/** Asks for the name of a room, to make it or to change it. */
+function NameDialog({
+  title,
+  action,
+  initial = "",
+  onSave,
+  onClose,
+}: {
+  title: string
+  action: string
+  initial?: string
+  onSave: (name: string) => Promise<unknown>
+  onClose: () => void
+}) {
+  const [name, setName] = useState(initial)
+  const save = useMutation({
+    mutationFn: () => onSave(name.trim()),
+    onSuccess: onClose,
+    onError: (e) => toast.error(errorText(e)),
+  })
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (name.trim() && !save.isPending) save.mutate()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <Input
+            autoFocus
+            value={name}
+            maxLength={60}
+            placeholder={t("Salon, Chambre parents…")}
+            aria-label={t("Nom de la pièce")}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              {t("Annuler")}
+            </Button>
+            <Button type="submit" disabled={!name.trim() || save.isPending}>
+              {save.isPending && <Loader2 className="animate-spin" />}
+              {action}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** A room of the house; its menu renames it, moves it, changes its icon or deletes it. */
+function RoomChip({
   room,
   index,
   rooms,
@@ -46,190 +135,438 @@ function RoomRow({
   rooms: Room[]
   count: number
 }) {
-  const qc = useQueryClient()
-  const [draft, setDraft] = useState<string | null>(null)
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["rooms"] })
-    qc.invalidateQueries({ queryKey: ["devices"] })
-  }
-  const rename = useMutation({
-    mutationFn: (name: string) =>
-      api.updateRoom(room.id, { name, position: index }),
+  const refresh = useRefresh()
+  const [asking, setAsking] = useState<"name" | "delete" | null>(null)
+  const act = useMutation({
+    mutationFn: (run: () => Promise<unknown>) => run(),
     onSuccess: refresh,
     onError: (e) => toast.error(errorText(e)),
   })
   // Positions follow the order shown, both rooms swapped.
-  const move = useMutation({
-    mutationFn: async (to: number) => {
+  const move = (to: number) =>
+    act.mutate(() => {
       const order = [...rooms]
       ;[order[index], order[to]] = [order[to], order[index]]
-      await Promise.all(
+      return Promise.all(
         order.map((r, i) => api.updateRoom(r.id, { name: r.name, position: i }))
       )
-    },
-    onSuccess: refresh,
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const setIcon = useMutation({
-    mutationFn: (icon: string) =>
-      api.updateRoom(room.id, { name: room.name, position: index, icon }),
-    onSuccess: refresh,
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const shownIcon = setIcon.isPending ? setIcon.variables : roomIconName(room)
-  const Icon = ROOM_ICONS[shownIcon || "house"] ?? ROOM_ICONS.house
-  const remove = useMutation({
-    mutationFn: () => api.deleteRoom(room.id),
-    onSuccess: () => {
-      toast.success(t("« {name} » supprimée", { name: room.name }))
-      refresh()
-    },
-    onError: (e) => toast.error(errorText(e)),
-  })
+    })
+  const setIcon = (icon: string) =>
+    act.mutate(() =>
+      api.updateRoom(room.id, { name: room.name, position: index, icon })
+    )
+  const shownIcon = roomIconName(room) || "house"
+  const Icon = ROOM_ICONS[shownIcon] ?? ROOM_ICONS.house
   return (
-    <div className="flex items-center gap-2 rounded-2xl border p-2 pl-3">
+    <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 shrink-0 text-muted-foreground"
-            aria-label={t("Icône de « {name} »", { name: room.name })}
-          >
-            {setIcon.isPending ? (
+          <Button variant="outline" disabled={act.isPending}>
+            {act.isPending ? (
               <Loader2 className="animate-spin" />
             ) : (
-              <Icon />
+              <Icon className="text-muted-foreground" />
             )}
+            {room.name}
+            <span
+              className="font-normal text-muted-foreground"
+              aria-label={tn(count, "{n} appareil", "{n} appareils")}
+            >
+              {count}
+            </span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="grid w-64 grid-cols-6 gap-1 p-2"
-        >
-          {Object.entries(ROOM_ICONS).map(([name, I]) => (
-            <DropdownMenuItem
-              key={name}
-              className={cn(
-                "justify-center p-2",
-                name === shownIcon && "bg-primary/15 text-primary"
+        <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuItem onSelect={() => setAsking("name")}>
+            <Pencil /> {t("Renommer")}
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Shapes /> {t("Changer l'icône")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="grid w-64 grid-cols-6 gap-1 p-2">
+              {Object.entries(ROOM_ICONS).map(([name, I]) => (
+                <DropdownMenuItem
+                  key={name}
+                  className={cn(
+                    "justify-center p-2",
+                    name === shownIcon && "bg-primary/15 text-primary"
+                  )}
+                  aria-label={name}
+                  onSelect={() => setIcon(name)}
+                >
+                  <I className="size-5" />
+                </DropdownMenuItem>
+              ))}
+              {room.icon && (
+                <DropdownMenuItem
+                  className="col-span-6 justify-center text-xs text-muted-foreground"
+                  onSelect={() => setIcon("")}
+                >
+                  {t("Deviner d'après le nom")}
+                </DropdownMenuItem>
               )}
-              aria-label={name}
-              onSelect={() => setIcon.mutate(name)}
-            >
-              <I className="size-5" />
-            </DropdownMenuItem>
-          ))}
-          {room.icon && (
-            <DropdownMenuItem
-              className="col-span-6 justify-center text-xs text-muted-foreground"
-              onSelect={() => setIcon.mutate("")}
-            >
-              {t("Deviner d'après le nom")}
-            </DropdownMenuItem>
-          )}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem
+            disabled={index === 0}
+            onSelect={() => move(index - 1)}
+          >
+            <ArrowUp /> {t("Monter dans la liste")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={index === rooms.length - 1}
+            onSelect={() => move(index + 1)}
+          >
+            <ArrowDown /> {t("Descendre dans la liste")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setAsking("delete")}
+          >
+            <Trash2 /> {t("Supprimer")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Input
-        value={draft ?? room.name}
-        maxLength={60}
-        aria-label={t("Nom de la pièce")}
-        className="h-8 min-w-0 flex-1 font-medium"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => {
-          if (draft !== null && draft.trim() && draft.trim() !== room.name)
-            rename.mutate(draft.trim())
-          setDraft(null)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur()
-        }}
-      />
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-        {tn(count, "{n} objet", "{n} objets")}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={index === 0 || move.isPending}
-        aria-label={t("Monter dans la liste")}
-        onClick={() => move.mutate(index - 1)}
-      >
-        <ArrowUp />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={index === rooms.length - 1 || move.isPending}
-        aria-label={t("Descendre dans la liste")}
-        onClick={() => move.mutate(index + 1)}
-      >
-        <ArrowDown />
-      </Button>
-      <Confirm
+      {asking === "name" && (
+        <NameDialog
+          title={t("Renommer « {name} »", { name: room.name })}
+          action={t("Enregistrer")}
+          initial={room.name}
+          onSave={async (name) => {
+            await api.updateRoom(room.id, { name, position: index })
+            await refresh()
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      <ConfirmDialog
+        open={asking === "delete"}
         title={t("Supprimer « {name} » ?", { name: room.name })}
-        description={t(
-          "Ses objets restent, sans pièce : vous pourrez les ranger ailleurs."
+        description={t("Ses appareils sont gardés, sans pièce.")}
+        onConfirm={() => {
+          setAsking(null)
+          act.mutate(() => api.deleteRoom(room.id))
+        }}
+        onCancel={() => setAsking(null)}
+      />
+    </>
+  )
+}
+
+function Group({
+  title,
+  count,
+  lead,
+  children,
+}: {
+  title: string
+  count: number
+  lead?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border">
+      <h3 className="flex items-center gap-3 bg-muted/45 px-3.5 py-2.5 text-sm font-medium">
+        {lead}
+        {title}
+        <span className="font-normal text-muted-foreground">{count}</span>
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+function Row({
+  device,
+  detail,
+  lead,
+  selected,
+  children,
+}: {
+  device: DeviceView
+  detail?: string
+  lead?: ReactNode
+  selected?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 border-t px-3.5 py-2",
+        selected && "bg-primary/10"
+      )}
+    >
+      {lead}
+      <div className="min-w-0 flex-1 truncate text-sm">
+        {device.name}
+        {detail && (
+          <span className="ml-2 text-xs text-muted-foreground">{detail}</span>
         )}
-        onConfirm={() => remove.mutate()}
-      >
-        <Button variant="ghost" size="icon" aria-label={t("Supprimer")}>
-          <Trash2 />
-        </Button>
-      </Confirm>
+      </div>
+      {children}
     </div>
   )
 }
 
-function NewRoom({ position }: { position: number }) {
-  const qc = useQueryClient()
-  const [name, setName] = useState("")
-  const create = useMutation({
-    mutationFn: () => api.createRoom({ name: name.trim(), position }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["rooms"] })
-      setName("")
+const SELECT = "w-32 shrink-0 sm:w-40"
+
+const byType = (devices: DeviceView[]) => {
+  const groups = new Map<string, DeviceView[]>()
+  for (const d of devices) {
+    const { id } = deviceType(d)
+    groups.set(id, [...(groups.get(id) ?? []), d])
+  }
+  return [...groups.values()]
+    .map((list) => ({ type: deviceType(list[0]), list }))
+    .sort((a, b) => typeOrder(a.type) - typeOrder(b.type))
+}
+
+/** The devices without a room, by type: placed one by one, several at once, or as their names tell. */
+function ToPlace({
+  tabs,
+  devices,
+  others,
+  rooms,
+  position,
+}: {
+  /** Shown on the line of what applies to all. */
+  tabs: ReactNode
+  devices: DeviceView[]
+  others: DeviceView[]
+  rooms: Room[]
+  /** Where a new room goes. */
+  position: number
+}) {
+  const refresh = useRefresh()
+  const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
+  const [naming, setNaming] = useState(false)
+  // One placed meanwhile is no longer listed, thus no longer selected.
+  const selected = devices.filter((d) => picked.has(d.id))
+  const guesses = new Map(
+    devices.flatMap((d) => {
+      const room = guessRoom(d.name, rooms)
+      return room ? [[d.id, room] as const] : []
+    })
+  )
+  const place = useMutation({
+    mutationFn: async (list: { id: number; room: number }[]) => {
+      const done = await Promise.allSettled(
+        list.map((x) => api.updateDevice(x.id, { room_id: x.room }))
+      )
+      await refresh()
+      const failed = done.find((r) => r.status === "rejected")
+      if (failed) throw failed.reason
     },
     onError: (e) => toast.error(errorText(e)),
   })
+  const pending = new Set(
+    place.isPending ? place.variables.map((x) => x.id) : []
+  )
+  const placeSelected = (room: number) =>
+    place.mutateAsync(selected.map((d) => ({ id: d.id, room })))
+  const toggle = (list: DeviceView[], on: boolean) =>
+    setPicked((before) => {
+      const next = new Set(before)
+      for (const d of list) {
+        if (on) next.add(d.id)
+        else next.delete(d.id)
+      }
+      return next
+    })
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (name.trim()) create.mutate()
-      }}
-    >
-      <Input
-        value={name}
-        maxLength={60}
-        placeholder={t("Salon, Chambre parents…")}
-        aria-label={t("Nom de la pièce")}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <Button type="submit" disabled={!name.trim() || create.isPending}>
-        <Plus /> {t("Ajouter")}
-      </Button>
-    </form>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {tabs}
+        {guesses.size > 0 && (
+          <Button
+            variant="outline"
+            disabled={place.isPending}
+            onClick={() =>
+              place.mutate([...guesses].map(([id, r]) => ({ id, room: r.id })))
+            }
+          >
+            {place.isPending ? <Loader2 className="animate-spin" /> : <Check />}
+            {tn(
+              guesses.size,
+              "Accepter la pièce proposée",
+              "Accepter les {n} pièces proposées"
+            )}
+          </Button>
+        )}
+      </div>
+      {devices.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("Tous les appareils ont une pièce.")}
+        </p>
+      )}
+      {byType(devices).map(({ type, list }) => {
+        const on = list.filter((d) => picked.has(d.id)).length
+        return (
+          <Group
+            key={type.id}
+            title={type.label}
+            count={list.length}
+            lead={
+              <Checkbox
+                aria-label={t("Tout sélectionner : {name}", {
+                  name: type.label,
+                })}
+                checked={on === list.length ? true : on > 0 && "indeterminate"}
+                onCheckedChange={(v) => toggle(list, v === true)}
+              />
+            }
+          >
+            {list.map((d) => {
+              const guess = guesses.get(d.id)
+              return (
+                <Row
+                  key={d.id}
+                  device={d}
+                  selected={picked.has(d.id)}
+                  lead={
+                    <Checkbox
+                      aria-label={d.name}
+                      checked={picked.has(d.id)}
+                      onCheckedChange={(v) => toggle([d], v === true)}
+                    />
+                  }
+                >
+                  <RoomSelect
+                    deviceId={d.id}
+                    roomId={d.room_id}
+                    suggested={guess?.name}
+                    emptyLabel={t("Choisir")}
+                    className={SELECT}
+                  />
+                  {guess && (
+                    <Button
+                      size="icon"
+                      className="size-8 shrink-0"
+                      disabled={place.isPending}
+                      aria-label={t("Mettre « {name} » dans « {room} »", {
+                        name: d.name,
+                        room: guess.name,
+                      })}
+                      onClick={() =>
+                        place.mutate([{ id: d.id, room: guess.id }])
+                      }
+                    >
+                      {pending.has(d.id) ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Check />
+                      )}
+                    </Button>
+                  )}
+                </Row>
+              )
+            })}
+          </Group>
+        )
+      })}
+      {others.length > 0 && (
+        <details className="group overflow-hidden rounded-2xl border">
+          <summary className="flex cursor-pointer list-none items-center gap-3 bg-muted/45 px-3.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            {t("Autres")}
+            <span className="font-normal text-muted-foreground">
+              {others.length}
+            </span>
+            <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          {others.map((d) => (
+            <Row key={d.id} device={d}>
+              <RoomSelect
+                deviceId={d.id}
+                roomId={d.room_id}
+                emptyLabel={t("Choisir")}
+                className={SELECT}
+              />
+            </Row>
+          ))}
+        </details>
+      )}
+      {selected.length > 0 && (
+        <div className="sticky bottom-24 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-primary bg-popover p-2 pl-4 shadow-xl md:bottom-4">
+          <span className="mr-auto font-medium">
+            {tn(selected.length, "{n} appareil", "{n} appareils")}
+          </span>
+          <Button variant="ghost" onClick={() => setPicked(new Set())}>
+            {t("Annuler")}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button disabled={place.isPending}>
+                {place.isPending && <Loader2 className="animate-spin" />}
+                {t("Mettre dans…")} <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {rooms.map((r) => (
+                <DropdownMenuItem
+                  key={r.id}
+                  onSelect={() => void placeSelected(r.id).catch(() => {})}
+                >
+                  {r.name}
+                </DropdownMenuItem>
+              ))}
+              {rooms.length > 0 && <DropdownMenuSeparator />}
+              <DropdownMenuItem onSelect={() => setNaming(true)}>
+                <Plus /> {t("Nouvelle pièce…")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+      {naming && (
+        <NameDialog
+          title={t("Nouvelle pièce")}
+          action={t("Créer")}
+          onSave={async (name) => {
+            const room = await api.createRoom({ name, position })
+            // The room is made: what fails next says so itself.
+            await placeSelected(room.id).catch(() => {})
+          }}
+          onClose={() => setNaming(false)}
+        />
+      )}
+    </>
   )
 }
 
-/** The objects of one module (an Airzone installation, a Hue bridge…), each with its room. */
-function ModuleObjects({
-  title,
-  devices,
-  hueSource,
-}: {
-  title: string
-  devices: DeviceView[]
-  hueSource?: number
-}) {
-  const qc = useQueryClient()
+function Placed({ devices, rooms }: { devices: DeviceView[]; rooms: Room[] }) {
+  if (devices.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">{t("Aucun appareil.")}</p>
+    )
+  return rooms.map((r) => {
+    const list = devices.filter((d) => d.room_id === r.id)
+    return (
+      list.length > 0 && (
+        <Group key={r.id} title={r.name} count={list.length}>
+          {list.map((d) => (
+            <Row key={d.id} device={d} detail={deviceType(d).label}>
+              <RoomSelect
+                deviceId={d.id}
+                roomId={d.room_id}
+                className={SELECT}
+              />
+            </Row>
+          ))}
+        </Group>
+      )
+    )
+  })
+}
+
+/** Takes the rooms of a Hue bridge for its lights that have none here. */
+function TakeHueRooms({ source }: { source: number }) {
+  const refresh = useRefresh()
   const take = useMutation({
-    mutationFn: () => api.takeRooms(hueSource!),
+    mutationFn: () => api.takeRooms(source),
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ["devices"] })
-      qc.invalidateQueries({ queryKey: ["rooms"] })
+      void refresh()
       toast.success(
         r.placed === 0 && r.created.length === 0
           ? t("Toutes les lumières ont déjà une pièce")
@@ -242,104 +579,31 @@ function ModuleObjects({
     onError: (e) => toast.error(errorText(e)),
   })
   return (
-    <section className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-heading font-semibold">{title}</h3>
-        {hueSource !== undefined && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={take.isPending}
-            onClick={() => take.mutate()}
-          >
-            {take.isPending ? <Loader2 className="animate-spin" /> : <House />}
-            {t("Reprendre les pièces Hue")}
-          </Button>
-        )}
-      </div>
-      {devices.map((d) => (
-        <div
-          key={d.id}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-2 pl-3"
-        >
-          <span className="min-w-0 truncate text-sm font-medium">{d.name}</span>
-          <RoomSelect deviceId={d.id} roomId={d.room_id} className="w-48" />
-        </div>
-      ))}
-    </section>
+    <Button
+      variant="outline"
+      disabled={take.isPending}
+      onClick={() => take.mutate()}
+    >
+      {take.isPending ? <Loader2 className="animate-spin" /> : <House />}
+      {t("Reprendre les pièces Hue")}
+    </Button>
   )
 }
 
-/** Settings › Rooms: the rooms of the house, and the room of each object of each module. */
+/** Settings › Rooms and a step of the welcome: the rooms of the house, and the room of each device. */
 export function RoomsTab() {
   const rooms = useAllRooms()
+  const refresh = useRefresh()
   const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices })
   const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
-  const nodes = useQuery({ queryKey: ["nodes"], queryFn: api.nodes })
-  const installations = useQuery({
-    queryKey: ["installations"],
-    queryFn: api.installations,
-  })
   const status = useQuery({ queryKey: ["status"], queryFn: api.status })
   const chosenId = useSelectedInstallationId()
   const chosen =
     status.data?.find((x) => x.id === chosenId) ?? status.data?.[0] ?? null
-  const [unplaced, setUnplaced] = useState(false)
-  if (rooms.isLoading || devices.isLoading)
+  const [tab, setTab] = useState("todo")
+  const [naming, setNaming] = useState(false)
+  if (rooms.isLoading || devices.isLoading || status.isLoading)
     return <Skeleton className="h-72 w-full rounded-3xl" />
-  // The rooms of the installation chosen only: not those made for another server's devices.
-  const list = roomsOf(
-    rooms.data ?? [],
-    devices.data ?? [],
-    chosen,
-    status.data ?? []
-  )
-  // The zones of the installation chosen only, and only when it is this server's: one through
-  // another Breezone server has its rooms there. The modules are this server's, those another
-  // server shares go with its installation.
-  const all = (devices.data ?? []).filter(
-    (d) =>
-      (!unplaced || !d.room_id) &&
-      goesWith(d, chosen, status.data ?? []) &&
-      (d.installation_id === null || chosen?.access === "local")
-  )
-  // One group per Airzone installation and per module, in the order they come.
-  const groups: {
-    key: string
-    title: string
-    devices: DeviceView[]
-    hue?: number
-  }[] = []
-  for (const d of all) {
-    const key = d.source_id
-      ? `s${d.source_id}`
-      : `i${d.installation_id ?? "none"}`
-    let g = groups.find((x) => x.key === key)
-    if (!g) {
-      const source = sources.data?.find((s) => s.id === d.source_id)
-      const node = nodes.data?.find(
-        (n) => n.source_id !== null && n.source_id === d.source_id
-      )
-      const inst = installations.data?.find((i) => i.id === d.installation_id)
-      g = {
-        key,
-        title: source
-          ? source.name
-          : node
-            ? t("Serveur « {name} »", { name: node.name })
-            : inst
-              ? t("Airzone · {name}", { name: inst.name })
-              : "Airzone",
-        devices: [],
-        hue: source?.driver === "hue" ? source.id : undefined,
-      }
-      groups.push(g)
-    }
-    g.devices.push(d)
-  }
-  const counts = new Map<number, number>()
-  for (const d of devices.data ?? [])
-    if (d.room_id) counts.set(d.room_id, (counts.get(d.room_id) ?? 0) + 1)
 
   if (chosen?.access === "node")
     return (
@@ -357,69 +621,97 @@ export function RoomsTab() {
       </Card>
     )
 
+  // The rooms of the installation chosen only: not those made for another server's devices.
+  const list = roomsOf(
+    rooms.data ?? [],
+    devices.data ?? [],
+    chosen,
+    status.data ?? []
+  )
+  const { placed, toPlace, others } = sortByRoom(
+    devices.data ?? [],
+    chosen,
+    status.data ?? []
+  )
+  const hue = (sources.data ?? []).filter(
+    (s) => s.driver === "hue" && toPlace.some((d) => d.source_id === s.id)
+  )
+  const position = rooms.data?.length ?? 0
+  const tabs = (
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList>
+        <TabsTrigger value="todo">
+          {t("À ranger · {n}", { n: toPlace.length })}
+        </TabsTrigger>
+        <TabsTrigger value="placed">
+          {t("Rangés · {n}", { n: placed.length })}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <Card className="rounded-3xl">
-        <CardHeader>
-          <CardTitle>{t("Pièces de la maison")}</CardTitle>
-          <CardDescription>
-            {t(
-              "Les mêmes pièces pour tous les modules : climatisation, lumières, volets… L'ordre est celui des pages."
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2">
-          {list.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("Aucune pièce pour l'instant.")}
-            </p>
-          )}
-          {list.map((r, i) => (
-            <RoomRow
-              key={r.id}
-              room={r}
-              index={i}
-              rooms={list}
-              count={counts.get(r.id) ?? 0}
-            />
-          ))}
-          <NewRoom position={rooms.data?.length ?? 0} />
-        </CardContent>
-      </Card>
-      <Card className="rounded-3xl">
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1.5">
-            <CardTitle>{t("Objets des modules")}</CardTitle>
-            <CardDescription>
-              {t(
-                "Chaque module a ses propres objets, et parfois ses propres pièces : rangez-les dans celles de la maison."
-              )}
-            </CardDescription>
-          </div>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Switch checked={unplaced} onCheckedChange={setUnplaced} />
-            {t("Sans pièce seulement")}
-          </label>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {unplaced
-                ? t("Tous les objets ont une pièce.")
-                : t("Aucun objet pour l'instant : ajoutez un module.")}
-            </p>
-          ) : (
-            groups.map((g) => (
-              <ModuleObjects
-                key={g.key}
-                title={g.title}
-                devices={g.devices}
-                hueSource={g.hue}
-              />
-            ))
-          )}
-        </CardContent>
-      </Card>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap gap-2">
+        {list.map((r, i) => (
+          <RoomChip
+            key={r.id}
+            room={r}
+            index={i}
+            rooms={list}
+            count={placed.filter((d) => d.room_id === r.id).length}
+          />
+        ))}
+        <Button
+          variant="outline"
+          className="border-dashed text-primary"
+          onClick={() => setNaming(true)}
+        >
+          <Plus /> {t("Pièce")}
+        </Button>
+        {hue.map((s) => (
+          <TakeHueRooms key={s.id} source={s.id} />
+        ))}
+      </div>
+      {tab === "todo" ? (
+        <ToPlace
+          tabs={tabs}
+          devices={toPlace}
+          others={others}
+          rooms={list}
+          position={position}
+        />
+      ) : (
+        <>
+          {tabs}
+          <Placed devices={placed} rooms={list} />
+        </>
+      )}
+      {naming && (
+        <NameDialog
+          title={t("Nouvelle pièce")}
+          action={t("Créer")}
+          onSave={async (name) => {
+            await api.createRoom({ name, position })
+            await refresh()
+          }}
+          onClose={() => setNaming(false)}
+        />
+      )}
     </div>
+  )
+}
+
+/** Settings › Rooms. */
+export function RoomsCard() {
+  return (
+    // Clipped, not hidden: the bar of the devices selected sticks to the window.
+    <Card className="overflow-clip rounded-3xl">
+      <CardHeader>
+        <CardTitle>{t("Pièces")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <RoomsTab />
+      </CardContent>
+    </Card>
   )
 }

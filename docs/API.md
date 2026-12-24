@@ -287,7 +287,7 @@ avec un identifiant stable. Les routes des zones restent celles qui les pilotent
 | PUT 👑 · DELETE 👑 | `/api/rooms/{id}` | Renommer, réordonner, changer l'icône (`icon` absent : inchangée ; vide : devinée), supprimer (ses appareils restent, sans pièce) |
 
 | POST 🔒 | `/api/devices/{id}/actions` | `{trait, action, params}` : action d'un trait de l'appareil, quelle que soit sa source (`climate.zone` / `set` pour une zone Airzone, avec les droits de l'installation ; `switch.relay` / `set` pour un relais Shelly, réservé aux administrateurs pour l'instant). Paramètre inconnu → `422 unsupported` ; manquant ou mal typé → `400` → appareil à jour |
-| GET 🔒 | `/api/devices/{id}/history?hours=24&points=96` ou `?from=&until=&bucket=` | `{bucket, series:{field:[[ts, value]]}}` : chaque nombre de l'état d'un appareil d'une source (puissance, énergie, relais en 0/1…), moyenne par intervalle (dernière valeur pour un compteur `energy_in` / `energy_out`). Avec `from` et `until` (horodatages), sur cette période, par exemple un jour local, et `bucket` secondes par point. Un point est enregistré toutes les 5 min (`BREEZONE_HISTORY_INTERVAL_SECS`) : moyenne des lectures depuis le point précédent |
+| GET 🔒 | `/api/devices/{id}/history?hours=24&points=96` ou `?from=&until=&bucket=` | `{bucket, series:{field:[[ts, value]]}}` : chaque nombre de l'état d'un appareil d'une source (puissance, énergie, relais en 0/1…), moyenne par intervalle (dernière valeur pour un compteur `energy_in` / `energy_out`). Avec `from` et `until` (horodatages), sur cette période, par exemple un jour local, et `bucket` secondes par point. Un point est enregistré toutes les 5 min (`BREEZONE_HISTORY_INTERVAL_SECS`) : moyenne des lectures depuis le point précédent. Radiateur électrique (`climate.heater`) : aussi `modes:[{since, until, mode}]`, les périodes passées dans chaque mode, coupées à la période demandée ; un temps sans lecture n'y est pas. 404 pour un appareil auquel l'utilisateur n'a pas accès |
 | GET 🔒 | `/api/devices/{id}/picture` | Image du dernier événement d'une caméra (`camera@1`), déchiffrée : `image/jpeg` ou `image/png` ; `422` (`code: "unsupported"`) sans image (ou chiffrée sans code de vérification) |
 | POST 🔒 | `/api/devices/{id}/live` | Ouvre (ou rejoint) le direct d'une caméra (`camera@1`, `live: true`), avec les droits de l'appareil : l'URL de flux de sa source (caméra générique), sinon celle que son module donne à ce moment (`live_stream` : Netatmo, EZVIZ, UniFi Protect) ; attend ses premières secondes (15 s au plus) : `{url: "/live/{token}/index.m3u8", codec, width, height}` (`codec` en RFC 6381 ; `width` et `height` à 0 quand une caméra relayée ne les dit pas). `409` sans flux, `502` avec `code` : `unreachable` (aussi quand le module dit que la caméra ne peut pas filmer maintenant), `refused`, `no_video`, `codec` |
 | GET | `/live/{token}/{index.m3u8 \| init.mp4 \| N.m4s \| rN.ext}` | Le direct en HLS (segments MP4 fragmentés, sans transcodage), lu par son jeton sans session. Un seul flux RTSP par caméra, partagé par les spectateurs, fermé une minute après la dernière requête ; le jeton ne vaut que tant que le flux est ouvert (`404` ensuite). Une caméra qui donne une liste de lecture HLS (Netatmo) est relayée : sa meilleure variante, ses segments sous des noms du serveur (`rN.ts`), l'adresse de la caméra jamais donnée au navigateur ; seuls les fichiers de la même origine que la liste sont lus (`502` si la caméra ne répond plus) |
@@ -416,7 +416,7 @@ Une **source** est un matériel lu par un **pilote** (ADR 0013) : par exemple un
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| GET 👑 | `/api/drivers` | Pilotes disponibles, tirés des manifestes des modules : `[{id, label, provides, models, config:[{name, type, optional, label}]}]` ; `type` : `string`, `integer`, `number`, `bool` ou `password` |
+| GET 👑 | `/api/drivers` | Pilotes disponibles, tirés des manifestes des modules : `[{id, label, provides, models, config:[{name, type, optional, label, choices?:[{value, label}]}]}]` ; `type` : `string`, `integer`, `number`, `bool` ou `password` ; `choices` : les valeurs proposées, la première vaut quand rien n'est donné |
 | GET 👑 | `/api/modules` | Modules de ce serveur : `[{id, version, origin (builtin : livré avec Breezone · library · file · dev), enabled, state, last_error, sources, loaded, manifest}]` ; `loaded` : il tourne (une source active, ou son compte ou service connecté et activé) ; `manifest` : voir `server/contracts/module.schema.json` |
 | GET 👑 | `/api/modules/library?refresh=&repository=` | Bibliothèque de toutes les sources activées (ou d'une seule avec `repository`), triée pour ce serveur : `{modules:[{id, repository:{id, name, official}, manifest (de sa version la plus récente), installed, fits (la plus récente qui fonctionne ici), reasons:[{kind (api·breezone·trait·service·account), …}]}], unreadable:[{repository, error}]}`. L'index de chaque source (`index.json` + `.sig`) est vérifié avec la clé de cette source et relu une fois par jour ; un index plus ancien que le dernier vu, ou mal signé, met la source dans `unreadable` |
 | GET 👑 | `/api/modules/repositories` | Sources de modules : `[{id, name, url (null : la bibliothèque de Breezone), official, enabled, modules (installés depuis elle)}]` |
@@ -429,8 +429,8 @@ Une **source** est un matériel lu par un **pilote** (ADR 0013) : par exemple un
 | DELETE 👑 | `/api/modules/{id}` | Retire un module qu'aucune source ni compte n'utilise (sinon 409) ; un module livré avec Breezone → 400 (il pilote le matériel et revient à chaque démarrage) |
 | GET 👑 | `/api/modules/next?version=` | Avant une mise à jour : pour chaque module installé, s'il fonctionne avec cette version (son `host.json`, publié avec la release) et, sinon, la version de la bibliothèque qui le remplacera au redémarrage : `[{id, version, fits, reasons, replacement}]` |
 | GET 👑 | `/api/modules/{id}/log` | Journal du module, les 200 dernières lignes : `[{at, level (debug·info·warn·error), message}]` — ce qu'il dit, ses arrêts (panique, délai, mémoire), les adresses que ses permissions refusent, une mise à jour annulée |
-| GET 👑 | `/api/sources` | `[{id, driver, name, config, enabled, created_at, status:{state, last_seen, last_error, model, firmware}, devices}]` (`state` : `online`, `offline`, `error`, `disabled`, `unknown`) |
-| POST 👑 | `/api/sources` | `{driver, name, config, enabled?}` : configuration vérifiée, source lue aussitôt → 201 |
+| GET 👑 | `/api/sources` | `[{id, driver, name, config, enabled, created_at, status:{state, last_seen, last_error, model, firmware}, devices}]` (`state` : `online`, `offline`, `error`, `disabled`, `unknown`) ; sans les téléphones qui disent qui est à la maison, réglés avec leur compte |
+| POST 👑 | `/api/sources` | `{driver, name, config, enabled?}` : configuration vérifiée, source lue aussitôt → 201 ; matériel éteint ou injoignable : ajoutée quand même (`status.state` : `offline`) ; module à mot de passe dont le matériel refuse l'accès : 422 `code: refused`, la raison dans `error`, rien n'est gardé |
 | PUT 👑 · DELETE 👑 | `/api/sources/{id}` | Modifier (le pilote ne change pas) ; supprimer, avec ses appareils |
 
 Les champs `password` d'un pilote (mot de passe d'une caméra Reolink, compte TP-Link, clé d'API
@@ -511,6 +511,15 @@ plus courantes : le téléviseur ne donne pas sa liste), `model`. Actions `set {
 est lu `on: false`, et ne se rallume depuis Breezone que si son service réseau reste actif en veille.
 Lecture toutes les 5 s.
 
+Pilote `firetv` (Amazon Fire TV : le service de l'application Fire TV d'Amazon, HTTPS sur le port 8080,
+lancé par `POST :8009/apps/FireTVRemote` quand il dort) : `config: {host, device_id?}` ; ajouté par
+`pairing: code` (4 chiffres affichés par le téléviseur). Le jeton obtenu et la clé ADB de Breezone sont
+le secret de la source. Un appareil `tv` (`media.tv@1`) : `on`, `apps` (installées, relues toutes les dix
+minutes), et par ADB (port 5555, si le débogage est activé) `app`, `playing`, `model`. Le téléviseur
+demande une seule fois s'il autorise la clé. Sans ADB, `on` dit si le service répond. Actions `set {on}`,
+`launch_app {app}`, `key {key}` (volume, son coupé, chaînes et infos : par ADB seulement) ; le volume n'est
+pas connu. Lecture toutes les 10 s.
+
 Pilote `wled` (contrôleurs de LED WLED 0.13 et après, API JSON locale sans mot de passe) :
 `config: {host, device_id?}` (l'adresse MAC). Appareils : `light` (`light@1`, tout le ruban : `on` et
 `brightness` généraux, `color`, `color_temp`, `mode` du segment principal, selon ce que le ruban sait
@@ -548,6 +557,93 @@ expiration. Un appareil `climate.heater@1` par boîtier, référence son `did` :
 `frost`, `off`, et `comfort_1`, `comfort_2` pour ceux qui mesurent la pièce ; `schedule` quand le boîtier
 suit son planning), `modes`, `room_temp`. Le premier Pilote reçoit une trame (`raw`), les autres le nom
 du mode. Lecture toutes les minutes.
+
+**MELCloud** (`melcloud` et `melcloud_home`, comptes et pilotes) : les climatiseurs et pompes à chaleur
+Ecodan de Mitsubishi Electric, par le compte de l'une ou l'autre appli (comptes séparés). Compte
+`{email, password}` ; `melcloud_home` ne garde que le refresh token, `melcloud` garde le mot de passe
+(chiffré) pour rouvrir sa session. Climatiseur : `climate.zone@1`, référence son identifiant. Pompe à
+chaleur : `{id}/zone1`, `{id}/zone2` (`climate.zone@1`, sans `setpoint` quand la zone suit une loi d'eau),
+`{id}/power` (`generic.switch@1`, toute la machine, présent avec un ballon ou deux zones : une zone
+refuse alors l'arrêt), `{id}/tank` et `{id}/outdoor` (`environment.sensor@1`), `{id}/tank-setpoint`
+(`generic.number@1`), `{id}/hot-water-now` (`generic.switch@1`). Lecture toutes les minutes
+(`melcloud_home`) ou toutes les 5 minutes (`melcloud`, puis une heure d'arrêt si le service refuse).
+
+**Panasonic Comfort Cloud** (`panasonic`, compte et pilote) : les climatiseurs de l'appli Comfort Cloud,
+sans interface locale. Compte `{email, password, code?}` : `code` est celui de la validation en deux
+étapes, demandé par une erreur 400 quand le compte en a une (la seconde connexion reprend la première) ;
+seuls les jetons sont gardés. Références `{id}` (`climate.zone@1` ; `speed` 0 = auto, sinon 20 à 100 %,
+absent d'une unité gainable à vitesse fixe) et `{id}/outdoor` (`environment.sensor@1`). Une requête par
+appareil toutes les 3 minutes, et 30 s après un ordre ; un appareil qui ne répond pas est lu tel que le
+service l'a gardé pendant 30 minutes ; une heure d'arrêt si le service refuse. Les pompes à chaleur
+Aquarea et les chauffe-eau du compte ne sont pas lus.
+
+**Bluetooth** (`bluetooth`) : les capteurs qui diffusent leurs mesures au format BTHome v2, entendus par des relais
+du réseau local. Configuration `{host, key?, sensor_keys?}` : `host` donne un ou plusieurs relais, séparés par des
+virgules (un ESP32 sous ESPHome avec `bluetooth_proxy:`, ou un Shelly de 2e génération ou plus, sur lequel Breezone
+met un script `breezone-bluetooth`, retiré avec la source) ; `key` les clés d'API des relais ESPHome ; `sensor_keys`
+les clés des capteurs chiffrés (`adresse=clé`). Une source porte tous les relais : un capteur entendu par plusieurs
+reste un appareil. Références : `{adresse}` (`environment.sensor@1`, `sensor.contact@1`, `sensor.motion@1`,
+`sensor.presence@1`, `sensor.leak@1`, `sensor.smoke@1`, `sensor.vibration@1`, `energy.power@1`, `energy.meter@1`,
+`button@1`), `{adresse}/{mesure}` (`generic.sensor@1` : humidité du sol, particules, poids…) et `{adresse}/locked`
+pour un capteur chiffré sans sa clé, dont le texte est l'adresse. Un capteur qui parle régulièrement et se tait plus
+d'une heure ne donne plus d'état ; un capteur qui ne parle qu'à un événement garde le sien.
+
+**Sensibo** (`sensibo`, compte et pilote) : les climatiseurs pilotés en infrarouge par un boîtier Sensibo,
+par l'API officielle. Compte `{api_key}` (clé créée sur home.sensibo.com/me/api). Références `{id}`
+(`climate.zone@1` ; `speed` 0 = auto ; `fan@1` pour un purificateur Pure), `{id}/react`
+(`generic.switch@1`, Climate React), `{id}/air` (`environment.sensor@1`), `{id}/pm25`, `{id}/tvoc` et
+`{id}/quality` (`generic.sensor@1`), `{id}/presence` (`sensor.presence@1`), et pour chaque capteur de
+pièce `{id}/motion-{capteur}` (`sensor.motion@1`) et `{id}/room-{capteur}` (`environment.sensor@1`). Une
+requête par minute lit tout le compte ; un ordre envoie l'état complet, réduit à ce que la télécommande
+permet dans le mode choisi (la consigne va à la valeur permise la plus proche). Une clé refusée est
+réessayée au bout d'une heure ; 10 minutes d'arrêt si le service refuse.
+
+**Google Nest** (`nest`, compte et pilote) : les thermostats Nest, par l'API officielle de Google (Smart
+Device Management). Compte `{project_id, client_id, client_secret, code}` : un projet Device Access (payant une
+fois, 5 $ à Google) et le client OAuth d'un projet Google Cloud ; le code d'une autorisation (l'adresse obtenue
+convient) est échangé contre un refresh token. Références `{id}` (`climate.zone@1`), `{id}/eco` et `{id}/fan`
+(`generic.switch@1` ; le ventilateur tourne 12 h au plus). En mode automatique, `setpoint` est le milieu de
+`heat_setpoint` et `cool_setpoint` et déplace les deux. En mode Eco, la consigne dite est celle d'Eco ; en régler
+une, ou choisir un mode, quitte Eco. Une lecture par minute pour tout le compte ; un état lu il y a moins de 10
+minutes est redonné quand Google ne répond pas. Les caméras et les sonnettes ne sont pas lues (WebRTC seulement).
+
+**Daikin Onecta** (`daikin_onecta`, compte et pilote) : les climatiseurs et pompes à chaleur Altherma de
+l'appli Onecta, par l'API officielle de Daikin. Compte `{client_id, client_secret, redirect_uri?, code}` :
+une application créée sur developer.cloud.daikineurope.com, et le code d'une autorisation (l'adresse
+obtenue convient), échangé contre un refresh token. 200 requêtes par jour : une lecture toutes les 12
+minutes environ, le reste pour les ordres (une requête par réglage). Références `{passerelle}/{point}` :
+zone `climate.zone@1`, avec `/water` et `/offset` (`generic.number@1`, température d'eau et décalage de la
+loi d'eau) et `/outdoor` ; eau chaude `generic.switch@1`, avec `/tank`, `/setpoint` et `/boost`.
+
+**Ring** (`ring`, compte et pilote) : sonnettes, caméras, carillons et interphones de l'appli Ring. Compte
+`{email, password, code?}` : la première connexion fait envoyer un code (`400`), à redonner dans `code` ;
+seul le refresh token est gardé. Sonnette `camera@1` et `button@1`, caméra `camera@1`, référence leur
+identifiant, avec selon le modèle `/light` (`light@1`), `/siren` et `/detection` (`generic.switch@1`) et
+`/battery` (`generic.sensor@1`) ; carillon `generic.number@1` (volume) ; interphone `lock@1` (`open` ouvre
+la porte) et `button@1`. La sonnerie et le mouvement arrivent en temps réel par le service de
+notifications de Google, sinon par l'historique lu chaque minute. L'état est lu chaque minute. Pas de
+direct (WebRTC seulement) ; l'image d'une caméra sur batterie est celle de son dernier événement.
+
+**Blink** (`blink`, compte et pilote) : caméras et sonnettes de l'appli Blink. Compte
+`{email, password, code?}`, comme Ring. Références `camera-`, `mini-`, `doorbell-` et l'identifiant :
+`camera@1` (et `button@1` pour une sonnette), avec `/detection` (`generic.switch@1`), `/photo`
+(`generic.button@1` : une nouvelle image) et selon le modèle `/light` (`light@1`), `/battery`
+(`generic.sensor@1`, `code` `yes` quand elle est faible) et `/temperature` (`environment.sensor@1`) ;
+`system-…` (`generic.switch@1`) arme ou désarme un système, `siren-…` (`generic.switch@1`) sonne 30 s.
+Les événements arrivent par le service de notifications de Google et par les clips, lus chaque minute.
+Pas de direct (format propre à Blink) ; l'image est la dernière faite.
+
+**Amazon Echo** (`alexa`, compte et pilote) : les enceintes du compte Amazon, par l'API de l'appli Alexa.
+Compte `{email, password, code?}` : Amazon demande le code de la validation en deux étapes, donné tout de
+suite dans `code` ou à une seconde connexion après le `400` ; seul le refresh token est gardé, et un
+appareil « Breezone » apparaît dans le compte. `echo-…` : `media.player@1` (`set`, `next`, `previous`,
+`play_mode` avec `shuffle`), `voice.speech@1` (`say {text}` : l'enceinte dit le texte) et
+`voice.assistant@1` (`ask {text}` : comme une demande à voix haute, « joue du jazz »), avec `/dnd`
+(`generic.switch@1`, Ne pas déranger) et selon le modèle `/sensor` (`environment.sensor@1` : température,
+luminosité) et `/motion` (`sensor.motion@1`). `group-…` : un groupe de l'appli Alexa, `media.player@1` et
+`voice.speech@1` (dit par chaque enceinte). `air-…` : le moniteur de qualité de l'air (`environment.sensor@1`),
+avec `/pm25`, `/pm10`, `/voc`, `/co` (`generic.sensor@1`). Lu chaque minute. Couper le son met le volume à
+0, et le rend ensuite.
 
 **Ecovacs** (`ecovacs`, compte et pilote) : les aspirateurs Deebot de l'appli Ecovacs Home, par le
 cloud d'Ecovacs (les robots n'ont pas d'interface locale). Le compte se connecte comme l'appli ;
@@ -691,7 +787,7 @@ sans pièce) ou `{type}` (un type d'appareil), avec `hidden` (appareils masqués
 `mobile_plugs`, `mobile_ventilation`, `mobile_climate`, les pages de l'app, que chacun arrange dans l'app à part de
 celles du web. Les pages du web ajoutent `light_room` `{room_id}` (les lumières d'une pièce, `null` :
 sans pièce), `shutter_room` `{room_id}`, `favorites` (les prises en favori, avec leur interrupteur ; aussi sur l'accueil de l'app), `plug_summary`, `plug_room` `{room_id}`, `plug_buttons`,
-`plug_remotes`, `plug_vacuums`, `plug_fans` (la page Prises et télécommandes), `ventilation_valves`, `solar_kpis`, `climate_zones`
+`plug_remotes`, `plug_tvs`, `plug_vacuums`, `plug_fans` (la page Prises et télécommandes), `ventilation_valves`, `solar_kpis`, `climate_zones`
 `{group}` (un groupe de zones de l'installation, `null` : sans groupe), `climate_devices` `{source}`
 (les chauffages d'un module, un poêle Hoben ; l'app les montre tous sans `source`) et `light_scenes` `{wide?}`
 (les scènes sur plusieurs pièces seulement) ; l'app, `charger_page` `{device_id?}` (la borne de sa
@@ -709,7 +805,10 @@ pièce ou du type laissés hors de la carte).
 `GET /api/devices/charted` 🔒 : `[{device_id, fields}]`, les appareils qui ont un historique et ses
 champs (ce qu'un graphique peut montrer). L'historique d'une zone Airzone se lit aussi par
 `/api/devices/{id}/history` (`room_temp`, `humidity`, `setpoint`). Un bloc `group` peut avoir
-`charts` `{device_id: field}` : la courbe de la ligne d'un appareil.
+`charts` `{device_id: field}` : la courbe de la ligne d'un appareil. Le bloc `internet`
+`{hours: 24|168}` (web) réunit les mesures de la connexion internet. L'historique d'une mesure
+`generic.sensor` qui dit oui ou non a une série `code` (1 : oui, 0 : non ; la moyenne est la part du
+temps à oui), que `charted` ne liste pas.
 
 ## Routines (scènes, exécutées par Breezone)
 
@@ -734,7 +833,9 @@ peut durer un moment : `for_ms` (50 … 3 600 000 ms), puis `then: "restore"` (p
 lumière revient comme elle était juste avant) ou `"off"` (elle s'éteint). Une lumière tient au
 plus court `flash_min_ms` de son état (1 s quand elle ne le dit pas) : une durée plus courte dure
 ce minimum. Relancée pendant son moment, la durée repart et la lumière revient toujours à son état
-d'avant le premier. Avec `delay_minutes`, le moment commence à la fin du délai. Droits : une zone demande le pilotage de son installation (et
+d'avant le premier. Avec `delay_minutes`, le moment commence à la fin du délai. Ou suivre un profil
+de confort : `{comfort: {profile_id, room_id}}`, comme l'étape `comfort` d'un automatisme, sans
+délai. Droits : une zone demande le pilotage de son installation (et
 le droit « routines » pour modifier la scène) ; un appareil de module, un administrateur. Les
 scènes qui pilotent des appareils de modules sont visibles de tous, comme `/api/devices`.
 
@@ -867,6 +968,43 @@ Régulation :
   plus suffire, elle charge à son maximum depuis le réseau, juste à temps (marge de 15 min) ;
 - chaque démarrage et chaque arrêt est dans le journal (`kind: "automation"`).
 
+## Profils de confort
+
+Un **profil de confort** dit ce que tiennent les zones, les climatiseurs et les radiateurs à fil
+pilote de la maison de ce serveur : une température de chauffage et une de climatisation (ou
+éteindre), un mode de radiateur, et des exceptions par pièce. **Quand** le suivre, ce sont les
+automatismes (étape `comfort`) et les scènes qui le disent.
+
+Une zone prend la température de son mode en cours, sauf si le profil a un `mode` : il le change
+alors aussi (pour tout le système dans une installation Airzone). Un profil n'allume pas ce qui est
+éteint, sauf si un profil l'avait éteint ; il laisse un radiateur en mode Programme à son planning.
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET 🔒 | `/api/comfort/profiles` | `[Profile]` |
+| POST 👑 | `/api/comfort/profiles` | `ProfileInput` (20 profils au plus ; 400 s'il ne règle rien) → 201, le profil |
+| PUT / DELETE 👑 | `/api/comfort/profiles/{id}` | Même corps → le profil ; supprimer → 204, ce qu'il avait réglé reste |
+| GET 🔒 | `/api/comfort/plan` | La semaine de toute la maison (ci-dessous) |
+| POST 🔒 | `/api/comfort/apply` | `{profile_id, room_id}` : l'applique maintenant à ce que l'utilisateur peut piloter → `{results: [{device_id, ok, error}]}` ; `profile_id: null` : celui prévu à cette heure ; `room_id: null` : toute la maison |
+| GET 🔒 | `/api/devices/{id}/comfort` | Ce que les automatismes prévoient pour une zone, un climatiseur ou un radiateur |
+
+`ProfileInput` : `{name, color?, mode?: "heat"|"cool", heat?, cool?, heater?, rooms?: [{room_id,
+leave?, heat?, cool?, heater?}]}` ; `heat` et `cool` : une température ou `"off"` ; `heater` : un mode
+de `climate.heater` ; absent ou `null` : laissé tel quel (dans une pièce : comme le profil) ; `leave` :
+rien ne change dans cette pièce. `Profile` ajoute `{id, automations, scenes}` (`[{id, name}]` : ce qui
+l'applique, parmi ce que l'utilisateur voit).
+
+`/api/comfort/plan` : `{week: [{days: [1 … 7], segments: [{start, end, effect}]}], automations: [{id,
+name, enabled, summary, placed}]}` ; `start`/`end` en minutes depuis minuit, les jours pareils réunis ;
+`placed: false` : aucun déclencheur à une heure, donc hors des frises.
+
+`/api/devices/{id}/comfort` : `{profiles: [{id, name, color}], own_schedule, days: [{day, color,
+segments: [{start, end, effect, automation_id}]}], next: {at, effect, automation} | null, automations:
+[{id, name}]}` ; `own_schedule` : un radiateur en mode Programme, que les profils laissent.
+
+`effect` : `{mode: "comfort", profile_id}` ou `{mode: "set", on, setpoint, to}` (un réglage donné sans
+profil ; `to` : le mode), `null` : rien de dit.
+
 ## Automatismes « quand… si… alors… sinon… » (exécutés par Breezone)
 
 Fonction `automations@1`. Une règle : 1 à 3 déclencheurs (un seul suffit), jusqu'à 8 conditions
@@ -922,7 +1060,11 @@ l'historique le dit. Refusé (`400`) sans déclencheur qui dure ; rien pour
   prend cette valeur (et la garde `for_minutes`) ;
 - `{kind:"tariff", profile?, slot?}` : le tarif de la maison passe dans un type de jour (`profile`,
   l'id d'un profil du tarif : « Jour bleu ») et/ou une plage (`slot`, son nom : « HC ») ; l'un des
-  deux au moins.
+  deux au moins ;
+- `{kind:"unreachable", device_id?, for_minutes}` : un appareil ne répond plus depuis `for_minutes`
+  (10 par défaut) ; sans `device_id`, n'importe lequel, sauf les enceintes et les téléviseurs, qu'on
+  éteint. Plusieurs appareils perdus ensemble ne lancent la règle qu'une fois ; « ensuite » (`over`)
+  part quand l'appareil répond de nouveau.
 
 `Measure` : `{kind:"energy", flow:"export"|"import"|"solar"|"home"}` (W ; `export` = puissance
 injectée au réseau) | `{kind:"device", device_id, field}` | `{kind:"outdoor"}` |
@@ -946,6 +1088,7 @@ facing}` | `{kind:"presence", home, user?}` (quelqu'un est à la maison, ou pers
 `{kind:"tariff", day?: "today"|"tomorrow", profile?, slot?}` (le tarif est dans ce type de jour
 et/ou cette plage ; demain : un type de jour seulement, connu une fois sa couleur annoncée pour un
 calendrier qui suit les couleurs) |
+`{kind:"reachable", device_id, reachable}` (l'appareil répond, ou non) |
 `{kind:"group", match, conditions}` (2 conditions ou plus, un seul niveau). `match` dit
 comment les conditions sont réunies : `all` (et, par défaut) ou `any` (ou) ; une condition qu'on ne
 peut pas lire (appareil injoignable) ne décide que si les autres ne le font pas.
@@ -965,8 +1108,11 @@ touché depuis, ou dont un de ces réglages a changé hors de Breezone, est lais
 l'historique le dit) | `{kind:"notify", message}` (1 à 200 caractères : écrit dans
 le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aux
 téléphones enregistrés (`/api/push`) des comptes qui reçoivent les notifications, pour un
-utilisateur seulement s'il voit tous les appareils de l'automatisme ; et au
-sujet ntfy réglé, avec le titre « Breezone · nom de la règle ») |
+utilisateur seulement s'il voit tous les appareils de l'automatisme ; à chaque module actif qui
+envoie des messages (contrat `notify@1`, Telegram) ; et au sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
+`{dispositivo}` y est remplacé par le nom de l'appareil qui a déclenché la règle) |
+`{kind:"comfort", profile_id?, room_id?}` (suit un profil de confort, voir « Profils de confort » ;
+sans `profile_id`, celui prévu à cette heure ; sans `room_id`, toute la maison) |
 `{kind:"surplus", device_id, enabled, power?, min_on_minutes?, tolerance?, mode?, setpoint?}` (une
 prise pilotée ou une zone suit le surplus solaire, dans l'ordre de la priorité de cet automatisme,
 jusqu'à ce qu'un automatisme lui dise autre chose : `power` en W, 1 … 20 000, requis pour la
@@ -998,7 +1144,7 @@ qu'un automatisme de plus haute priorité tient (une exécution en cours de lui 
 l'a mis sur le surplus ; une borne : il lui a dit de charger sur le surplus) n'est pas faite : le
 passage le dit (« … laissé à « Nom », de priorité plus haute »).
 
-`branch` d'un passage : `then`, `else`, `skipped` (déclenchée, conditions fausses, pas de « sinon » :
+`branch` d'un passage : `then`, `else`, `over` (« ensuite »), `skipped` (déclenchée, conditions fausses, pas de « sinon » :
 `reason` dit lesquelles et ce qu'elles valaient) ou `busy` (elle tournait déjà). `ended` : `done`,
 `stopped` (une attente a expiré avec `on_timeout: stop`), `cancelled` (recommencée, modifiée ou
 désactivée), `interrupted` (arrêt du serveur) ; `null` tant qu'elle tourne.
@@ -1046,15 +1192,50 @@ v3 ; le chiffrement le plus ancien, sans en-tête, est refusé).
 | POST 👑 | `/api/import/analyze?source=homeassistant` | Corps : la sauvegarde, brute (64 Go au plus) ; sa clé dans l'en-tête `Breezone-Backup-Key`, jamais dans l'adresse → le rapport. `400` avec `reason: key_needed` (chiffrée, sans clé) ou `wrong_key` ; `400` si ce n'est pas une sauvegarde complète ou si elle est abîmée ; `413` si un fichier lu dépasse sa limite |
 | GET 👑 | `/api/import/{id}` | Le rapport de nouveau ; `404` une fois expiré ou oublié |
 | DELETE 👑 | `/api/import/{id}` | Oublie la lecture et ses secrets → `204` |
+| POST 👑 | `/api/import/{id}/run` | `{rooms:[{id, name}], integrations:[id], scenes:[id], automations:[id]}` : lance l'import de ce qui est choisi → `202`. Une pièce du même nom est reprise, une intégration déjà là n'est pas ajoutée une seconde fois. `400` (identifiant inconnu, nom vide), `404` (lecture expirée), `409` (un import est déjà en cours) |
+| GET 👑 | `/api/import/last` | L'import en cours ou le dernier (voir plus bas), `null` s'il n'y en a jamais eu |
+| PUT 👑 | `/api/import/last/tasks/{key}` | `{done}` : coche ou décoche une chose à faire → l'import |
 
 Le rapport : `{id, source, home:{name, version, made_at, encrypted}, floors:[{id, name}]` (du plus
 bas au plus haut), `rooms:[{id, name, floor, devices}]`, `devices:{total, taken}` (`taken` : ceux
 qu'un module, un réseau radio ou Breezone reprend), `integrations:[{id, domain, title, host, devices,
 module, module_name, radio, status}]`, `radios:{zigbee2mqtt, zha, zwave_js, matter,
-zigbee2mqtt_config}`, `scenes:[{name, entities}]`, `automations:[{name, enabled}]`,
-`left:{history, addons}}`. `status` ∈ `ready` (module installé) `| install` (module à installer)
-`| reconnect` (module à compte, ou Airzone : à reconnecter) `| radio | unsupported`. Les intégrations
+zigbee2mqtt_config}`, `scenes:[{id, name, entities, actions, reason}]` (`actions` : ce que Breezone sait régler
+sur les `entities` de la scène, `0` : elle n'est pas reprise), `automations:[{id, name, enabled, reason}]`
+(`reason`, en trois langues : pourquoi elle ne se traduit pas, `null` : elle se traduit),
+`left:{history, addons}, missing, containers}`. `status` ∈ `ready` (module installé, accès repris) `| install` (accès
+repris, module à installer) `| reconnect` (l'accès ne se reprend pas : `need` dit quoi faire, `account`
+un compte à reconnecter, `pair` un appareil à associer de nouveau, `address` une adresse à chercher ou
+à saisir) `| radio | unsupported`. Les intégrations
 outils de la box (`sun`, `backup`…) et celles sans module ni appareil ne sont pas listées.
+
+L'import : `{source, home, started_at, finished_at, running, interrupted, rooms:{created, merged},
+modules:[id installés], integrations:{total, done}, already, devices:{expected, found, placed}, silent:[nom],
+routines, automations, pending:[nom], tasks:[{key, kind, title, module, devices, names, notes:[{name, reason}], error, done}], missing, containers}`. `interrupted` : le serveur s'est
+arrêté avant la fin, ce qui est ajouté reste. `silent` : les sources ajoutées et le WebServer Airzone qui n'ont pas encore
+répondu ; leurs appareils sont rangés dans leur pièce dès qu'elles répondent, pendant 7 jours. `kind`
+∈ `account | pair | address` (comme `need`) `| module` (module impossible à installer) `| refused`
+(accès refusé par le module, voir `error`) `| zigbee2mqtt | zha | zwave_js | matter | scenes |
+automations`. Une scène devient une routine, une automatisation un automatisme **désactivé** (`routines`, `automations` : ceux
+créés par cet import). Seul ce qui est compris est traduit : heures, soleil, état ou mesure d'un appareil, action
+sur un appareil, délai, message, scène. Une automatisation l'est en entier ou pas du tout ; une scène peut l'être
+en partie. `notes` : ce qui n'est pas repris et pourquoi (modèle Jinja, intégration non gérée, appareil qu'on ne
+sait pas distinguer d'un autre, nom déjà pris…) ; `names` de la tâche `automations` : celles à vérifier puis à
+activer. `pending` : celles dont les appareils ne sont pas encore là, créées dès qu'ils arrivent, pendant 30 jours.
+Une tâche `account` se coche seule quand le compte est connecté. L'import gardé ne
+contient aucun secret.
+
+`missing:{box_version, breezone, system, integrations:[{domain, devices, models}], known:[{domain, module, version, devices,
+status}], modules:[{id, version}], totals:{rooms, devices, scenes, scenes_understood, automations, automations_understood}}`,
+dans le rapport et dans l'import : les intégrations sans module, pour les demander, avec ce qui aide à comprendre la maison
+(`known` : les intégrations gérées, `module` à `null` pour un réseau radio ; `modules` : les autres modules installés ; les
+versions sont celles du moment). Marques, modèles (5 au plus par intégration), versions et nombres seulement, jamais un nom,
+une adresse ni un titre ; rien n'est envoyé par Breezone.
+
+`containers:{zigbee, zwave, matter, thread}`, dans le rapport et dans l'import (d'après les tâches non cochées) : l'état
+des conteneurs radio de Breezone que cette maison demande, `null` pour ceux dont elle n'a pas l'usage.
+`missing` (introuvable) `| waiting` (là, reste à l'activer ou à ajouter son module) `| ready`. Lu dans leur
+dossier partagé et d'après les modules ajoutés, jamais en interrogeant le réseau.
 
 ## Comptes et services liés 👑
 
@@ -1062,7 +1243,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :
@@ -1086,7 +1267,10 @@ Avec un compte `netatmo`, le module `netatmo` (« Netatmo · Legrand », cloud) 
 sources. Il lit les maisons du compte toutes les minutes : volets, lumières, prises, et lignes de
 l'Écocompteur (`energy.power@1`) ; le chauffage par pièce, thermostat et vannes Netatmo (`climate.zone@1`, référence
 `{maison}/room:{pièce}` : une consigne dure ce que la maison prévoit, `on: false` l'arrête, `on: true` revient au
-planning) ; la station météo et le Home Coach (`environment.sensor@1`, bruit, vent, rafales et pluie en
+planning ; une pièce qui n'a que des vannes est fermée à 7 °C, les vannes n'ayant pas d'arrêt ; `mode` suit ce que
+fait la maison, chaud, froid ou automatique) ; la maison entière (`generic.select@1`) : `{maison}/heating_mode`
+(« Planning », « Absent », « Hors-gel ») et, avec plusieurs plannings, `{maison}/heating_schedule`, relus toutes les
+5 minutes ; la station météo et le Home Coach (`environment.sensor@1`, bruit, vent, rafales et pluie en
 `generic.sensor@1`) ; les caméras et la sonnette (`camera@1`, image en direct par `picture`, mouvement et ce qui a
 été vu par les événements) et les détecteurs d'ouverture (`sensor.contact@1`) ; l'éclairage de la caméra extérieure (`light@1`, éteint : de nouveau
 sur détection) ; les détecteurs de fumée (`sensor.smoke@1`) et de CO (`generic.sensor@1`, `code` `yes` / `no`), d'après
@@ -1240,7 +1424,9 @@ programmation Airzone) ; de quoi n'afficher que l'installation choisie. Seul ce 
 
 Airzone reste maître de ses programmations et les exécute ; Breezone les affiche et les modifie
 sur Airzone Cloud (l'API locale du WebServer n'en a pas). Nécessite le compte Airzone mémorisé.
-Synchronisation toutes les heures, à la demande et après la liaison d'une installation.
+Synchronisation toutes les heures, à la demande et après la liaison d'une installation. Le web et
+l'application ne les affichent plus dans les programmations : le module Airzone les recopie en
+automatismes.
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -1251,6 +1437,9 @@ Synchronisation toutes les heures, à la demande et après la liaison d'une inst
 | PUT 🔒 | `/api/airzone/schedules/{cloud_id}/{id}/enabled` | `{enabled}` |
 | PUT 🔒 | `/api/airzone/schedules/enabled` | `{enabled}` (administrateur) : `false` désactive chez Airzone toutes celles qui sont actives et retient lesquelles, pour que les automatismes et programmations de Breezone ne leur fassent pas concurrence ; `true` réactive celles-là seulement |
 | DELETE 🔒 | `/api/airzone/schedules/{cloud_id}/{id}` | Supprime chez Airzone |
+| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent |
+| POST 👑 | `/api/airzone/schedules/copy` | `{keys}` : les recopie en automatismes et les désactive chez Airzone → idem avec `failed:[{name, error}]` ; ce qu'Airzone refuse de désactiver n'est pas recopié |
+| POST 👑 | `/api/airzone/schedules/restore` | `{keys}` : l'inverse : désactive les copies (gardées) et réactive chez Airzone → idem |
 
 `AirzoneSchedule` : `{cloud_id, installation, installation_id, id, name, enabled, kind, days (ISO,
 1 = lundi), time, zones, action: ZoneCommand ({on:false} | {on:true, setpoint?} | {mode, setpoint?}),

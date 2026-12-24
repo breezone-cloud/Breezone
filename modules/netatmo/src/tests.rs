@@ -292,6 +292,7 @@ fn nothing_of_another_installation_is_reached() {
     assert!(second.picture("h1/cam").is_err(), "the other account's camera");
     assert!(Netatmo::live_stream(json!({}), None, "h1/cam").is_err(), "nor its live video");
     assert!(second.act("h1/room:r1", "climate.zone", "set", json!({"setpoint": 30}).as_object().unwrap()).is_err());
+    assert!(second.act("h1/heating_mode", "generic.select", "set", json!({"value": "Absent"}).as_object().unwrap()).is_err(), "nor its home");
     assert!(!testing::requests().iter().any(|r| r.contains("h1") || r.contains("netatmo.net/restricted/10.0.0.1")));
 }
 
@@ -403,4 +404,113 @@ fn the_pilot_wire_radiators_of_a_room_and_the_floodlight() {
     assert_eq!(sent[1]["home"]["rooms"][0], json!({"id": "r1", "therm_setpoint_mode": "hg", "therm_setpoint_fp": "frost_guard"}));
     assert_eq!(sent[2]["home"]["rooms"][0], json!({"id": "r1", "therm_setpoint_mode": "home"}));
     assert_eq!(sent[3]["home"]["modules"][0], json!({"id": "noc", "floodlight": "auto"}), "off: back to lighting on a motion");
+}
+
+type Sent = Rc<RefCell<Vec<(String, String)>>>;
+
+fn heated_home(home: &Value, rooms: &Value, modules: &Value) -> Sent {
+    testing::reset();
+    testing::set_now(1_000);
+    testing::access_token("t");
+    testing::answer_json("GET", "/api/homesdata", &json!({"body": {"homes": [home]}}));
+    testing::answer_json("GET", "/api/homestatus", &json!({"body": {"home": {"rooms": rooms, "modules": modules}}}));
+    let sent = Sent::default();
+    for path in ["setthermmode", "switchhomeschedule", "setroomthermpoint", "setstate"] {
+        let keep = sent.clone();
+        testing::respond("POST", &format!("/api/{path}"), move |_, body| {
+            keep.borrow_mut().push((path.into(), String::from_utf8_lossy(body).into_owned()));
+            breezone_module_sdk::host::Answer { status: 200, headers: vec![], body: br#"{"status":"ok"}"#.to_vec() }
+        });
+    }
+    sent
+}
+
+fn valves_home() -> Value {
+    json!({"id": "h1", "name": "Maison", "temperature_control_mode": "heating", "therm_mode": "schedule",
+        "rooms": [{"id": "r1", "name": "Chambre", "module_ids": ["valve"]}],
+        "modules": [{"id": "relay", "type": "NAPlug"}, {"id": "valve", "type": "NRV", "bridge": "relay"}],
+        "schedules": [{"id": "s1", "name": "Hiver", "type": "therm", "selected": true}, {"id": "s2", "name": "Télétravail", "type": "therm"},
+            {"id": "s3", "name": "Été", "type": "cooling", "selected": true}, {"id": "s4", "name": "Heures creuses", "type": "electricity"}]})
+}
+
+#[test]
+fn the_mode_and_the_schedule_of_the_heating_of_a_home() {
+    let sent = heated_home(&valves_home(), &json!([{"id": "r1", "therm_setpoint_mode": "schedule", "therm_setpoint_temperature": 19}]), &json!([]));
+    let n: Netatmo = testing::open(json!({}), None);
+    let names: Vec<String> = n.describe().unwrap().devices.into_iter().map(|d| d.name).collect();
+    assert_eq!(names, ["Chambre", "Maison · mode du chauffage", "Maison · planning du chauffage"]);
+    let state = testing::check(&n, MANIFEST);
+    assert_eq!(state["h1/heating_mode"], *json!({"value": "Planning", "options": ["Planning", "Absent", "Hors-gel"]}).as_object().unwrap());
+    assert_eq!(state["h1/heating_schedule"], *json!({"value": "Hiver", "options": ["Hiver", "Télétravail"]}).as_object().unwrap(), "only those that heat");
+
+    let choose = |r: &str, v: &str| n.act(r, "generic.select", "set", json!({ "value": v }).as_object().unwrap());
+    choose("h1/heating_mode", "Hors-gel").unwrap();
+    choose("h1/heating_schedule", "Télétravail").unwrap();
+    assert!(choose("h1/heating_mode", "Vacances").is_err() && choose("h1/heating_schedule", "Été").is_err());
+    let told = |method: &str, body: &str| (method.to_string(), body.to_string());
+    assert_eq!(*sent.borrow(), [told("setthermmode", "home_id=h1&mode=hg"), told("switchhomeschedule", "home_id=h1&schedule_id=s2")]);
+    let state: HashMap<String, State> = n.read().unwrap().into_iter().collect();
+    assert_eq!((&state["h1/heating_mode"]["value"], &state["h1/heating_schedule"]["value"]), (&json!("Hors-gel"), &json!("Télétravail")), "told at once");
+
+    // Changed in the Netatmo app: read again after a while.
+    let mut home = valves_home();
+    home["therm_mode"] = json!("away");
+    testing::answer_json("GET", "/api/homesdata", &json!({"body": {"homes": [home]}}));
+    testing::set_now(1_000 + HOMES_EVERY);
+    let state: HashMap<String, State> = n.read().unwrap().into_iter().collect();
+    assert_eq!((&state["h1/heating_mode"]["value"], &state["h1/heating_schedule"]["value"]), (&json!("Absent"), &json!("Hiver")));
+}
+
+#[test]
+fn a_room_with_valves_only_is_closed_at_seven_degrees() {
+    let sent = heated_home(&valves_home(), &json!([{"id": "r1", "therm_setpoint_mode": "manual", "therm_setpoint_temperature": 7}]), &json!([]));
+    let n: Netatmo = testing::open(json!({}), None);
+    n.describe().unwrap();
+    let state = testing::check(&n, MANIFEST);
+    assert_eq!((&state["h1/room:r1"]["on"], &state["h1/room:r1"]["mode"]), (&json!(false), &json!("stop")));
+    n.act("h1/room:r1", "climate.zone", "set", json!({"on": false}).as_object().unwrap()).unwrap();
+    assert_eq!(sent.borrow()[0], ("setroomthermpoint".to_string(), format!("home_id=h1&room_id=r1&mode=manual&temp=7&endtime={}", 1_000 + CLOSED_FOR)));
+}
+
+#[test]
+fn a_home_that_cools_and_one_on_automatic() {
+    let home = |control: &str| {
+        json!({"id": "h1", "name": "Maison", "temperature_control_mode": control, "therm_mode": "schedule",
+            "rooms": [{"id": "r1", "name": "Séjour", "module_ids": ["bns"]}, {"id": "r2", "name": "Bureau", "module_ids": ["bnth"]}],
+            "modules": [{"id": "bns", "type": "BNS"}, {"id": "bnth", "type": "BNTH"}],
+            "schedules": [{"id": "s1", "name": "Hiver", "type": "therm", "selected": true}, {"id": "s2", "name": "Été", "type": "cooling", "selected": true}, {"id": "s3", "name": "Canicule", "type": "cooling"}]})
+    };
+    let room = |p: &str| {
+        let mut r = json!({"id": "r1", "reachable": true, "therm_measured_temperature": 26.4, "humidity": 51});
+        r[format!("{p}_setpoint_mode")] = json!("home");
+        r[format!("{p}_setpoint_temperature")] = json!(24);
+        r
+    };
+    let wired = json!({"id": "r2", "reachable": false, "cooling_setpoint_mode": "off"});
+    let sent = heated_home(&home("cooling"), &json!([room("cooling"), wired]), &json!([{"id": "bns", "type": "BNS", "cooler_status": true}, {"id": "bnth", "type": "BNTH"}]));
+    let n: Netatmo = testing::open(json!({}), None);
+    n.describe().unwrap();
+    let state = testing::check(&n, MANIFEST);
+    assert_eq!(state["h1/room:r1"], *json!({"on": true, "mode": "cooling", "room_temp": 26.4, "humidity": 51, "setpoint": 24.0, "demand": true}).as_object().unwrap());
+    assert_eq!(state["h1/room:r2"]["mode"], "stop", "wired: always reached");
+    assert!(!state.contains_key("h1/heating_mode"), "away and frost protection are for the heating");
+    assert_eq!(state["h1/heating_schedule"]["options"], json!(["Été", "Canicule"]));
+
+    let set = |v: Value| n.act("h1/room:r1", "climate.zone", "set", v.as_object().unwrap());
+    set(json!({"setpoint": 23, "mode": "cooling"})).unwrap();
+    assert!(set(json!({"mode": "heating"})).is_err(), "chosen for the whole home");
+    assert!(n.act("h1/heating_mode", "generic.select", "set", json!({"value": "Absent"}).as_object().unwrap()).is_err());
+    let body: Value = breezone_module_sdk::serde_json::from_str(&sent.borrow()[0].1).unwrap();
+    assert_eq!(
+        body["home"]["rooms"][0],
+        json!({"id": "r1", "cooling_setpoint_mode": "manual", "cooling_setpoint_temperature": 23.0, "cooling_setpoint_end_time": 1_000 + 180 * 60})
+    );
+    assert_eq!(sent.borrow().len(), 1);
+
+    let sent = heated_home(&home("auto"), &json!([room("auto")]), &json!([]));
+    let n: Netatmo = testing::open(json!({}), None);
+    n.describe().unwrap();
+    assert_eq!(testing::check(&n, MANIFEST)["h1/room:r1"]["mode"], "auto");
+    n.act("h1/room:r1", "climate.zone", "set", json!({"on": false}).as_object().unwrap()).unwrap();
+    assert!(sent.borrow()[0].1.contains(r#""auto_setpoint_mode":"off""#));
 }

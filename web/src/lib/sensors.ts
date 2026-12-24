@@ -7,6 +7,8 @@ export function cameraEvent(event: string) {
     vehicle: t("Véhicule détecté"),
     animal: t("Animal détecté"),
     motion: t("Mouvement détecté"),
+    line_crossing: t("Ligne franchie"),
+    intrusion: t("Intrusion détectée"),
     ring: t("Coup de sonnette"),
   }
   return known[event] ?? event

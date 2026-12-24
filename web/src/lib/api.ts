@@ -109,11 +109,24 @@ export type DeviceAction = {
   then?: "restore" | "off" | null
 }
 
-/** One action of a routine: a zone command, or an action of a device. */
-export type RoutineAction = Action | DeviceAction
+/** Follow a comfort profile; `profile_id` null: the one the automations plan at this hour;
+ * `room_id` null: the whole home. */
+export type ComfortCommand = {
+  profile_id: number | null
+  room_id: number | null
+}
+
+/** A scene follows a comfort profile. */
+export type ComfortAction = { comfort: ComfortCommand; delay_minutes?: null }
+
+/** One action of a routine: a zone command, an action of a device, or a comfort profile. */
+export type RoutineAction = Action | DeviceAction | ComfortAction
 
 export const isDeviceAction = (a: RoutineAction): a is DeviceAction =>
   "device_id" in a
+
+export const isComfortAction = (a: RoutineAction): a is ComfortAction =>
+  "comfort" in a
 
 export type InstallationInput = {
   name: string
@@ -429,23 +442,24 @@ export type AirzoneSchedule = {
   note: string | null
 }
 
-export type SchedulesState = {
+/** A schedule of Airzone, and the automations it was copied into. */
+export type AirzoneScheduleCopy = AirzoneSchedule & {
+  /** What `copyAirzoneSchedules` takes. */
+  key: string
+  /** It runs in Airzone, or did until Breezone switched them all off. */
+  was_on: boolean
+  /** Why it cannot be copied. */
+  blocked: string | null
+  copies: { id: number; name: string; enabled: boolean }[]
+}
+
+export type AirzoneCopies = {
   last_sync: number | null
   last_error: string | null
   account: boolean
-  /** Breezone switched them all off (absent before 0.11.0-beta.38). */
-  paused?: boolean
-  schedules: AirzoneSchedule[]
-}
-
-export type AirzoneScheduleInput = {
-  cloud_id?: string
-  name: string
-  enabled: boolean
-  days: number[]
-  time: string
-  zones: { system_id: number; zone_id: number }[]
-  action: ZoneCommand
+  schedules: AirzoneScheduleCopy[]
+  /** Those a copy (or its undoing) failed for. */
+  failed?: { name: string; error: string }[]
 }
 
 export type RoutineInput = {
@@ -1090,6 +1104,8 @@ export type DriverInfo = {
     label: string
     /** Where to find what it asks (a token in the maker's app). */
     help?: string
+    /** The values offered; the first is the one it has when not given. */
+    choices?: { value: string | number; label: string }[]
   }[]
 }
 
@@ -1270,7 +1286,12 @@ export type DeviceHistory = {
   series: Record<string, [number, number][]>
   /** The oldest point of the device (seconds): the periods offered stop there. */
   oldest?: number | null
+  /** The modes of an electric heater over the period (absent: none recorded, or an older server). */
+  modes?: ModePeriod[]
 }
+
+/** A period a heater stayed in a mode (seconds). */
+export type ModePeriod = { since: number; until: number; mode: string }
 
 /** A label of the catalog of traits, in every language. */
 export type TraitLabel = { fr: string; en: string; es: string }
@@ -1403,6 +1424,10 @@ export type ModuleManifest = {
   /** The hardware it drives, as its makers name it ("Shelly Pro 3EM"). */
   models?: string[]
   roles: ("driver" | "account" | "service")[]
+  /** What it needs: `accounts`, those of its maker it can use (`meross_cloud`). */
+  requires?: { accounts?: string[] }
+  /** Used by Breezone itself: never listed. */
+  internal?: boolean
   /** The traits (`media.catalog@1.0`) and services it gives. */
   provides?: { traits?: string[]; services?: string[] }
   /** The fields of its form (a source's, or its account's): passwords kept encrypted. */
@@ -1601,6 +1626,8 @@ export type AutomationTrigger =
     }
   /** The tariff comes into a stretch: a kind of day, a slot, or both (ids and names of the tariff). */
   | { kind: "tariff"; profile?: string | null; slot?: string | null }
+  /** A device no longer answers; any of the home without `device_id`. */
+  | { kind: "unreachable"; device_id?: number | null; for_minutes: number }
 
 /** All true ("et") or at least one ("ou"). */
 export type AutomationMatch = "all" | "any"
@@ -1628,6 +1655,8 @@ export type AutomationCondition =
       profile?: string | null
       slot?: string | null
     }
+  /** The device answers, or does not. */
+  | { kind: "reachable"; device_id: number; reachable: boolean }
   /** One level only: no group in a group. */
   | {
       kind: "group"
@@ -1697,6 +1726,7 @@ export type AutomationStep =
       until?: string | null
       kwh?: number | null
     }
+  | ({ kind: "comfort" } & ComfortCommand)
 
 export type AutomationInput = {
   name: string
@@ -1816,7 +1846,8 @@ export type Presence = {
 export type AutomationRun = {
   started_at: number
   finished_at: number | null
-  branch: "then" | "else" | "skipped" | "busy"
+  /** `over`: the lasting trigger no longer holds. */
+  branch: "then" | "else" | "over" | "skipped" | "busy"
   reason: string
   /** null while it runs. */
   ended: "done" | "stopped" | "cancelled" | "interrupted" | null
@@ -1949,10 +1980,21 @@ export type AccountKind =
   | "linky"
   | "netatmo"
   | "ezviz"
+  | "ring"
+  | "blink"
+  | "alexa"
   | "anker_cloud"
   | "deltadore"
   | "meross_cloud"
   | "xiaomi_cloud"
+  | "dyson_cloud"
+  | "tado"
+  | "daikin_onecta"
+  | "melcloud"
+  | "melcloud_home"
+  | "panasonic"
+  | "sensibo"
+  | "nest"
   | "homeconnect"
   | "switchbot"
   | "roborock"
@@ -2063,6 +2105,95 @@ function pairingStep<T = SourceView>(
     `/api/modules/${encodeURIComponent(module)}/pairing`,
     { step, input, name }
   )
+}
+
+/** A setpoint (°C), or off; null: left as it is. */
+export type ComfortLevel = number | "off" | null
+
+/** What a room has instead of the rest of the home (absent: as the rest). */
+export type ComfortRoom = {
+  room_id: number
+  /** The profile changes nothing there. */
+  leave?: boolean
+  heat?: ComfortLevel
+  cool?: ComfortLevel
+  heater?: string | null
+}
+
+/** What a comfort profile sets (null: left as it is). */
+export type ComfortSettings = {
+  /** The mode of the zones and the air conditioners. */
+  mode: "heat" | "cool" | null
+  heat: ComfortLevel
+  cool: ComfortLevel
+  /** The mode of the pilot-wire heaters. */
+  heater: string | null
+  rooms: ComfortRoom[]
+}
+
+export type ComfortProfileInput = ComfortSettings & {
+  name: string
+  color: string | null
+}
+
+type NamedRef = { id: number; name: string }
+
+export type ComfortProfile = ComfortProfileInput & {
+  id: number
+  /** What applies it, among what this user sees. */
+  automations: NamedRef[]
+  scenes: NamedRef[]
+}
+
+/** What the automations tell the climate: a profile, or a setting without one. */
+export type ComfortEffect =
+  | { mode: "comfort"; profile_id: number }
+  | {
+      mode: "set"
+      on: boolean | null
+      setpoint: number | null
+      /** The mode of the zone or of the heater. */
+      to: string | null
+    }
+
+/** What the automations plan for the whole home over a week. */
+export type ComfortPlan = {
+  /** The days that go alike (1 Monday … 7 Sunday), in minutes from midnight. */
+  week: {
+    days: number[]
+    segments: { start: number; end: number; effect: ComfortEffect | null }[]
+  }[]
+  automations: {
+    id: number
+    name: string
+    enabled: boolean
+    summary: ChargeRulePlan["summary"]
+    /** One of its triggers is at a time: it shows on the friezes. */
+    placed: boolean
+  }[]
+}
+
+/** What the automations plan for a zone, an air conditioner or a heater. */
+export type DeviceComfort = {
+  profiles: { id: number; name: string; color: string | null }[]
+  /** A heater on its own schedule: the profiles leave it to it. */
+  own_schedule: boolean
+  days: {
+    day: string
+    color: "blue" | "white" | "red" | null
+    segments: {
+      start: number
+      end: number
+      effect: ComfortEffect | null
+      automation_id: number | null
+    }[]
+  }[]
+  next: {
+    at: number
+    effect: ComfortEffect
+    automation: NamedRef | null
+  } | null
+  automations: NamedRef[]
 }
 
 /** A charging profile as it is written (`POST`/`PUT /api/charging/profiles`): a power. */
@@ -2183,6 +2314,19 @@ export type ZigbeeCoordinator = {
 }
 
 export const api = {
+  comfortProfiles: () =>
+    request<ComfortProfile[]>("GET", "/api/comfort/profiles"),
+  createComfortProfile: (input: ComfortProfileInput) =>
+    request<ComfortProfile>("POST", "/api/comfort/profiles", input),
+  saveComfortProfile: (id: number, input: ComfortProfileInput) =>
+    request<ComfortProfile>("PUT", `/api/comfort/profiles/${id}`, input),
+  deleteComfortProfile: (id: number) =>
+    request<void>("DELETE", `/api/comfort/profiles/${id}`),
+  comfortPlan: () => request<ComfortPlan>("GET", "/api/comfort/plan"),
+  applyComfort: (command: ComfortCommand) =>
+    request<{ results: ActionResult[] }>("POST", "/api/comfort/apply", command),
+  deviceComfort: (deviceId: number) =>
+    request<DeviceComfort>("GET", `/api/devices/${deviceId}/comfort`),
   chargeProfiles: () =>
     request<ChargeProfileView[]>("GET", "/api/charging/profiles"),
   createChargeProfile: (input: ChargeProfileInput) =>
@@ -2926,37 +3070,16 @@ export const api = {
   cancelTimer: (id: number) => request<void>("DELETE", `/api/timers/${id}`),
   airzoneRoutines: () =>
     request<AirzoneRoutine[]>("GET", "/api/airzone/routines"),
-  airzoneSchedules: () =>
-    request<SchedulesState>("GET", "/api/airzone/schedules"),
   syncAirzoneSchedules: () =>
-    request<SchedulesState>("POST", "/api/airzone/schedules/sync"),
-  createAirzoneSchedule: (input: AirzoneScheduleInput) =>
-    request<SchedulesState>("POST", "/api/airzone/schedules", input),
-  updateAirzoneSchedule: (
-    cloudId: string,
-    id: string,
-    input: AirzoneScheduleInput
-  ) =>
-    request<SchedulesState>(
-      "PUT",
-      `/api/airzone/schedules/${cloudId}/${id}`,
-      input
-    ),
-  setAirzoneScheduleEnabled: (cloudId: string, id: string, enabled: boolean) =>
-    request<SchedulesState>(
-      "PUT",
-      `/api/airzone/schedules/${cloudId}/${id}/enabled`,
-      { enabled }
-    ),
-  setAirzoneSchedulesEnabled: (enabled: boolean) =>
-    request<SchedulesState>("PUT", "/api/airzone/schedules/enabled", {
-      enabled,
-    }),
-  deleteAirzoneSchedule: (cloudId: string, id: string) =>
-    request<SchedulesState>(
-      "DELETE",
-      `/api/airzone/schedules/${cloudId}/${id}`
-    ),
+    request<void>("POST", "/api/airzone/schedules/sync"),
+  airzoneCopies: () =>
+    request<AirzoneCopies>("GET", "/api/airzone/schedules/copy"),
+  /** Copies them into automations, and switches them off in Airzone. */
+  copyAirzoneSchedules: (keys: string[]) =>
+    request<AirzoneCopies>("POST", "/api/airzone/schedules/copy", { keys }),
+  /** Switches the copies off, and the schedules on again in Airzone. */
+  restoreAirzoneSchedules: (keys: string[]) =>
+    request<AirzoneCopies>("POST", "/api/airzone/schedules/restore", { keys }),
   runRoutine: (id: number) =>
     request<{ results: ActionResult[] }>("POST", `/api/routines/${id}/run`),
 

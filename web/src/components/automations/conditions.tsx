@@ -10,6 +10,7 @@ import {
   ModuleStatePick,
   Pick,
   StatePick,
+  deviceOptions,
   firstValue,
   measureOptions,
   moduleStateOptions,
@@ -24,6 +25,9 @@ import { TariffPick, firstStretch } from "./tariff"
 export const CONDITION_KINDS = (home?: Home): Option[] => [
   ["measure", t("Une mesure")],
   ["state", t("L'état d'un appareil")],
+  ...(home?.devices.length
+    ? [["reachable", t("Un appareil répond, ou non")] as Option]
+    : []),
   ["months", t("Une période de l'année")],
   ["hours", t("Une plage horaire")],
   ["days", t("Des jours de la semaine")],
@@ -65,6 +69,12 @@ export function newCondition(
         field: first.field.name,
         value: firstValue(first.field),
       }
+    }
+    case "reachable": {
+      const first = home.devices[0]
+      return first
+        ? { kind: "reachable", device_id: first.id, reachable: true }
+        : null
     }
     case "months":
       // Winter.
@@ -128,6 +138,33 @@ export function ConditionEditor({
           value={c.value}
           onChange={(p) => onChange({ ...c, ...p })}
         />
+      )
+    case "reachable":
+      return (
+        <>
+          <Pick
+            value={String(c.device_id)}
+            onChange={(v) => onChange({ ...c, device_id: Number(v) })}
+            options={[
+              ...(home.devices.some((d) => d.id === c.device_id)
+                ? []
+                : [
+                    [String(c.device_id), t("Appareil indisponible")] as Option,
+                  ]),
+              ...deviceOptions(home.devices),
+            ]}
+            className="w-full lg:w-72"
+          />
+          <Pick
+            value={String(c.reachable)}
+            onChange={(v) => onChange({ ...c, reachable: v === "true" })}
+            options={[
+              ["true", t("répond")],
+              ["false", t("ne répond pas")],
+            ]}
+            className="w-full lg:w-44"
+          />
+        </>
       )
     case "months": {
       const months: Option[] = MONTHS.map((m, i) => [String(i + 1), m])

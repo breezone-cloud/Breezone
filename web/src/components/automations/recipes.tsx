@@ -5,6 +5,7 @@ import type {
   AutomationTrigger,
   DeviceView,
 } from "@/lib/api"
+import { AWAY_WORD, profileLike } from "@/lib/comfort"
 import { coverFamily } from "@/lib/covers"
 import { t } from "@/lib/i18n"
 import {
@@ -15,7 +16,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { Home } from "./fields"
-import { MAX_ACTIONS } from "./fields"
+import { DEVICE_WORD, MAX_ACTIONS } from "./fields"
+import { ComfortWeekSetup } from "./comfort-week"
 import { newTrigger } from "./triggers"
 import { SurplusClimateSetup } from "./surplus-climate"
 
@@ -26,7 +28,7 @@ export type Recipe = {
   description: string
   rule: AutomationInput
   /** Set up in a form of its own before its rules are made (instead of opening the editor). */
-  setup?: "surplus_climate"
+  setup?: "surplus_climate" | "comfort_week"
 }
 
 /** The recipes of the charger the page of the charging profiles offers. */
@@ -86,6 +88,61 @@ export function recipes(home: Home): Recipe[] {
     triggers,
   })
   const out: Recipe[] = []
+  const comfort = home.comfortProfiles ?? []
+  if (comfort.length && home.comfortDevices?.length) {
+    out.push({
+      id: "comfort-week",
+      title: t("Confort matin et soir"),
+      description: t(
+        "Un profil de confort au réveil et en soirée, un autre le reste du temps, avec d'autres heures le week-end. Crée deux automatismes, à ajuster."
+      ),
+      rule: blank(home),
+      setup: "comfort_week",
+    })
+    out.push({
+      id: "comfort-away",
+      title: t("Maison vide : profil Absent"),
+      description: t(
+        "Quand le dernier quitte la maison, suivre le profil d'absence ; quand quelqu'un rentre, celui prévu à cette heure."
+      ),
+      rule: {
+        ...base(t("Maison vide"), [{ kind: "presence", home: false }]),
+        actions: [
+          {
+            kind: "comfort",
+            profile_id: profileLike(comfort, AWAY_WORD, 2)?.id ?? null,
+            room_id: null,
+          },
+        ],
+        over: [{ kind: "comfort", profile_id: null, room_id: null }],
+      },
+    })
+  }
+  if (home.devices.length)
+    out.push({
+      id: "silent",
+      title: t("Être prévenu quand un appareil ne répond plus"),
+      description: t(
+        "Une notification quand un appareil de la maison reste muet 30 min, et une autre à son retour."
+      ),
+      rule: {
+        ...base(t("Appareils muets"), [
+          { kind: "unreachable", device_id: null, for_minutes: 30 },
+        ]),
+        actions: [
+          {
+            kind: "notify",
+            message: t("{word} ne répond plus", { word: DEVICE_WORD }),
+          },
+        ],
+        over: [
+          {
+            kind: "notify",
+            message: t("{word} répond de nouveau", { word: DEVICE_WORD }),
+          },
+        ],
+      },
+    })
   if (charger) {
     const profile = home.chargeProfiles?.[0]?.id ?? null
     const tell = (
@@ -547,15 +604,18 @@ export function recipes(home: Home): Recipe[] {
 
 export function RecipesDialog({
   home,
+  start,
   onPick,
   onClose,
 }: {
   home: Home
+  /** The recipe whose form opens first. */
+  start?: Recipe
   onPick: (rule: AutomationInput) => void
   onClose: () => void
 }) {
   const list = recipes(home)
-  const [setup, setSetup] = useState<Recipe | null>(null)
+  const [setup, setSetup] = useState<Recipe | null>(start ?? null)
   const zones = home.devices.filter(
     (d) =>
       home.drivable.has(d.id) &&
@@ -569,12 +629,20 @@ export function RecipesDialog({
             <DialogTitle>{setup.title}</DialogTitle>
             <DialogDescription>{setup.description}</DialogDescription>
           </DialogHeader>
-          <SurplusClimateSetup
-            home={home}
-            zones={zones}
-            onDone={onClose}
-            onBack={() => setSetup(null)}
-          />
+          {setup.setup === "comfort_week" ? (
+            <ComfortWeekSetup
+              home={home}
+              onDone={onClose}
+              onBack={() => setSetup(null)}
+            />
+          ) : (
+            <SurplusClimateSetup
+              home={home}
+              zones={zones}
+              onDone={onClose}
+              onBack={() => setSetup(null)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     )

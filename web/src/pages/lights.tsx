@@ -16,6 +16,8 @@ import { lightsLayout } from "@/components/overview/model"
 import { SelectionContext, useSelection } from "@/components/overview/selection"
 import { RoomTitle } from "@/components/room-title"
 import { Level } from "@/components/level"
+import { CardGrid } from "@/components/card-grid"
+import { FitText } from "@/components/fit-text"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -137,9 +139,9 @@ export function LightCard({
       }
       onClick={selectable ? onSelect : undefined}
     >
-      <CardContent className="grid gap-3 px-4">
+      <CardContent className="grid grid-cols-1 gap-3 px-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
             <span
               className="grid size-8 shrink-0 place-items-center rounded-xl"
               style={{
@@ -151,7 +153,9 @@ export function LightCard({
             >
               <Lightbulb className="size-4.5" />
             </span>
-            <b className="truncate">{light.name}</b>
+            <FitText as="b" className="flex-1">
+              {light.name}
+            </FitText>
           </span>
           <Switch
             checked={!!s.on}
@@ -468,7 +472,8 @@ function sceneRoom(scene: SceneView, lights: DeviceView[]) {
   return rooms.size === 1 ? only : null
 }
 
-const isLight = (d: DeviceView) => d.traits.includes(TRAIT.light) || isLampPlug(d)
+const isLight = (d: DeviceView) =>
+  d.traits.includes(TRAIT.light) || isLampPlug(d)
 
 /** The scenes over several rooms (or with no light known here): shown above the rooms. */
 export function wideScenes(scenes: SceneView[], lights: DeviceView[]) {
@@ -517,7 +522,7 @@ export function LightRoomBlock({ room }: { room: number | null }) {
   const drivable = lights.filter((d) => d.can_control)
   return (
     <section className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-10.5 flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <RoomTitle room={rooms.find((r) => r.id === room) ?? null} />
           <span className="text-sm text-muted-foreground">
@@ -544,7 +549,7 @@ export function LightRoomBlock({ room }: { room: number | null }) {
         </div>
       </div>
       <LightScenes scenes={own} canDrive={admin} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {lights.map((d) => (
           <LightCard
             key={d.id}
@@ -554,7 +559,7 @@ export function LightRoomBlock({ room }: { room: number | null }) {
             canDrive={d.can_control}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }

@@ -96,6 +96,8 @@ import com.breezone.app.ui.home.AppPage
 import com.breezone.app.ui.home.ModulePageScreen
 import com.breezone.app.ui.home.uiIcon
 import com.breezone.app.ui.home.DeviceKind
+import com.breezone.app.ui.home.DeviceScreen
+import com.breezone.app.ui.home.RoomScreen
 import com.breezone.app.ui.home.page
 import com.breezone.app.ui.home.HomeBoard
 import com.breezone.app.ui.home.HomeNav
@@ -109,6 +111,7 @@ import com.breezone.app.ui.screens.CameraLiveScreen
 import com.breezone.app.ui.screens.CamerasScreen
 import com.breezone.app.ui.screens.ChargeProfilesScreen
 import com.breezone.app.ui.screens.ChargingScreen
+import com.breezone.app.ui.screens.ComfortProfilesScreen
 import com.breezone.app.ui.screens.EnergyScreen
 import com.breezone.app.ui.screens.LicensesScreen
 import com.breezone.app.data.TraitIds
@@ -149,6 +152,7 @@ import org.koin.compose.koinInject
 @Serializable data class SolarRoute(val serverId: String)
 @Serializable data class ChargingRoute(val serverId: String)
 @Serializable data class ChargeProfilesRoute(val serverId: String)
+@Serializable data class ComfortProfilesRoute(val serverId: String)
 @Serializable data class LightRoute(val serverId: String, val deviceId: Long)
 @Serializable data class ShuttersRoute(val serverId: String)
 @Serializable data class PlugsRoute(val serverId: String)
@@ -159,6 +163,8 @@ import org.koin.compose.koinInject
 @Serializable data class CamerasRoute(val serverId: String)
 @Serializable data class CameraLiveRoute(val serverId: String, val deviceId: Long)
 @Serializable data class ModulePageRoute(val serverId: String, val installationId: Long, val module: String, val page: String)
+@Serializable data class DeviceRoute(val serverId: String, val deviceId: Long)
+@Serializable data class RoomRoute(val serverId: String, val installationId: Long, val roomId: Long)
 @Serializable data class HeaterRoomRoute(val serverId: String, val key: String)
 @Serializable data class ZoneRoute(val serverId: String, val installationId: Long, val systemId: Long, val zoneId: Long)
 
@@ -292,8 +298,12 @@ fun App() {
                     DeviceKind.Switch -> nav.navigate(PlugRoute(serverId, d.id))
                     DeviceKind.RoomAir -> nav.navigate(VentilationRoomRoute(serverId, d.id))
                     DeviceKind.Camera -> if (d.stateAs(CameraState.serializer())?.live == true) nav.navigate(CameraLiveRoute(serverId, d.id)) else c?.let { switchTo(nav, AppPage.Cameras.route(it)) }
-                    DeviceKind.Climate -> if (d.has(TraitIds.CLIMATE_HEATER)) nav.navigate(HeaterRoomRoute(serverId, heaterRoomKey(d))) else d.zoneRef()?.let { (sys, zone) -> d.installationId?.let { nav.navigate(ZoneRoute(serverId, it, sys, zone)) } }
-                    else -> d.deviceKind.page?.let { page -> if (c != null) switchTo(nav, page.route(c)) }
+                    DeviceKind.Climate -> if (d.has(TraitIds.CLIMATE_HEATER)) nav.navigate(HeaterRoomRoute(serverId, heaterRoomKey(d))) else {
+                        val zone = d.zoneRef()
+                        if (zone != null && d.installationId != null) nav.navigate(ZoneRoute(serverId, d.installationId, zone.first, zone.second))
+                        else nav.navigate(DeviceRoute(serverId, d.id))
+                    }
+                    else -> nav.navigate(DeviceRoute(serverId, d.id))
                 }
             }
 
@@ -303,7 +313,9 @@ fun App() {
                     openPage = { page -> current?.let { switchTo(nav, page.route(it)) } },
                     openDevice = { d -> openDevice(serverId, d) },
                     openZone = { z -> nav.navigate(ZoneRoute(serverId, z.installationId, z.systemId, z.zoneId)) },
+                    openRoom = { id -> current?.let { nav.navigate(RoomRoute(serverId, it.installationId, id)) } },
                     openChargeProfiles = { nav.navigate(ChargeProfilesRoute(serverId)) },
+                    openComfortProfiles = { nav.navigate(ComfortProfilesRoute(serverId)) },
                 )
             }
             // The installation whose layouts the pages of a server keep: the one shown, if it is this server's.
@@ -364,6 +376,9 @@ fun App() {
                     composable<ChargeProfilesRoute> { entry ->
                         ChargeProfilesScreen(entry.toRoute<ChargeProfilesRoute>().serverId, onBack = { nav.popBackStack() })
                     }
+                    composable<ComfortProfilesRoute> { entry ->
+                        ComfortProfilesScreen(entry.toRoute<ComfortProfilesRoute>().serverId, onBack = { nav.popBackStack() })
+                    }
                     composable<LightsRoute> { entry ->
                         val r = entry.toRoute<LightsRoute>()
                         LightsScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
@@ -408,13 +423,28 @@ fun App() {
                         val r = entry.toRoute<CameraLiveRoute>()
                         CameraLiveScreen(r.serverId, r.deviceId, onBack = { nav.popBackStack() })
                     }
+                    composable<DeviceRoute> { entry ->
+                        val r = entry.toRoute<DeviceRoute>()
+                        DeviceScreen(r.serverId, layoutOf(r.serverId), r.deviceId, homeNav(r.serverId), onBack = { nav.popBackStack() })
+                    }
+                    composable<RoomRoute> { entry ->
+                        val r = entry.toRoute<RoomRoute>()
+                        RoomScreen(r.serverId, r.installationId, r.roomId, homeNav(r.serverId), onBack = { nav.popBackStack() })
+                    }
                     composable<HeaterRoomRoute> { entry ->
                         val r = entry.toRoute<HeaterRoomRoute>()
-                        HeaterRoomScreen(r.serverId, r.key, onBack = { nav.popBackStack() })
+                        HeaterRoomScreen(r.serverId, r.key, onBack = { nav.popBackStack() }, onProfiles = { nav.navigate(ComfortProfilesRoute(r.serverId)) })
                     }
                     composable<ZoneRoute> { entry ->
                         val r = entry.toRoute<ZoneRoute>()
-                        ZoneScreen(r.serverId, r.installationId, r.systemId, r.zoneId, onBack = { nav.popBackStack() })
+                        ZoneScreen(
+                            r.serverId,
+                            r.installationId,
+                            r.systemId,
+                            r.zoneId,
+                            onBack = { nav.popBackStack() },
+                            onProfiles = { nav.navigate(ComfortProfilesRoute(r.serverId)) },
+                        )
                     }
                     composable<SettingsRoute> {
                         SettingsScreen(

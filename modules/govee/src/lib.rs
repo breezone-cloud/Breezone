@@ -112,7 +112,9 @@ impl Govee {
         }
         let v = self.ask(SCAN_PORT, "scan", json!({"account_topic": "reserve"}))?;
         if let (Some(expected), Some(found)) = (&self.device_id, v["device"].as_str()) {
-            if !expected.eq_ignore_ascii_case(found) {
+            // Kept with or without its colons.
+            let plain = |i: &str| i.replace(':', "").to_lowercase();
+            if plain(expected) != plain(found) {
                 return Err(Error::Unreachable(format!("{} is now another Govee light ({found}): its address changed", self.ip)));
             }
         }

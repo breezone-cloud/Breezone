@@ -1,0 +1,18 @@
+[package]
+name = "breezone-module-agenda"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Calendars: an ICS address (Google, Outlook, a school…) or a CalDAV account (iCloud, Nextcloud…)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+base64 = "0.23.1"
+roxmltree = "0.21.2"

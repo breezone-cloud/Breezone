@@ -8,31 +8,18 @@ import type {
   DeviceView,
   EnergyDay,
   EnergyLive,
-  Mode,
   Routine,
-  TraitInfo,
+  Zone,
 } from "@/lib/api"
-import { api, isDeviceAction } from "@/lib/api"
-import { primaryText } from "@/lib/generic-device"
+import { api, isComfortAction, isDeviceAction } from "@/lib/api"
 import { GenericControls } from "@/components/generic-controls"
-import { CHARGER_STATUS, chargerStatus } from "@/lib/charger"
-import { coverState, coverText } from "@/lib/covers"
+import { chargerStatus } from "@/lib/charger"
 import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
-import {
-  errorText,
-  formatTemp,
-  kwh,
-  MODE_LABEL,
-  number,
-  relativeTime,
-  time,
-  watts,
-} from "@/lib/format"
+import { errorText, formatTemp, kwh, time, watts } from "@/lib/format"
 import { t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Sparkline, fieldFormat } from "@/components/sparkline"
 import { WeatherCard } from "@/components/weather-card"
-import { cameraEvent, sensorText } from "@/lib/sensors"
 import { CameraCard } from "@/components/camera-card"
 import {
   PriceCompact,
@@ -69,6 +56,8 @@ import {
   HeatersBlock,
 } from "@/pages/dashboard"
 import { ClimateDeviceCard } from "@/components/climate-device-card"
+import { HeaterRoomCard } from "@/components/heaters"
+import { heaterAlone, isHeater } from "@/lib/heaters"
 import { SolarPanels } from "@/components/solar-panels"
 import { ZoneHistory } from "@/components/zone-history"
 import { AirQualityCard } from "@/components/air-quality"
@@ -77,6 +66,7 @@ import { RoomIcon } from "@/lib/room-icons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import { InternetBlock } from "./internet-block"
 import { ChartBlock, VentilationRoomsChart } from "./chart-block"
 import { SheddingBlock } from "@/components/shedding"
 import {
@@ -94,6 +84,7 @@ import { PERIOD_DAYS } from "@/components/energy/sections"
 import {
   PlugButtonsBlock,
   PlugRemotesBlock,
+  PlugTvsBlock,
   PlugVacuumsBlock,
   PlugFansBlock,
   PlugRoomBlock,
@@ -101,9 +92,12 @@ import {
   FavoritesBlock,
 } from "@/pages/plugs"
 import { useOverview } from "./context"
+import { DeviceLine } from "./device-line"
+import { look, TYPE_PAGE } from "./device-look"
 import type { EnergyFlow, GroupConfig } from "./model"
 import {
   chartSeries,
+  drawsRoomTemp,
   FLOW_LABEL,
   groupDevices,
   isModuleClimate,
@@ -142,227 +136,6 @@ const glow = (color: string | null) =>
       }
     : undefined
 
-/** A small picture of a shutter: its slats cover what is closed. */
-function ShutterGlyph({ position }: { position: number | null }) {
-  const closed =
-    position === null ? 0.5 : 1 - Math.min(100, Math.max(0, position)) / 100
-  const slats = Math.round(closed * 5)
-  return (
-    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
-      <rect
-        x="1.5"
-        y="1.5"
-        width="13"
-        height="13"
-        rx="3"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.5"
-      />
-      {Array.from({ length: slats }, (_, i) => (
-        <rect
-          key={i}
-          x="3"
-          y={3 + i * 2.2}
-          width="10"
-          height="1.4"
-          rx="0.5"
-          fill="currentColor"
-        />
-      ))}
-    </svg>
-  )
-}
-
-/** What a device shows on a line: its state in words, its value, how its icon looks. */
-function look(
-  d: DeviceView,
-  catalog?: TraitInfo[]
-): {
-  text: string | null
-  value: string | null
-  tone: string | null
-  shutter: number | null | undefined
-} {
-  const s = state(d)
-  const none = { text: null, value: null, tone: null, shutter: undefined }
-  if (!d.available) return { ...none, text: t("indisponible") }
-  switch (deviceType(d).id) {
-    case "climate": {
-      const on = s.on === true
-      const temp = num(s.room_temp)
-      const mode =
-        typeof s.mode === "string" ? MODE_LABEL[s.mode as Mode] : null
-      return {
-        ...none,
-        text: on ? mode : t("Éteinte"),
-        value:
-          on && num(s.setpoint) !== null
-            ? `${formatTemp(temp)} → ${formatTemp(num(s.setpoint))}`
-            : formatTemp(temp),
-        tone: !on ? null : s.mode === "cooling" ? "text-cool" : "text-heat",
-      }
-    }
-    case "light": {
-      const on = s.on === true
-      const b = num(s.brightness)
-      return {
-        ...none,
-        text: on
-          ? b !== null
-            ? `${Math.round(b)} %`
-            : t("allumée")
-          : t("éteinte"),
-        tone: on ? "text-warning" : null,
-      }
-    }
-    case "switch": {
-      const on = s.on === true
-      const p = num(s.power)
-      return {
-        ...none,
-        text: on ? t("allumé") : t("éteint"),
-        value: on && p !== null ? watts(p) : null,
-        tone: on ? "text-warning" : null,
-      }
-    }
-    case "shutter":
-    case "window":
-    case "door": {
-      const c = coverState(d)
-      return {
-        ...none,
-        value: coverText(c),
-        shutter: typeof c.position === "number" ? c.position : null,
-      }
-    }
-    case "charger": {
-      const status = chargerStatus(s as Parameters<typeof chargerStatus>[0])
-      const p = num(s.power)
-      return {
-        ...none,
-        text: CHARGER_STATUS[status] ?? null,
-        value:
-          [
-            p !== null && p > 0 ? watts(p) : null,
-            num(s.session_energy) ? kwh(num(s.session_energy)) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || null,
-        tone: status === "charging" ? "text-primary" : null,
-      }
-    }
-    case "ventilation":
-    case "room-air": {
-      const level = num(s.level)
-      const flow = num(s.flow)
-      return {
-        ...none,
-        value:
-          level !== null
-            ? `${level} %`
-            : flow !== null
-              ? `${number(flow, 0)} m³/h`
-              : null,
-      }
-    }
-    case "sensor":
-      return { ...none, value: sensorText(s) }
-    case "camera": {
-      const at = num(s.last_event_at)
-      return {
-        ...none,
-        text: s.online === true ? t("en ligne") : t("hors ligne"),
-        value:
-          typeof s.last_event === "string" && at
-            ? t("{event}, {when}", {
-                event: cameraEvent(s.last_event),
-                when: relativeTime(at),
-              })
-            : null,
-        tone: s.motion === true ? "text-warning" : null,
-      }
-    }
-    case "speaker": {
-      const playing = s.playing === true
-      const words = (v: unknown) => (typeof v === "string" && v ? v : null)
-      const what =
-        [words(s.artist), words(s.title)].filter(Boolean).join(" – ") ||
-        words(s.station) ||
-        (s.source === "tv" ? t("télévision") : null)
-      return {
-        ...none,
-        text: playing ? t("en lecture") : t("en pause"),
-        value: playing ? what : null,
-        tone: playing ? "text-primary" : null,
-      }
-    }
-    case "tv": {
-      const on = s.on === true
-      const words = (v: unknown) => (typeof v === "string" && v ? v : null)
-      return {
-        ...none,
-        text: on ? t("allumé") : t("en veille"),
-        value: on ? (words(s.app) ?? words(s.input)) : null,
-        tone: on ? "text-primary" : null,
-      }
-    }
-    default: {
-      // A kind this version does not know: what its traits' descriptors say sums it up.
-      const p = num(s.power)
-      return {
-        ...none,
-        value: primaryText(d, catalog) ?? (p !== null ? watts(p) : null),
-      }
-    }
-  }
-}
-
-/** A device on a line of a card: what it is now, and its curve when the card shows one. Only to
- * look at: a device is driven from its own card. */
-function DeviceLine({ d, curve }: { d: DeviceView; curve?: string }) {
-  const catalog = useQuery({
-    queryKey: ["traits"],
-    queryFn: api.traits,
-    staleTime: Infinity,
-  })
-  const { text, value, tone, shutter } = look(d, catalog.data)
-  const history = useQuery({
-    queryKey: ["device-history", d.id, 24],
-    queryFn: () => api.deviceHistory(d.id, 24, 96),
-    enabled: curve !== undefined,
-    refetchInterval: 5 * 60_000,
-  })
-  const points = curve ? (history.data?.series[curve] ?? []) : []
-  return (
-    <div className="flex items-center gap-3 border-t border-border/60 py-3 first:border-t-0">
-      <span className={cn("shrink-0", tone ?? "text-muted-foreground")}>
-        {shutter !== undefined ? (
-          <ShutterGlyph position={shutter} />
-        ) : (
-          <DeviceTypeIcon of={deviceType(d)} className="size-4" aria-hidden />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate">
-        {d.name}
-        {text && <span className="text-muted-foreground"> · {text}</span>}
-      </span>
-      {points.length > 1 && (
-        <Sparkline
-          points={points}
-          format={fieldFormat(curve ?? "")}
-          className="h-6 w-20 shrink-0 text-primary"
-        />
-      )}
-      {value && (
-        <span className="tabular shrink-0 text-sm text-muted-foreground">
-          {value}
-        </span>
-      )}
-    </div>
-  )
-}
-
 function Title({
   children,
   meta,
@@ -396,22 +169,6 @@ function Title({
   )
 }
 
-/** Where the devices of a type are handled in the menu. */
-const TYPE_PAGE: Record<string, string> = {
-  climate: "/climatisation",
-  light: "/lumieres",
-  shutter: "/volets",
-  window: "/volets",
-  door: "/volets",
-  ventilation: "/ventilation",
-  "room-air": "/ventilation",
-  charger: "/recharge",
-  solar: "/solaire",
-  energy: "/energie",
-  switch: "/prises",
-  remote: "/prises",
-}
-
 function GroupBlock({ config }: { config: GroupConfig }) {
   const { devices, rooms } = useOverview()
   const list = groupDevices(config, devices).filter(shown)
@@ -442,7 +199,11 @@ function GroupBlock({ config }: { config: GroupConfig }) {
       <CardContent>
         <Title
           meta={meta}
-          to={config.type !== undefined ? TYPE_PAGE[config.type] : undefined}
+          to={
+            config.type !== undefined
+              ? TYPE_PAGE[config.type]
+              : room && `/maison/pieces/${room.id}`
+          }
         >
           {room && config.type === undefined ? (
             <span className="inline-flex items-center gap-2">
@@ -595,9 +356,34 @@ function MeasureTile({ d, curve }: { d: DeviceView; curve: string }) {
   )
 }
 
+/** The card of a zone, with the curve of its temperature when the block asks for it (`id`). */
+function ZoneBlock({
+  zone,
+  id,
+  readOnly,
+}: {
+  zone: Zone
+  id?: number
+  readOnly: boolean
+}) {
+  const history = useQuery({
+    queryKey: ["device-history", id, 24],
+    queryFn: () => api.deviceHistory(id ?? 0, 24, 96),
+    enabled: id !== undefined,
+    refetchInterval: 5 * 60_000,
+  })
+  return (
+    <ZoneCard
+      zone={zone}
+      readOnly={readOnly}
+      trend={id !== undefined ? history.data?.series.room_temp : undefined}
+    />
+  )
+}
+
 /** A device driven from the overview: the card of its own page, or its line with its switch. */
 function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
-  const { devices, installation } = useOverview()
+  const { devices, installation, rooms } = useOverview()
   const qc = useQueryClient()
   const d = devices.find((x) => x.id === id)
   const toggleTrait =
@@ -623,6 +409,7 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
       </Card>
     )
   const noop = () => {}
+  const withCurve = drawsRoomTemp(d) && curve === "room_temp"
   switch (deviceType(d).id) {
     case "shutter":
     case "window":
@@ -664,6 +451,14 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
     case "camera":
       return <CameraCard device={d} />
     case "climate": {
+      if (isHeater(d))
+        return (
+          <HeaterRoomCard
+            room={heaterAlone(d, rooms)}
+            devices={devices}
+            curve={withCurve}
+          />
+        )
       const ref = d.reference as { system_id?: number; zone_id?: number }
       const zone = installation?.zones.find(
         (z) => z.system_id === ref.system_id && z.zone_id === ref.zone_id
@@ -671,7 +466,11 @@ function DeviceBlock({ id, curve }: { id: number; curve?: string }) {
       if (zone)
         return (
           <div className="h-full *:h-full">
-            <ZoneCard zone={zone} readOnly={!d.can_control} />
+            <ZoneBlock
+              zone={zone}
+              id={withCurve ? d.id : undefined}
+              readOnly={!d.can_control}
+            />
           </div>
         )
       if (isModuleClimate(d))
@@ -966,7 +765,10 @@ function ScenesBlock({ ids }: { ids?: number[] }) {
     ids && ids.length > 0
       ? ids.includes(r.id)
       : r.actions.some(
-          (a) => isDeviceAction(a) || a.installation_id === installation?.id
+          (a) =>
+            isDeviceAction(a) ||
+            isComfortAction(a) ||
+            a.installation_id === installation?.id
         )
   )
   return (
@@ -1250,6 +1052,8 @@ export function BlockView({
           tall={c.tall === true}
         />
       )
+    case "internet":
+      return <InternetBlock hours={Number(c.hours ?? 24)} />
     case "weather":
       return <WeatherBlock editing={editing} />
     case "scenes":
@@ -1300,6 +1104,8 @@ export function BlockView({
       return <PlugButtonsBlock />
     case "plug_remotes":
       return <PlugRemotesBlock />
+    case "plug_tvs":
+      return <PlugTvsBlock />
     case "plug_vacuums":
       return <PlugVacuumsBlock />
     case "plug_fans":

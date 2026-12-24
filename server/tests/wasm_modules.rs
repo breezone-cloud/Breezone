@@ -54,6 +54,7 @@ fn local() -> Permissions {
         udp_broadcast: false,
         udp_listen: vec![],
         mdns: vec![],
+        ..Default::default()
     }
 }
 
@@ -342,7 +343,7 @@ async fn an_installed_module_runs_its_sources() {
     // (Other tests of this file may have installed the shipped Tasmota, which knows it too.)
     let found = breezone_server::modules::identify_at(&host, &[80]).await;
     let mine: Vec<_> = found.iter().filter(|p| p.driver == "tasmotawasm").map(|p| (p.model.clone(), p.note.clone())).collect();
-    assert_eq!(mine, [("Tasmota".to_string(), Some("« Salon »".to_string()))]);
+    assert_eq!(mine, [("Tasmota".to_string(), Some(breezone_server::i18n::note("« Salon »")))]);
 
     // Its log says what went wrong: an address its permissions refuse.
     let (code, _) = call("POST", "/api/sources", Some(json!({"driver": "tasmotawasm", "name": "Dehors", "config": {"host": "1.1.1.1"}})), t()).await;
@@ -542,8 +543,8 @@ async fn a_service_module_answers_its_contract() {
     let _serial = SERIAL.lock().await;
     let permissions = Permissions { accounts: vec!["misbehave".into()], ..local() };
     let module = Arc::new(WasmModule::load("misbehave", &wasm("misbehave"), permissions, None).unwrap());
-    module.check_account(r#"{"token": "red"}"#).await.unwrap();
-    assert!(matches!(module.check_account(r#"{"token": "wrong"}"#).await, Err(DriverError::Invalid(m)) if m == "refused"));
+    module.check_account(r#"{"token": "red"}"#).await.0.unwrap();
+    assert!(matches!(module.check_account(r#"{"token": "wrong"}"#).await.0, Err(DriverError::Invalid(m)) if m == "refused"));
     let colors = module.query("tariff.day_color@1", "colors", &json!({"from": "2026-11-22", "until": "2026-11-22"})).await.unwrap();
     // Its colour depends on the account kept by whichever server another test started last.
     assert_eq!(colors[0]["day"], "2026-11-22", "{colors}");
@@ -579,16 +580,70 @@ async fn an_oauth_access_is_renewed_by_the_host() {
     let permissions = Permissions { accounts: vec!["misbehave".into()], oauth_token_url: Some(format!("http://{addr}/token")), ..local() };
     let module = Arc::new(WasmModule::load("misbehave", &wasm("misbehave"), permissions, None).unwrap());
 
-    let kept: Value = serde_json::from_str(&module.check_account(r#"{"client_id": "id", "client_secret": "s", "refresh_token": "old"}"#).await.unwrap()).unwrap();
+    let (checked, kept) = module.check_account(r#"{"client_id": "id", "client_secret": "s", "refresh_token": "old"}"#).await;
+    checked.unwrap();
+    let kept: Value = serde_json::from_str(&kept).unwrap();
     assert_eq!((kept["access_token"].clone(), kept["refresh_token"].clone()), (json!("fresh"), json!("new")), "{kept}");
     assert!(kept["expires_at"].as_i64().unwrap() > breezone_server::db::now() + 10_000);
     assert!(asked.lock().unwrap()[0].contains("grant_type=refresh_token") && asked.lock().unwrap()[0].contains("client_id=id"));
     // Still valid: not renewed.
     let valid = json!({"refresh_token": "new", "access_token": "fresh", "expires_at": breezone_server::db::now() + 3600}).to_string();
-    module.check_account(&valid).await.unwrap();
+    module.check_account(&valid).await.0.unwrap();
     assert_eq!(asked.lock().unwrap().len(), 1);
     // A refresh token the service refuses: the check fails.
-    assert!(module.check_account(r#"{"refresh_token": "revoked"}"#).await.is_err());
+    assert!(module.check_account(r#"{"refresh_token": "revoked"}"#).await.0.is_err());
+}
+
+/// The Bluetooth module, on the connection of an ESPHome proxy: the sensors it hears come by
+/// themselves, and another source has none of them.
+#[tokio::test]
+async fn the_bluetooth_module_hears_through_a_proxy() {
+    use breezone_server::esphome_wire::{Frames, Msg};
+    let _serial = SERIAL.lock().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let served = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            // The first client only hears something.
+            let first = !served.swap(true, std::sync::atomic::Ordering::SeqCst);
+            tokio::spawn(async move {
+                let mut frames = Frames::plain(tcp);
+                while let Ok((kind, _)) = frames.recv().await {
+                    let sent = match kind {
+                        1 => frames.send(2, &Msg::default().varint(1, 1).varint(2, 10).0).await,
+                        9 => frames.send(10, &Msg::default().string(2, "couloir").varint(15, 0b10_0001).0).await,
+                        66 if first => {
+                            // A thermometer: 25.06 °C, 50.55 %.
+                            let data = [2, 1, 6, 12, 0x16, 0xd2, 0xfc, 0x40, 0x00, 0x01, 0x02, 0xca, 0x09, 0x03, 0xbf, 0x13];
+                            let one = Msg::default().varint(1, 0x5448_e68f_80a5).varint(2, 119).bytes(4, &data);
+                            frames.send(93, &Msg::default().bytes(1, &one.0).0).await
+                        }
+                        _ => Ok(()),
+                    };
+                    if sent.is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    let module = Arc::new(WasmModule::load("bluetooth", &wasm("bluetooth"), local(), None).unwrap());
+    let config = json!({"host": addr.to_string()});
+    let home = module.open(Some(51), &config, None).await.unwrap();
+    assert_eq!(home.describe().await.unwrap().model, "Bluetooth · couloir");
+    let mut state = HashMap::new();
+    for _ in 0..100 {
+        state = home.read().await.unwrap();
+        if !state.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+    }
+    assert_eq!(state["5448e68f80a5"], *json!({"temperature": 25.06, "humidity": 50.55}).as_object().unwrap());
+    assert_eq!(home.describe().await.unwrap().devices[0].reference, "5448e68f80a5");
+    let other = module.open(Some(52), &config, None).await.unwrap();
+    assert!(other.describe().await.unwrap().devices.is_empty(), "the sensors of another home");
 }
 
 /// The ESPHome module (lot L8): an encrypted node on a real connection, its handshake and listing
@@ -748,6 +803,24 @@ async fn a_module_that_comes_with_breezone_is_installed_with_it() {
 
     assert!(commands.lock().unwrap().iter().any(|c| c == "Status 0"));
 
+    // One that refuses the password is not kept, and says so in the language of the reader; one
+    // that is off is, to be read later.
+    let locked = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let locked_host = locked.local_addr().unwrap().to_string();
+    let refuses = axum::Router::new().fallback(|| async { axum::http::StatusCode::UNAUTHORIZED });
+    tokio::spawn(async move { axum::serve(locked, refuses).await.unwrap() });
+    for (lang, said) in [("fr", "Tasmota : mot de passe refusé"), ("en", "Tasmota: password refused")] {
+        let given = json!({"driver": "tasmota", "name": "Garage", "config": {"host": locked_host, "password": "faux"}});
+        let resp = http.post(format!("{base}/api/sources")).bearer_auth(&token).header("Accept-Language", lang).json(&given).send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 422);
+        let v: Value = resp.json().await.unwrap();
+        assert_eq!((v["error"].as_str(), v["code"].as_str()), (Some(said), Some("refused")));
+    }
+    let (_, sources) = call("GET", "/api/sources", None).await;
+    assert_eq!(sources.as_array().unwrap().len(), 1, "nothing is left of the one refused: {sources}");
+    let (code, off) = call("POST", "/api/sources", Some(json!({"driver": "tasmota", "name": "Cave", "config": {"host": "127.0.0.1:9", "password": "x"}}))).await;
+    assert_eq!((code, off["status"]["state"].clone()), (201, json!("offline")), "{off}");
+
     // Part of Breezone: not removed, even once no source uses it.
     let (code, _) = call("DELETE", &format!("/api/sources/{}", s["id"]), None).await;
     assert_eq!(code, 204);
@@ -839,6 +912,54 @@ async fn a_service_module_with_an_account_answers_the_core() {
     assert_eq!(created["status"]["conditions"], json!([true, true]), "{created}");
     let refused = post(rule(json!([{"kind": "module", "module": "misbehave", "field": "tomorrow", "value": "green"}]))).await.unwrap();
     assert_eq!(refused.status().as_u16(), 400, "not one of its values");
+}
+
+/// A module that comes along with a kind of device: added with the first one, once.
+#[tokio::test]
+async fn a_module_comes_along_with_a_kind_of_device_once() {
+    use breezone_server::modules::package;
+    let _serial = SERIAL.lock().await;
+    let dir = tempfile_dir("companions");
+    std::fs::create_dir_all(dir.join("app/modules")).unwrap();
+    let label = json!({"fr": "Prise", "en": "Plug", "es": "Enchufe"});
+    let plug = json!({"id": "misbehave", "version": "1.0.0", "name": label, "roles": ["driver"], "requires": {"api": "^1.0"},
+        "provides": {"traits": ["switch.relay@1.0"]}, "permissions": {"network": {"lan": false}}, "optional_calls": ["schedules"]});
+    std::fs::write(dir.join("app/modules/misbehave-1.0.0.bzm"), package::build(&plug.to_string(), Some(&wasm("misbehave")), &[]).unwrap()).unwrap();
+    // The table of ambience, for the plugs instead of the speakers.
+    let mut table: Value = serde_json::from_str(&std::fs::read_to_string(modules_dir().join("ambiance/manifest.json")).unwrap()).unwrap();
+    assert_eq!(table["added_with"], "speaker");
+    table["added_with"] = json!("switch");
+    std::fs::write(dir.join("app/modules/ambiance.bzm"), package::build(&table.to_string(), Some(&wasm("ambiance")), &[]).unwrap()).unwrap();
+    let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
+    cfg.web_dir = dir.join("app/web");
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let served = state.clone();
+    tokio::spawn(async move { axum::serve(listener, breezone_server::app(served)).await.unwrap() });
+    let http = reqwest::Client::new();
+    let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
+    let token = v["access_token"].as_str().unwrap().to_string();
+    let tables = || async {
+        let v: Value = http.get(format!("{base}/api/sources")).bearer_auth(&token).send().await.unwrap().json().await.unwrap();
+        v.as_array().unwrap().iter().filter(|s| s["driver"] == "ambiance").cloned().collect::<Vec<_>>()
+    };
+    let add_plug = || async {
+        let given = json!({"driver": "misbehave", "name": "Prise", "config": "schedules"});
+        let resp = http.post(format!("{base}/api/sources")).bearer_auth(&token).header("Accept-Language", "es").json(&given).send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 201);
+    };
+
+    breezone_server::companions::add(&state, breezone_server::i18n::Lang::Fr).await.unwrap();
+    assert!(tables().await.is_empty(), "no plug yet");
+    add_plug().await;
+    let made = tables().await;
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0]["name"], "Mesa de ambiente", "in the language of who added the plug");
+    let resp = http.delete(format!("{base}/api/sources/{}", made[0]["id"])).bearer_auth(&token).send().await.unwrap();
+    assert_eq!(resp.status().as_u16(), 204);
+    add_plug().await;
+    assert!(tables().await.is_empty(), "removed by hand, it does not come back");
 }
 
 /// The schedules a piece of hardware keeps (`schedule.hardware`, lot L9): listed, created and
@@ -1025,6 +1146,53 @@ async fn the_shelly_module_hears_its_websocket() {
     assert!(off, "the change told by the Shelly shows within 4 s");
 }
 
+/// A light added by its address learns who it is, and is still known at the next start: also with
+/// the identity earlier versions kept, the name of its module before it.
+#[tokio::test]
+async fn a_light_added_by_its_address_is_known_after_a_restart() {
+    use axum::{routing::get, Json, Router};
+    use breezone_server::modules::package;
+    let _serial = SERIAL.lock().await;
+    breezone_server::modules::wasm::allow_loopback(true);
+    let fake = Router::new()
+        .route("/elgato/accessory-info", get(|| async { Json(json!({"productName": "Elgato Key Light", "serialNumber": "BW1"})) }))
+        .route("/elgato/lights", get(|| async { Json(json!({"numberOfLights": 1, "lights": [{"on": 1, "brightness": 40, "temperature": 200}]})) }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let light = listener.local_addr().unwrap().to_string();
+    tokio::spawn(async move { axum::serve(listener, fake).await.unwrap() });
+
+    let dir = tempfile_dir("elgato");
+    std::fs::create_dir_all(dir.join("app/modules")).unwrap();
+    let manifest = include_str!("../../modules/elgato/manifest.json");
+    std::fs::write(dir.join("app/modules/elgato-1.0.0.bzm"), package::build(manifest, Some(&wasm("elgato")), &[]).unwrap()).unwrap();
+    let mut cfg = breezone_server::config::Config::for_tests(dir.join("data"));
+    cfg.web_dir = dir.join("app/web");
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, breezone_server::app(state)).await.unwrap() });
+    let http = reqwest::Client::new();
+    let v: Value = http.post(format!("{base}/api/setup")).json(&json!({"username":"admin","password":"motdepasse1"})).send().await.unwrap().json().await.unwrap();
+    let token = v["access_token"].as_str().unwrap().to_string();
+    for (config, name) in
+        [(json!({"host": light}), "neuve"), (json!({"host": light, "device_id": "elgato-BW1"}), "ancienne"), (json!({"host": light, "device_id": "BW2"}), "une autre")]
+    {
+        let source: Value = http
+            .post(format!("{base}/api/sources"))
+            .bearer_auth(&token)
+            .json(&json!({"driver": "elgato", "name": name, "config": config}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(source["status"]["state"] == "online", name != "une autre", "{name}: {source}");
+    }
+    let sources: Value = http.get(format!("{base}/api/sources")).bearer_auth(&token).send().await.unwrap().json().await.unwrap();
+    assert_eq!(sources.as_array().unwrap().iter().find(|s| s["name"] == "neuve").unwrap()["config"]["device_id"], "BW1", "{sources}");
+}
+
 /// Every module shipped with Breezone (lot L8) compiles against the host, fits its manifest, and
 /// opens a source from a configuration like the one its driver compiled in takes.
 #[tokio::test]
@@ -1035,6 +1203,23 @@ async fn the_shipped_modules_load() {
         ("shelly", json!({"host": "192.168.1.40"})),
         ("trydan", json!({"host": "192.168.1.37"})),
         ("reolink", json!({"host": "192.168.1.50"})),
+        // The camera is reached at the first description, not before.
+        ("hikvision", json!({"host": "192.168.1.52"})),
+        ("onvif", json!({"host": "192.168.1.53:2020", "username": "admin"})),
+        ("soundtouch", json!({"host": "192.168.1.91"})),
+        ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
+        ("nuki", json!({"host": "192.168.1.93"})),
+        ("rainbird", json!({"host": "192.168.1.94"})),
+        // The unit is searched for at the first description, not before.
+        ("midea", json!({"host": "192.168.1.95"})),
+        ("mitsubishi_heavy", json!({"host": "192.168.1.96"})),
+        ("dyson", json!({"host": "192.168.1.97"})),
+        ("philips_air", json!({"host": "192.168.1.98"})),
+        ("synology_dsm", json!({"host": "192.168.1.10", "username": "breezone"})),
+        // Read at the first description, not before.
+        ("agenda", json!({"url": "https://agenda.example.com/basic.ics", "timezone": "Europe/Paris"})),
+        ("holidays", json!({"region": "74", "timezone": "Europe/Paris"})),
+        ("telegram", json!(null)),
         ("generic_camera", json!({"image_url": "http://192.168.1.51/snap"})),
         ("hoymiles", json!({"host": "192.168.1.60"})),
         ("anker", json!({"host": "192.168.1.61"})),
@@ -1060,6 +1245,7 @@ async fn the_shipped_modules_load() {
         ("hoben", json!({"identifier": "1234abcd-0000-4000-8000-00000000beef"})),
         // The connection is opened at the first description, not before.
         ("esphome", json!({"host": "192.168.1.62"})),
+        ("bluetooth", json!({"host": "192.168.1.70, 192.168.1.71"})),
         ("homekit", json!({"host": "192.168.1.25:5001", "device_id": "AA:BB:CC:DD:EE:FF"})),
         ("forecast_solar", json!({"kwp": 4.5, "declination": 30, "azimuth": 0, "latitude": 43.5, "longitude": 1.5, "timezone": "Europe/Paris"})),
     ];
@@ -1073,13 +1259,13 @@ async fn the_shipped_modules_load() {
         if config.is_null() {
             continue;
         }
-        // A Hue bridge is opened with the key it gave (a plain string).
+        // A Hue or Nuki bridge is opened with the key it gave (a plain string).
         let pairing = json!({"accessory_id": "AA:BB:CC:DD:EE:FF", "accessory_ltpk": "00".repeat(32), "controller_id": "C", "controller_ltsk": "11".repeat(32)}).to_string();
         let secret = match id {
-            "hue" => Some("key-1"),
+            "hue" | "nuki" => Some("key-1"),
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
-            "tydom" => Some(r#"{"password": "secret"}"#),
+            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" => Some(r#"{"password": "secret"}"#),
             "overkiz" => Some(r#"{"token": "secret"}"#),
             _ => None,
         };

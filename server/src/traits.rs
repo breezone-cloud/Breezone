@@ -12,6 +12,8 @@ const FILES: &[(&str, &str)] = &[
     ("audio.deck.json", include_str!("../contracts/traits/audio.deck.json")),
     ("audio.mixer.json", include_str!("../contracts/traits/audio.mixer.json")),
     ("button.json", include_str!("../contracts/traits/button.json")),
+    ("calendar.agenda.json", include_str!("../contracts/traits/calendar.agenda.json")),
+    ("calendar.day.json", include_str!("../contracts/traits/calendar.day.json")),
     ("camera.json", include_str!("../contracts/traits/camera.json")),
     ("climate.heater.json", include_str!("../contracts/traits/climate.heater.json")),
     ("climate.zone.json", include_str!("../contracts/traits/climate.zone.json")),
@@ -52,6 +54,8 @@ const FILES: &[(&str, &str)] = &[
     ("zigbee.bridge.json", include_str!("../contracts/traits/zigbee.bridge.json")),
     ("vacuum.json", include_str!("../contracts/traits/vacuum.json")),
     ("radio.adapter.json", include_str!("../contracts/traits/radio.adapter.json")),
+    ("voice.assistant.json", include_str!("../contracts/traits/voice.assistant.json")),
+    ("voice.speech.json", include_str!("../contracts/traits/voice.speech.json")),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -227,6 +231,10 @@ pub fn get(name: &str, version: u32) -> Option<&'static Trait> {
     catalog().iter().find(|t| t.name == name && t.version == version)
 }
 
+/// The word a generic measure says (`generic.sensor@1`): only its yes and no have a history, which
+/// `/api/devices/charted` leaves out (not a number a chart of any client can name).
+pub const YES_NO: &str = "code";
+
 /// A field worth a history: a measure, not a setting or a fixed value of the hardware.
 pub fn keeps_history(field: &str) -> bool {
     !catalog().iter().flat_map(|t| &t.state).any(|f| f.name == field && !f.history)
@@ -354,6 +362,7 @@ mod tests {
             }
             let needs_action = ["toggle", "slider", "stepper", "enum", "color", "buttons"].contains(&w.widget.as_str());
             assert!(!needs_action || (w.action.is_some() && w.param.is_some() && w.field.is_some()), "{at}: needs a field, an action and its param");
+            assert!(w.widget != "text" || (w.action.is_some() && w.param.is_some()), "{at}: needs an action and its param");
             assert!(w.widget != "button" || w.action.is_some(), "{at}: a button runs an action");
             if w.widget == "buttons" {
                 assert_eq!(w.field.as_deref().and_then(field).map(|f| f.kind.as_str()), Some("list"), "{at}: the buttons of a list field");

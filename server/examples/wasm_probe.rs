@@ -24,6 +24,7 @@ async fn main() -> anyhow::Result<()> {
             udp_broadcast: false,
             udp_listen: vec![],
             mdns: vec![],
+            ..Default::default()
         },
         None,
     )?);

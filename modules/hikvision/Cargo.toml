@@ -1,0 +1,13 @@
+[package]
+name = "breezone-module-hikvision"
+version = "1.0.0-beta.2"
+edition.workspace = true
+description = "Hikvision cameras and recorders on the local network: picture, live video and events as they happen"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+getrandom = "0.4.3"
+md-5 = "0.11.0"

@@ -40,6 +40,11 @@ const EnergyPage = lazy(() =>
 const ChargingPage = lazy(() =>
   import("@/pages/charging").then((m) => ({ default: m.ChargingPage }))
 )
+const ComfortProfilesPage = lazy(() =>
+  import("@/pages/comfort-profiles").then((m) => ({
+    default: m.ComfortProfilesPage,
+  }))
+)
 const ChargeProfilesPage = lazy(() =>
   import("@/pages/charge-profiles").then((m) => ({
     default: m.ChargeProfilesPage,
@@ -65,6 +70,12 @@ const CamerasPage = lazy(() =>
 )
 const WelcomePage = lazy(() =>
   import("@/pages/welcome").then((m) => ({ default: m.WelcomePage }))
+)
+const RoomPage = lazy(() =>
+  import("@/pages/room").then((m) => ({ default: m.RoomPage }))
+)
+const ImportPage = lazy(() =>
+  import("@/pages/import").then((m) => ({ default: m.ImportPage }))
 )
 const SettingsPage = lazy(() =>
   import("@/pages/settings").then((m) => ({ default: m.SettingsPage }))
@@ -92,9 +103,14 @@ function Protected() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/installations/:id" element={<DashboardPage />} />
           <Route path="/maison" element={<OverviewPage />} />
+          <Route path="/maison/pieces/:id" element={<RoomPage />} />
           <Route
             path="/climatisation"
             element={<DashboardPage view="climate" />}
+          />
+          <Route
+            path="/climatisation/profils"
+            element={<ComfortProfilesPage />}
           />
           <Route path="/zones/:inst/:sys/:zone" element={<ZonePage />} />
           <Route
@@ -152,6 +168,18 @@ function Gate() {
             </Suspense>
           ) : (
             <Navigate to="/login" replace />
+          )
+        }
+      />
+      <Route
+        path="/import"
+        element={
+          signedIn ? (
+            <Suspense fallback={null}>
+              <ImportPage />
+            </Suspense>
+          ) : (
+            <Navigate to="/login" replace state={{ from: "/import" }} />
           )
         }
       />

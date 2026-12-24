@@ -37,6 +37,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Shuffle,
   SkipBack,
   SkipForward,
   Speaker,
@@ -73,6 +74,7 @@ import {
   PLAYER_SOURCE,
   VIDEO_EXT,
   scratch,
+  shuffled,
   RATE_MAX,
   RATE_MIN,
   usePlayerLink,
@@ -81,6 +83,7 @@ import {
   useStream,
   useStreamPosition,
   useStreamSettled,
+  type StreamView,
   otherBrowsers,
   webPlayer,
 } from "@/lib/web-player"
@@ -2600,8 +2603,253 @@ function DeckRooms({
   )
 }
 
+/** The playlist of a deck. Played in this browser, its own player is fresher than the server. */
+function playlistOf(d: DeviceView, local: StreamView | null) {
+  const s = stateOf(d)
+  return local
+    ? {
+        queue: local.queue.map((x) => x.title),
+        videos: local.queue.map((x) => isVideo(x.url)),
+        track: local.track,
+        shuffle: local.shuffle,
+      }
+    : {
+        queue: words(s.queue),
+        videos: words(s.queue_kinds).map((k) => k === "video"),
+        track: num(s.track),
+        // A speaker that cannot shuffle says nothing of it.
+        shuffle: typeof s.shuffle === "boolean" ? s.shuffle : null,
+      }
+}
+
+function ShuffleButton({
+  on,
+  color,
+  disabled,
+  onChange,
+  className,
+}: {
+  on: boolean
+  color: string
+  disabled: boolean
+  onChange: (on: boolean) => void
+  className: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      title={t("Lecture aléatoire")}
+      aria-label={t("Lecture aléatoire")}
+      className={cn(
+        "grid shrink-0 place-items-center border text-foreground disabled:opacity-50",
+        className
+      )}
+      style={
+        on
+          ? {
+              color,
+              borderColor: color,
+              background: `color-mix(in oklch, ${color} 14%, transparent)`,
+            }
+          : undefined
+      }
+    >
+      <Shuffle className="size-4" />
+    </button>
+  )
+}
+
+/** The titles of a deck's playlist: played by a click, moved by dragging, removed; songs of the
+ * library dropped among them. The title playing is kept in sight. */
+function PlaylistTitles({
+  d,
+  color,
+  local,
+  playing,
+  usable,
+  lights,
+  className,
+}: {
+  d: DeviceView
+  color: string
+  /** The player of this browser, when the deck plays here. */
+  local: StreamView | null
+  playing: boolean
+  usable: boolean
+  /** The colour of the lights of each title too. */
+  lights?: boolean
+  className: string
+}) {
+  const act = useAct()
+  const qc = useQueryClient()
+  const list = useRef<HTMLOListElement>(null)
+  /* Where a title dragged over the playlist goes: before the title of this index (the number of
+   * titles: at the end). */
+  const [dropAt, setDropAt] = useState<number | null>(null)
+  const s = stateOf(d)
+  const { queue, videos, track } = playlistOf(d, local)
+  const colors = words(s.track_colors)
+  const colorOf = new Map(words(s.queue).map((x, i) => [x, colors[i]]))
+  const send = (action: string, params: Record<string, unknown> = {}) =>
+    act.mutate({ d, trait: "audio.deck", action, params })
+  /* At the top of the list, those to come under it. */
+  useEffect(() => {
+    const el = list.current
+    const row = track ? el?.querySelector<HTMLElement>("[aria-current]") : null
+    if (el && row) el.scrollTop = row.offsetTop
+  }, [track])
+  /* A title of the playlist moved, or songs of the library dropped, at `slot` (before the title of
+   * this index; the number of titles: at the end). */
+  const dropOn = (e: ReactDragEvent, slot: number) => {
+    e.preventDefault()
+    setDropAt(null)
+    const moved = e.dataTransfer.getData(TRACK_TYPE)
+    if (moved) {
+      const [deck, from] = moved.split(":").map(Number)
+      if (deck !== d.id) return
+      // Counted once the title is out of its place.
+      const to = from - 1 < slot ? slot : slot + 1
+      if (to !== from) send("move_track", { track: from, to })
+      return
+    }
+    songsOf(e)
+      .then((songs) => {
+        if (songs.length) return insertSongs(d, songs, slot + 1)
+      })
+      .catch((err) => toast.error(errorText(err)))
+      .finally(() => qc.invalidateQueries({ queryKey: ["devices"] }))
+  }
+  const accepts = (e: ReactDragEvent) =>
+    usable &&
+    (e.dataTransfer.types.includes(TRACK_TYPE) ||
+      bringsSongs(e.dataTransfer.types))
+  const line = (
+    <li aria-hidden className="relative mx-2 h-0">
+      <span
+        className="absolute inset-x-0 -top-px h-0.5 rounded-full"
+        style={{ background: color }}
+      />
+      <span
+        className="absolute -top-[3px] -left-1 size-2 rounded-full"
+        style={{ background: color }}
+      />
+    </li>
+  )
+  return !queue.length ? (
+    <p
+      className={cn(
+        "rounded-lg px-2 py-1.5 text-sm text-muted-foreground",
+        dropAt !== null && "ring-2"
+      )}
+      style={
+        dropAt !== null ? { ["--tw-ring-color" as string]: color } : undefined
+      }
+      onDragOver={(e) => {
+        if (!accepts(e)) return
+        e.preventDefault()
+        setDropAt(0)
+      }}
+      onDragLeave={() => setDropAt(null)}
+      onDrop={(e) => dropOn(e, 0)}
+    >
+      {t(
+        "Glissez des titres de la bibliothèque ici, ou déposez des fichiers audio ou vidéo sur la platine."
+      )}
+    </p>
+  ) : (
+    <ol
+      ref={list}
+      className={cn("relative", className)}
+      onDragOver={(e) => {
+        if (!accepts(e)) return
+        e.preventDefault()
+        // Below the last title: at the end.
+        if (e.target === e.currentTarget) setDropAt(queue.length)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDropAt(null)
+      }}
+      onDrop={(e) => dropOn(e, dropAt ?? queue.length)}
+    >
+      {queue.map((title, i) => {
+        const current = track === i + 1
+        return (
+          <Fragment key={`${i}-${title}`}>
+            {dropAt === i && line}
+            <li
+              aria-current={current || undefined}
+              draggable={usable}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(TRACK_TYPE, `${d.id}:${i + 1}`)
+                e.dataTransfer.effectAllowed = "move"
+              }}
+              onDragEnd={() => setDropAt(null)}
+              onDragOver={(e) => {
+                if (!accepts(e)) return
+                e.preventDefault()
+                e.stopPropagation()
+                const r = e.currentTarget.getBoundingClientRect()
+                setDropAt(e.clientY < r.top + r.height / 2 ? i : i + 1)
+              }}
+              className="group flex items-center gap-1 rounded-lg hover:bg-muted"
+            >
+              <GripVertical
+                aria-hidden
+                className="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              />
+              <button
+                type="button"
+                disabled={!usable}
+                onClick={() => send("play_track", { track: i + 1 })}
+                className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-sm disabled:opacity-60"
+                style={current ? { color } : undefined}
+              >
+                <span className="w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                  {current && playing ? "▶" : i + 1}
+                </span>
+                <span className={cn("truncate", current && "font-semibold")}>
+                  {title.replace(AUDIO_EXT, "") || t("Sans titre")}
+                </span>
+                {videos[i] && <VideoBadge />}
+              </button>
+              {lights && s.sync !== undefined && (
+                <TrackColor
+                  title={title}
+                  color={colorOf.get(title) ?? ""}
+                  disabled={!usable}
+                  onPick={(c) => send("set_track_color", { title, color: c })}
+                />
+              )}
+              <button
+                type="button"
+                disabled={!usable}
+                onClick={() => send("remove_track", { track: i + 1 })}
+                title={t("Retirer de la playlist")}
+                aria-label={t("Retirer « {title} » de la playlist", {
+                  title: title.replace(AUDIO_EXT, ""),
+                })}
+                className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 disabled:hidden [@media(hover:none)]:opacity-100"
+              >
+                <X className="size-3.5" />
+              </button>
+            </li>
+          </Fragment>
+        )
+      })}
+      {dropAt === queue.length && line}
+    </ol>
+  )
+}
+
+/** Where this browser keeps that the playlist under a plain player is folded. */
+const FOLDED_KEY = "breezone.ambiance.playlist.folded"
+
 /** A deck as a plain player, the table and the lights folded away: what it plays, where it is,
- * previous / play / next, the rooms it plays in and its volume. */
+ * previous / play / next, the rooms it plays in, its volume and its playlist. */
 function DeckPlayer({
   d,
   other,
@@ -2616,6 +2864,9 @@ function DeckPlayer({
   const [choosing, setChoosing] = useState(false)
   const [volume, setVolume] = useState<number | null>(null)
   const [over, setOver] = useState(false)
+  const [folded, setFolded] = useState(
+    () => localStorage.getItem(`${FOLDED_KEY}.${index}`) === "1"
+  )
   const rooms = useSpeakerRooms()
   const me = useMyPlayer()
   const others = useOtherBrowsers()
@@ -2624,6 +2875,8 @@ function DeckPlayer({
   const st = stateOf(d)
   const zone = words(st.zone_speakers).filter((n) => !others.has(n))
   const here = !!me && zone.includes(me.name)
+  /* The playlist is that of the first speaker: the others only follow it. */
+  const leads = here && words(st.zone_speakers)[0] === me.name
   const color = DECK_COLOR[index]
   const letter = index === 0 ? "A" : "B"
   const playing = here ? local.playing : st.playing === true
@@ -2644,6 +2897,11 @@ function DeckPlayer({
   const subtitle = [text(st.artist), text(st.title) ? text(st.station) : null]
     .filter(Boolean)
     .join(" · ")
+  const { queue, track, shuffle } = playlistOf(d, leads ? local : null)
+  const fold = () => {
+    localStorage.setItem(`${FOLDED_KEY}.${index}`, folded ? "0" : "1")
+    setFolded(!folded)
+  }
   const mine = words(st.rooms)
   const playedIn = rooms.filter((r) => mine.includes(String(r.room.id)))
   /* Speakers of the deck outside its rooms (taken one by one, this browser): told by name. */
@@ -2663,8 +2921,8 @@ function DeckPlayer({
         borderColor: `color-mix(in oklch, ${color} 45%, transparent)`,
         ...(over ? { ["--tw-ring-color" as string]: color } : {}),
       }}
-      /* An album, a folder or songs of the library, or a favourite: played at once (the folded
-         page shows no playlist to add them to). */
+      /* An album, a folder or songs of the library, or a favourite: played at once (dropped on
+         the playlist, they are added to it). */
       onDragOver={(e) => {
         const types = e.dataTransfer.types
         if (!usable || (!types.includes(FAVORITE_TYPE) && !bringsSongs(types)))
@@ -2756,6 +3014,15 @@ function DeckPlayer({
             >
               <SkipForward className="size-4" />
             </button>
+            {shuffle !== null && (
+              <ShuffleButton
+                on={shuffle}
+                color={color}
+                disabled={!usable || !zone.length}
+                onChange={(on) => send("play_mode", { shuffle: on })}
+                className="size-10 rounded-xl"
+              />
+            )}
             <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               {playedIn.map((r) => (
                 <button
@@ -2821,6 +3088,51 @@ function DeckPlayer({
           </label>
         </div>
       </div>
+      {queue.length > 0 && (
+        <div data-playlist={letter} className="mt-3 border-t pt-2">
+          <button
+            type="button"
+            aria-expanded={!folded}
+            onClick={fold}
+            className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ListMusic className="size-4 shrink-0" style={{ color }} />
+            <span className="font-semibold">{t("Playlist")}</span>
+            <span className="tabular-nums">
+              {track
+                ? `${track} / ${queue.length}`
+                : tn(queue.length, "{n} titre", "{n} titres")}
+            </span>
+            <ChevronRight
+              className={cn(
+                "ml-auto size-4 transition-transform",
+                !folded && "rotate-90"
+              )}
+            />
+          </button>
+          {!folded && (
+            <div
+              onDragOver={(e) => {
+                if (!bringsSongs(e.dataTransfer.types)) return
+                e.stopPropagation()
+                setOver(false)
+              }}
+              onDrop={(e) => {
+                if (bringsSongs(e.dataTransfer.types)) e.stopPropagation()
+              }}
+            >
+              <PlaylistTitles
+                d={d}
+                color={color}
+                local={leads ? local : null}
+                playing={playing}
+                usable={usable}
+                className="max-h-56 overflow-y-auto"
+              />
+            </div>
+          )}
+        </div>
+      )}
       {choosing && (
         <div
           data-rooms-popover={letter}
@@ -3410,9 +3722,6 @@ function Deck({
   }
   const [dropping, setDropping] = useState(false)
   const [sending, setSending] = useState<string | null>(null)
-  /* Where a title dragged over the playlist goes: before the title of this index (the number of
-   * titles: at the end). */
-  const [dropAt, setDropAt] = useState<number | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const st = stateOf(d)
   /* This browser as a speaker: the deck plays here when it is among its speakers (on the stream
@@ -3423,6 +3732,8 @@ function Deck({
   const link = usePlayerLink()
   const zoneNames = words(st.zone_speakers).filter((n) => !others.has(n))
   const here = !!me && zoneNames.includes(me.name)
+  /* The playlist is that of the first speaker: the others only follow it. */
+  const leads = here && words(st.zone_speakers)[0] === me.name
   const live = useLive(index, here && local.playing)
   useEffect(() => {
     if (here && local.error)
@@ -3517,10 +3828,8 @@ function Deck({
       )}
     </div>
   )
-  const queue = words(s.queue)
-  const videos = words(s.queue_kinds).map((k) => k === "video")
+  const { queue, videos, shuffle } = playlistOf(d, leads ? local : null)
   const videoCount = videos.filter(Boolean).length
-  const track = num(s.track)
   const queueHead = (
     <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
       <ListMusic className="size-4 shrink-0" style={{ color }} />
@@ -3528,6 +3837,15 @@ function Deck({
         {tn(queue.length, "{n} titre", "{n} titres")}
         {videoCount > 0 && ` · ${tn(videoCount, "{n} vidéo", "{n} vidéos")}`}
       </span>
+      {shuffle !== null && (
+        <ShuffleButton
+          on={shuffle}
+          color={color}
+          disabled={!usable || !heardSomewhere}
+          onChange={(on) => send("play_mode", { shuffle: on })}
+          className="size-8 rounded-lg"
+        />
+      )}
       {queue.length > 0 && (
         <Confirm
           title={t("Vider la playlist de la platine {letter} ?", { letter })}
@@ -3568,147 +3886,6 @@ function Deck({
       </button>
     </div>
   )
-  /* A title of the playlist moved, or songs of the library dropped, at `slot` (before the title of
-   * this index; the number of titles: at the end). */
-  const dropOn = (e: ReactDragEvent, slot: number) => {
-    e.preventDefault()
-    setDropAt(null)
-    const moved = e.dataTransfer.getData(TRACK_TYPE)
-    if (moved) {
-      const [deck, from] = moved.split(":").map(Number)
-      if (deck !== d.id) return
-      // Counted once the title is out of its place.
-      const to = from - 1 < slot ? slot : slot + 1
-      if (to !== from) send("move_track", { track: from, to })
-      return
-    }
-    songsOf(e)
-      .then((songs) => {
-        if (songs.length) return insertSongs(d, songs, slot + 1)
-      })
-      .catch((err) => toast.error(errorText(err)))
-      .finally(() => qc.invalidateQueries({ queryKey: ["devices"] }))
-  }
-  const accepts = (e: ReactDragEvent) =>
-    usable &&
-    (e.dataTransfer.types.includes(TRACK_TYPE) ||
-      bringsSongs(e.dataTransfer.types))
-  const line = (
-    <li aria-hidden className="relative mx-2 h-0">
-      <span
-        className="absolute inset-x-0 -top-px h-0.5 rounded-full"
-        style={{ background: color }}
-      />
-      <span
-        className="absolute -top-[3px] -left-1 size-2 rounded-full"
-        style={{ background: color }}
-      />
-    </li>
-  )
-  const queueList = (className: string) =>
-    !queue.length ? (
-      <p
-        className={cn(
-          "rounded-lg px-2 py-1.5 text-sm text-muted-foreground",
-          dropAt !== null && "ring-2"
-        )}
-        style={
-          dropAt !== null ? { ["--tw-ring-color" as string]: color } : undefined
-        }
-        onDragOver={(e) => {
-          if (!accepts(e)) return
-          e.preventDefault()
-          setDropAt(0)
-        }}
-        onDragLeave={() => setDropAt(null)}
-        onDrop={(e) => dropOn(e, 0)}
-      >
-        {t(
-          "Glissez des titres de la bibliothèque ici, ou déposez des fichiers audio ou vidéo sur la platine."
-        )}
-      </p>
-    ) : (
-      <ol
-        className={className}
-        onDragOver={(e) => {
-          if (!accepts(e)) return
-          e.preventDefault()
-          // Below the last title: at the end.
-          if (e.target === e.currentTarget) setDropAt(queue.length)
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-            setDropAt(null)
-        }}
-        onDrop={(e) => dropOn(e, dropAt ?? queue.length)}
-      >
-        {queue.map((title, i) => {
-          const current = track === i + 1
-          return (
-            <Fragment key={`${i}-${title}`}>
-              {dropAt === i && line}
-              <li
-                draggable={usable}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(TRACK_TYPE, `${d.id}:${i + 1}`)
-                  e.dataTransfer.effectAllowed = "move"
-                }}
-                onDragEnd={() => setDropAt(null)}
-                onDragOver={(e) => {
-                  if (!accepts(e)) return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  const r = e.currentTarget.getBoundingClientRect()
-                  setDropAt(e.clientY < r.top + r.height / 2 ? i : i + 1)
-                }}
-                className="group flex items-center gap-1 rounded-lg hover:bg-muted"
-              >
-                <GripVertical
-                  aria-hidden
-                  className="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-                />
-                <button
-                  type="button"
-                  disabled={!usable}
-                  onClick={() => send("play_track", { track: i + 1 })}
-                  className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-sm disabled:opacity-60"
-                  style={current ? { color } : undefined}
-                >
-                  <span className="w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                    {current && playing ? "▶" : i + 1}
-                  </span>
-                  <span className={cn("truncate", current && "font-semibold")}>
-                    {title.replace(AUDIO_EXT, "") || t("Sans titre")}
-                  </span>
-                  {videos[i] && <VideoBadge />}
-                </button>
-                {s.sync !== undefined && (
-                  <TrackColor
-                    title={title}
-                    color={words(s.track_colors)[i] ?? ""}
-                    disabled={!usable}
-                    onPick={(c) => send("set_track_color", { title, color: c })}
-                  />
-                )}
-                <button
-                  type="button"
-                  disabled={!usable}
-                  onClick={() => send("remove_track", { track: i + 1 })}
-                  title={t("Retirer de la playlist")}
-                  aria-label={t("Retirer « {title} » de la playlist", {
-                    title: title.replace(AUDIO_EXT, ""),
-                  })}
-                  className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 disabled:hidden [@media(hover:none)]:opacity-100"
-                >
-                  <X className="size-3.5" />
-                </button>
-              </li>
-            </Fragment>
-          )
-        })}
-        {dropAt === queue.length && line}
-      </ol>
-    )
   /* The sound of the deck, always beside its transport. */
   const sound = (
     <div className="flex flex-wrap items-end justify-around gap-x-1 gap-y-2">
@@ -3894,7 +4071,15 @@ function Deck({
     )
   const content = (list: string) =>
     panel === "queue" ? (
-      queueList(list)
+      <PlaylistTitles
+        d={d}
+        color={color}
+        local={leads ? local : null}
+        playing={playing}
+        usable={usable}
+        lights
+        className={list}
+      />
     ) : (
       <div data-deck-panel className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         {panelBody}
@@ -4512,19 +4697,24 @@ function DeckButtons({
   )
 }
 
-/** What else a title of the library can do: play now on a deck, or right after its title playing. */
+/** What else a title or a list of the library can do: play now on a deck, in a random order, or
+ * right after its title playing. */
 function SongMenu({
   devices,
   hasSpeaker,
   disabled,
   onPlay,
+  onShuffle,
   onNext,
+  className,
 }: {
   devices: (DeviceView | undefined)[]
   hasSpeaker: boolean[]
   disabled?: boolean
   onPlay: (d: DeviceView) => void
-  onNext: (d: DeviceView) => void
+  onShuffle?: (d: DeviceView) => void
+  onNext?: (d: DeviceView) => void
+  className?: string
 }) {
   const usable = devices.flatMap((d, i) =>
     d && hasSpeaker[i] && d.can_control
@@ -4539,7 +4729,10 @@ function SongMenu({
           type="button"
           disabled={disabled}
           aria-label={t("Plus de choix")}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40",
+            className
+          )}
         >
           <MoreHorizontal className="size-4" />
         </button>
@@ -4550,12 +4743,19 @@ function SongMenu({
             <Play /> {t("Jouer maintenant sur {letter}", { letter })}
           </DropdownMenuItem>
         ))}
-        {usable.map(({ d, letter }) => (
-          <DropdownMenuItem key={`n${d.id}`} onSelect={() => onNext(d)}>
-            <ListMusic />{" "}
-            {t("Jouer après le titre en cours sur {letter}", { letter })}
-          </DropdownMenuItem>
-        ))}
+        {onShuffle &&
+          usable.map(({ d, letter }) => (
+            <DropdownMenuItem key={`s${d.id}`} onSelect={() => onShuffle(d)}>
+              <Shuffle /> {t("Lecture aléatoire sur {letter}", { letter })}
+            </DropdownMenuItem>
+          ))}
+        {onNext &&
+          usable.map(({ d, letter }) => (
+            <DropdownMenuItem key={`n${d.id}`} onSelect={() => onNext(d)}>
+              <ListMusic />{" "}
+              {t("Jouer après le titre en cours sur {letter}", { letter })}
+            </DropdownMenuItem>
+          ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -4645,6 +4845,13 @@ function FolderBrowser({
               disabled={loading || !songs.length}
               add
               onLoad={(d) => void load(() => addSongs(d, songs))}
+            />
+            <SongMenu
+              devices={devices}
+              hasSpeaker={hasSpeaker}
+              disabled={loading || !songs.length}
+              onPlay={(d) => void load(() => playSongs(d, songs))}
+              onShuffle={(d) => void load(() => playSongs(d, shuffled(songs)))}
             />
           </span>
         )}
@@ -4901,18 +5108,33 @@ function CatalogBrowser({
       uri,
       speaker: words(stateOf(d).zone_speakers)[0] ?? "",
     })
-  const onDeck = (item: CatalogItem, now: boolean) => (d: DeviceView) =>
-    void load(async () => {
-      if (item.uri && !item.url) return void (await playThere(d, item.uri))
-      const songs = await tracksOf(catalog, item)
-      if (!songs.length) throw new Error(t("Rien à jouer ici."))
-      await (now ? playSongs(d, songs) : addSongs(d, songs))
-    })
+  const onDeck =
+    (item: CatalogItem, how: "add" | "play" | "shuffle") => (d: DeviceView) =>
+      void load(async () => {
+        if (item.uri && !item.url) {
+          await playThere(d, item.uri)
+          if (how === "shuffle")
+            await api.act(d.id, "audio.deck", "play_mode", { shuffle: true })
+          return
+        }
+        const songs = await tracksOf(catalog, item)
+        if (!songs.length) throw new Error(t("Rien à jouer ici."))
+        if (how === "add") return addSongs(d, songs)
+        await playSongs(d, how === "shuffle" ? shuffled(songs) : songs)
+      })
   const open = (item: CatalogItem) =>
     item.path &&
     setTrail((tr) => [...tr, { path: item.path!, title: item.title }])
   const boxes = items.filter((i) => i.kind !== "track")
   const tracks = items.filter((i) => i.kind === "track")
+  /* The list shown, whole: only its first titles are read here. */
+  const playAll = (d: DeviceView, order: (songs: Song[]) => Song[]) =>
+    void load(async () => {
+      const songs = path
+        ? await tracksOf(catalog, { kind: "playlist", title: "", path })
+        : tracks.flatMap((x) => (x.url ? [songOf(x)] : []))
+      await playSongs(d, order(songs))
+    })
   return (
     <div className="mt-3" data-catalog={catalog.id}>
       <div className="flex flex-wrap items-center gap-1 text-sm">
@@ -4966,6 +5188,13 @@ function CatalogBrowser({
                 )
               }
             />
+            <SongMenu
+              devices={devices}
+              hasSpeaker={hasSpeaker}
+              disabled={loading}
+              onPlay={(d) => playAll(d, (songs) => songs)}
+              onShuffle={(d) => playAll(d, shuffled)}
+            />
           </span>
         )}
       </div>
@@ -4986,7 +5215,7 @@ function CatalogBrowser({
               {boxes.map((item, i) => (
                 <div
                   key={`${item.path ?? item.title}-${i}`}
-                  className="min-w-0"
+                  className="relative min-w-0"
                 >
                   <button
                     type="button"
@@ -5014,6 +5243,16 @@ function CatalogBrowser({
                       </span>
                     )}
                   </button>
+                  {item.kind !== "folder" && item.kind !== "artist" && (
+                    <SongMenu
+                      devices={devices}
+                      hasSpeaker={hasSpeaker}
+                      disabled={loading}
+                      onPlay={onDeck(item, "play")}
+                      onShuffle={onDeck(item, "shuffle")}
+                      className="absolute top-2 right-2 bg-background/80 text-foreground hover:bg-background"
+                    />
+                  )}
                   <div className="mt-2 flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <div
@@ -5040,7 +5279,7 @@ function CatalogBrowser({
                           hasSpeaker={hasSpeaker}
                           disabled={loading}
                           add
-                          onLoad={onDeck(item, false)}
+                          onLoad={onDeck(item, "add")}
                         />
                       </div>
                     )}
@@ -5075,13 +5314,13 @@ function CatalogBrowser({
                     hasSpeaker={hasSpeaker}
                     disabled={loading}
                     add
-                    onLoad={onDeck(item, false)}
+                    onLoad={onDeck(item, "add")}
                   />
                   <SongMenu
                     devices={devices}
                     hasSpeaker={hasSpeaker}
                     disabled={loading}
-                    onPlay={onDeck(item, true)}
+                    onPlay={onDeck(item, "play")}
                     onNext={(d) =>
                       void load(async () => {
                         if (!item.url) return
@@ -5198,7 +5437,7 @@ export function MusicLibrary({
         {/* No music service yet: where to link one. */}
         {!catalogs.length && currentUser()?.role === "admin" && (
           <Link
-            to="/settings?tab=accounts"
+            to="/settings?tab=modules&new=media"
             className="text-xs font-medium text-primary hover:underline"
           >
             {t("Relier Spotify, Deezer ou Plex")}

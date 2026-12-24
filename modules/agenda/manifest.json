@@ -1,0 +1,56 @@
+{
+  "id": "agenda",
+  "version": "1.0.0-beta.1",
+  "name": { "en": "Calendars", "es": "Agendas", "fr": "Agendas" },
+  "description": {
+    "en": "The events of your calendars (Google, iCloud, Outlook, Nextcloud, any ICS address): the automations start before, at the beginning or at the end of an event, or only for those whose title has a word",
+    "es": "Los eventos de sus agendas (Google, iCloud, Outlook, Nextcloud, cualquier dirección ICS): las automatizaciones empiezan antes, al inicio o al final de un evento, o solo con los que llevan una palabra en el título",
+    "fr": "Les événements de vos agendas (Google, iCloud, Outlook, Nextcloud, toute adresse ICS) : les automatismes partent avant, au début ou à la fin d'un événement, ou seulement pour ceux dont le titre contient un mot"
+  },
+  "roles": ["driver"],
+  "requires": { "api": "^1.1" },
+  "provides": { "traits": ["calendar.agenda@1.0"] },
+  "models": ["Google Agenda", "iCloud", "Outlook", "Nextcloud", "Tout agenda ICS, webcal ou CalDAV"],
+  "config": [
+    {
+      "name": "url",
+      "type": "password",
+      "label": { "en": "Address of the calendar", "es": "Dirección de la agenda", "fr": "Adresse de l'agenda" },
+      "help": {
+        "en": "Google: calendar settings › Secret address in iCal format. iCloud: https://caldav.icloud.com, with your Apple Account and an app-specific password. Outlook: Shared calendars › Publish › ICS link. This address gives access to your calendar: Breezone keeps it encrypted.",
+        "es": "Google: ajustes del calendario › Dirección secreta en formato iCal. iCloud: https://caldav.icloud.com, con su cuenta de Apple y una contraseña específica para la app. Outlook: Calendarios compartidos › Publicar › enlace ICS. Esta dirección da acceso a su agenda: Breezone la guarda cifrada.",
+        "fr": "Google : paramètres de l'agenda › Adresse secrète au format iCal. iCloud : https://caldav.icloud.com, avec votre compte Apple et un mot de passe pour application. Outlook : Calendriers partagés › Publier › lien ICS. Cette adresse donne accès à votre agenda : Breezone la garde chiffrée."
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": { "en": "User name (iCloud, Nextcloud, CalDAV)", "es": "Usuario (iCloud, Nextcloud, CalDAV)", "fr": "Identifiant (iCloud, Nextcloud, CalDAV)" }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": { "en": "App password (iCloud, Nextcloud, CalDAV)", "es": "Contraseña de aplicación (iCloud, Nextcloud, CalDAV)", "fr": "Mot de passe pour application (iCloud, Nextcloud, CalDAV)" }
+    },
+    {
+      "name": "words",
+      "type": "string",
+      "optional": true,
+      "label": { "en": "Words to follow in the titles (remote work, holiday)", "es": "Palabras que seguir en los títulos (teletrabajo, vacaciones)", "fr": "Mots à suivre dans les titres (télétravail, congés)" },
+      "help": {
+        "en": "Separated by commas: each word gets a calendar of its own, with only the events whose title contains it.",
+        "es": "Separadas por comas: cada palabra tiene su propia agenda, solo con los eventos cuyo título la contiene.",
+        "fr": "Séparés par des virgules : chaque mot a son propre agenda, avec seulement les événements dont le titre le contient."
+      }
+    }
+  ],
+  "fills": { "timezone": "server.timezone" },
+  "permissions": {
+    "network": { "lan": true, "hosts": ["*.icloud.com"], "typed_hosts": ["url"] },
+    "memory_mb": 64
+  },
+  "read_every_s": 30,
+  "optional_calls": ["diagnostic"]
+}

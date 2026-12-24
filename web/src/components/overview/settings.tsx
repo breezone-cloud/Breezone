@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ArrowDown, ArrowUp, ChevronLeft, Plus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronLeft, Plus, Search, X } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type {
   Charted,
@@ -22,6 +22,7 @@ import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { ROOM_ICONS, roomIconName } from "@/lib/room-icons"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   DEFAULT_KPIS,
@@ -53,6 +54,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { heaterAlone, isHeater, temperatureReader } from "@/lib/heaters"
 import type { BlockType, EnergyFlow } from "./model"
 import { BlockView } from "./blocks"
 import { VENTILATION_FIELDS } from "./chart-block"
@@ -63,6 +65,7 @@ import {
   chartFields,
   chartSeries,
   FLOW_LABEL,
+  drawsRoomTemp,
   isModuleClimate,
   measuredFlows,
   OUTDOOR,
@@ -70,6 +73,8 @@ import {
   zoneOf,
 } from "./model"
 import { TRAIT } from "@/lib/traits.generated"
+import { internetDevices } from "@/lib/internet"
+import { searchBlocks } from "@/lib/block-search"
 import { isButton, isPlug } from "@/lib/plug-kinds"
 
 type Home = {
@@ -181,6 +186,17 @@ function chartedFields(d: DeviceView, home: Home) {
   return chartFields(d, home.traits).filter((f) => has.has(f.name))
 }
 
+/** The curve a zone or a heater may show; a heater may take it from a sensor of its room. */
+function roomTempField(d: DeviceView, home: Home) {
+  const reader = isHeater(d)
+    ? temperatureReader(heaterAlone(d, home.rooms), home.devices)
+    : { device: d, field: "room_temp" }
+  const kept = home.charted.find((c) => c.device_id === reader?.device.id)
+  return reader && kept?.fields.includes(reader.field)
+    ? [{ name: "room_temp", label: t("Température") }]
+    : []
+}
+
 /** The blocks worth adding: those with something to show in this home. */
 function available(home: Home): BlockType[] {
   return (Object.keys(BLOCK_LABEL) as BlockType[]).filter((b) => {
@@ -206,6 +222,7 @@ function available(home: Home): BlockType[] {
       return home.devices.some(isPlug)
     if (b === "plug_buttons") return home.devices.some(isButton)
     if (b === "plug_remotes") return has("remote.codes@1")
+    if (b === "plug_tvs") return has("media.tv@1")
     if (b === "plug_vacuums") return has("vacuum@1")
     if (b === "plug_fans") return has("fan@1")
     if (b === "favorites") return home.devices.some((d) => d.favorite)
@@ -219,6 +236,7 @@ function available(home: Home): BlockType[] {
     if (b === "ventilation_house") return has("ventilation.unit@1")
     if (b === "ventilation_rooms") return ventilationFields(home).length > 0
     if (b === "linky") return !!home.linky
+    if (b === "internet") return internetDevices(home.devices) !== null
     return true
   })
 }
@@ -437,7 +455,12 @@ function Settings({
     }
     case "device": {
       const chosen = home.devices.find((d) => d.id === c.device_id)
-      const fields = chosen ? chartedFields(chosen, home) : []
+      const beside = !!chosen && drawsRoomTemp(chosen)
+      const fields = !chosen
+        ? []
+        : beside
+          ? roomTempField(chosen, home)
+          : chartedFields(chosen, home)
       return (
         <>
           <Field label={t("Appareil")}>
@@ -460,7 +483,12 @@ function Settings({
                 value={typeof c.curve === "string" ? c.curve : "none"}
                 onChange={(v) => set({ curve: v === "none" ? undefined : v })}
                 choices={[
-                  { value: "none", label: t("Sans courbe : ses commandes") },
+                  {
+                    value: "none",
+                    label: beside
+                      ? t("Sans courbe")
+                      : t("Sans courbe : ses commandes"),
+                  },
                   ...fields.map((f) => ({ value: f.name, label: f.label })),
                 ]}
               />
@@ -491,6 +519,19 @@ function Settings({
               { value: "30", label: t("30 jours") },
               { value: "90", label: t("90 jours") },
               { value: "365", label: t("Année") },
+            ]}
+          />
+        </Field>
+      )
+    case "internet":
+      return (
+        <Field label={t("Période")}>
+          <Pick
+            value={String(c.hours ?? 24)}
+            onChange={(v) => set({ hours: Number(v) })}
+            choices={[
+              { value: "24", label: t("24 dernières heures") },
+              { value: "168", label: t("7 derniers jours") },
             ]}
           />
         </Field>
@@ -1003,9 +1044,10 @@ function catalog(home: Home): Entry[] {
       }
       case "device":
         // A remote too: its buttons are pressed from the block.
-        for (const d of home.devices.filter(
-          (x) => shown(x) || deviceType(x).id === "remote"
-        ))
+        // By type: the heaters come with the zones, not at the end with their module.
+        for (const d of home.devices
+          .filter((x) => shown(x) || deviceType(x).id === "remote")
+          .sort((a, b) => typeOrder(deviceType(a)) - typeOrder(deviceType(b))))
           add(
             t("Appareils"),
             `device:${d.id}`,
@@ -1023,7 +1065,10 @@ function catalog(home: Home): Entry[] {
             add(
               t("Graphiques"),
               `chart:${d.id}`,
-              `${d.name} · ${fields[0].label}`,
+              // The one number of a generic measure is what the device is named after.
+              fields[0].name === "value"
+                ? d.name
+                : `${d.name} · ${fields[0].label}`,
               type,
               {
                 device_id: d.id,
@@ -1033,6 +1078,21 @@ function catalog(home: Home): Entry[] {
             )
         }
         break
+      case "internet": {
+        add(group, type, BLOCK_LABEL[type], type)
+        const line = internetDevices(home.devices)
+        for (const d of [line?.response, line?.download, line?.upload])
+          if (d && chartedFields(d, home).length)
+            add(
+              group,
+              `internet:${d.id}`,
+              d.name,
+              "device",
+              { device_id: d.id, curve: "value" },
+              "quarter"
+            )
+        break
+      }
       case "ventilation_rooms":
         for (const f of ventilationFields(home))
           add(
@@ -1241,7 +1301,18 @@ export function BlockDialog({
     (a, b) => rank(a) - rank(b)
   )
   const [group, setGroup] = useState<string | undefined>(groups[0])
-  const shownGroup = group && groups.includes(group) ? group : groups[0]
+  const [query, setQuery] = useState("")
+  const searching = query.trim() !== ""
+  const found = searchBlocks(entries, query)
+  // While searching, the menu keeps the sections with a result; none chosen shows them all.
+  const menu = searching
+    ? groups.filter((g) => found.some((e) => e.group === g))
+    : groups
+  const shownGroup =
+    group && menu.includes(group) ? group : searching ? undefined : groups[0]
+  const listed = menu
+    .filter((g) => !shownGroup || g === shownGroup)
+    .flatMap((g) => found.filter((e) => e.group === g))
 
   if (initial)
     return (
@@ -1276,12 +1347,27 @@ export function BlockDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex h-[88svh] flex-col gap-0 p-0 sm:max-w-6xl">
-        <DialogHeader className="border-b p-5">
+        <DialogHeader className="gap-3 border-b p-5">
           <DialogTitle>{t("Ajouter un bloc")}</DialogTitle>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setGroup(undefined)
+                setDraft(undefined)
+              }}
+              placeholder={t("Rechercher un bloc")}
+              aria-label={t("Rechercher un bloc")}
+              className="pl-9"
+            />
+          </div>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-3 md:w-56 md:flex-col md:overflow-y-auto md:border-r md:border-b-0">
-            {groups.map((g) => (
+            {menu.map((g) => (
               <button
                 key={g}
                 type="button"
@@ -1296,7 +1382,7 @@ export function BlockDialog({
               >
                 {g}
                 <span className="tabular text-xs text-muted-foreground">
-                  {entries.filter((e) => e.group === g).length}
+                  {found.filter((e) => e.group === g).length}
                 </span>
               </button>
             ))}
@@ -1330,23 +1416,30 @@ export function BlockDialog({
               <p className="text-sm text-muted-foreground">
                 {t("Rien à ajouter pour l'instant.")}
               </p>
+            ) : listed.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("Rien ne correspond.")}
+              </p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {entries
-                  .filter((e) => e.group === shownGroup)
-                  .map((e) => (
-                    <button
-                      key={e.key}
-                      type="button"
-                      onClick={() => setDraft(e.block)}
-                      className="group grid content-start gap-2 rounded-3xl border border-border/50 p-2 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:border-primary focus-visible:outline-none"
-                    >
-                      <Preview block={e.block} />
-                      <span className="truncate px-2 pb-1 text-sm font-medium">
-                        {e.label}
-                      </span>
-                    </button>
-                  ))}
+                {listed.map((e) => (
+                  <button
+                    key={e.key}
+                    type="button"
+                    onClick={() => setDraft(e.block)}
+                    className="group grid content-start gap-2 rounded-3xl border border-border/50 p-2 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:border-primary focus-visible:outline-none"
+                  >
+                    <Preview block={e.block} />
+                    <span className="grid px-2 pb-1 text-sm font-medium">
+                      <span className="truncate">{e.label}</span>
+                      {!shownGroup && (
+                        <span className="truncate text-xs font-normal text-muted-foreground">
+                          {e.group}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
           </div>

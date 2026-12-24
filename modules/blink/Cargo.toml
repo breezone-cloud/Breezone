@@ -1,0 +1,18 @@
+[package]
+name = "breezone-module-blink"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Blink cameras and doorbells, through the account of the Blink app"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-fcm = { path = "../fcm" }
+base64 = "0.23.1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+sha2 = "0.10"
+
+[lints]
+workspace = true

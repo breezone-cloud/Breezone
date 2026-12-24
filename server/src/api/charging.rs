@@ -3,7 +3,7 @@
 
 use crate::access::Access;
 use crate::auth::{AdminUser, AuthUser};
-use crate::automations::plan::{self, Bar, Effect, RealTariff, Segment, World};
+use crate::automations::plan::{self, Bar, Effect, RealTariff, Segment, Subject, World};
 use crate::automations::{Automation, Context, Summary};
 use crate::charging::{self, Charger, Mode, ProfileInput};
 use crate::db::{self, ChargeProfileRow, ChargerPlanRow};
@@ -146,7 +146,7 @@ pub(super) async fn automations(State(state): State<AppState>, user: AuthUser) -
     let today = crate::rollup::local_day(ctx.now, ctx.tz);
     let mut out = vec![];
     for (row, rule) in rules(&state).await? {
-        let driven: Vec<&DeviceView> = chargers.iter().filter(|d| plan::drives(&rule, d.id)).collect();
+        let driven: Vec<&DeviceView> = chargers.iter().filter(|d| plan::drives(&rule, &Subject::Charger(d.id))).collect();
         if driven.is_empty() {
             continue;
         }
@@ -155,7 +155,7 @@ pub(super) async fn automations(State(state): State<AppState>, user: AuthUser) -
         let mut assumed = false;
         if placed {
             for d in &driven {
-                let (list, guessed) = plan::bars(&rule, d.id, tariff, today_kind, ctx.coords, ctx.tz, today);
+                let (list, guessed) = plan::bars(&rule, &Subject::Charger(d.id), tariff, today_kind, ctx.coords, ctx.tz, today);
                 assumed |= guessed;
                 bars.extend(list.into_iter().map(|bar| BarView { device_id: d.id, bar }));
             }
@@ -175,7 +175,7 @@ pub(super) async fn automations(State(state): State<AppState>, user: AuthUser) -
     Ok(Json(out))
 }
 
-fn summary(ctx: &Context, rule: &Automation) -> Summary {
+pub(super) fn summary(ctx: &Context, rule: &Automation) -> Summary {
     Summary {
         when: ctx.describe_triggers(&rule.triggers),
         triggers: rule.triggers.iter().map(|t| ctx.describe_trigger(t)).collect(),
@@ -297,10 +297,11 @@ async fn view(state: &AppState, d: &DeviceView, can_control: bool) -> ApiResult<
     let coords = state.weather.place(None).await.map(|p| (p.lat, p.lon));
     let snapshot = state.surplus.snapshot().await;
     let real = RealTariff { tariffs: &tariffs, colors: &color, tz };
-    let world = World { tz, coords, tariff: &real, real: true };
-    let driving: Vec<(i64, &Automation)> = all.iter().filter(|(row, r)| row.enabled && plan::drives(r, d.id)).map(|(row, r)| (row.id, r)).collect();
+    let world = World { tz, coords, tariff: &real, real: true, back: plan::DAY };
+    let subject = Subject::Charger(d.id);
+    let driving: Vec<(i64, &Automation)> = all.iter().filter(|(row, r)| row.enabled && plan::drives(r, &subject)).map(|(row, r)| (row.id, r)).collect();
     let (from, until) = (midnight(today, tz), midnight(today + Duration::days(DAYS), tz));
-    let (segments, _) = plan::segments(&world, &driving, d.id, from, until.max(now + NEXT_WITHIN));
+    let (segments, _) = plan::segments(&world, &driving, &subject, from, until.max(now + NEXT_WITHIN));
     let days = (0..DAYS)
         .map(|i| {
             let day = today + Duration::days(i);
@@ -341,7 +342,7 @@ async fn view(state: &AppState, d: &DeviceView, can_control: bool) -> ApiResult<
         status,
         next,
         days,
-        automations: all.iter().filter(|(_, r)| plan::drives(r, d.id)).map(|(row, _)| RuleRef { id: row.id, name: row.name.clone() }).collect(),
+        automations: all.iter().filter(|(_, r)| plan::drives(r, &subject)).map(|(row, _)| RuleRef { id: row.id, name: row.name.clone() }).collect(),
         can_control,
     })
 }

@@ -64,7 +64,7 @@ function link(item: AgendaItem) {
   if (item.source === "automation")
     return `/programmations?automation=${item.id}`
   if (item.source === "timer") return "/routines"
-  return "/programmations#airzone"
+  return "/settings?tab=modules&airzone=schedules"
 }
 
 function ItemIcon({ item }: { item: AgendaItem }) {

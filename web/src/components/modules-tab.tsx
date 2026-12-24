@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ofThisServer, useChosenRooms } from "@/lib/selected-installation"
 import { coverKind, coverText, coverView, isCover } from "@/lib/covers"
 import { RoomSelect } from "@/components/room-select"
+import { isInternet } from "@/lib/internet"
+import { AccountCard, kindOf } from "@/components/account"
+import { AddModuleDialog } from "@/components/add-module"
 import { LibraryPanel } from "@/components/library-panel"
 import { BrandTile } from "@/components/brand-tile"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -16,6 +19,8 @@ import {
   Cpu,
   CloudSun,
   Plug,
+  Snowflake,
+  Thermometer,
   ToggleRight,
   EyeOff,
   Fan,
@@ -23,7 +28,6 @@ import {
   KeyRound,
   Lightbulb,
   Home,
-  Link2,
   House,
   Loader2,
   Check,
@@ -37,6 +41,7 @@ import {
   Trash2,
   Undo2,
   Library,
+  PackageOpen,
   Pencil,
   Zap,
   Tv,
@@ -45,12 +50,17 @@ import {
   Gauge,
   Wifi,
   WashingMachine,
+  HardDrive,
+  Sprout,
+  CalendarDays,
+  PartyPopper,
+  Bluetooth,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
 import type {
+  AccountView,
   DeviceView,
-  FoundProduct,
   ModuleManifest,
   Room,
   SourceView,
@@ -72,27 +82,23 @@ import { cameraEvent, forecastText, sensorText } from "@/lib/sensors"
 import { errorText, kwh, relativeTime, watts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { lang, t } from "@/lib/i18n"
+import { inUse, onlyPrices, withAccount } from "@/lib/module-catalog"
+import { useContractModules } from "@/components/electricity/hooks"
+import { useManifests } from "@/lib/use-manifests"
 import { traitOf } from "@/lib/generic-device"
 import { deviceType } from "@/lib/device-icons"
 import { GenericControls } from "@/components/generic-controls"
 import { Confirm } from "@/components/confirm"
-import { MqttBrokerCard, ZWaveSetupCard } from "@/components/mqtt-broker"
 import { AdapterCard, RadiosCard } from "@/components/radio-adapter"
 import {
   ZigbeeCoordinatorCard,
   ZigbeePairCard,
-  ZigbeeSetupCard,
   hostOf,
 } from "@/components/zigbee-setup"
 import { AddNetworkDevice, NetworkView } from "@/components/network-view"
 import { holdsThread, ThreadCard } from "@/components/thread-card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  AddWithConfig,
-  ModuleSettingsCard,
-  extraFields,
-  useDrivers,
-} from "@/components/module-config"
+import { ModuleSettingsCard } from "@/components/module-config"
 import { brand } from "@/lib/brands"
 import { HardwareSchedulesCard } from "@/components/hardware-schedules"
 import { SettingsBlock } from "@/components/module-blocks"
@@ -109,15 +115,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -138,49 +136,8 @@ const STATE_LABEL: Record<SourceView["status"]["state"], string> = {
   unknown: t("En attente"),
 }
 
-/** The manifests of the modules of this server, by id. */
-function useManifests() {
-  const modules = useQuery({
-    queryKey: ["modules"],
-    queryFn: api.modules,
-    staleTime: 60_000,
-  })
-  return (id: string | undefined): ModuleManifest | undefined =>
-    modules.data?.find((m) => m.id === id)?.manifest
-}
-
-/** A module whose source comes with its linked account (never added by hand). */
-const withAccount = (m: ModuleManifest | undefined) =>
-  !!m && m.roles.includes("driver") && m.roles.includes("account")
-
-/** A module found by mDNS only: its hardware listens on a port of its own (HomeKit). */
-const ownPort = (m: ModuleManifest | undefined) =>
-  !!m?.discovery?.mdns?.length && !m.discovery.tcp?.length
-
 const has = (m: ModuleManifest | undefined, call: string) =>
   !!m?.optional_calls?.includes(call)
-
-/** A product typed by its address, as if the search had found it (a Hue bridge, a HomeKit accessory). */
-/** The characters of a typed code that count: digits, or hexadecimal ones. */
-const codeChars = (code: string, alphabet: "digits" | "hex") =>
-  code.replace(alphabet === "hex" ? /[^0-9a-f]/gi : /\D/g, "")
-
-function typed(driver: string, label: string, host: string): FoundProduct {
-  return {
-    brand: driver,
-    driver,
-    model: label,
-    host,
-    port: Number(host.split(":")[1] ?? 80),
-    mac: null,
-    device_id: null,
-    firmware: null,
-    note: null,
-    supported: true,
-    flags: 0,
-    added: false,
-  }
-}
 
 /** A light's state in a few words: "allumée · 50 %". */
 function d_light(s: Record<string, unknown>) {
@@ -237,6 +194,20 @@ function useZigbeeStarting(enabled: boolean) {
   return (s: SourceView) =>
     s.status.state !== "online" &&
     !!data?.networks.some((n) => n.starting && n.host === s.config.host)
+}
+
+/** The coordinator of a Zigbee network of Breezone that should run and does not answer: Zigbee2MQTT stops as long as it cannot reach it. */
+function useLostCoordinator(source: SourceView) {
+  const host = source.config.host
+  const setup = useQuery({
+    queryKey: ["zigbee-setup"],
+    queryFn: api.zigbeeSetup,
+    refetchOnWindowFocus: false,
+    enabled: !!host && source.status.state !== "online",
+  })
+  if (source.status.state !== "offline") return null
+  const network = setup.data?.networks.find((n) => n.host === host)
+  return network?.configured && !network.starting ? network.coordinator : null
 }
 
 /** What is shown of a source's state: one that starts waits, without an error. */
@@ -585,7 +556,8 @@ function DeviceRow({
           )}
         </div>
       )}
-      {!measuresEnergy && (
+      {/* The Internet connection is nowhere in the house; a room it was given can be taken back. */}
+      {!measuresEnergy && !(isInternet(device) && device.room_id === null) && (
         <RoomSelect
           deviceId={device.id}
           roomId={device.room_id}
@@ -975,13 +947,15 @@ const DRIVER: Record<
     icon: Cloud,
     tone: "bg-cool/15 text-cool",
     connection: t(
-      "Cloud de Netatmo, par le compte lié (Réglages › Comptes et services) : en complément du local"
+      "Cloud de Netatmo, par le compte lié : en complément du local"
     ),
     every: t("toutes les minutes (le cloud limite les appels)"),
     reads: t(
-      "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit"
+      "chauffage par pièce, station météo, caméras, détecteurs, lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit"
     ),
-    writes: t("position et arrêt des volets, marche et arrêt, intensité"),
+    writes: t(
+      "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité"
+    ),
     note: t(
       "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus."
     ),
@@ -990,7 +964,7 @@ const DRIVER: Record<
     icon: BatteryMedium,
     tone: "bg-warning/15 text-warning",
     connection: t(
-      "Cloud d'Anker, par le compte lié (Réglages › Comptes et services) : la SolarBank n'a pas d'accès local"
+      "Cloud d'Anker, par le compte lié : la SolarBank n'a pas d'accès local"
     ),
     every: t("toutes les minutes"),
     reads: t(
@@ -1001,11 +975,56 @@ const DRIVER: Record<
       "L'API est celle de l'application Anker, sans documentation d'Anker : elle peut changer sans prévenir. Le cloud met à jour une SolarBank 2 toutes les quelques minutes."
     ),
   },
+  alexa: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud d'Amazon, par le compte lié, comme l'appli Alexa"),
+    every: t("chaque minute"),
+    reads: t(
+      "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle"
+    ),
+    writes: t(
+      "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger"
+    ),
+    note: t(
+      "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute."
+    ),
+  },
+  blink: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud de Blink, par le compte lié, comme l'appli Blink"),
+    every: t("sonnerie et mouvement en temps réel, le reste chaque minute"),
+    reads: t(
+      "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes"
+    ),
+    writes: t(
+      "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)"
+    ),
+    note: t(
+      "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct."
+    ),
+  },
+  ring: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud de Ring, par le compte lié, comme l'appli Ring"),
+    every: t("sonnerie et mouvement en temps réel, le reste chaque minute"),
+    reads: t(
+      "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène"
+    ),
+    writes: t(
+      "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)"
+    ),
+    note: t(
+      "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement."
+    ),
+  },
   ezviz: {
     icon: Cctv,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Cloud d'EZVIZ, par le compte lié (Réglages › Comptes et services), comme l'application EZVIZ"
+      "Cloud d'EZVIZ, par le compte lié, comme l'application EZVIZ"
     ),
     every: t("toutes les 8 s (pour les coups de sonnette)"),
     reads: t(
@@ -1031,6 +1050,21 @@ const DRIVER: Record<
     ),
     note: t(
       "La clé est celle de la section « api: encryption: key » de la configuration ESPHome de l'appareil. Un appareil sans chiffrement s'ajoute sans clé."
+    ),
+  },
+  bluetooth: {
+    icon: Bluetooth,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "capteurs Bluetooth au format BTHome, entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
+    ),
+    every: t("en direct"),
+    reads: t(
+      "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol et autres mesures"
+    ),
+    writes: t("rien : ces capteurs ne se commandent pas"),
+    note: t(
+      "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici."
     ),
   },
   tasmota: {
@@ -1205,11 +1239,41 @@ const DRIVER: Record<
       "Une mesure de débit occupe la connexion une dizaine de secondes et transfère jusqu'à 250 Mo dans chaque sens : évitez de la répéter sur un forfait 4G ou 5G limité. Ces services voient l'adresse internet de la maison, comme tout site visité."
     ),
   },
+  agenda: {
+    icon: CalendarDays,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Adresse ICS ou webcal de l'agenda, ou compte CalDAV (iCloud, Nextcloud) ; l'adresse et le mot de passe sont gardés chiffrés"
+    ),
+    every: t(
+      "tous les quarts d'heure ; le début et la fin d'un événement sont vus en 30 s"
+    ),
+    reads: t(
+      "événement en cours et temps avant sa fin, prochain événement et temps avant son début, sur deux mois ; un agenda par mot suivi"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé."
+    ),
+  },
+  holidays: {
+    icon: PartyPopper,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Données ouvertes d'OpenHolidays, sans compte"),
+    every: t("tous les trois jours ; le jour change à minuit"),
+    reads: t(
+      "jour férié, week-end et vacances scolaires, aujourd'hui et demain, et le nombre de jours avant les prochaines vacances"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont."
+    ),
+  },
   homeconnect: {
     icon: WashingMachine,
     tone: "bg-cool/15 text-cool",
     connection: t(
-      "API officielle de Home Connect, avec l'application du compte (Réglages › Comptes et services) ; les changements arrivent en direct par son flux d'événements"
+      "API officielle de Home Connect, avec l'application du compte ; les changements arrivent en direct par son flux d'événements"
     ),
     every: t("en direct"),
     reads: t(
@@ -1380,6 +1444,23 @@ const DRIVER: Record<
       "Zone principale seulement. L'ampli apparaît avec les téléviseurs, avec sa télécommande."
     ),
   },
+  firetv: {
+    icon: Tv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "allumé ou en veille, applications installées ; avec le débogage ADB : application en cours et lecture"
+    ),
+    writes: t(
+      "allumage et mise en veille, application à lancer, touches de la télécommande"
+    ),
+    note: t(
+      "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille."
+    ),
+  },
   roku: {
     icon: Tv,
     tone: "bg-primary/15 text-primary",
@@ -1540,7 +1621,24 @@ const DRIVER: Record<
     ),
     writes: t("marche et arrêt, mode, consigne, ventilation"),
     note: t(
-      "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale."
+      "Les climatiseurs reliés à l'application Daikin Onecta (adaptateurs depuis 2021) n'ont plus d'API locale : ajoutez-les par le module Daikin Onecta."
+    ),
+  },
+  daikin_onecta: {
+    icon: AirVent,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API officielle de Daikin (cloud), avec une application gratuite de son portail développeur"
+    ),
+    every: t("environ toutes les 12 min"),
+    reads: t(
+      "marche, mode, consigne, température et humidité de la pièce, ventilation, température extérieure ; Altherma : température d'eau, eau chaude"
+    ),
+    writes: t(
+      "marche et arrêt, mode, consigne, ventilation ; Altherma : température d'eau ou décalage de la loi d'eau, eau chaude"
+    ),
+    note: t(
+      "Daikin accepte 200 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici se voit tout de suite ; un réglage fait à la télécommande, à la lecture suivante."
     ),
   },
   magichome: {
@@ -1599,12 +1697,154 @@ const DRIVER: Record<
       "Climatiseurs Gree et marques au même module Wi-Fi (Cooper & Hunter, Sinclair, Tosot, Ekokai…), déjà connectés au Wi-Fi avec l'appli Gree+ ou EWPE Smart. Donnez une adresse fixe à l'unité dans la box."
     ),
   },
+  midea: {
+    icon: AirVent,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Module Wi-Fi Midea sur le réseau local ; un compte n'est demandé qu'une fois, pour la clé des appareils récents"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t("marche, mode, consigne, température de la pièce, ventilation"),
+    writes: t("marche, mode, consigne, ventilation"),
+    note: t(
+      "Climatiseurs déjà connectés au Wi-Fi avec l'appli MSmartHome ou NetHome Plus. Pour un appareil récent, donnez l'e-mail et le mot de passe de cette appli : Breezone demande la clé de l'appareil à Midea, la garde, puis le pilote sans cloud. Donnez une adresse fixe à l'unité dans la box."
+    ),
+  },
+  mitsubishi_heavy: {
+    icon: AirVent,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Module Wi-Fi WF-RAC sur le réseau local, sans cloud"),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "marche, mode, consigne, températures de la pièce et de l'extérieur, ventilation"
+    ),
+    writes: t("marche, mode, consigne, ventilation"),
+    note: t(
+      "Climatiseurs déjà connectés au Wi-Fi avec l'appli Smart M-Air. L'appareil retient quatre clients au plus : Breezone en prend un. Donnez une adresse fixe à l'unité dans la box."
+    ),
+  },
+  dyson: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson"
+    ),
+    every: t("toutes les 20 s"),
+    reads: t(
+      "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle"
+    ),
+    writes: t(
+      "marche, vitesse, mode, oscillation, chauffage et réglages du modèle"
+    ),
+    note: t(
+      "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge."
+    ),
+  },
+  philips_air: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte"
+    ),
+    every: t("toutes les 20 s"),
+    reads: t(
+      "marche, vitesse, mode, oscillation, chauffage, qualité de l'air, température et humidité, selon le modèle"
+    ),
+    writes: t(
+      "marche, vitesse, mode, oscillation, chauffage et réglages du modèle"
+    ),
+    note: t(
+      "Appareils déjà connectés au Wi-Fi avec l'appli Air+. Donnez une adresse fixe à l'appareil dans la box."
+    ),
+  },
+  tado: {
+    icon: Flame,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Compte tado° (cloud), relié par un code"),
+    every: t(
+      "environ toutes les 25 min ; toutes les minutes avec un abonnement tado°"
+    ),
+    reads: t(
+      "marche, mode, consigne, température et humidité des pièces, demande de chauffage, eau chaude, présence"
+    ),
+    writes: t(
+      "marche, mode, consigne, ventilation des climatiseurs, eau chaude, mode absent, retour aux plannings"
+    ),
+    note: t(
+      "Sans abonnement, tado° accepte 100 requêtes par jour : Breezone répartit ses lectures et en garde pour vos ordres. Un réglage fait ici dure ce que vous avez choisi dans l'appli tado° pour chaque pièce. En local, un tado° V3+ s'ajoute aussi par HomeKit et un tado° X par Matter."
+    ),
+  },
+  melcloud: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli MELCloud (cloud)"),
+    every: t("toutes les 5 min"),
+    reads: t(
+      "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, eau chaude"),
+    note: t(
+      "Pour les appareils restés dans l'appli MELCloud, qui refuse des lectures plus fréquentes. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge."
+    ),
+  },
+  melcloud_home: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli MELCloud Home (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "marche, mode, consigne, température des pièces et vitesse de ventilation ; pompes à chaleur : zones, eau chaude, température extérieure"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, eau chaude"),
+    note: t(
+      "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge."
+    ),
+  },
+  panasonic: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli Comfort Cloud (cloud)"),
+    every: t("toutes les 3 min"),
+    reads: t(
+      "marche, mode, consigne, vitesse de ventilation, températures de la pièce et de l'extérieur"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation"),
+    note: t(
+      "Quand Panasonic change ses conditions d'utilisation, acceptez-les dans l'appli Comfort Cloud. Les pompes à chaleur Aquarea ne sont pas prises en charge."
+    ),
+  },
+  sensibo: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API officielle de Sensibo, avec la clé du compte"),
+    every: t("chaque minute"),
+    reads: t(
+      "marche, mode, consigne, vitesse de ventilation, température, humidité, mouvement, qualité de l'air"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, Climate React"),
+    note: t(
+      "Sensibo commande le climatiseur en infrarouge, sans retour : si le climatiseur a été réglé autrement, l'état affiché peut être faux."
+    ),
+  },
+  nest: {
+    icon: Thermometer,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API officielle de Google (cloud), avec un projet à votre nom"
+    ),
+    every: t("chaque minute"),
+    reads: t(
+      "marche, mode, consigne, Eco, ventilateur, température et humidité de la pièce"
+    ),
+    writes: t("marche et arrêt, mode, consigne, Eco, ventilateur"),
+    note: t(
+      "Régler une consigne ou choisir un mode quitte le mode Eco. Les caméras et les sonnettes Nest ne sont pas prises en charge."
+    ),
+  },
   heatzy: {
     icon: Flame,
     tone: "bg-warning/15 text-warning",
-    connection: t(
-      "Cloud de Heatzy, avec le compte de l'appli Heatzy (Réglages › Comptes et services)"
-    ),
+    connection: t("Cloud de Heatzy, avec le compte de l'appli Heatzy"),
     every: t("toutes les minutes"),
     reads: t("mode de chaque radiateur, planning, température de la pièce"),
     writes: t("mode (Confort, Éco, Hors-gel, Arrêt…) et retour au planning"),
@@ -1615,9 +1855,7 @@ const DRIVER: Record<
   ecovacs: {
     icon: Plug,
     tone: "bg-primary/15 text-primary",
-    connection: t(
-      "Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home (Réglages › Comptes et services)"
-    ),
+    connection: t("Cloud d'Ecovacs, avec le compte de l'appli Ecovacs Home"),
     every: t("toutes les 30 s"),
     reads: t(
       "état, batterie, puissance d'aspiration, erreur, surface et durée du nettoyage"
@@ -1633,7 +1871,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois (Réglages › Comptes et services) ; les robots s'annoncent sur le port UDP 58866"
+      "Réseau local (TCP 58867), avec la clé que le compte Roborock donne une fois ; les robots s'annoncent sur le port UDP 58866"
     ),
     every: t("toutes les 15 s"),
     reads: t(
@@ -1650,7 +1888,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "API officielle de SwitchBot, avec le jeton et la clé secrète du compte (Réglages › Comptes et services)"
+      "API officielle de SwitchBot, avec le jeton et la clé secrète du compte"
     ),
     every: t("toutes les minutes, moins souvent au-delà de 5 appareils"),
     reads: t(
@@ -1667,7 +1905,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "HTTP local des appareils Meross, avec la clé du compte Meross (Réglages › Comptes et services) ou saisie ici : le cloud ne sert qu'à donner cette clé"
+      "HTTP local des appareils Meross, avec la clé du compte Meross ou saisie ici : le cloud ne sert qu'à donner cette clé"
     ),
     every: t("toutes les 10 s"),
     reads: t(
@@ -1684,7 +1922,7 @@ const DRIVER: Record<
     icon: Plug,
     tone: "bg-primary/15 text-primary",
     connection: t(
-      "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi (Réglages › Comptes et services) ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois"
+      "Protocole local miIO (UDP 54321), chiffré avec le jeton du compte Xiaomi ou saisi ici ; la description de chaque modèle vient de miot-spec.org, une fois"
     ),
     every: t("toutes les 15 s"),
     reads: t(
@@ -1784,7 +2022,7 @@ const DRIVER: Record<
       "ouverture, fermeture et arrêt des volets, marche, arrêt et intensité des lumières"
     ),
     note: t(
-      "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore (Réglages › Comptes et services), qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite."
+      "Le mot de passe est celui de la passerelle, pas celui du compte Delta Dore. Il n'est souvent sur aucune étiquette : laissez-le vide et connectez le compte Delta Dore, qui le donne. Les autres appareils (alarme, chauffage, capteurs…) apparaissent dans le diagnostic du module, pour être pris en charge ensuite."
     ),
   },
   tplink: {
@@ -1825,11 +2063,124 @@ const DRIVER: Record<
     ),
     every: t("toutes les 5 s"),
     reads: t(
-      "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image"
+      "chaque caméra : mouvement et ce qui l'a causé (personne, véhicule, animal), coups de sonnette, image, direct vidéo, état du projecteur"
+    ),
+    writes: t(
+      "allumer et régler le projecteur, déclencher la sirène (arrêtée seule après 3 minutes)"
+    ),
+    note: t(
+      "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme. Pour le direct, activez RTSP dans l'application Reolink (Réglages › Réseau › Avancé › Ports) ; les caméras sur batterie n'en ont pas. Un flux principal en H.265 est remplacé par le sous-flux, lisible partout."
+    ),
+  },
+  hikvision: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API locale de la caméra ou de l'enregistreur Hikvision (ISAPI), avec un utilisateur de la caméra : aucun compte Hik-Connect nécessaire ; événements reçus aussitôt"
+    ),
+    every: t("toutes les 10 s, et dès qu'un événement arrive"),
+    reads: t(
+      "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé (personne, véhicule, franchissement de ligne, intrusion)"
     ),
     writes: t("rien : lecture seule"),
     note: t(
-      "Un coup de sonnette Reolink est un appui de bouton : il peut déclencher un automatisme."
+      "Un utilisateur en lecture seule suffit, avec le droit de voir les événements. Les détections se règlent dans l'interface de la caméra. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte."
+    ),
+  },
+  onvif: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Protocole ONVIF de la caméra, avec un utilisateur de la caméra : aucun compte du fabricant nécessaire ; événements reçus aussitôt"
+    ),
+    every: t("toutes les 10 s, et dès qu'un événement arrive"),
+    reads: t(
+      "chaque caméra : image, direct vidéo, mouvement et ce qui l'a causé selon le modèle (personne, véhicule, animal, franchissement de ligne, intrusion), coups de sonnette, positions enregistrées"
+    ),
+    writes: t("aller à une position enregistrée dans la caméra"),
+    note: t(
+      "Activez ONVIF dans l'application de la caméra ; plusieurs marques demandent d'y créer un compte à part (Tapo : Paramètres avancés › Compte de la caméra). Une caméra Hikvision ou Reolink a son propre module, plus complet. Après un mot de passe refusé, Breezone attend une demi-heure avant de réessayer, pour ne pas bloquer le compte."
+    ),
+  },
+  soundtouch: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API locale de l'enceinte (port 8090), sans compte et sans le cloud de Bose"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album ou station, pochette, position, présélections et entrées"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, aléatoire et répétition, jouer une présélection ou une entrée, jouer un fichier"
+    ),
+    note: t(
+      "Les six présélections et les entrées (AUX, Bluetooth) sont les favoris de l'enceinte. Une présélection qui dépendait du cloud de Bose peut ne plus jouer depuis son arrêt. Les groupes d'enceintes SoundTouch ne sont pas repris."
+    ),
+  },
+  nuki: {
+    icon: KeyRound,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale du Nuki Bridge (port 8080), associée par son bouton, sans compte"
+    ),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "état de chaque serrure et de chaque Opener, batterie, porte ouverte ou fermée, coups de sonnette"
+    ),
+    writes: t(
+      "verrouiller, déverrouiller, ouvrir la porte ; sur un Opener, l'ouverture à la sonnerie"
+    ),
+    note: t(
+      "Il faut un Nuki Bridge : une serrure connectée seulement en Wi-Fi ou en Thread n'a pas cette API (elle s'ajoute par Matter). Activez l'API HTTP dans l'application Nuki, gestion du bridge, puis appuyez sur le bouton du bridge pendant l'ajout. Un coup de sonnette de l'Opener est un appui de bouton : il peut déclencher un automatisme."
+    ),
+  },
+  rainbird: {
+    icon: Sprout,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Module LNK WiFi du programmateur, avec son mot de passe, sans compte"
+    ),
+    every: t("toutes les minutes"),
+    reads: t("zones en cours d'arrosage, capteur de pluie, pause pluie"),
+    writes: t(
+      "arroser une zone, arrêter l'arrosage, régler la pause pluie (0 à 14 jours)"
+    ),
+    note: t(
+      "Une zone allumée s'arrête seule après la durée choisie (6 minutes sinon). Le programmateur n'arrose qu'une zone à la fois et garde ses programmes. « Allumer toutes les prises » n'arrose jamais. Fermez l'application Rain Bird pendant l'ajout : le programmateur ne répond qu'à un appareil à la fois."
+    ),
+  },
+  dlna: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Protocole local UPnP / DLNA, sans compte : une source par lecteur"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, position"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, position, aléatoire et répétition, jouer un fichier"
+    ),
+    note: t(
+      "Pour les enceintes, amplis et lecteurs réseau sans module à eux. Une marque qui a son module (Sonos, Bose, HEOS, MusicCast…) n'est pas proposée ici. Si l'adresse IP seule ne suffit pas, donnez l'adresse complète de la description du lecteur. Beaucoup de lecteurs ne répondent pas quand ils sont en veille."
+    ),
+  },
+  synology_dsm: {
+    icon: HardDrive,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API web de DSM sur le réseau local, avec un compte administrateur du NAS"
+    ),
+    every: t("toutes les minutes ; volumes et disques tous les quarts d'heure"),
+    reads: t(
+      "processeur, mémoire, débit réseau, température, occupation et état des volumes, température et état des disques"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Créez pour Breezone un compte administrateur sans double authentification : DSM ne donne ces mesures qu'aux administrateurs. Breezone ne redémarre ni n'éteint le NAS. Après un refus, il attend une demi-heure avant de réessayer, pour que le NAS ne bloque pas son adresse."
     ),
   },
   generic_camera: {
@@ -1851,7 +2202,7 @@ const DRIVER: Record<
     icon: CloudSun,
     tone: "bg-warning/15 text-warning",
     connection: t(
-      "Service en ligne Forecast.Solar, réglé dans Réglages › Comptes et services : la prévision de production selon la météo"
+      "Service en ligne Forecast.Solar : la prévision de production selon la météo"
     ),
     every: t("toutes les 30 min"),
     reads: t(
@@ -1859,7 +2210,7 @@ const DRIVER: Record<
     ),
     writes: t("rien : lecture seule"),
     note: t(
-      "Ses panneaux (puissance, inclinaison, orientation) se règlent dans Comptes et services ; la prévision est faite pour la ville de l'installation."
+      "Ses panneaux (puissance, inclinaison, orientation) se règlent ici ; la prévision est faite pour la ville de l'installation."
     ),
   },
 }
@@ -2203,12 +2554,14 @@ function SourceDetail({
   devices,
   all,
   rooms,
+  accounts,
   onSearch,
 }: {
   source: SourceView
   devices: DeviceView[]
   all: DeviceView[]
   rooms: Room[]
+  accounts: AccountView[]
   onSearch: () => void
 }) {
   const manifestOf = useManifests()
@@ -2263,9 +2616,19 @@ function SourceDetail({
     onError: (e) => toast.error(errorText(e)),
   })
   const remove = useMutation({
-    mutationFn: () => api.deleteSource(source.id),
+    mutationFn: async () => {
+      // Its account first: connected, it would bring the module back.
+      if (own?.connected) {
+        await api.deleteAccount(own.kind)
+        // Some take their source with them.
+        const left = await api.sources()
+        if (!left.some((x) => x.id === source.id)) return
+      }
+      await api.deleteSource(source.id)
+    },
     onSuccess: () => {
       toast.success(t("« {name} » retiré", { name: source.name }))
+      qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["sources"] })
       qc.invalidateQueries({ queryKey: ["ui-pages"] })
       qc.invalidateQueries({ queryKey: ["devices"] })
@@ -2309,11 +2672,16 @@ function SourceDetail({
   const zigbeeStarting = useZigbeeStarting(
     !!host && source.status.state !== "online"
   )(source)
+  const lostCoordinator = useLostCoordinator(source)
   const status = shown(source.status, zigbeeStarting)
-  // Reached through its maker's cloud, by a linked account: no address of its own.
-  // Set in Settings › Accounts and services: a linked account, or an online service.
   const manifest = manifestOf(source.driver)
+  // Reached by a linked account or an online service: no address of its own.
   const cloud = withAccount(manifest)
+  const own = cloud ? accounts.find((a) => a.kind === source.driver) : undefined
+  // The accounts of its maker that this local module can use.
+  const helpers = accounts.filter((a) =>
+    manifest?.requires?.accounts?.includes(a.kind)
+  )
   const charger = devices.find((x) => x.traits.includes("ev.charger@1"))
   const mesh = devices.find((x) => x.traits.includes("network.mesh@1"))
   // Zigbee devices are added from the bridge's page, and from that of the adapter it uses.
@@ -2401,7 +2769,7 @@ function SourceDetail({
     : []
   // A module that reaches no address of its own (a camera by its URLs, a table of ambience).
   const addressed =
-    cloud || (manifest?.config ?? []).some((f) => f.name === "host")
+    !cloud && (manifest?.config ?? []).some((f) => f.name === "host")
   // The hardware's own settings page, when it has one (an SLZB, a Shelly…).
   const webUi =
     manifest?.web_ui && host && /^[\w.:[\]-]+$/.test(host)
@@ -2437,9 +2805,15 @@ function SourceDetail({
         actions={
           <Confirm
             title={t("Retirer « {name} » ?", { name: source.name })}
-            description={t(
-              "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié."
-            )}
+            description={
+              own
+                ? t(
+                    "Ses appareils disparaissent de Breezone, avec leurs réglages, et son compte est oublié. Le matériel n'est pas modifié."
+                  )
+                : t(
+                    "Ses appareils disparaissent de Breezone, avec leurs réglages. Le matériel n'est pas modifié."
+                  )
+            }
             onConfirm={() => remove.mutate()}
           >
             <Button variant="outline" className="text-destructive">
@@ -2460,17 +2834,11 @@ function SourceDetail({
           <div className="grid gap-1.5">
             {addressed && (
               <span className="text-xs text-muted-foreground">
-                {cloud ? t("Compte ou service") : t("Adresse IP ou nom")}
+                {t("Adresse IP ou nom")}
               </span>
             )}
             <div className="flex flex-wrap gap-2">
-              {!addressed ? null : cloud ? (
-                <Button asChild variant="outline" className="flex-1">
-                  <Link to="/settings?tab=accounts">
-                    <Cloud /> {t("Réglages › Comptes et services")}
-                  </Link>
-                </Button>
-              ) : (
+              {addressed && (
                 <>
                   <span className="tabular min-w-40 flex-1 rounded-2xl bg-muted/60 px-3 py-2 font-mono text-sm text-primary">
                     {host || "–"}
@@ -2541,11 +2909,29 @@ function SourceDetail({
               )}
             </p>
           )}
-          {status.state !== "online" && status.last_error && (
-            <p className="text-sm text-destructive">{status.last_error}</p>
+          {lostCoordinator ? (
+            <p className="text-sm text-destructive">
+              {t(
+                "Zigbee2MQTT ne répond pas : son coordinateur ({coordinator}) est sans doute injoignable. Vérifiez qu'il est allumé et sur le réseau ; Zigbee2MQTT réessaie de lui-même.",
+                { coordinator: lostCoordinator }
+              )}
+            </p>
+          ) : (
+            status.state !== "online" &&
+            status.last_error && (
+              <p className="text-sm text-destructive">{status.last_error}</p>
+            )
           )}
         </CardContent>
       </Card>
+      {own && <AccountCard a={own} title={t("Compte")} removable={false} />}
+      {helpers.map((a) => (
+        <AccountCard
+          key={a.kind}
+          a={a}
+          title={t("Compte {name}", { name: kindOf(a, undefined).title })}
+        />
+      ))}
       <RealtimeCard devices={devices} />
       {charger && <CurrentOwner charger={charger} />}
       {manifest?.cloud && <TwinsCard sourceId={source.id} />}
@@ -2686,546 +3072,6 @@ function AirzoneDetail({ children }: { children: ReactNode }) {
       />
       <div>{children}</div>
     </>
-  )
-}
-
-/** Finds the supported products on the network; a Shelly is added in one click. */
-export function AddModuleDialog({
-  open,
-  onClose,
-}: {
-  open: boolean
-  onClose: () => void
-}) {
-  const qc = useQueryClient()
-  const [subnet, setSubnet] = useState("")
-  const [host, setHost] = useState("")
-  const manifestOf = useManifests()
-  const existing = useQuery({ queryKey: ["sources"], queryFn: api.sources })
-  const [, setParams] = useSearchParams()
-  const [chosen, setDriver] = useState("")
-  const scan = useMutation({
-    mutationFn: () => api.scanProducts(subnet.trim() || undefined),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  useEffect(() => {
-    if (open && !scan.data && !scan.isPending) scan.mutate()
-    // Once per opening.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
-  const added = (s: SourceView) => {
-    toast.success(
-      s.status.state === "online"
-        ? t("« {name} » ajouté", { name: s.name })
-        : t("« {name} » ajouté, mais ne répond pas pour l'instant", {
-            name: s.name,
-          })
-    )
-    qc.invalidateQueries({ queryKey: ["sources"] })
-    qc.invalidateQueries({ queryKey: ["ui-pages"] })
-    qc.invalidateQueries({ queryKey: ["devices"] })
-    onClose()
-  }
-  const add = useMutation({
-    mutationFn: (p: {
-      driver: string
-      name: string
-      host: string
-      device_id?: string | null
-    }) =>
-      api.createSource({
-        driver: p.driver,
-        name: p.name,
-        config: p.device_id
-          ? { host: p.host, device_id: p.device_id }
-          : { host: p.host },
-      }),
-    onSuccess: (s) => added(s),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const products = scan.data?.products ?? []
-  const drivers = useDrivers()
-  // What can be added by its address: the drivers whose source does not come with an account.
-  const byAddress = (drivers.data ?? []).filter(
-    (d) => !withAccount(manifestOf(d.id))
-  )
-  const driver = chosen || byAddress[0]?.id || ""
-  // The Matter server of the installation does not listen on the local network: no scan finds it.
-  const address =
-    host.trim() || (driver === "matter" ? "host.docker.internal" : "")
-  // A module whose driver asks more than its address (credentials, a key, its panels).
-  const [configuring, setConfiguring] = useState<{
-    driver: string
-    name: string
-    host?: string
-    device_id?: string | null
-    mac?: string | null
-    note?: string | null
-  } | null>(null)
-  const needsMore = (driver: string) =>
-    extraFields(drivers.data?.find((d) => d.id === driver)).length > 0
-  // A module that reaches no hardware of its own (a table of ambience): added without an address.
-  const noAddress = !(
-    drivers.data?.find((d) => d.id === driver)?.config ?? []
-  ).some((f) => f.name === "host")
-  const addPlain = useMutation({
-    mutationFn: (p: { driver: string; name: string }) =>
-      api.createSource({ driver: p.driver, name: p.name, config: {} }),
-    onSuccess: (s) => added(s),
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const configuringInfo = drivers.data?.find(
-    (d) => d.id === configuring?.driver
-  )
-  // A HomeKit accessory being paired, and the code typed.
-  const [pairing, setPairing] = useState<FoundProduct | null>(null)
-  // Closing the dialog gives up the pairing started: the accessory is free again.
-  const pairingHost = pairing?.host
-  const pairingDriver = pairing?.driver ?? ""
-  useEffect(() => {
-    if (!pairingHost) return
-    return () => {
-      api
-        .pairingStep<void>(pairingDriver, "cancel", { host: pairingHost })
-        .catch(() => {})
-    }
-  }, [pairingHost, pairingDriver])
-  // A Hue bridge being added (its button to press).
-  const [linking, setLinking] = useState<FoundProduct | null>(null)
-  const link = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep(p.driver, "link", { host: p.host }, p.model),
-    onSuccess: (s) => {
-      toast.success(t("« {name} » ajouté", { name: s.name }))
-      qc.invalidateQueries({ queryKey: ["sources"] })
-      qc.invalidateQueries({ queryKey: ["ui-pages"] })
-      qc.invalidateQueries({ queryKey: ["devices"] })
-      setLinking(null)
-      onClose()
-    },
-    onError: (e) => toast.error(errorText(e)),
-  })
-  const [code, setCode] = useState("")
-  // The code the module asks for: HomeKit's 8 digits unless its manifest says otherwise.
-  const pairingCode = pairing
-    ? manifestOf(pairing.driver)?.pairing_code
-    : undefined
-  const codeShape = {
-    length: pairingCode?.length ?? 8,
-    alphabet: pairingCode?.alphabet ?? "digits",
-    placeholder: pairingCode
-      ? (pairingCode.alphabet === "hex" ? "A1B2C3D4E5F6" : "1234567890").slice(
-          0,
-          pairingCode.length
-        )
-      : "123-45-678",
-  }
-  const start = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep<void>(p.driver, "start", {
-        host: p.host,
-        flags: p.flags,
-      }),
-    onError: (e) => {
-      toast.error(errorText(e))
-      setPairing(null)
-    },
-  })
-  const startPairing = (p: FoundProduct) => {
-    setPairing(p)
-    setCode("")
-    start.mutate(p)
-  }
-  const pair = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.pairingStep(
-        p.driver,
-        "finish",
-        { host: p.host, code, flags: p.flags },
-        p.model
-      ),
-    onSuccess: (s) => {
-      toast.success(t("« {name} » appairé", { name: s.name }))
-      qc.invalidateQueries({ queryKey: ["sources"] })
-      qc.invalidateQueries({ queryKey: ["ui-pages"] })
-      qc.invalidateQueries({ queryKey: ["devices"] })
-      setPairing(null)
-      onClose()
-    },
-    onError: (e, p) => {
-      toast.error(errorText(e))
-      // The accessory ends the pairing on a wrong code: a new one starts (and shows a new code).
-      startPairing(p)
-    },
-  })
-
-  // Its module comes from the library: installed first, then the search runs again and offers to
-  // add it as the other products.
-  const installing = useMutation({
-    mutationFn: (p: FoundProduct) =>
-      api.installModule(p.driver, p.install?.repository),
-    onSuccess: (m) => {
-      toast.success(
-        t("Module {name} installé", { name: m.manifest.name[lang()] })
-      )
-      qc.invalidateQueries({ queryKey: ["modules"] })
-      qc.invalidateQueries({ queryKey: ["drivers"] })
-      scan.mutate()
-    },
-    onError: (e) => toast.error(errorText(e)),
-  })
-
-  const action = (p: FoundProduct) => {
-    if (p.added) return <Badge variant="secondary">{t("Déjà ajouté")}</Badge>
-    if (p.install)
-      return (
-        <Button
-          size="sm"
-          disabled={installing.isPending}
-          onClick={() => installing.mutate(p)}
-        >
-          {installing.isPending ? (
-            <Loader2 className="animate-spin" />
-          ) : (
-            <Download />
-          )}
-          {p.install.official
-            ? t("Installer le module")
-            : t("Installer (non officiel · {name})", {
-                name: p.install.repository_name,
-              })}
-        </Button>
-      )
-    if (p.brand === "airzone")
-      return (
-        <span className="text-xs text-muted-foreground">
-          {t("Module Airzone")}
-        </span>
-      )
-    // Hardware read through a linked account (an Ecometer): added with the account.
-    if (withAccount(manifestOf(p.driver)))
-      return (
-        <Button asChild size="sm" variant="outline">
-          <Link to="/settings?tab=accounts" onClick={onClose}>
-            <Cloud /> {t("Comptes et services")}
-          </Link>
-        </Button>
-      )
-    if (manifestOf(p.driver)?.pairing === "code" && !p.supported)
-      return <Badge variant="outline">{t("Appairé ailleurs")}</Badge>
-    if (!p.supported)
-      return <Badge variant="outline">{t("Non pris en charge")}</Badge>
-    if (manifestOf(p.driver)?.pairing === "button")
-      return (
-        <Button
-          size="sm"
-          variant={linking?.host === p.host ? "secondary" : "default"}
-          onClick={() => setLinking(p)}
-        >
-          <Plus /> {t("Ajouter")}
-        </Button>
-      )
-    if (manifestOf(p.driver)?.pairing === "code")
-      return (
-        <Button
-          size="sm"
-          variant={pairing?.host === p.host ? "secondary" : "default"}
-          onClick={() => startPairing(p)}
-        >
-          <Link2 /> {t("Appairer")}
-        </Button>
-      )
-    return (
-      <Button
-        size="sm"
-        variant={configuring?.host === p.host ? "secondary" : "default"}
-        disabled={add.isPending}
-        onClick={() =>
-          needsMore(p.driver)
-            ? setConfiguring({
-                driver: p.driver,
-                name: p.model,
-                host: p.host,
-                device_id: p.device_id,
-                mac: p.mac,
-                note: p.note,
-              })
-            : add.mutate({
-                driver: p.driver,
-                name: p.model,
-                host: p.host,
-                device_id: p.device_id,
-              })
-        }
-      >
-        <Plus /> {t("Ajouter")}
-      </Button>
-    )
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t("Ajouter un module")}</DialogTitle>
-          <DialogDescription>
-            {t(
-              "Breezone cherche sur le réseau les produits qu'il sait piloter : WebServers Airzone, Shelly, bornes V2C Trydan, clés Wi-Fi Hoymiles, micro-onduleurs Deye, prises et compteurs Anker SOLIX, ponts Philips Hue, passerelles Delta Dore Tydom, VMC Renson Healthbox, accessoires HomeKit (Legrand, VELUX…), modules ESPHome et Tasmota, prises Kasa, caméras Reolink et téléviseurs LG, Samsung et Android TV. Serveurs Matter, Zigbee2MQTT et brokers MQTT compris. Les prises et ampoules Tapo s'ajoutent par leur adresse."
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex gap-2">
-          <Input
-            value={subnet}
-            placeholder={scan.data?.subnet ?? "192.168.1.0/24"}
-            aria-label={t("Réseau")}
-            onChange={(e) => setSubnet(e.target.value)}
-          />
-          <Button
-            variant="outline"
-            onClick={() => scan.mutate()}
-            disabled={scan.isPending}
-          >
-            {scan.isPending ? <Loader2 className="animate-spin" /> : <Search />}
-            {t("Rechercher")}
-          </Button>
-        </div>
-        <div className="grid gap-2">
-          {scan.isPending && (
-            <p className="text-sm text-muted-foreground">
-              {t("Recherche sur le réseau… (quelques secondes)")}
-            </p>
-          )}
-          {scan.data && products.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("Aucun produit trouvé sur {subnet}.", {
-                subnet: scan.data.subnet,
-              })}
-            </p>
-          )}
-          {products.map((p) => (
-            <div
-              key={`${p.brand}-${p.host}`}
-              className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{p.model}</div>
-                <div className="text-xs text-muted-foreground">
-                  {[p.host, p.note].filter(Boolean).join(" · ")}
-                </div>
-              </div>
-              {action(p)}
-            </div>
-          ))}
-          {driver === "zigbee2mqtt" && <ZigbeeSetupCard onDone={added} />}
-          {driver === "mqtt" && <MqttBrokerCard onDone={added} />}
-          {driver === "mqtt" && <ZWaveSetupCard onDone={added} />}
-          {configuring && configuringInfo && (
-            <AddWithConfig
-              key={`${configuring.driver}-${configuring.host ?? ""}`}
-              info={configuringInfo}
-              name={configuring.name}
-              host={configuring.host}
-              deviceId={configuring.device_id}
-              mac={configuring.mac}
-              note={configuring.note}
-              onCancel={() => setConfiguring(null)}
-              onDone={(s) => {
-                add.reset()
-                setConfiguring(null)
-                added(s)
-              }}
-            />
-          )}
-          {linking && (
-            <div className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
-              <div className="text-sm font-medium">
-                {t("Ajouter « {name} »", { name: linking.model })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {linking.driver === "hue"
-                  ? t(
-                      "Appuyez sur le bouton rond, au centre du pont Hue, puis cliquez sur « Ajouter » dans les 30 secondes. Vos lampes, pièces et scènes restent comme dans l'application Hue."
-                    )
-                  : t(
-                      "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
-                    )}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={link.isPending}
-                  onClick={() => link.mutate(linking)}
-                >
-                  {link.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Plus />
-                  )}
-                  {t("Ajouter")}
-                </Button>
-                <Button variant="ghost" onClick={() => setLinking(null)}>
-                  {t("Annuler")}
-                </Button>
-              </div>
-            </div>
-          )}
-          {pairing && (
-            <form
-              className="grid gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3"
-              onSubmit={(e) => {
-                e.preventDefault()
-                pair.mutate(pairing)
-              }}
-            >
-              <div className="text-sm font-medium">
-                {t("Appairer « {name} » avec Breezone", {
-                  name: pairing.model,
-                })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {pairingCode?.help
-                  ? pairingCode.help[lang()]
-                  : t(
-                      "Saisissez le code HomeKit à 8 chiffres : celui qui vient de s'afficher sur l'écran de l'appareil s'il en a un, sinon celui imprimé sur l'appareil ou sa notice. Rien ne change dans l'application du fabricant : vos équipements restent configurés comme aujourd'hui."
-                    )}
-              </p>
-              {start.isPending ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  {t("Démarrage de l'appairage…")}
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    value={code}
-                    autoFocus
-                    inputMode={
-                      codeShape.alphabet === "hex" ? "text" : "numeric"
-                    }
-                    autoComplete="off"
-                    placeholder={codeShape.placeholder}
-                    aria-label={t("Code d'appairage")}
-                    className="w-40 font-mono uppercase"
-                    onChange={(e) => setCode(e.target.value)}
-                  />
-                  <Button
-                    type="submit"
-                    disabled={
-                      pair.isPending ||
-                      !start.isSuccess ||
-                      codeChars(code, codeShape.alphabet).length !==
-                        codeShape.length
-                    }
-                  >
-                    {pair.isPending ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Link2 />
-                    )}
-                    {t("Appairer")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setPairing(null)}
-                  >
-                    {t("Annuler")}
-                  </Button>
-                </div>
-              )}
-            </form>
-          )}
-        </div>
-        <div className="grid gap-2 border-t pt-4">
-          <Label htmlFor="module-host">
-            {noAddress ? t("Ou sans adresse") : t("Ou par son adresse")}
-          </Label>
-          {ownPort(manifestOf(driver)) && (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "Avec son port HomeKit : l'adresse IP, deux-points, puis le port (souvent dans l'application du fabricant, ou trouvé par la recherche)."
-              )}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Select value={driver} onValueChange={setDriver}>
-              <SelectTrigger className="w-40" aria-label={t("Produit")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {byAddress.map((d) => (
-                  <SelectItem key={d.id} value={d.id}>
-                    {d.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!noAddress && (
-              <Input
-                id="module-host"
-                value={host || (driver === "matter" ? address : "")}
-                placeholder={
-                  ownPort(manifestOf(driver))
-                    ? "192.168.1.30:5001"
-                    : "192.168.1.40"
-                }
-                onChange={(e) => setHost(e.target.value)}
-              />
-            )}
-            <Button
-              variant="outline"
-              disabled={
-                noAddress
-                  ? addPlain.isPending
-                  : !address ||
-                    add.isPending ||
-                    // A HomeKit accessory listens on a port of its own.
-                    (ownPort(manifestOf(driver)) && !/:\d+$/.test(address))
-              }
-              onClick={() => {
-                const label =
-                  byAddress.find((d) => d.id === driver)?.label ?? driver
-                const pairing = manifestOf(driver)?.pairing
-                // One more of a module shown as a list (a camera): added in its page.
-                if (
-                  driver in GROUPS &&
-                  (existing.data ?? []).some((x) => x.driver === driver)
-                ) {
-                  setParams((p) => {
-                    const next = new URLSearchParams(p)
-                    next.set("tab", "modules")
-                    next.set("module", groupId(driver))
-                    next.set("add", "1")
-                    return next
-                  })
-                  onClose()
-                  return
-                }
-                if (noAddress) {
-                  if (needsMore(driver)) setConfiguring({ driver, name: label })
-                  else addPlain.mutate({ driver, name: label })
-                  return
-                }
-                // The bridge's button, or the accessory's code, as when found by the search.
-                if (pairing === "button")
-                  setLinking(typed(driver, label, address))
-                else if (pairing === "code")
-                  startPairing(typed(driver, label, address))
-                else if (needsMore(driver))
-                  setConfiguring({
-                    driver,
-                    name: label,
-                    host: address,
-                  })
-                else add.mutate({ driver, name: label, host: address })
-              }}
-            >
-              <Plus /> {t("Ajouter")}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -3546,6 +3392,78 @@ function TwinsCard({ sourceId }: { sourceId: number }) {
 }
 
 /** Settings › Modules: the list of modules (Airzone first), and the detail of the one chosen. */
+/** An account or a service that no module's source shows: the weather, Linky, Telegram… */
+function AccountPage({ a }: { a: AccountView }) {
+  const qc = useQueryClient()
+  const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
+  const kind = kindOf(a, modules.data)
+  const remove = useMutation({
+    // A service that asks nothing has nothing to forget: it is switched off.
+    mutationFn: async () => {
+      if (a.service) await api.setAccountEnabled(a.kind, false)
+      else await api.deleteAccount(a.kind)
+    },
+    onSuccess: () => {
+      toast.success(t("« {name} » retiré", { name: kind.title }))
+      for (const key of ["accounts", "weather", "linky", "ui-pages"])
+        qc.invalidateQueries({ queryKey: [key] })
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  return (
+    <>
+      <ModuleHead
+        icon={<kind.icon className="size-5" />}
+        tone="bg-primary/15 text-primary"
+        brand={a.kind}
+        name={kind.title}
+        sub={kind.link?.label ?? ""}
+        actions={
+          <Confirm
+            title={t("Retirer « {name} » ?", { name: kind.title })}
+            description={
+              a.service
+                ? kind.off
+                : t(
+                    "Breezone oublie ses identifiants. Ce qu'il a déjà lu reste ; ce qui en dépend s'arrête."
+                  )
+            }
+            onConfirm={() => remove.mutate()}
+          >
+            <Button variant="outline" className="text-destructive">
+              <Trash2 /> {t("Retirer")}
+            </Button>
+          </Confirm>
+        }
+      />
+      <AccountCard
+        a={a}
+        title={a.service ? t("Service") : t("Compte")}
+        description={kind.description}
+        removable={false}
+      />
+    </>
+  )
+}
+
+const accountDot = (a: AccountView) =>
+  !a.enabled
+    ? "bg-muted-foreground"
+    : a.state === "error" || a.state === "expired"
+      ? "bg-destructive"
+      : a.state === "pending"
+        ? "bg-warning"
+        : "bg-success"
+
+/** The title of a group of the menu; on a phone, the menu is a row without titles. */
+function MenuTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="hidden px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground md:block">
+      {children}
+    </div>
+  )
+}
+
 export function ModulesTab({
   airzone,
   initial,
@@ -3555,8 +3473,17 @@ export function ModulesTab({
   /** Module shown first ("airzone" or a source id). */
   initial?: string
 }) {
-  const [adding, setAdding] = useState(false)
   const [params, setParams] = useSearchParams()
+  // Opened by the menu, or by a link that names the module or the family to add.
+  const adding = params.get("new")
+  const setAdding = (what: string | null) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set("tab", "modules")
+      if (what) next.set("new", what)
+      else next.delete("new")
+      return next
+    })
   const sources = useQuery({ queryKey: ["sources"], queryFn: api.sources })
   const devices = useQuery({
     queryKey: ["devices"],
@@ -3565,6 +3492,9 @@ export function ModulesTab({
   })
   const rooms = useChosenRooms()
   const status = useQuery({ queryKey: ["status"], queryFn: api.status })
+  const accounts = useQuery({ queryKey: ["accounts"], queryFn: api.accounts })
+  const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
+  const prices = useContractModules()
   const manifestOf = useManifests()
   const zigbeeStarting = useZigbeeStarting(
     (sources.data ?? []).some(
@@ -3578,12 +3508,32 @@ export function ModulesTab({
   const wanted = params.get("module") ?? initial ?? "airzone"
   // The sources of a module shown together (the generic cameras) are one entry.
   const grouped = (s: SourceView) => s.driver in GROUPS
-  const linked = list.find((s) => String(s.id) === wanted)
+  // A source by its id, or by its module (a link that knows no source).
+  const linked = list.find(
+    (s) => String(s.id) === wanted || s.driver === wanted
+  )
   const group =
     Object.keys(GROUPS).find((g) => wanted === groupId(g)) ??
     (linked && grouped(linked) ? linked.driver : undefined)
   const selected = group ? undefined : linked
   const browsing = wanted === "library"
+  // Those in use that no source of a module shows.
+  const alone = (accounts.data ?? []).filter(
+    (a) =>
+      a.kind !== "airzone" &&
+      inUse(a) &&
+      !list.some(
+        (s) =>
+          s.driver === a.kind ||
+          manifestOf(s.driver)?.requires?.accounts?.includes(a.kind)
+      )
+  )
+  const listed = alone.filter(
+    (a) => !onlyPrices(manifestOf(a.kind)) || prices.has(a.kind)
+  )
+  const isService = (a: AccountView) =>
+    !!manifestOf(a.kind)?.roles.includes("service")
+  const account = linked ? undefined : alone.find((a) => a.kind === wanted)
   const members = group ? list.filter((s) => s.driver === group) : []
   const choose = (id: string) =>
     setParams((p) => {
@@ -3591,8 +3541,25 @@ export function ModulesTab({
       next.set("tab", "modules")
       next.set("module", id)
       next.delete("airzone")
+      next.delete("new")
       return next
     })
+  const accountItem = (a: AccountView) => {
+    const kind = kindOf(a, modules.data)
+    return item(
+      a.kind,
+      account?.kind === a.kind,
+      <BrandTile
+        id={a.kind}
+        className="-mx-0.5 size-5 rounded-md"
+        logoClassName="size-3.5"
+        tone="text-primary"
+        fallback={<kind.icon className="size-4" />}
+      />,
+      kind.title,
+      accountDot(a)
+    )
+  }
   // This module's installations: those reached through another server are that server's.
   const installations = (status.data ?? []).filter((i) => !i.node)
   const airzoneOnline =
@@ -3636,9 +3603,10 @@ export function ModulesTab({
               t("Bibliothèque"),
               null
             )}
+            <MenuTitle>{t("Appareils")}</MenuTitle>
             {item(
               "airzone",
-              !selected && !group,
+              !selected && !group && !browsing && !account,
               <BrandTile
                 id="airzone"
                 className="-mx-0.5 size-5 rounded-md"
@@ -3691,13 +3659,23 @@ export function ModulesTab({
                 dotOf(s)
               )
             })}
+            {listed.filter((a) => !isService(a)).map(accountItem)}
+            {listed.some(isService) && <MenuTitle>{t("Services")}</MenuTitle>}
+            {listed.filter(isService).map(accountItem)}
             <button
               type="button"
-              onClick={() => setAdding(true)}
+              onClick={() => setAdding("1")}
               className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 md:w-full"
             >
               <Plus className="size-4" /> {t("Ajouter un module")}
             </button>
+            <Link
+              to="/import"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted/50 md:w-full"
+            >
+              <PackageOpen className="size-4" />
+              {t("Importer depuis une autre box")}
+            </Link>
           </>
         }
       >
@@ -3740,13 +3718,21 @@ export function ModulesTab({
             devices={all.filter((d) => d.source_id === selected.id)}
             all={all.filter((d) => ofThisServer(d, status.data ?? []))}
             rooms={rooms ?? []}
-            onSearch={() => setAdding(true)}
+            accounts={accounts.data ?? []}
+            onSearch={() => setAdding("1")}
           />
+        ) : account ? (
+          <AccountPage key={account.kind} a={account} />
         ) : (
           <AirzoneDetail>{airzone}</AirzoneDetail>
         )}
       </SideMenu>
-      <AddModuleDialog open={adding} onClose={() => setAdding(false)} />
+      <AddModuleDialog
+        open={!!adding}
+        initial={adding ?? undefined}
+        onClose={() => setAdding(null)}
+        onShow={choose}
+      />
     </>
   )
 }

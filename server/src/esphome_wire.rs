@@ -62,10 +62,13 @@ impl Msg {
     pub fn float(self, field: u32, v: f32) -> Self {
         self.fixed32(field, v.to_bits())
     }
-    pub fn string(mut self, field: u32, v: &str) -> Self {
+    pub fn string(self, field: u32, v: &str) -> Self {
+        self.bytes(field, v.as_bytes())
+    }
+    pub fn bytes(mut self, field: u32, v: &[u8]) -> Self {
         put_varint(&mut self.0, (u64::from(field) << 3) | 2);
         put_varint(&mut self.0, v.len() as u64);
-        self.0.extend_from_slice(v.as_bytes());
+        self.0.extend_from_slice(v);
         self
     }
 }

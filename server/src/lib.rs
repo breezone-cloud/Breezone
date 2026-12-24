@@ -17,7 +17,9 @@ pub mod capabilities;
 pub mod catalog;
 pub mod charging;
 pub mod cloud;
+pub mod comfort;
 pub mod commands;
+pub mod companions;
 pub mod config;
 pub mod crypto;
 pub mod dashboard;
@@ -303,6 +305,11 @@ fn strip_base_path(uri: &Uri, base_path: &str) -> Option<Uri> {
 /// works under a sub-path of a reverse proxy (`https://nas.local/breezone/`): its scripts, styles
 /// and calls to the API are relative to it.
 async fn spa_index(index: std::path::PathBuf, base_path: String, uri: Uri) -> Response {
+    // A file of the previous version, asked for by a page open since before an update: the page of
+    // the app in its place would only break it. Not found, it reloads itself.
+    if uri.path().starts_with("/assets/") {
+        return (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]).into_response();
+    }
     match tokio::fs::read_to_string(&index).await {
         Ok(html) => {
             let mut res = Html(with_base_href(&html, &base_href(&base_path, uri.path()))).into_response();
@@ -365,6 +372,7 @@ pub fn spawn_background(state: &AppState) {
     tokio::spawn(timers::run_loop(state.clone()));
     tokio::spawn(auto_off::run_loop(state.clone()));
     tokio::spawn(presence::run_loop(state.clone()));
+    tokio::spawn(companions::run_loop(state.clone()));
     tokio::spawn(backfill::run_loop(state.clone()));
     tokio::spawn(automations::run_loop(state.clone()));
     {
@@ -392,6 +400,7 @@ pub fn spawn_background(state: &AppState) {
         tokio::spawn(async move { modules::install::replace_incompatible(&state.db, &state.cfg.data_dir, &state.library).await });
     }
     tokio::spawn(offers::run_loop(state.clone()));
+    tokio::spawn(api::moving::run_loop(state.clone()));
 }
 
 pub async fn run(cfg: Config) -> anyhow::Result<()> {

@@ -16,7 +16,7 @@
     { "id": "sensor", "icon": "gauge", "label": { "fr": "Capteurs", "en": "Sensors", "es": "Sensores" } },
     { "id": "camera", "icon": "cctv", "page": "cameras", "label": { "fr": "Caméras", "en": "Cameras", "es": "Cámaras" } },
     { "id": "speaker", "icon": "speaker", "label": { "fr": "Enceintes", "en": "Speakers", "es": "Altavoces" } },
-    { "id": "tv", "icon": "tv", "label": { "fr": "Téléviseurs", "en": "TVs", "es": "Televisores" } },
+    { "id": "tv", "icon": "tv", "page": "plugs", "label": { "fr": "Téléviseurs", "en": "TVs", "es": "Televisores" } },
     { "id": "remote", "icon": "gamepad", "page": "plugs", "label": { "fr": "Télécommandes", "en": "Remotes", "es": "Mandos" } },
     { "id": "other", "icon": "box", "label": { "fr": "Autres", "en": "Others", "es": "Otros" } }
   ],
@@ -32,7 +32,8 @@
     "picture": "The last picture of the device (`GET /api/devices/{id}/picture`).",
     "chart": "The history of a field, or its forecast with `forecast: true`.",
     "remote": "The keys of a remote (arrows, OK, back, home, menu, volume, channel, play), each sent as `param` of `action`; a button that opens them on a card.",
-    "buttons": "A grid of buttons, one per entry of the list `field`, each sending its entry as `param` of `action`."
+    "buttons": "A grid of buttons, one per entry of the list `field`, each sending its entry as `param` of `action`.",
+    "text": "A line to type a text, sent as `param` of `action`."
   },
   "blocks": {
     "devices": "The devices of a kind (`kind`, a kind above), as cards with a picture of the device (`style: \"visual\"`) or as lines (`\"list\"`, the default); each with the controls its traits describe.",

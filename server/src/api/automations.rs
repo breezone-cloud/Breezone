@@ -28,7 +28,7 @@ async fn scene_scopes(state: &AppState, rule: &Automation) -> ApiResult<Vec<rout
 pub(crate) async fn sees(state: &AppState, access: &Access, rule: &Automation, ctx: &Context) -> ApiResult<bool> {
     let seen = rule.read_devices().into_iter().chain(rule.driven_devices()).filter_map(|id| ctx.device(id)).all(|d| access.can_view_module(&crate::devices::module_device(d)));
     let groups = rule.driven_groups().into_iter().all(|g| access.can_view_module(&group_scope(g)));
-    Ok(seen && groups && access.sees_scopes(&scene_scopes(state, rule).await?))
+    Ok(seen && groups && (!rule.reads_everything() || access.sees_everything()) && access.sees_scopes(&scene_scopes(state, rule).await?))
 }
 
 /// A group as an access to it is judged: the devices of a type in a room (or anywhere), including
@@ -69,6 +69,13 @@ async fn check_edit(state: &AppState, access: &Access, rule: &Automation, ctx: &
                 return Err(ApiError::not_found("device not found"));
             }
         }
+    }
+    if rule.reads_everything() && !access.sees_everything() {
+        return Err(ApiError::forbidden(crate::text!(
+            "surveiller tous les appareils demande de les voir tous",
+            "watching every device needs to see them all",
+            "vigilar todos los dispositivos requiere verlos todos"
+        )));
     }
     check_control(state, access, rule, ctx).await?;
     let driven = rule.driven_devices().into_iter().filter_map(|id| ctx.device(id)).map(|d| Scope::Module(crate::devices::module_device(d)));
@@ -177,14 +184,19 @@ pub(super) async fn runs(State(state): State<AppState>, user: AuthUser, Path(id)
     Ok(Json(db::automation_runs(&state.db, id).await?.into_iter().map(RunView::of).collect()))
 }
 
+/// Keeps a checked rule.
+pub(super) async fn store(state: &AppState, name: &str, enabled: bool, rule: &Automation) -> ApiResult<AutomationRow> {
+    let json = stored(rule);
+    Ok(db::insert_automation(&state.db, &fields(name, enabled, rule, &json)).await?)
+}
+
 pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<AutomationInput>) -> ApiResult<(StatusCode, Json<AutomationView>)> {
     let access = Access::of(&state.db, &user).await?;
     let ctx = Context::load(&state).await?;
     let enabled = input.enabled;
     let (name, rule) = automations::validate(input, &ctx)?;
     check_edit(&state, &access, &rule, &ctx).await?;
-    let json = stored(&rule);
-    let row = db::insert_automation(&state.db, &fields(&name, enabled, &rule, &json)).await?;
+    let row = store(&state, &name, enabled, &rule).await?;
     state
         .hub
         .log("automation", "info", None, Some(&user.username), crate::text!("Automatisme « {0} » créé", "Automation “{0}” created", "Automatismo «{0}» creado", name), None)
@@ -305,7 +317,7 @@ pub(super) async fn run(State(state): State<AppState>, user: AuthUser, Path(id):
     let (row, rule) = load(&state, &access, &ctx, id).await?;
     check_control(&state, &access, &rule, &ctx).await?;
     let reason = crate::text!("lancé à la main", "run by hand", "lanzado a mano");
-    let Some(task) = automations::start(&state, &row, &rule, automations::Due { id, branch: Branch::Then, reason, lasting: None }, ctx, &user.username).await else {
+    let Some(task) = automations::start(&state, &row, &rule, automations::Due { id, branch: Branch::Then, reason, lasting: None, about: None }, ctx, &user.username).await else {
         return Err(ApiError::conflict(crate::text!("déjà en cours", "already running", "ya en curso")));
     };
     // A rule that waits goes on in the background: its history tells how it ends.

@@ -1,0 +1,61 @@
+{
+  "id": "mitsubishi_heavy",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Mitsubishi Heavy",
+    "es": "Mitsubishi Heavy",
+    "fr": "Mitsubishi Heavy"
+  },
+  "description": {
+    "en": "Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi module (Smart M-Air app), on the local network",
+    "es": "Aires acondicionados Mitsubishi Heavy Industries con el módulo Wi-Fi WF-RAC (aplicación Smart M-Air), en la red local",
+    "fr": "Climatiseurs Mitsubishi Heavy Industries au module Wi-Fi WF-RAC (appli Smart M-Air), sur le réseau local"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Climatiseurs Mitsubishi Heavy Industries au module Wi-Fi WF-RAC (appli Smart M-Air)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_beaver._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "mdns": [
+        "_beaver._tcp"
+      ]
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic",
+    "forget"
+  ],
+  "read_every_s": 30
+}

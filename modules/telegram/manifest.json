@@ -1,0 +1,37 @@
+{
+  "id": "telegram",
+  "version": "1.0.0-beta.1",
+  "name": { "en": "Telegram", "es": "Telegram", "fr": "Telegram" },
+  "description": {
+    "en": "The notifications of the automations in Telegram, for one person, several, or a group",
+    "es": "Las notificaciones de las automatizaciones en Telegram, para una persona, varias o un grupo",
+    "fr": "Les notifications des automatismes dans Telegram, pour une personne, plusieurs, ou un groupe"
+  },
+  "roles": ["account", "service"],
+  "requires": { "api": "^1.1" },
+  "provides": { "services": ["notify@1.0"] },
+  "config": [
+    {
+      "name": "token",
+      "type": "password",
+      "label": { "en": "Token of the bot", "es": "Token del bot", "fr": "Jeton du bot" },
+      "help": {
+        "en": "In Telegram, write /newbot to @BotFather: it gives the token of your bot. Then open your bot and send it a message.",
+        "es": "En Telegram, escriba /newbot a @BotFather: le da el token de su bot. Después abra su bot y envíele un mensaje.",
+        "fr": "Dans Telegram, écrivez /newbot à @BotFather : il donne le jeton de votre bot. Ouvrez ensuite votre bot et envoyez-lui un message."
+      }
+    },
+    {
+      "name": "chats",
+      "type": "string",
+      "optional": true,
+      "label": { "en": "Ids of the conversations", "es": "Identificadores de las conversaciones", "fr": "Identifiants des conversations" },
+      "help": {
+        "en": "Leave empty to use the conversation that has just written to the bot. Several: separated by commas.",
+        "es": "Déjelo vacío para usar la conversación que acaba de escribir al bot. Varios: separados por comas.",
+        "fr": "Laissez vide pour prendre la conversation qui vient d'écrire au bot. Plusieurs : séparés par des virgules."
+      }
+    }
+  ],
+  "permissions": { "network": { "lan": false, "hosts": ["api.telegram.org"] } }
+}

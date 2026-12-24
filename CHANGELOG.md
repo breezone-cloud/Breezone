@@ -6,14 +6,256 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Mitsubishi Electric air conditioners and Ecodan heat pumps, through the account of the MELCloud Home app
+  or of the MELCloud app: on, mode, setpoint, fan speed, zones, hot water, outdoor temperature.
+- Daikin air conditioners and Altherma heat pumps of the Onecta app, through Daikin's official API: on,
+  mode, setpoint, fan speed, water temperature, hot water. The readings keep within its 200 requests a day.
+- Panasonic air conditioners, through the account of the Comfort Cloud app: on, mode, setpoint, fan speed,
+  room and outdoor temperatures.
+- Air conditioners driven by a Sensibo, with the API key of the account: on, mode, setpoint, fan speed,
+  Climate React, temperature, humidity, motion; air quality of the Elements and AirQ, Pure purifier.
+- Google Nest thermostats, through Google's official API: on, mode, setpoint, Eco, fan, temperature and
+  humidity. Google asks for a project of one's own and a one-time payment.
+- Netatmo: heating mode of the home (schedule, away, frost protection) and choice of its schedule, rooms that
+  cool, BTicino thermostats and air conditioning controller.
+- Ring doorbells, cameras, chimes and intercoms, through the account of the Ring app: rings and motion in real
+  time, picture, floodlight, siren, motion detection, volume, door opening. No live video.
+- Blink cameras and doorbells, through the account of the Blink app: rings, motion, last picture, photo on demand,
+  arming, motion detection, floodlight, siren, low battery, temperature. No live video.
+- Amazon Echo speakers, through the Amazon account: spoken announcements, requests to Alexa (« play some
+  jazz »), playback, volume, Do Not Disturb, temperature, light and motion, groups of speakers.
+- Amazon Fire TV (Stick, Cube, TVs), on the local network, paired with the code the TV shows: wake and standby,
+  apps and remote. With ADB debugging turned on: current app, playback and volume keys.
+- Bluetooth sensors in the BTHome format (Shelly BLU, b-parasite, homemade ones), encrypted or not, heard by a
+  relay on the local network: an ESP32 running ESPHome or a Shelly of the 2nd generation or later. Temperature,
+  humidity, opening, motion, leak, smoke, buttons, power, soil moisture and other measures.
+- Automations and scenes: an action that takes a text, such as an announcement, has a field to type it.
+
 ### Changed
 
+- App: a charge asked now says it is waiting to start, in place of 0 W, until the charger draws power.
 - Ecovacs: each Deebot is asked which commands it takes, in place of a list of models: new models work
   without an update. The four suction powers are offered; a robot refuses the one it lacks.
 - Licence: Breezone is now under the Apache License 2.0, in place of PolyForm Noncommercial 1.0.0.
 
 ### Fixed
 
+- Accounts linked with a code: the code already used is no longer kept in the form.
+- Netatmo: a room with radiator valves only can be turned off (closed at 7 °C).
+- Gree air conditioners: the automatic fan speed is shown and can be chosen.
+- Rain Bird: a controller busy or that refuses the password is no longer told as an unknown zone.
+
+## [0.20.0-beta.14] - 2026-12-23
+
+### Added
+
+- Midea air conditioners and the brands with the same Wi-Fi module (Comfee, Inventor, Kaisai, Qlima…),
+  on the local network: on, mode, setpoint, fan and temperature of the room. Recent units ask once for
+  the account of their app, to get their key.
+- Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi module, on the local network.
+- Dyson fans, purifiers, heaters and humidifiers, on the local network, with the key of their label or of
+  the Dyson account.
+- Philips air purifiers, humidifiers, fans and heaters of the Air+ app, on the local network, without an
+  account.
+- tado° (V3+ and X), through the tado° account linked with a code: rooms, hot water, air conditioners, away
+  mode and back to the schedules. The readings keep within the 100 requests a day of an account without a
+  subscription.
+- Overview: a block for the Internet connection, with its download and upload speed, its response time
+  and its outages on one chart, over 24 hours or 7 days. Outages are recorded from this version on.
+- Adding a block: a search over all the blocks.
+
+### Changed
+
+- Internet connection: its measures no longer ask for a room.
+- Fans: the names of their modes are translated.
+
+### Fixed
+
+- Charts of a generic measure show its unit.
+- Ecovacs: the code received by e-mail is accepted when the account is connected; each attempt asked for
+  another one.
+- Accounts: testing one while its service is out of reach or too busy no longer loses its link.
+
+## [0.20.0-beta.13] - 2026-12-23
+
+### Added
+
+- Ambience: the playlist of each deck shows under it, with the titles to come: play one, move it, remove
+  it, or fold the list.
+- Ambience: shuffle, on a deck (played in the browser or by a speaker that can) and to play a whole
+  playlist or album of the library in a random order.
+
+### Changed
+
+- The phones that tell who is home are no longer listed in Settings › Modules: they are set with their
+  account, in Settings › Users.
+- Internet connection: how often the speed is measured is chosen in a list.
+- Deezer: the form says which link to give, and that no e-mail or password is needed.
+
+### Fixed
+
+- Mobile app: the card of a zone no longer grows when its status text is too long.
+- Adding a module: an Airzone WebServer reached by Wi-Fi and by cable is listed once.
+- Moving in from another box: the router of the network is no longer listed among the integrations
+  Breezone does not support.
+- Ambience: shuffle is no longer refused on a deck played by a browser or a phone.
+- Presence by the network works on the servers that do not allow the ping (Breezone on the network of
+  the host, on some NAS): the devices are then asked by a connection.
+
+## [0.20.0-beta.12] - 2026-12-23
+
+### Added
+
+- Moving in from another box: the report and the list of what is left to do say when a radio container
+  of Breezone (Zigbee, Z-Wave, Matter, Thread) is missing or still to be turned on, and what to add.
+- Moving in from another box: its scenes become routines and its simple automations (hours, the sun,
+  the state of a device, actions on devices) come along, disabled, to check before you enable them.
+  Those that cannot be translated are listed with the reason, and those whose devices are not there yet
+  are made when they arrive.
+- Moving in from another box: ask for the integrations Breezone does not support yet, by an e-mail
+  already written (brands, models, versions of Breezone and its modules, numbers; never a name, an
+  address or an account) that you read, change and send yourself.
+
+### Changed
+
+- Settings › Modules now holds the accounts and services too: each account is in the page of its module,
+  and the online services (weather, Linky, Telegram…) have their own group in the menu. The former tab
+  "Accounts and services" is gone; its links lead to Modules.
+- Adding a module: the modules are shown in a grid with the logo of their brand, with a search (brand or
+  model) and categories, those of the library included. The form of the module chosen opens in the same
+  window, and accounts are connected there. The devices already added are folded.
+- Adding a module: when the device refuses the password, the key or the rights given, the form stays
+  open and says why, and nothing is kept. A device that is off or out of reach is still added. The
+  most common refusals of the modules are told in your language.
+- The Ambience page comes by itself once the home has a speaker. Removed, it does not come back.
+- Plugs and remotes: a section for the TVs and the boxes plugged into one, with their remote (web and
+  phone app).
+- Settings › Modules has a link to import from another box.
+- Rooms, in the welcome assistant and in the settings: the devices to place are grouped by type, the
+  room their name tells is suggested, and several are placed at once.
+- The welcome assistant asks for the public address of the server, for the app away from home. Without
+  one, the code to connect a phone gives the address of the local network when Breezone is open on the
+  server itself.
+
+### Fixed
+
+- Moving in from another box: the Airzone WebServer comes along with its address, and the Airzone
+  account to connect again is always listed with what is left to do. The devices found and dismissed
+  in the former box are no longer listed as integrations.
+- The welcome assistant opens after the first account is created, even from the sign-in address.
+- The welcome assistant: “Add” opens the form of the device chosen, its address filled in, and a new
+  search no longer drops the devices already found. A device being added says so, even once its form
+  is closed.
+- The search of the network finds the remote service of Android TV and Google TV boxes, and offers it
+  next to Google Cast for a box that has both (a Chromecast with Google TV).
+- Hikvision: the recorders without camera inputs of their own (DS-7604NI-K1/4P) are read; they were
+  taken for an account without rights.
+- Hikvision: when the account lacks the right to read the camera, the message says what to do.
+- The welcome assistant and the sign-in page: shorter texts, without needless subtitles.
+- The search of the network misses far fewer devices: it asks them a little at a time instead of all at
+  once, which home networks lose. It takes about twice as long (some 25 seconds).
+- A page left open during an update of Breezone reloads itself instead of turning black, and a screen
+  that breaks says so.
+- What the search says of the products found (what to prepare to add them) follows your language.
+- ESPHome 1.0.2: the nodes built with a recent ESPHome (2026) no longer name their entities to
+  Breezone, which mixed them up: each has its own device again, and its switches obey.
+
+## [0.20.0-beta.11] - 2026-12-23
+
+### Added
+
+- Move in from Home Assistant: give Breezone a backup (encrypted or not), choose what to take, and it
+  creates the rooms, installs the modules, adds the integrations whose access can be kept, puts each
+  device in its room with its name, then lists what is left to do. Nothing already in Breezone is
+  replaced, and the former box is not touched. In the welcome assistant and in Settings › Breezone.
+- Calendars (Google, iCloud, Outlook, Nextcloud, any ICS or CalDAV address): the automations start
+  before, at the beginning or at the end of an event, or only for the events whose title has a word
+  (« télétravail »).
+- Public and school holidays, in some 36 countries: today, tomorrow, and the days before the next
+  school holidays, by French department or school zone, or by region elsewhere.
+- Telegram: the notifications of the automations, sent by a bot of your own to one person, several,
+  or a group.
+- A device opens its detail from the overview: what it measures now, its curves over a day up to
+  five years, its last reading, and the way to its controls. A room has its own page, opened from
+  its title: a chart per measure with a curve per device, and its devices. On the web and in the app,
+  where the plugs, the lights and the shutters also show their history.
+- Modules can send the notifications of the automations (service contract `notify@1`), and reach the
+  address the user typed for a source (`typed_hosts`).
+
+### Changed
+
+- The card of a heated room looks like the card of a climate zone: a switch turns its heaters off and
+  back on in the mode they had, and the other modes stay at the bottom of the card.
+- On the overview, the cards of a row share the same height, and the heaters are as tall as the lights
+  beside them.
+- A heater added alone to the overview has the card of a zone, with its modes. For both, the curve of
+  the temperature is an option of the block. In the list of the blocks to add, the devices are sorted
+  by type, the heaters right after the zones.
+
+### Fixed
+
+- The cards of the lights, shutters, plugs, zones and heaters are no longer cut in a narrow block of
+  the overview: their columns follow the width of the block, a long name gets smaller then goes on
+  two lines, and every mode of a heater can be reached.
+- In a block of a room or of a type of devices, the line of a heater says its mode: it always said it
+  was off.
+- The scrollbars of the web interface take the colours of the theme (the one of the menu was white in
+  the dark theme).
+
+### Security
+
+- The logs of the modules no longer show the path of the Internet addresses they ask, which may hold
+  a key.
+
+## [0.20.0-beta.10] - 2026-12-22
+
+### Added
+
+- Hikvision cameras and recorders on the local network, without an account: picture, live video, and
+  what the camera detects as it happens (motion, person, vehicle, line crossing, intrusion).
+- Reolink: live video (RTSP must be switched on in the camera), the floodlight as a light, and the
+  siren, which stops by itself after 3 minutes.
+- ONVIF cameras of any brand: picture, live video, what the camera detects as it happens, doorbell
+  rings, and the positions saved in the camera.
+- Bose SoundTouch speakers without the Bose cloud: playback, volume, presets and inputs.
+- DLNA / UPnP speakers, amplifiers and network players of any brand.
+- Nuki locks and openers through the Nuki Bridge: lock, unlock, open the door, door sensor, battery,
+  and the doorbell of an Opener as a button.
+- Rain Bird irrigation controllers (LNK WiFi module): each zone, the rain sensor and the rain delay.
+- Synology NAS: processor, memory, network, volumes, temperatures and state of the disks.
+- Comfort profiles (Comfort, Eco, Away…): what the zones, the air conditioners and the pilot-wire
+  heaters hold, with exceptions by room. The automations and the scenes follow them, one tap applies
+  them to the whole home, on the web and in the app.
+- Zones and heaters show what the automations plan for them over the next days, and the profiles page
+  what they plan over the week.
+- Automations: a trigger when a device stops answering (one device or any), a condition on whether a
+  device answers, and the name of the device in the message.
+- Automation recipes: comfort in the morning and the evening, empty home, silent devices.
+- Electric heaters: the history of a room shows the modes they were in, under the temperature, on the
+  web and in the app. « Personnaliser » renames the room and its heaters (web).
+- The Airzone module copies the schedules of the Airzone app into automations and switches them off
+  in Airzone, and can put them back.
+
+### Changed
+
+- The search of the network also asks the UPnP and ONVIF groups, and finds devices that do not answer
+  a broadcast.
+- Matter: a Thread network changed on the border router is given to the Matter server within five
+  minutes.
+- The schedules of the Airzone app are no longer shown nor edited among the automations, on the web and
+  in the app: copy them into automations from the Airzone module.
+- A Zigbee network that does not answer says that its coordinator is probably out of reach.
+
+### Fixed
+
+- A device added by its address (Elgato, Bond, HomeWizard, MusicCast, Daikin, HEOS, Gree, Govee,
+  UniFi Protect…) no longer stops answering at the next restart, and is followed when its address
+  changes.
+- The history of a device is no longer readable by an account the device was not given to.
+- Restoring a configuration is no longer refused when an automation or a device added since has a
+  history: its history goes with it.
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
 - Web: the scrollbars take the colours of the theme, in place of a white track in the dark ones.
 

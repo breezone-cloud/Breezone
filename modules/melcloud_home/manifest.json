@@ -1,0 +1,28 @@
+{
+  "id": "melcloud_home",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "MELCloud Home", "en": "MELCloud Home", "es": "MELCloud Home"},
+  "description": {
+    "fr": "Les climatiseurs et pompes à chaleur Mitsubishi Electric de l'appli MELCloud Home : mode, consigne, ventilation, eau chaude",
+    "en": "The Mitsubishi Electric air conditioners and heat pumps of the MELCloud Home app: mode, setpoint, fan, hot water",
+    "es": "Los aires acondicionados y bombas de calor Mitsubishi Electric de la app MELCloud Home: modo, consigna, ventilación, agua caliente"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.0", "generic.switch@1.0", "generic.number@1.0", "environment.sensor@1.0"]},
+  "models": [
+    "Climatiseurs Mitsubishi Electric reliés à l'appli MELCloud Home",
+    "Pompes à chaleur air/eau Mitsubishi Electric Ecodan reliées à l'appli MELCloud Home"
+  ],
+  "permissions": {
+    "network": {"lan": false, "hosts": ["auth.melcloudhome.com", "mobile.bff.melcloudhome.com", "live-melcloudhome.auth.eu-west-1.amazoncognito.com"]}
+  },
+  "oauth": {"token_url": "https://auth.melcloudhome.com/connect/token"},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic"],
+  "config": [
+    {"name": "email", "type": "string", "label": {"fr": "E-mail du compte MELCloud Home", "en": "MELCloud Home account e-mail", "es": "Correo de la cuenta MELCloud Home"}},
+    {"name": "password", "type": "password", "label": {"fr": "Mot de passe", "en": "Password", "es": "Contraseña"}}
+  ]
+}

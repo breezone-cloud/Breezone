@@ -81,6 +81,10 @@ pub struct Permissions {
     pub lan: bool,
     /// Hosts of the Internet, by name (`api.netatmo.com`).
     pub hosts: Vec<String>,
+    /// Fields of a source's form that hold an address (`permissions.network.typed_hosts`).
+    pub typed_hosts: Vec<String>,
+    /// The hosts the user typed in those fields, for one source (see `Permissions::typed`).
+    pub typed: Vec<String>,
     /// The machine itself: tests and development only (it would reach Breezone's own API).
     pub loopback: bool,
     pub memory_mb: usize,
@@ -114,6 +118,23 @@ impl Permissions {
             }
     }
 
+    /// These permissions for one source: with the hosts its user typed in the fields of
+    /// `typed_hosts` (its configuration or its secret); `None` when there is none.
+    fn typed(&self, config: &serde_json::Value, secret: Option<&str>) -> Option<Self> {
+        let secret: serde_json::Value = secret.and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
+        let typed: Vec<String> = self
+            .typed_hosts
+            .iter()
+            .filter_map(|f| secret[f.as_str()].as_str().or_else(|| config[f.as_str()].as_str()))
+            .filter_map(|v| {
+                let v = v.trim();
+                let rest = v.split_once("://").map_or(v, |(_, rest)| rest);
+                reqwest::Url::parse(&format!("https://{rest}")).ok()?.host_str().map(str::to_ascii_lowercase)
+            })
+            .collect();
+        (!typed.is_empty()).then(|| Self { typed, ..self.clone() })
+    }
+
     /// A host of the Internet it declared: by name, or `*.example.com` for its subdomains.
     fn allows_name(&self, host: &str) -> bool {
         let host = host.to_ascii_lowercase();
@@ -124,6 +145,19 @@ impl Permissions {
                 None => h == host,
             }
         })
+    }
+
+    /// An address as the logs tell it: the path of a service of the Internet, or of the address the
+    /// user typed, may hold a key (a bot's token, a secret calendar); that of the hardware helps.
+    fn told(&self, url: &str) -> String {
+        let Ok(u) = reqwest::Url::parse(url) else { return "?".into() };
+        let host = u.host_str().unwrap_or_default();
+        let hardware = host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| !public(ip)) && !self.typed.iter().any(|t| t.eq_ignore_ascii_case(host));
+        if hardware {
+            url.to_string()
+        } else {
+            format!("{}://{host}/…", u.scheme())
+        }
     }
 
     /// Where `url` may be reached: the addresses to connect to, all allowed (a name is resolved here,
@@ -139,12 +173,36 @@ impl Permissions {
         if addrs.is_empty() {
             return Err(format!("{host}: not found"));
         }
+        // The host the user typed: on the Internet, or where the module may go.
+        let typed = self.typed.iter().any(|t| t.eq_ignore_ascii_case(&host)) && addrs.iter().all(|a| public(a.ip()) || self.allows_ip(a.ip(), a.port()));
         // A declared host of the Internet, or a local name whose every address is allowed.
-        if named || addrs.iter().all(|a| self.allows_ip(a.ip(), a.port())) {
+        if named || typed || addrs.iter().all(|a| self.allows_ip(a.ip(), a.port())) {
             Ok(addrs)
         } else {
             Err(format!("{host}: not allowed for this module"))
         }
+    }
+}
+
+/// An address of the Internet: neither this machine, nor a private network, nor a reserved range.
+fn public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            !(v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || o[0] == 0
+                || o[0] >= 240
+                || (o[0] == 100 && (64..128).contains(&o[1])))
+        }
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => public(IpAddr::V4(v4)),
+            // The addresses given out on the Internet (2000::/3).
+            None => (v6.segments()[0] & 0xe000) == 0x2000,
+        },
     }
 }
 
@@ -216,6 +274,8 @@ struct SourceCtx {
     module: Arc<str>,
     /// The source (`None` while its configuration is only checked: its store is then in memory).
     source_id: Option<i64>,
+    /// What this source may reach, when it is more than its module (the host its user typed).
+    permissions: Option<Arc<Permissions>>,
     sink: std::sync::Mutex<Option<Sink>>,
     messages: tokio::sync::mpsc::UnboundedSender<(u32, Vec<u8>)>,
     inbox: Arc<Inbox>,
@@ -356,7 +416,7 @@ impl breezone::module::host::Host for HostState {
     async fn http(&mut self, req: Request) -> Result<Response, String> {
         let started = std::time::Instant::now();
         let r: Result<Response, String> = async {
-            let url = req.url.clone();
+            let url = self.permissions.told(&req.url);
             let r = http(&self.permissions, req).await;
             if let Err(e) = &r {
                 crate::modules::log(&self.ctx.module, "warn", format!("{url}: {e}"));
@@ -571,21 +631,12 @@ impl breezone::module::host::Host for HostState {
                 return Err("this module is not an account".into());
             }
             let update: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&fields).map_err(|e| e.to_string())?;
-            let merge = |fields: &mut serde_json::Map<String, serde_json::Value>| {
-                for (k, v) in &update {
-                    if v.is_null() {
-                        fields.remove(k);
-                    } else {
-                        fields.insert(k.clone(), v.clone());
-                    }
-                }
-            };
             // While it is checked: what it keeps of what was typed (a password made a hash…).
             {
                 let mut checked = self.ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(text) = checked.as_ref() {
                     let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text).unwrap_or_default();
-                    merge(&mut fields);
+                    merge(&mut fields, &update);
                     *checked = Some(serde_json::Value::Object(fields).to_string());
                     return Ok(());
                 }
@@ -594,15 +645,8 @@ impl breezone::module::host::Host for HostState {
             if let Some(k) = update.keys().find(|k| self.permissions.account_fields.contains(k)) {
                 return Err(format!("{k}: a field of the account's form, changed only by the user"));
             }
-            let lock = oauth_lock(&kind);
-            let _one = lock.lock().await;
             let (db, key) = context().ok_or("no account here")?;
-            let row = crate::db::account(&db, &kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
-            let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(&key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
-            let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&secret).map_err(|e| e.to_string())?;
-            merge(&mut fields);
-            let config: serde_json::Value = serde_json::from_str(&row.config).unwrap_or_default();
-            crate::accounts::save_in(&db, &key, &kind, &config, &serde_json::Value::Object(fields), row.expires_at).await.map_err(|e| e.message.en)
+            update_account(&db, &key, &kind, &update).await
         }
         .await;
         self.waited += started.elapsed();
@@ -1031,19 +1075,6 @@ fn watch_mdns(permissions: &Permissions, service: &str, id: u32, messages: tokio
     Ok(Subscription { out, task: task.abort_handle(), peer: None })
 }
 
-/// The group of mDNS (224.0.0.251:5353), shared with the system's responder.
-fn mdns_group() -> std::io::Result<tokio::net::UdpSocket> {
-    use socket2::{Domain, Protocol, Socket, Type};
-    let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
-    socket.set_reuse_address(true)?;
-    #[cfg(unix)]
-    socket.set_reuse_port(true)?;
-    socket.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, 5353)).into())?;
-    socket.join_multicast_v4(&Ipv4Addr::new(224, 0, 0, 251), &Ipv4Addr::UNSPECIFIED)?;
-    socket.set_nonblocking(true)?;
-    tokio::net::UdpSocket::from_std(socket.into())
-}
-
 /// An instance as the modules get it.
 fn mdns_instance(s: &crate::mdns::Service) -> Arc<Vec<u8>> {
     Arc::new(serde_json::json!({"name": s.name, "ip": s.ip.to_string(), "port": s.port, "txt": s.txt}).to_string().into_bytes())
@@ -1061,7 +1092,7 @@ fn mdns_watcher(service: &str) -> tokio::sync::broadcast::Receiver<Arc<Vec<u8>>>
     drop(map);
     let service = service.to_string();
     tokio::spawn(async move {
-        let group = match mdns_group() {
+        let group = match crate::mdns::group() {
             Ok(s) => Some(s),
             Err(e) => {
                 tracing::info!("mdns: the group is not heard ({e}): {service} asked every {} s", MDNS_ASK_DEAF.as_secs());
@@ -1227,6 +1258,30 @@ where
 fn oauth_lock(kind: &str) -> Arc<tokio::sync::Mutex<()>> {
     static LOCKS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> = std::sync::LazyLock::new(Default::default);
     Arc::clone(LOCKS.lock().unwrap_or_else(|e| e.into_inner()).entry(kind.to_string()).or_default())
+}
+
+/// Writes `update` over `fields`; a null removes its field.
+fn merge(fields: &mut serde_json::Map<String, serde_json::Value>, update: &serde_json::Map<String, serde_json::Value>) {
+    for (k, v) in update {
+        if v.is_null() {
+            fields.remove(k);
+        } else {
+            fields.insert(k.clone(), v.clone());
+        }
+    }
+}
+
+/// Changes some of the secret fields of an account already kept.
+pub(crate) async fn update_account(db: &crate::db::Db, key: &crate::crypto::Key, kind: &str, update: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
+    let lock = oauth_lock(kind);
+    let _one = lock.lock().await;
+    let row = crate::db::account(db, kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
+    let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
+    let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&secret).map_err(|e| e.to_string())?;
+    merge(&mut fields, update);
+    let expires = update.get("expires_at").and_then(|v| v.as_i64()).or(row.expires_at);
+    let config: serde_json::Value = serde_json::from_str(&row.config).unwrap_or_default();
+    crate::accounts::save_in(db, key, kind, &config, &serde_json::Value::Object(fields), expires).await.map_err(|e| e.message.en)
 }
 
 /// Trades the refresh token of an account for a new access (and a new refresh token when the
@@ -1418,11 +1473,11 @@ async fn http(permissions: &Permissions, req: Request) -> Result<Response, Strin
     if let Some(body) = req.body {
         r = r.body(body);
     }
-    let mut resp = r.send().await.map_err(|e| chain(&e))?;
+    let mut resp = r.send().await.map_err(|e| chain(&e.without_url()))?;
     let status = resp.status().as_u16();
     let headers = resp.headers().iter().map(|(k, v)| Header { name: k.to_string(), value: String::from_utf8_lossy(v.as_bytes()).into_owned() }).collect();
     let mut body = Vec::new();
-    while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+    while let Some(chunk) = resp.chunk().await.map_err(|e| e.without_url().to_string())? {
         if body.len() + chunk.len() > MAX_BODY {
             return Err("answer too large".into());
         }
@@ -1604,7 +1659,7 @@ impl WasmModule {
         let memory = self.permissions.memory_mb.clamp(1, 64) << 20;
         let limits = StoreLimitsBuilder::new().memory_size(memory).instances(16).trap_on_grow_failure(true).build();
         let state = HostState {
-            permissions: Arc::clone(&self.permissions),
+            permissions: Arc::clone(ctx.permissions.as_ref().unwrap_or(&self.permissions)),
             ctx,
             subscriptions: HashMap::new(),
             next_subscription: 0,
@@ -1733,16 +1788,17 @@ impl WasmModule {
     /// The context of an instance of its own (a probe, a step of an appairage, a query): what its
     /// subscriptions receive goes to its inbox, for `receive`.
     fn one_shot(&self) -> Arc<SourceCtx> {
-        let (ctx, received) = self.context(None);
+        let (ctx, received) = self.context(None, None);
         tokio::spawn(forward(received, Arc::clone(&ctx.inbox)));
         ctx
     }
 
-    fn context(&self, source_id: Option<i64>) -> (Arc<SourceCtx>, tokio::sync::mpsc::UnboundedReceiver<(u32, Vec<u8>)>) {
+    fn context(&self, source_id: Option<i64>, permissions: Option<Arc<Permissions>>) -> (Arc<SourceCtx>, tokio::sync::mpsc::UnboundedReceiver<(u32, Vec<u8>)>) {
         let (messages, received) = tokio::sync::mpsc::unbounded_channel();
         let ctx = SourceCtx {
             module: Arc::clone(&self.id),
             source_id,
+            permissions,
             sink: std::sync::Mutex::new(None),
             messages,
             inbox: Default::default(),
@@ -1770,19 +1826,23 @@ impl WasmModule {
         tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_driver().call_probe(&mut store, host)).await.ok()?.ok()?
     }
 
-    /// Checks the module's own account (`fields`: those of its form, as JSON) before it is kept;
-    /// the fields to keep (an OAuth access renewed during the check comes with them).
-    pub async fn check_account(&self, fields: &str) -> Result<String, DriverError> {
+    /// Checks the module's own account (`fields`: those of its form, as JSON) before it is kept:
+    /// how it went, and the fields to keep. Those matter when it fails too: an OAuth access renewed
+    /// during the check has already replaced the former one.
+    pub async fn check_account(&self, fields: &str) -> (Result<(), DriverError>, String) {
         let ctx = self.one_shot();
         *ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(fields.to_string());
-        let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
-        tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_check(&mut store))
-            .await
-            .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
-            .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?
-            .map_err(from_wit)?;
+        let checked = async {
+            let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
+            tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_check(&mut store))
+                .await
+                .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
+                .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?
+                .map_err(from_wit)
+        }
+        .await;
         let kept = ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        Ok(kept.unwrap_or_else(|| fields.to_string()))
+        (checked, kept.unwrap_or_else(|| fields.to_string()))
     }
 
     /// A query of a service contract (`contract`: "tariff.day_color@1"), in an instance of its own;
@@ -1846,7 +1906,7 @@ impl WasmModule {
     /// A source of this module (`source_id`: the one it is for, `None` while its configuration is
     /// only checked), with its pump: the messages of its subscriptions go to `on-message`.
     pub async fn open(self: &Arc<Self>, source_id: Option<i64>, config: &serde_json::Value, secret: Option<&str>) -> Result<Arc<WasmSource>, DriverError> {
-        let (ctx, received) = self.context(source_id);
+        let (ctx, received) = self.context(source_id, self.permissions.typed(config, secret).map(Arc::new));
         let source =
             Arc::new(WasmSource { module: Arc::clone(self), config: config.to_string(), secret: secret.map(str::to_string), ctx, live: Mutex::new(None), every: self.read_every });
         // Checks the configuration at once, as the native drivers do.
@@ -2290,6 +2350,8 @@ pub async fn loaded(m: &crate::modules::manifest::Manifest, dir: &Path) -> Resul
         let permissions = Permissions {
             lan: net.lan,
             hosts: net.hosts.clone(),
+            typed_hosts: net.typed_hosts.clone(),
+            typed: vec![],
             loopback: LOOPBACK.load(std::sync::atomic::Ordering::SeqCst),
             memory_mb: m.permissions.memory_mb as usize,
             // A module that is an account reads its own.
@@ -2597,6 +2659,51 @@ mod tests {
         let opening = Opening { headers: &[], binary: false, identity: Some((&mine, &my_key)) };
         let internet = Permissions { hosts: vec!["example.com".into()], ..Default::default() };
         assert!(subscribe(&internet, "tls://example.com:443", opening, 5, messages).await.is_err());
+    }
+
+    /// The host its user typed, for that source only: not another host of the Internet, never the
+    /// machine itself, the local network only with `lan`.
+    #[tokio::test]
+    async fn a_source_reaches_the_host_its_user_typed() {
+        let module = Permissions { typed_hosts: vec!["url".into()], ..Default::default() };
+        let typed = |url: &str| module.typed(&serde_json::json!({}), Some(&serde_json::json!({"url": url, "password": "x"}).to_string())).unwrap();
+        let resolve = |p: Permissions, url: &str| {
+            let url = reqwest::Url::parse(url).unwrap();
+            async move { p.resolve(&url).await.map(|_| ()) }
+        };
+        assert_eq!(typed("webcal://Agenda.example.com/a.ics").typed, ["agenda.example.com"]);
+        assert_eq!(typed("agenda.example.com/a.ics").typed, ["agenda.example.com"]);
+        assert!(module.typed(&serde_json::json!({"url": ""}), None).is_none());
+        assert!(resolve(typed("https://localhost/a.ics"), "https://localhost/a.ics").await.is_err(), "the machine itself");
+        assert!(resolve(typed("http://192.168.1.10/a.ics"), "http://192.168.1.10/a.ics").await.is_err(), "the local network without `lan`");
+        assert!(resolve(typed("https://agenda.example.com"), "https://localhost/").await.is_err(), "another host");
+        for (ip, on_internet) in [
+            ("93.184.216.34", true),
+            ("127.0.0.1", false),
+            ("169.254.169.254", false),
+            ("100.64.0.1", false),
+            ("0.0.0.0", false),
+            ("::1", false),
+            ("::ffff:127.0.0.1", false),
+            ("fd00::1", false),
+            ("2606:2800:220:1::1", true),
+        ] {
+            assert_eq!(public(ip.parse().unwrap()), on_internet, "{ip}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_logs_and_the_errors_keep_the_keys_of_the_addresses() {
+        let p = Permissions { hosts: vec!["api.example.com".into()], typed: vec!["192.168.1.9".into()], ..Default::default() };
+        assert_eq!(p.told("https://api.example.com/bot123:SECRET/send?key=SECRET"), "https://api.example.com/…");
+        assert_eq!(p.told("http://192.168.1.9/SECRET.ics"), "http://192.168.1.9/…");
+        assert_eq!(p.told("http://192.168.1.20/status"), "http://192.168.1.20/status");
+        // Nobody listens there.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let p = Permissions { lan: true, loopback: true, ..Default::default() };
+        let req = Request { method: "GET".into(), url: format!("http://127.0.0.1:{port}/SECRET"), headers: vec![], body: None, timeout_ms: 1000, insecure: false };
+        let Err(e) = http(&p, req).await else { panic!("answered") };
+        assert!(!e.contains("SECRET"), "{e}");
     }
 
     #[tokio::test]

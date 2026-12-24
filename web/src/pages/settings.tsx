@@ -34,13 +34,15 @@ import type {
 } from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { dateTime, errorText, relativeTime } from "@/lib/format"
+import { AirzoneCopyCard } from "@/components/airzone-schedules"
 import { PageHeader } from "@/components/app-shell"
 import { InstallationMap } from "@/components/installation-map"
 import { InstallationDialog } from "@/components/installation-dialog"
 import { UpdateTab } from "@/components/update-tab"
 import { HistoryRetention } from "@/components/history-retention"
 import { ConfigTransfer } from "@/components/config-transfer"
-import { RoomsTab } from "@/components/rooms-tab"
+import { ImportCard } from "@/components/import-card"
+import { RoomsCard } from "@/components/rooms-tab"
 import {
   UserAccessEditor,
   userAccessSummary,
@@ -76,7 +78,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AccountsTab } from "@/components/accounts-tab"
 import { useLogout } from "@/lib/use-logout"
 import {
   Select,
@@ -1136,12 +1137,16 @@ function LanguageCard() {
   )
 }
 
-/** The configuration of the Airzone module: its installations and the Airzone account. */
+const AIRZONE_SECTIONS = ["installations", "cloud", "schedules"] as const
+type AirzoneSection = (typeof AIRZONE_SECTIONS)[number]
+
+/** The configuration of the Airzone module: its installations, the Airzone account and the
+ * schedules of its app. */
 function AirzoneConfig({
   section,
   openAccess,
 }: {
-  section: "installations" | "cloud"
+  section: AirzoneSection
   openAccess: string | null
 }) {
   const [value, setValue] = useState<string>(section)
@@ -1150,12 +1155,16 @@ function AirzoneConfig({
       <TabsList className="mb-4">
         <TabsTrigger value="installations">{t("Installations")}</TabsTrigger>
         <TabsTrigger value="cloud">{t("Compte Airzone")}</TabsTrigger>
+        <TabsTrigger value="schedules">{t("Programmations")}</TabsTrigger>
       </TabsList>
       <TabsContent value="installations">
         <InstallationsTab openAccess={openAccess} />
       </TabsContent>
       <TabsContent value="cloud">
         <CloudTab admin />
+      </TabsContent>
+      <TabsContent value="schedules">
+        <AirzoneCopyCard />
       </TabsContent>
     </Tabs>
   )
@@ -1193,7 +1202,7 @@ function HomeSettings({
       ))}
     >
       {part === "general" && <HomeTab />}
-      {part === "rooms" && <RoomsTab />}
+      {part === "rooms" && <RoomsCard />}
       {part === "electricity" && <ElectricityTab />}
     </SideMenu>
   )
@@ -1207,11 +1216,10 @@ export function SettingsPage() {
   const airzone =
     legacy === "cloud" || legacy === "installations"
       ? legacy
-      : params.get("airzone") === "cloud"
-        ? "cloud"
-        : params.get("airzone")
-          ? "installations"
-          : null
+      : params.get("airzone")
+        ? (AIRZONE_SECTIONS.find((x) => x === params.get("airzone")) ??
+          "installations")
+        : null
   const status = useQuery({
     queryKey: ["status"],
     queryFn: api.status,
@@ -1224,13 +1232,15 @@ export function SettingsPage() {
     !status.isPending && serverSettingsApply(chosen, status.data ?? [])
   const manage = admin && applies
   const tabs = settingsTabs(admin, applies)
-  // Nodes and shares are one tab now: the old links lead to it.
+  // Nodes and shares are one tab now, accounts and modules too: the old links lead there.
   const asked =
     params.get("tab") === "nodes" || params.get("tab") === "shares"
       ? "servers"
-      : homePart(params.get("tab"))
-        ? "home"
-        : params.get("tab")
+      : params.get("tab") === "accounts"
+        ? "modules"
+        : homePart(params.get("tab"))
+          ? "home"
+          : params.get("tab")
   const tab =
     airzone && manage
       ? "modules"
@@ -1273,11 +1283,6 @@ export function SettingsPage() {
           </TabsContent>
         )}
         {manage && (
-          <TabsContent value="accounts">
-            <AccountsTab />
-          </TabsContent>
-        )}
-        {manage && (
           <TabsContent value="home">
             <HomeSettings
               part={
@@ -1294,6 +1299,7 @@ export function SettingsPage() {
             <UpdateTab />
             <HistoryRetention />
             <ConfigTransfer />
+            <ImportCard />
           </TabsContent>
         )}
         {applies && (

@@ -113,6 +113,10 @@ async fn the_devices_of_the_modules_are_given_by_type_room_or_device() {
     assert_eq!(s, StatusCode::OK, "{v}");
     let (s, _) = lea.call(Method::POST, &format!("/api/devices/{meter}/actions"), Some(set.clone())).await;
     assert_eq!(s, StatusCode::NOT_FOUND, "a device not given is not revealed");
+    let (s, _) = lea.call(Method::GET, &format!("/api/devices/{meter}/history"), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "nor its history");
+    let (s, _) = lea.call(Method::GET, &format!("/api/devices/{relay}/history"), None).await;
+    assert_eq!(s, StatusCode::OK);
     let (s, _) = lea.call(Method::GET, "/api/energy/live", None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 

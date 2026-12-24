@@ -1,0 +1,29 @@
+{
+  "id": "panasonic",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Panasonic Comfort Cloud", "en": "Panasonic Comfort Cloud", "es": "Panasonic Comfort Cloud"},
+  "description": {
+    "fr": "Les climatiseurs Panasonic de l'appli Comfort Cloud : marche, mode, consigne, ventilation, températures de la pièce et de l'extérieur",
+    "en": "The Panasonic air conditioners of the Comfort Cloud app: on, mode, setpoint, fan speed, room and outdoor temperatures",
+    "es": "Los aires acondicionados Panasonic de la app Comfort Cloud: marcha, modo, consigna, ventilación, temperaturas de la habitación y del exterior"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.0", "environment.sensor@1.0"]},
+  "models": [
+    "Climatiseurs Panasonic reliés à l'appli Comfort Cloud (Wi-Fi intégré ou adaptateur CZ-TACG1)",
+    "Climatiseurs gainables et cassettes Panasonic reliés à l'appli Comfort Cloud"
+  ],
+  "permissions": {
+    "network": {"lan": false, "hosts": ["accsmart.panasonic.com", "authglb.digital.panasonic.com", "*.auth0.com", "itunes.apple.com"]}
+  },
+  "oauth": {"token_url": "https://authglb.digital.panasonic.com/oauth/token"},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic"],
+  "config": [
+    {"name": "email", "type": "string", "label": {"fr": "E-mail du compte Panasonic ID", "en": "Panasonic ID account e-mail", "es": "Correo de la cuenta Panasonic ID"}},
+    {"name": "password", "type": "password", "label": {"fr": "Mot de passe", "en": "Password", "es": "Contraseña"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code de la validation en deux étapes", "en": "Two-step verification code", "es": "Código de la verificación en dos pasos"}}
+  ]
+}

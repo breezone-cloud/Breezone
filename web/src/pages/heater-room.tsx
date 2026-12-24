@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { ArrowLeft, Droplet, Flame } from "lucide-react"
-import { api, type DeviceView } from "@/lib/api"
+import { api, currentUser, type DeviceView } from "@/lib/api"
 import { brand } from "@/lib/brands"
 import { dateTime, formatTemp, stateNumber, time, watts } from "@/lib/format"
 import { locale, t, tn } from "@/lib/i18n"
@@ -18,6 +18,9 @@ import {
   HoldFlag,
   useHeaterModes,
 } from "@/components/heaters"
+import { ComfortPlanCard } from "@/components/comfort-plan"
+import { HeaterModeBand } from "@/components/heater-mode-band"
+import { EditHeaterRoom } from "@/components/heater-room-edit"
 import { RoomWindowCard } from "@/components/shedding"
 import { roomHold, useHolds, useShedding } from "@/lib/shedding"
 import {
@@ -179,7 +182,10 @@ const chartConfig = {
   room_temp: { label: t("Température"), color: "var(--heat)" },
 } satisfies ChartConfig
 
-/** The temperature of the room over a period: the mean of what its heaters read, else its sensors. */
+/**
+ * The temperature of the room over a period (the mean of what its heaters read, else its sensors),
+ * and the modes its heaters were in.
+ */
 function RoomHistory({
   room,
   devices,
@@ -199,18 +205,27 @@ function RoomHistory({
   )
   const field = heaters.length ? "room_temp" : "temperature"
   const readers = heaters.length ? heaters : sensors
+  // Its heaters too when sensors read the temperature: they tell their modes.
+  const asked = heaters.length ? room.heaters : [...sensors, ...room.heaters]
   const histories = useQueries({
-    queries: readers.map((d) => ({
+    queries: asked.map((d) => ({
       queryKey: ["device-history-over", d.id, period],
       queryFn: () =>
         api.deviceHistoryOver(d.id, PERIOD_HOURS[period], bucketFor(period)),
       refetchInterval: 5 * 60_000,
     })),
   })
-  if (readers.length === 0) return null
+  const modes = room.heaters.map((d) => ({
+    id: d.id,
+    name: d.name,
+    modes: histories[asked.indexOf(d)]?.data?.modes ?? [],
+  }))
+  const periods = modes.flatMap((h) => h.modes)
+  if (readers.length === 0 && periods.length === 0) return null
   const byTs = new Map<number, number[]>()
-  for (const h of histories)
-    for (const [ts, v] of h.data?.series[field] ?? [])
+  for (const d of readers)
+    for (const [ts, v] of histories[asked.indexOf(d)]?.data?.series[field] ??
+      [])
       byTs.set(ts, [...(byTs.get(ts) ?? []), v])
   const data = [...byTs.entries()]
     .sort((a, b) => a[0] - b[0])
@@ -218,6 +233,13 @@ function RoomHistory({
       ts,
       room_temp: v.reduce((a, b) => a + b, 0) / v.length,
     }))
+  // The curve and the band share their time axis.
+  const starts = data.length > 1 ? [data[0].ts] : periods.map((p) => p.since)
+  const from = Math.min(...starts)
+  const until = Math.max(
+    ...data.slice(-1).map((p) => p.ts),
+    ...periods.map((p) => p.until)
+  )
   const loading = histories.some((h) => h.isLoading)
   const tick = (ts: number) =>
     period === "24h"
@@ -247,7 +269,7 @@ function RoomHistory({
       <CardContent>
         {loading ? (
           <Skeleton className="h-64 w-full" />
-        ) : data.length < 2 ? (
+        ) : data.length < 2 && periods.length > 0 ? null : data.length < 2 ? (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
             {t(
               "Pas encore assez de relevés : ils s'accumulent toutes les 5 minutes."
@@ -263,7 +285,7 @@ function RoomHistory({
               <XAxis
                 dataKey="ts"
                 type="number"
-                domain={["dataMin", "dataMax"]}
+                domain={[from, until]}
                 scale="time"
                 tickFormatter={tick}
                 tickLine={false}
@@ -297,6 +319,9 @@ function RoomHistory({
             </LineChart>
           </ChartContainer>
         )}
+        {!loading && (
+          <HeaterModeBand heaters={modes} from={from} until={until} />
+        )}
       </CardContent>
     </Card>
   )
@@ -312,6 +337,9 @@ function RoomDetail({
   const mode: HeaterMode | null = sharedMode(room.heaters)
   const tone = mode && mode !== "off" ? HEATER_MODE_TONE[mode] : null
   const { temp, humidity, power } = roomReadings(room, devices)
+  // One on its own schedule is left to it: another tells what is planned.
+  const planned =
+    room.heaters.find((d) => heaterMode(d) !== "schedule") ?? room.heaters[0]
   const hold = roomHold(room.heaters, useHolds())
   const rule = useShedding().data?.windows.find(
     (w) => w.room_id === room.room?.id
@@ -384,6 +412,7 @@ function RoomDetail({
       </Card>
       <div className="flex flex-col gap-6">
         <RoomModes room={room} />
+        <ComfortPlanCard device={planned} />
         <RoomWindowCard roomId={room.room?.id ?? null} devices={devices} />
         <RoomHeaters room={room} />
         <RoomHistory room={room} devices={devices} />
@@ -420,6 +449,9 @@ export function HeaterRoomPage() {
             )}
           </div>
         </div>
+        {room && currentUser()?.role === "admin" && (
+          <EditHeaterRoom room={room} />
+        )}
       </div>
       {devices.isLoading || !rooms ? (
         <Skeleton className="h-96 rounded-3xl" />

@@ -1,6 +1,7 @@
 //! Moving a home from another box: a backup is sent as it is, read on the way and kept in memory
 //! for the report. Nothing is written in Breezone at this step.
 
+use super::radio_state::{self, Containers};
 use crate::auth::AdminUser;
 use crate::error::{ApiError, ApiResult};
 use crate::import::homeassistant::ReadError;
@@ -12,7 +13,7 @@ use axum::extract::{Path, Query, Request, State};
 use axum::http::StatusCode;
 use axum::Json;
 use futures_util::StreamExt;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 /// The header that carries the key of an encrypted backup (never in the address, which is logged).
@@ -21,6 +22,19 @@ pub const KEY_HEADER: &str = "breezone-backup-key";
 #[derive(Deserialize)]
 pub struct AnalyzeQuery {
     source: Source,
+}
+
+/// The report, and whether the radio containers it calls for are there.
+#[derive(Serialize)]
+pub struct Told {
+    #[serde(flatten)]
+    report: Report,
+    containers: Containers,
+}
+
+async fn told(state: &AppState, report: Report) -> ApiResult<Json<Told>> {
+    let containers = radio_state::of(state, (&report.radios).into()).await?;
+    Ok(Json(Told { report, containers }))
 }
 
 fn read_error(e: ReadError) -> ApiError {
@@ -63,7 +77,7 @@ fn read_error(e: ReadError) -> ApiError {
 
 /// `POST /api/import/analyze?source=homeassistant`: the backup as the body, its key (if any) in
 /// `Breezone-Backup-Key`. Reads it and gives the report.
-pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser, Query(q): Query<AnalyzeQuery>, request: Request) -> ApiResult<Json<Report>> {
+pub async fn analyze(State(state): State<AppState>, AdminUser(admin): AdminUser, Query(q): Query<AnalyzeQuery>, request: Request) -> ApiResult<Json<Told>> {
     let key = request.headers().get(KEY_HEADER).map(|v| Zeroizing::new(String::from_utf8_lossy(v.as_bytes()).trim().to_string())).filter(|k| !k.is_empty());
     let (tx, rx) = tokio::sync::mpsc::channel::<std::io::Result<axum::body::Bytes>>(8);
     let reading = tokio::task::spawn_blocking(move || match q.source {
@@ -73,6 +87,7 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
     let mut body = request.into_body().into_data_stream();
     let mut sent = 0u64;
     let mut too_large = false;
+    let mut wanted = true;
     while let Some(chunk) = body.next().await {
         let chunk = chunk.map_err(|e| std::io::Error::other(e.to_string()));
         if let Ok(c) = &chunk {
@@ -83,10 +98,16 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
                 break;
             }
         }
-        // The reader is done (it has what it needs, or gave up): the rest is not read.
-        if tx.send(chunk).await.is_err() {
-            break;
+        // The reader gave up (a wrong key): the rest is let go by. A browser cut while it sends
+        // tells of a lost connection, never of the answer.
+        if chunk.is_err() || !wanted {
+            if chunk.is_err() {
+                let _ = tx.send(chunk).await;
+                break;
+            }
+            continue;
         }
+        wanted = tx.send(chunk).await.is_ok();
     }
     drop(tx);
 
@@ -97,10 +118,10 @@ pub async fn analyze(State(_state): State<AppState>, AdminUser(admin): AdminUser
     let home = home.map_err(read_error)?;
     let report = report::build(String::new(), q.source, &home);
     let id = imp::keep(admin.id, q.source, home);
-    Ok(Json(Report { id, ..report }))
+    told(&state, Report { id, ..report }).await
 }
 
-fn gone() -> ApiError {
+pub(super) fn gone() -> ApiError {
     ApiError::not_found(crate::text!(
         "Cette lecture a expiré : envoyez la sauvegarde à nouveau",
         "This reading has expired: send the backup again",
@@ -109,8 +130,9 @@ fn gone() -> ApiError {
 }
 
 /// `GET /api/import/{id}`: the report again.
-pub async fn report(AdminUser(admin): AdminUser, Path(id): Path<String>) -> ApiResult<Json<Report>> {
-    imp::with(admin.id, &id, |s| report::build(id.clone(), s.source, &s.home)).map(Json).ok_or_else(gone)
+pub async fn report(State(state): State<AppState>, AdminUser(admin): AdminUser, Path(id): Path<String>) -> ApiResult<Json<Told>> {
+    let report = imp::with(admin.id, &id, |s| report::build(id.clone(), s.source, &s.home)).ok_or_else(gone)?;
+    told(&state, report).await
 }
 
 /// `DELETE /api/import/{id}`: forgets what was read (its secrets with it).

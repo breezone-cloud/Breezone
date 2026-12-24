@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-fcm"
+version = "1.0.0"
+edition.workspace = true
+description = "The notifications an app receives through the push service of Google, for the modules (Ring, Blink)"
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+base64 = "0.23.1"
+getrandom = "0.4.3"
+hkdf = "0.12"
+p256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdh"] }
+sha2 = "0.10"
+
+[lints]
+workspace = true

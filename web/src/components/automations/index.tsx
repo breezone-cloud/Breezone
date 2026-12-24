@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query"
 import { usePrice, useTariff } from "@/components/electricity/hooks"
 import { ArrowUpDown, BookOpen, Plus } from "lucide-react"
 import type { Automation, AutomationInput } from "@/lib/api"
-import { api, currentUser, isDeviceAction } from "@/lib/api"
+import { api, currentUser, isComfortAction, isDeviceAction } from "@/lib/api"
+import { comfortDevices } from "@/lib/comfort"
+import { useComfortProfiles } from "@/components/comfort-plan"
 import { ruleDevices } from "@/lib/automation-devices"
 import { t } from "@/lib/i18n"
 import {
@@ -17,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { AutomationEditor, inputOf } from "./editor"
 import type { Home } from "./fields"
 import { AutomationCard, AutomationsBar, UnreadableAutomations } from "./list"
+import type { Recipe } from "./recipes"
 import { RecipesDialog, blank, recipes } from "./recipes"
 import { groupMembers } from "./steps"
 import { PrioritiesDialog } from "./priorities"
@@ -53,7 +56,9 @@ export function AutomationsSection() {
     queryKey: ["charge-profiles"],
     queryFn: api.chargeProfiles,
   })
+  const comfortProfiles = useComfortProfiles()
   const { installations } = useChosenInstallations()
+  const all = useQuery({ queryKey: ["status"], queryFn: api.status }).data ?? []
   const goes = useGoesWithChosen()
   const admin = currentUser()?.role === "admin"
   const [editing, setEditing] = useState<{
@@ -61,7 +66,8 @@ export function AutomationsSection() {
     initial: AutomationInput
     nonce: number
   } | null>(null)
-  const [choosing, setChoosing] = useState(false)
+  // The recipes: their list, or the form of one.
+  const [choosing, setChoosing] = useState<{ start?: Recipe } | null>(null)
   const [ranking, setRanking] = useState(false)
 
   const editable = new Set(
@@ -86,6 +92,11 @@ export function AutomationsSection() {
   // (as the server allows).
   const known = new Set((devices.data ?? []).map((d) => d.id))
   const knownScenes = new Set((routines.data ?? []).map((r) => r.id))
+  const climate = comfortDevices(shown, all)
+  const drivesClimate = (room_id: number | null) =>
+    climate.every(
+      (d) => (room_id !== null && d.room_id !== room_id) || drivable.has(d.id)
+    )
   const home: Home = {
     devices: shown,
     known,
@@ -96,7 +107,9 @@ export function AutomationsSection() {
       r.actions.every((x) =>
         isDeviceAction(x)
           ? drivable.has(x.device_id)
-          : editable.has(x.installation_id)
+          : isComfortAction(x)
+            ? drivesClimate(x.comfort.room_id)
+            : editable.has(x.installation_id)
       )
     ),
     roles: live.data?.roles ?? {
@@ -144,6 +157,8 @@ export function AutomationsSection() {
       id: p.id,
       name: p.name,
     })),
+    comfortProfiles: comfortProfiles.data ?? [],
+    comfortDevices: climate.filter((d) => drivable.has(d.id)),
   }
   const steps = (a: Automation) => [
     ...a.actions,
@@ -164,7 +179,9 @@ export function AutomationsSection() {
           : s.kind === "scene"
             ? home.scenes.some((r) => r.id === s.routine_id) ||
               !knownScenes.has(s.routine_id)
-            : true
+            : s.kind === "comfort"
+              ? drivesClimate(s.room_id)
+              : true
     )
   const ready = devices.isSuccess && traits.isSuccess && routines.isSuccess
   const canCreate = ready && (drivable.size > 0 || home.scenes.length > 0)
@@ -181,7 +198,8 @@ export function AutomationsSection() {
     asked !== handled &&
     ready &&
     automations.isSuccess &&
-    chargeProfiles.isSuccess
+    chargeProfiles.isSuccess &&
+    !comfortProfiles.isPending
   ) {
     setHandled(asked)
     const id = Number(params.get("automation"))
@@ -191,6 +209,7 @@ export function AutomationsSection() {
       .split("-")
       .map(Number)
     if (rule && canEdit(rule)) open(inputOf(rule), rule.id)
+    else if (recipe?.setup) setChoosing({ start: recipe })
     else if (recipe) open(recipe.rule)
     else if (padDevice && padButton)
       open({
@@ -227,7 +246,7 @@ export function AutomationsSection() {
                 <ArrowUpDown /> {t("Priorités")}
               </Button>
             )}
-            <Button variant="outline" onClick={() => setChoosing(true)}>
+            <Button variant="outline" onClick={() => setChoosing({})}>
               <BookOpen /> {t("Recettes")}
             </Button>
             <Button onClick={() => open(blank(home))}>
@@ -287,9 +306,10 @@ export function AutomationsSection() {
       {choosing && (
         <RecipesDialog
           home={home}
-          onClose={() => setChoosing(false)}
+          start={choosing.start}
+          onClose={() => setChoosing(null)}
           onPick={(rule) => {
-            setChoosing(false)
+            setChoosing(null)
             open(rule)
           }}
         />
@@ -308,6 +328,7 @@ export function AutomationsSection() {
 }
 
 export {
+  ComfortPick,
   DeviceActionEditor,
   StepActionEditor,
   deviceStep,
@@ -321,5 +342,5 @@ export {
   newDeviceAction,
 } from "./steps"
 export { Pick } from "./fields"
-export type { Option } from "./fields"
+export type { ComfortHome, Option } from "./fields"
 export { DaysPicker } from "./fields"

@@ -325,12 +325,12 @@ fn found_product(m: &'static Manifest, host: &str, port: u16, said: &serde_json:
         brand: m.id.as_str(),
         driver: m.id.as_str(),
         model: text("model").unwrap_or_else(|| m.name.fr.clone()),
-        host: text("host").filter(|h| h.split(':').next() == host.split(':').next()).unwrap_or_else(|| host.to_string()),
+        host: text("host").filter(|h| crate::discovery::ip_of(h) == crate::discovery::ip_of(host)).unwrap_or_else(|| host.to_string()),
         port: said["port"].as_u64().and_then(|p| u16::try_from(p).ok()).unwrap_or(port),
         mac: text("mac"),
         device_id: text("device_id"),
         firmware: text("firmware"),
-        note: text("note"),
+        note: text("note").map(|n| crate::i18n::note(&n)),
         supported: said["supported"].as_bool().unwrap_or(true),
         flags: said["flags"].as_u64().and_then(|f| u32::try_from(f).ok()).unwrap_or(0),
         install: None,
@@ -468,6 +468,7 @@ mod tests {
         // Moving a home from another box: which module takes over each of its integrations, known
         // before the module is installed (to say it is to be installed).
         ("import/mapping.rs", "the modules of the integrations of another box"),
+        ("import/access.rs", "how each integration of another box keeps its address and its access"),
     ];
 
     /// The core names no module but Airzone: what a module is, does and needs is in its manifest.
@@ -516,6 +517,17 @@ mod tests {
             "permissions": {"network": {"lan": false, "hosts": []}}
         });
         super::Manifest::parse(&json.to_string()).unwrap()
+    }
+
+    #[cfg(feature = "wasm")]
+    #[test]
+    fn the_address_a_module_gives_is_kept_on_the_host_that_answered() {
+        let m: &'static super::Manifest = Box::leak(Box::new(service("zz_found")));
+        let host = |said: &str| super::found_product(m, "192.168.1.60", 1900, &serde_json::json!({"host": said})).host;
+        for said in ["192.168.1.60:2020", "http://192.168.1.60:49152/description.xml"] {
+            assert_eq!(host(said), said);
+        }
+        assert_eq!(host("http://192.168.1.61:49152/description.xml"), "192.168.1.60");
     }
 
     async fn db(name: &str) -> crate::db::Db {

@@ -1,0 +1,57 @@
+{
+  "id": "dlna",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "DLNA · UPnP",
+    "es": "DLNA · UPnP",
+    "fr": "DLNA · UPnP"
+  },
+  "description": {
+    "en": "DLNA and UPnP speakers, amplifiers and players of any brand, on the local network: playback, volume, what plays, and music sent by Breezone",
+    "es": "Altavoces, amplificadores y reproductores DLNA y UPnP de cualquier marca, en la red local: reproducción, volumen, lo que suena y música enviada por Breezone",
+    "fr": "Enceintes, amplis et lecteurs DLNA et UPnP de toute marque, sur le réseau local : lecture, volume, morceau en cours et musique envoyée par Breezone"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12"
+    ]
+  },
+  "models": [
+    "DLNA DMR, UPnP MediaRenderer"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address, or the address of its UPnP description (http://…/description.xml)",
+        "es": "Dirección IP, o la de su descripción UPnP (http://…/description.xml)",
+        "fr": "Adresse IP, ou celle de sa description UPnP (http://…/description.xml)"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 1900,
+        "hello": "4d2d534541524348202a20485454502f312e310d0a484f53543a203233392e3235352e3235352e3235303a313930300d0a4d414e3a2022737364703a646973636f766572220d0a4d583a20310d0a53543a2075726e3a736368656d61732d75706e702d6f72673a6465766963653a4d6564696152656e64657265723a310d0a0d0a"
+      }
+    ]
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 10,
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

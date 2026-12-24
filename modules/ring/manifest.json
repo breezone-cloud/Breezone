@@ -1,0 +1,41 @@
+{
+  "id": "ring",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Ring", "en": "Ring", "es": "Ring"},
+  "description": {
+    "fr": "Les sonnettes, caméras, carillons et interphones de l'appli Ring : sonnerie et mouvement en temps réel, image, projecteur, sirène, ouverture de la porte",
+    "en": "The doorbells, cameras, chimes and intercoms of the Ring app: rings and motion in real time, picture, floodlight, siren, door opening",
+    "es": "Los timbres, cámaras, carillones e interfonos de la app Ring: timbre y movimiento en tiempo real, imagen, foco, sirena, apertura de la puerta"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.9"},
+  "provides": {"traits": ["camera@1.0", "button@1.0", "light@1.0", "generic.switch@1.0", "generic.number@1.0", "generic.sensor@1.0", "lock@1.0"]},
+  "models": [
+    "Sonnettes Ring (sur batterie et filaires)",
+    "Caméras Ring Indoor, Outdoor, Stick Up, Spotlight et Floodlight",
+    "Ring Chime et Chime Pro",
+    "Ring Intercom"
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "oauth.ring.com",
+        "api.ring.com",
+        "app-snaps.ring.com",
+        "android.clients.google.com",
+        "firebaseinstallations.googleapis.com",
+        "fcmregistrations.googleapis.com",
+        "mtalk.google.com"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "cloud": true,
+  "optional_calls": ["listen", "picture", "diagnostic"],
+  "config": [
+    {"name": "email", "type": "string", "label": {"fr": "E-mail du compte Ring", "en": "Ring account e-mail", "es": "Correo de la cuenta Ring"}},
+    {"name": "password", "type": "password", "label": {"fr": "Mot de passe", "en": "Password", "es": "Contraseña"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code reçu (laissez vide la première fois)", "en": "Code received (leave empty the first time)", "es": "Código recibido (vacío la primera vez)"}}
+  ]
+}

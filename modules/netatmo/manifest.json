@@ -1,6 +1,6 @@
 {
   "id": "netatmo",
-  "version": "1.2.0",
+  "version": "1.3.0-beta.1",
   "name": {
     "en": "Netatmo · Legrand (cloud)",
     "es": "Netatmo · Legrand (cloud)",
@@ -25,13 +25,16 @@
       "camera@1.0",
       "sensor.contact@1.0",
       "sensor.smoke@1.0",
-      "climate.heater@1.0"
+      "climate.heater@1.0",
+      "generic.select@1.0"
     ]
   },
   "models": [
     "Legrand Home + Control",
     "Legrand Ecocompteur",
-    "Netatmo Thermostat, vannes",
+    "Netatmo Thermostat, thermostat modulant, vannes",
+    "BTicino Smarther, thermostat BTicino MyHome",
+    "Netatmo Contrôleur de climatisation",
     "Netatmo Station météo, Home Coach",
     "Netatmo Caméras, sonnette, détecteurs d'ouverture",
     "Netatmo Détecteurs de fumée et de monoxyde de carbone",

@@ -6,8 +6,6 @@ import com.breezone.app.resources.demo_group_upstairs
 import com.breezone.app.resources.demo_home
 import com.breezone.app.resources.demo_routine_evening
 import com.breezone.app.resources.demo_routine_leaving
-import com.breezone.app.resources.demo_schedule_night
-import com.breezone.app.resources.demo_schedule_wake
 import com.breezone.app.resources.demo_unavailable
 import com.breezone.app.resources.demo_workshop
 import com.breezone.app.resources.demo_zone_bedroom1
@@ -36,11 +34,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.getString
 import kotlin.math.PI
@@ -81,8 +78,6 @@ object DemoServer {
     private var installations: List<Installation>? = null
     private var routines = mutableListOf<Routine>()
     private var nextRoutineId = 3L
-    private var schedules = mutableListOf<AirzoneSchedule>()
-    private var nextScheduleId = 3L
 private val dashboards = mutableMapOf<String, DashboardLayout>()
     private val user = User(1, "demo", "admin")
 
@@ -131,18 +126,6 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
                 Action(1, 1, 1, on = true, setpoint = 21.0), Action(1, 1, 3, on = true, setpoint = 19.0),
             )),
         )
-        schedules = mutableListOf(
-            AirzoneSchedule(
-                cloudId = "demo-1", installation = list[0].name, installationId = 1, id = "1",
-                name = getString(Res.string.demo_schedule_wake), days = listOf(1, 2, 3, 4, 5), time = "06:30",
-                zones = listOf(ScheduleZone(1, 3), ScheduleZone(1, 4)), action = ZoneCommand(on = true, setpoint = 19.5),
-            ),
-            AirzoneSchedule(
-                cloudId = "demo-1", installation = list[0].name, installationId = 1, id = "2",
-                name = getString(Res.string.demo_schedule_night), days = (1..7).toList(), time = "23:00",
-                zones = listOf(ScheduleZone(1, 1), ScheduleZone(1, 2)), action = ZoneCommand(on = false),
-            ),
-        )
         installations = list
         return list
     }
@@ -151,6 +134,13 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
         val (inst, system, zone) = Triple(a.installationId ?: return false, a.systemId ?: return false, a.zoneId ?: return false)
         return apply(inst, system, zone, ZoneCommand(on = a.on, setpoint = a.setpoint, mode = a.mode)) != null
     }
+
+    /** The zones on take the heating of the profile; what is off stays off. */
+    private fun applyComfort(profile: ComfortProfile?): List<ActionResult> =
+        installations.orEmpty().firstOrNull()?.zones.orEmpty().filter { it.on }.mapNotNull { z ->
+            val degrees = profile?.heat?.doubleOrNull ?: return@mapNotNull null
+            ActionResult(apply(z.installationId, z.systemId, z.zoneId, ZoneCommand(setpoint = degrees)) != null)
+        }
 
     /** Applies a command to a zone (the mode applies to the whole system, as on Airzone). */
     private fun apply(installationId: Long, systemId: Long, zoneId: Long, cmd: ZoneCommand): Zone? {
@@ -334,9 +324,9 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
                 when {
                     parts.size == 4 && parts[3] == "run" -> {
                         val r = routines[index]
-                        val results = r.actions.filter { it.delayMinutes == null }.map { a ->
+                        val results = r.actions.filter { it.delayMinutes == null && it.comfort == null }.map { a ->
                             ActionResult(applyZone(a))
-                        }
+                        } + r.actions.mapNotNull { it.comfort }.flatMap { applyComfort(DemoComfort.profile(it.profileId)) }
                         routines[index] = r.copy(lastRunAt = now())
                         ok(RunResult.serializer(), RunResult(results))
                     }
@@ -352,45 +342,15 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
                     else -> ok(Routine.serializer(), routines[index])
                 }
             }
-            path == "/api/airzone/schedules" && request.method == HttpMethod.Get -> scope.schedulesState()
-            path == "/api/airzone/schedules" && request.method == HttpMethod.Post -> {
-                val input = FzJson.decodeFromString(AirzoneScheduleInput.serializer(), body(request))
-                val inst = list.firstOrNull { "demo-${it.id}" == input.cloudId }
-                schedules += AirzoneSchedule(
-                    cloudId = input.cloudId.orEmpty(), installation = inst?.name.orEmpty(), installationId = inst?.id,
-                    id = (nextScheduleId++).toString(), name = input.name, enabled = input.enabled, days = input.days,
-                    time = input.time, zones = input.zones, action = input.action,
-                )
-                scope.schedulesState()
+            path == "/api/comfort/apply" -> {
+                val profile = DemoComfort.profile(FzJson.decodeFromString(ComfortCommand.serializer(), body(request)).profileId)
+                ok(RunResult.serializer(), RunResult(applyComfort(profile)))
             }
-            parts.size >= 5 && parts[1] == "airzone" && parts[2] == "schedules" -> {
-                val index = schedules.indexOfFirst { it.cloudId == parts[3] && it.id == parts[4] }
-                if (index < 0) return@withLock json("""{"error":"schedule not found"}""", HttpStatusCode.NotFound)
-                when {
-                    parts.size == 6 && parts[5] == "enabled" -> {
-                        val enabled = FzJson.parseToJsonElement(body(request)).jsonObject["enabled"]?.jsonPrimitive?.booleanOrNull ?: true
-                        schedules[index] = schedules[index].copy(enabled = enabled)
-                    }
-                    request.method == HttpMethod.Put -> {
-                        val input = FzJson.decodeFromString(AirzoneScheduleInput.serializer(), body(request))
-                        schedules[index] = schedules[index].copy(
-                            name = input.name, enabled = input.enabled, days = input.days, time = input.time,
-                            zones = input.zones, action = input.action,
-                        )
-                    }
-                    request.method == HttpMethod.Delete -> schedules.removeAt(index)
-                }
-                scope.schedulesState()
-            }
+            path.startsWith("/api/comfort/") || (parts.size == 4 && parts[1] == "devices" && parts[3] == "comfort") ->
+                DemoComfort.handle(path, request.method) { body(request) }?.let { json(it) } ?: unavailable()
             else -> DemoModules.handle(path, { request.url.parameters[it] }, { body(request) })
                 ?.let { json(it) }
                 ?: unavailable()
         }
     }
-
-    private fun MockRequestHandleScope.schedulesState() = respond(
-        FzJson.encodeToString(SchedulesState.serializer(), SchedulesState(lastSync = now(), account = true, schedules = schedules)),
-        HttpStatusCode.OK,
-        headersOf("Content-Type", "application/json"),
-    )
 }

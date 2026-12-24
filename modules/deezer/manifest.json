@@ -1,6 +1,6 @@
 {
   "id": "deezer",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "name": {"en": "Deezer", "es": "Deezer", "fr": "Deezer"},
   "description": {
     "en": "The music of Deezer: its charts, a search, and the public playlists, albums and favourite tracks of a profile, played on the Sonos speakers where Deezer is linked. The account asks only for a profile, optional",
@@ -16,6 +16,7 @@
   "cloud": true,
   "optional_calls": ["browse"],
   "config": [
-    {"name": "user", "type": "string", "optional": true, "label": {"fr": "Profil Deezer (lien ou numéro, facultatif)", "en": "Deezer profile (link or number, optional)", "es": "Perfil de Deezer (enlace o número, opcional)"}}
+    {"name": "user", "type": "string", "optional": true, "label": {"fr": "Lien de votre profil Deezer (facultatif)", "en": "Link of your Deezer profile (optional)", "es": "Enlace de su perfil de Deezer (opcional)"},
+     "help": {"fr": "Ni e-mail ni mot de passe. Sur deezer.com, ouvrez votre profil et copiez l'adresse de la page : https://www.deezer.com/fr/profile/123. Vide : les classements et la recherche seulement.", "en": "No e-mail, no password. On deezer.com, open your profile and copy the address of the page: https://www.deezer.com/en/profile/123. Empty: only the charts and the search.", "es": "Ni correo ni contraseña. En deezer.com, abra su perfil y copie la dirección de la página: https://www.deezer.com/es/profile/123. Vacío: solo las listas de éxitos y la búsqueda."}}
   ]
 }

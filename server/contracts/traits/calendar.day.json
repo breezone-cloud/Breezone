@@ -1,0 +1,36 @@
+{
+  "trait": "calendar.day",
+  "version": 1,
+  "revision": 0,
+  "label": { "fr": "Jours fériés et vacances", "en": "Public and school holidays", "es": "Festivos y vacaciones" },
+  "state": [
+    { "name": "name", "type": "string", "optional": true, "history": false, "label": { "fr": "Aujourd'hui", "en": "Today", "es": "Hoy" } },
+    { "name": "day_off", "type": "bool", "history": false, "label": { "fr": "Week-end ou jour férié", "en": "Weekend or public holiday", "es": "Fin de semana o festivo" } },
+    { "name": "public_holiday", "type": "bool", "history": false, "label": { "fr": "Jour férié", "en": "Public holiday", "es": "Festivo" } },
+    { "name": "school_holiday", "type": "bool", "optional": true, "history": false, "label": { "fr": "Vacances scolaires", "en": "School holidays", "es": "Vacaciones escolares" } },
+    { "name": "day_off_tomorrow", "type": "bool", "history": false, "label": { "fr": "Demain : week-end ou jour férié", "en": "Tomorrow: weekend or public holiday", "es": "Mañana: fin de semana o festivo" } },
+    { "name": "public_holiday_tomorrow", "type": "bool", "history": false, "label": { "fr": "Demain : jour férié", "en": "Tomorrow: public holiday", "es": "Mañana: festivo" } },
+    { "name": "school_holiday_tomorrow", "type": "bool", "optional": true, "history": false, "label": { "fr": "Demain : vacances scolaires", "en": "Tomorrow: school holidays", "es": "Mañana: vacaciones escolares" } },
+    { "name": "days_to_school_holiday", "type": "integer", "optional": true, "history": false, "label": { "fr": "Jours avant les vacances scolaires", "en": "Days before the school holidays", "es": "Días hasta las vacaciones escolares" } }
+  ],
+  "actions": [],
+  "ui": {
+    "kind": "other",
+    "primary": "day_off",
+    "card": [
+      {"widget": "value", "field": "name"},
+      {"widget": "value", "field": "public_holiday"},
+      {"widget": "value", "field": "school_holiday"}
+    ],
+    "detail": [
+      {"widget": "value", "field": "name"},
+      {"widget": "value", "field": "day_off"},
+      {"widget": "value", "field": "public_holiday"},
+      {"widget": "value", "field": "school_holiday"},
+      {"widget": "value", "field": "day_off_tomorrow"},
+      {"widget": "value", "field": "public_holiday_tomorrow"},
+      {"widget": "value", "field": "school_holiday_tomorrow"},
+      {"widget": "value", "field": "days_to_school_holiday"}
+    ]
+  }
+}

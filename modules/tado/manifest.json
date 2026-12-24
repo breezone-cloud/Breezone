@@ -1,0 +1,23 @@
+{
+  "id": "tado",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "tado°", "en": "tado°", "es": "tado°"},
+  "description": {
+    "fr": "Les pièces, l'eau chaude et les climatiseurs pilotés par tado° (V3+ et X), par le compte tado°, relié par un code",
+    "en": "The rooms, hot water and air conditioners driven by tado° (V3+ and X), through the tado° account, linked with a code",
+    "es": "Las habitaciones, el agua caliente y los aires acondicionados controlados por tado° (V3+ y X), con la cuenta tado°, vinculada con un código"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.1", "generic.switch@1.0", "generic.button@1.0"]},
+  "models": [
+    "tado° V2, V3 et V3+ : thermostats, têtes de radiateur, contrôle de climatisation (compte tado°)",
+    "tado° X : thermostats et têtes de radiateur (compte tado°)"
+  ],
+  "permissions": {"network": {"lan": false, "hosts": ["login.tado.com", "my.tado.com", "hops.tado.com"]}},
+  "oauth": {"token_url": "https://login.tado.com/oauth2/token"},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic"],
+  "config": []
+}

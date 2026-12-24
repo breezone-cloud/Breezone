@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -46,6 +47,7 @@ const KNOWN = new Set([
   "color",
   "remote",
   "buttons",
+  "text",
 ])
 
 type Piece = {
@@ -216,6 +218,7 @@ function PieceControl({
   const name = label(field, widget.field ?? widget.action ?? "")
   const [draft, setDraft] = useState<number | null>(null)
   const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState("")
 
   switch (kind) {
     case "remote": {
@@ -401,6 +404,43 @@ function PieceControl({
         >
           {action?.label[lang()] ?? widget.action}
         </Button>
+      )
+    }
+    case "text": {
+      const action = trait.actions.find((a) => a.name === widget.action)
+      const param = action?.params.find((p) => p.name === widget.param)
+      const hint = label(param, name)
+      const text = typed.trim()
+      return (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!text || disabled || !widget.param) return
+            act.mutate(
+              { [widget.param]: text },
+              { onSuccess: () => setTyped("") }
+            )
+          }}
+        >
+          <Input
+            className="min-w-0 flex-1"
+            value={typed}
+            maxLength={500}
+            placeholder={hint}
+            aria-label={hint}
+            disabled={!d.can_control || !d.available}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            disabled={disabled || !text}
+          >
+            {action?.label[lang()] ?? widget.action}
+          </Button>
+        </form>
       )
     }
     case "color":

@@ -27,6 +27,8 @@ import {
   PERIOD_LABEL,
   periodsFor,
 } from "@/lib/periods"
+import { CardGrid } from "@/components/card-grid"
+import { FitText } from "@/components/fit-text"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -208,9 +210,9 @@ export function RoomCard({
       )}
       onClick={onSelect}
     >
-      <CardContent className="grid gap-3 px-4">
+      <CardContent className="grid grid-cols-1 gap-3 px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <span
               className={cn(
                 "grid size-8 shrink-0 place-items-center rounded-xl bg-air/15 text-air",
@@ -219,7 +221,9 @@ export function RoomCard({
             >
               <Fan className="size-4" />
             </span>
-            <b className="truncate">{device.name}</b>
+            <FitText as="b" className="flex-1">
+              {device.name}
+            </FitText>
           </div>
           {q ? (
             <Badge variant="outline" className={QUALITY[q].text}>
@@ -501,8 +505,8 @@ export function House({
       })
     : null
   return (
-    <Card className="rounded-3xl bg-[radial-gradient(80%_90%_at_0%_0%,color-mix(in_oklch,var(--air)_16%,transparent),transparent_70%)]">
-      <CardContent className="grid gap-4">
+    <Card className="h-full rounded-3xl bg-[radial-gradient(80%_90%_at_0%_0%,color-mix(in_oklch,var(--air)_16%,transparent),transparent_70%)]">
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-sm text-muted-foreground">
@@ -594,7 +598,7 @@ export function VentilationValvesBlock() {
   if (valves.length === 0) return null
   const worst = unit ? unitState(unit).worst_room : undefined
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <CardGrid className="@4xl:grid-cols-2">
       {valves.map((d) => (
         <RoomCard
           key={d.id}
@@ -605,7 +609,7 @@ export function VentilationValvesBlock() {
           canDrive={d.can_control}
         />
       ))}
-    </div>
+    </CardGrid>
   )
 }
 

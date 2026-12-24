@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -48,10 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breezone.app.data.ChargeDay
 import com.breezone.app.data.ChargeEffect
 import com.breezone.app.data.ChargeEffectMode
 import com.breezone.app.data.ChargeMode
@@ -59,7 +54,6 @@ import com.breezone.app.data.ChargeProfileRef
 import com.breezone.app.data.ChargeNext
 import com.breezone.app.data.ChargeNowInput
 import com.breezone.app.data.ChargingView
-import com.breezone.app.data.DayColor
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EvChargerState
 import com.breezone.app.data.Hub
@@ -71,7 +65,6 @@ import com.breezone.app.ui.nowSeconds
 import com.breezone.app.ui.theme.Fz
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
@@ -143,13 +136,6 @@ internal fun effectText(effect: ChargeEffect?, profiles: List<ChargeProfileRef>)
 internal fun dim(effect: ChargeEffect?) = effect == null || effect.mode == ChargeEffectMode.Off || effect.mode == ChargeEffectMode.Free
 
 @Composable
-private fun tempoTone(color: DayColor): Color = when (color) {
-    DayColor.Blue -> Fz.colors.cool
-    DayColor.White -> MaterialTheme.colorScheme.onSurface
-    DayColor.Red -> MaterialTheme.colorScheme.error
-}
-
-@Composable
 private fun NextCharge(next: ChargeNext) {
     val now = nowSeconds()
     val hours = (next.end - maxOf(now, next.start)) / 3600.0
@@ -211,69 +197,26 @@ internal fun PlanCard(view: ChargingView, onCancelNow: () -> Unit) {
     }
 }
 
-/** One local day of what the automations plan, from midnight to midnight. */
-@Composable
-private fun DayStrip(day: ChargeDay, label: String, profiles: List<ChargeProfileRef>) {
-    val first = day.segments.firstOrNull()?.start ?: 0L
-    val last = day.segments.lastOrNull()?.end ?: (first + 86_400)
-    val span = (last - first).coerceAtLeast(1).toFloat()
-    val now = nowSeconds()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.width(84.dp), verticalAlignment = Alignment.CenterVertically) {
-            Caption(label, maxLines = 1)
-            day.color?.let {
-                Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(8.dp).background(tempoTone(it), CircleShape))
-            }
-        }
-        Box(Modifier.weight(1f).height(20.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.background)) {
-            Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-                day.segments.forEach { p ->
-                    Box(
-                        Modifier.weight(((p.end - p.start) / span).coerceAtLeast(0.001f)).fillMaxHeight().background(effectColor(p.effect, profiles)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!dim(p.effect) && p.end - p.start >= 4 * 3600) {
-                            Text(effectText(p.effect, profiles), fontSize = 10.sp, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1, overflow = TextOverflow.Clip)
-                        }
-                    }
-                }
-            }
-            if (now in (first + 1) until last) {
-                Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-                    Spacer(Modifier.weight(((now - first) / span).coerceAtLeast(0.001f)))
-                    Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.onSurface))
-                    Spacer(Modifier.weight(((last - now) / span).coerceAtLeast(0.001f)))
-                }
-            }
-        }
-    }
-}
-
 /** The legend of the friezes: each profile, the surplus, no charge. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EffectLegend(profiles: List<ChargeProfileRef>) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val items = profiles.map { it.name to (hexColor(it.color) ?: MaterialTheme.colorScheme.primary) } +
+    PlanLegend(
+        profiles.map { it.name to (hexColor(it.color) ?: MaterialTheme.colorScheme.primary) } +
             listOf(
                 stringResource(Res.string.charging_legend_solar) to Fz.colors.warning,
                 stringResource(Res.string.charging_legend_off) to MaterialTheme.colorScheme.surfaceVariant,
-            )
-        items.forEach { (text, color) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
-                Spacer(Modifier.width(5.dp))
-                Caption(text)
-            }
-        }
-    }
+            ),
+    )
 }
+
+/** A stretch of a frieze as it is drawn. */
+@Composable
+internal fun chargePart(start: Long, end: Long, effect: ChargeEffect?, profiles: List<ChargeProfileRef>) =
+    PlanPart(start, end, effectColor(effect, profiles), effectText(effect, profiles), dim(effect))
 
 /** What the automations tell the charger now and over the next days (read only). */
 @Composable
 internal fun ProfileCard(view: ChargingView, onManage: (() -> Unit)?) {
-    val names = stringArrayResource(Res.array.days_names)
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { SectionTitle(stringResource(Res.string.charging_plan_title)) }
@@ -286,15 +229,11 @@ internal fun ProfileCard(view: ChargingView, onManage: (() -> Unit)?) {
             ChargeMode.Free -> null
         }
         if (view.ownSchedule) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
-            ) {
-                Text(stringResource(Res.string.charging_app_decides), fontWeight = FontWeight.Medium)
-                Caption(
-                    if (view.automations.isEmpty()) stringResource(Res.string.charging_app_decides_hint)
-                    else stringResource(Res.string.charging_app_decides_rules, view.automations.joinToString(", ") { it.name }),
-                )
-            }
+            PlanNote(
+                stringResource(Res.string.charging_app_decides),
+                if (view.automations.isEmpty()) stringResource(Res.string.charging_app_decides_hint)
+                else stringResource(Res.string.charging_app_decides_rules, view.automations.joinToString(", ") { it.name }),
+            )
         } else {
             Caption(
                 when {
@@ -307,20 +246,7 @@ internal fun ProfileCard(view: ChargingView, onManage: (() -> Unit)?) {
         }
         if (view.days.isNotEmpty() && view.automations.isNotEmpty()) {
             Column(Modifier.alpha(if (view.ownSchedule) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                view.days.forEachIndexed { i, d ->
-                    val label = when (i) {
-                        0 -> stringResource(Res.string.tempo_today)
-                        1 -> stringResource(Res.string.tempo_tomorrow)
-                        else -> names[LocalDate.parse(d.day).dayOfWeek.isoDayNumber - 1]
-                    }
-                    DayStrip(d, label, view.profiles)
-                }
-                Row(Modifier.padding(start = 84.dp)) {
-                    listOf("0 h", "6 h", "12 h", "18 h", "24 h").forEachIndexed { i, h ->
-                        if (i > 0) Spacer(Modifier.weight(1f))
-                        Text(h, fontSize = 10.sp, color = Fz.colors.muted)
-                    }
-                }
+                PlanDays(view.days.map { d -> PlanDay(d.day, d.color, d.segments.map { chargePart(it.start, it.end, it.effect, view.profiles) }) })
                 EffectLegend(view.profiles)
             }
         }

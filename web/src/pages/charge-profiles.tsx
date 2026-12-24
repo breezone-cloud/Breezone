@@ -7,7 +7,6 @@ import type {
   ChargeBar,
   ChargeProfileInput,
   ChargeProfileView,
-  ChargeRulePlan,
 } from "@/lib/api"
 import { api, currentUser } from "@/lib/api"
 import { errorText, number } from "@/lib/format"
@@ -15,6 +14,7 @@ import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/app-shell"
 import { PROFILE_COLORS } from "@/components/electricity/model"
+import { ruleSentence } from "@/components/automations/sentence"
 import { effectColor, effectText } from "@/lib/charge-effects"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -123,31 +123,6 @@ function RuleBar({
   )
 }
 
-/** An automation in one sentence, from its summary. */
-function sentence(r: ChargeRulePlan) {
-  const s = {
-    ...r.summary,
-    when: r.summary.when.replace(/^(quand|when|cuando)\s+/i, ""),
-  }
-  const conditions = s.conditions.join(` ${s.joined} `)
-  const parts = [
-    conditions
-      ? t("Quand {when}, si {conditions} : {then}", {
-          when: s.when,
-          conditions,
-          then: s.actions.join(", "),
-        })
-      : t("Quand {when} : {then}", {
-          when: s.when,
-          then: s.actions.join(", "),
-        }),
-  ]
-  if (s.else.length) parts.push(t("sinon {else}", { else: s.else.join(", ") }))
-  if (s.over.length)
-    parts.push(t("ensuite {over}", { over: s.over.join(", ") }))
-  return parts.join(" ; ") + "."
-}
-
 function barLabel(b: ChargeBar) {
   if (b.others) return t("Autres jours")
   return b.label || t("Tous les jours")
@@ -224,7 +199,9 @@ function RulePlans({ profiles }: { profiles: ChargeProfileView[] }) {
                     {t("Ouvrir")} <ExternalLink />
                   </Button>
                 </div>
-                <p className="text-sm text-muted-foreground">{sentence(r)}</p>
+                <p className="text-sm text-muted-foreground">
+                  {ruleSentence(r.summary)}
+                </p>
                 {r.bars.map((b, i) => (
                   <div
                     key={i}
@@ -279,7 +256,7 @@ function RulePlans({ profiles }: { profiles: ChargeProfileView[] }) {
                     <span className="grid">
                       <span className="text-sm font-medium">{r.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        {sentence(r)}
+                        {ruleSentence(r.summary)}
                       </span>
                     </span>
                   </button>

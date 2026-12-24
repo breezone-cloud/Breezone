@@ -122,6 +122,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-agenda"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
+ "roxmltree",
+]
+
+[[package]]
 name = "breezone-module-airzone_local"
 version = "1.0.0"
 dependencies = [
@@ -129,8 +140,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-alexa"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "breezone-module-ambiance"
-version = "1.15.1"
+version = "1.16.0"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -182,6 +203,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-blink"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "chrono",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "breezone-module-bluetooth"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.8.4",
+ "base64",
+ "breezone-module-esphome-api",
+ "breezone-module-sdk",
+ "ccm",
+]
+
+[[package]]
 name = "breezone-module-bond"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -213,8 +256,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-daikin_onecta"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-deezer"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -239,6 +289,33 @@ version = "1.0.0"
 dependencies = [
  "base64",
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-dlna"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "roxmltree",
+]
+
+[[package]]
+name = "breezone-module-dyson"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "sha2 0.11.1",
+]
+
+[[package]]
+name = "breezone-module-dyson_cloud"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "base64",
+ "breezone-module-sdk",
+ "cbc",
 ]
 
 [[package]]
@@ -303,7 +380,16 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-esphome"
-version = "1.0.1"
+version = "1.0.3"
+dependencies = [
+ "base64",
+ "breezone-module-esphome-api",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-esphome-api"
+version = "1.0.0"
 dependencies = [
  "base64",
  "breezone-module-sdk",
@@ -320,6 +406,28 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "md-5",
+]
+
+[[package]]
+name = "breezone-module-fcm"
+version = "1.0.0"
+dependencies = [
+ "aes-gcm",
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hkdf 0.12.4",
+ "p256",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "breezone-module-firetv"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "rsa",
 ]
 
 [[package]]
@@ -368,14 +476,14 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-govee"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
 
 [[package]]
 name = "breezone-module-gree"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "aes 0.9.4",
  "base64",
@@ -397,10 +505,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-hikvision"
+version = "1.0.0-beta.2"
+dependencies = [
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "md-5",
+]
+
+[[package]]
 name = "breezone-module-hoben"
 version = "1.0.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-holidays"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
 ]
 
 [[package]]
@@ -451,7 +577,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-internet"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -488,9 +614,26 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-matter"
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-melcloud"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-melcloud_home"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -524,10 +667,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-midea"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "breezone-module-sdk",
+ "cbc",
+ "getrandom 0.4.3",
+ "hex",
+ "hmac 0.13.0",
+ "md-5",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-misbehave"
 version = "0.0.0"
 dependencies = [
  "wit-bindgen",
+]
+
+[[package]]
+name = "breezone-module-mitsubishi_heavy"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -546,6 +711,13 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-nanoleaf"
+version = "1.0.0-beta.2"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-nest"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
@@ -553,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-netatmo"
-version = "1.2.0"
+version = "1.3.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -574,6 +746,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-nuki"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "crypto_secretbox",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-nut"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -589,6 +771,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-onvif"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "md-5",
+ "roxmltree",
+ "sha1",
+]
+
+[[package]]
 name = "breezone-module-openweathermap"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -600,6 +794,29 @@ name = "breezone-module-overkiz"
 version = "1.1.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-panasonic"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "num-bigint",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "breezone-module-philips_air"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "breezone-module-sdk",
+ "cbc",
+ "hex",
+ "md-5",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -618,6 +835,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-rainbird"
+version = "1.0.0-beta.2"
+dependencies = [
+ "aes 0.9.4",
+ "breezone-module-sdk",
+ "cbc",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-renson"
 version = "1.1.0"
 dependencies = [
@@ -626,9 +854,18 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-reolink"
-version = "1.1.1"
+version = "1.2.0"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-ring"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "chrono",
 ]
 
 [[package]]
@@ -676,6 +913,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-sensibo"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-shelly"
 version = "1.1.0"
 dependencies = [
@@ -712,6 +956,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-soundtouch"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "roxmltree",
+]
+
+[[package]]
 name = "breezone-module-spotify"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -739,6 +991,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-synology_dsm"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-tado"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-tasmota"
 version = "1.2.1"
 dependencies = [
@@ -747,8 +1013,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "breezone-module-tesla_wall_connector"
+name = "breezone-module-telegram"
 version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-tesla_wall_connector"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -805,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-unifiprotect"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -889,6 +1162,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce2dc9ee5f88d11e0beb842c88b33c8a5cf0d1329c4b19494af42b07dbfe8896"
 dependencies = [
  "cipher 0.5.2",
+]
+
+[[package]]
+name = "ccm"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ae3c82e4355234767756212c570e29833699ab63e6ffd161887314cc5b43847"
+dependencies = [
+ "aead 0.5.2",
+ "cipher 0.4.4",
+ "ctr",
+ "subtle",
 ]
 
 [[package]]
@@ -1046,6 +1331,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
 dependencies = [
  "generic-array",
+ "rand_core 0.6.4",
  "typenum",
 ]
 
@@ -1058,6 +1344,21 @@ dependencies = [
  "getrandom 0.4.3",
  "hybrid-array",
  "rand_core 0.10.1",
+]
+
+[[package]]
+name = "crypto_secretbox"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b9d6cf87adf719ddf43a805e92c6870a531aedda35ff640442cbaf8674e141e1"
+dependencies = [
+ "aead 0.5.2",
+ "cipher 0.4.4",
+ "generic-array",
+ "poly1305 0.8.0",
+ "salsa20",
+ "subtle",
+ "zeroize",
 ]
 
 [[package]]
@@ -1126,6 +1427,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
 dependencies = [
  "const-oid 0.9.6",
+ "pem-rfc7468",
  "zeroize",
 ]
 
@@ -1550,6 +1852,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pem-rfc7468"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88b39c9bfcfc231068454382784bb460aae594343fb030d46e9f50a645418412"
+dependencies = [
+ "base64ct",
+]
+
+[[package]]
 name = "phf"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1750,6 +2061,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
+]
+
+[[package]]
+name = "salsa20"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97a22f5af31f73a954c10289c93e8a50cc23d971e80ee446f1f6f7137a088213"
+dependencies = [
+ "cipher 0.4.4",
 ]
 
 [[package]]

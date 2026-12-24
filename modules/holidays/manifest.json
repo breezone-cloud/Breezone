@@ -1,0 +1,41 @@
+{
+  "id": "holidays",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Public and school holidays",
+    "es": "Festivos y vacaciones escolares",
+    "fr": "Jours fériés et vacances scolaires"
+  },
+  "description": {
+    "en": "The public holidays, weekends and school holidays of your region, today and tomorrow, so that the heating, the shutters and the alarm clock follow the days you are at home",
+    "es": "Los festivos, fines de semana y vacaciones escolares de su región, hoy y mañana, para que la calefacción, las persianas y el despertador sigan los días en que está en casa",
+    "fr": "Les jours fériés, les week-ends et les vacances scolaires de votre région, aujourd'hui et demain, pour que le chauffage, les volets et le réveil suivent les jours où vous êtes chez vous"
+  },
+  "roles": ["driver"],
+  "requires": { "api": "^1.1" },
+  "provides": { "traits": ["calendar.day@1.0"] },
+  "models": ["France : zones A, B et C, par département", "Belgique, Suisse, Allemagne, Italie, Portugal et une trentaine d'autres pays"],
+  "config": [
+    {
+      "name": "region",
+      "type": "string",
+      "label": {
+        "en": "Region (BE-FR, CH-GE, DE-BY…) or French department",
+        "es": "Región (ES-MD, ES-CT…) o departamento francés",
+        "fr": "Département (74), zone scolaire (A, B, C) ou région d'un autre pays (BE-FR, CH-GE)"
+      },
+      "help": {
+        "en": "In France, the number of the department gives its school zone, and the holidays of Alsace-Moselle. Elsewhere, the code of the country and of the region, listed on openholidaysapi.org.",
+        "es": "En Francia, el número del departamento da su zona escolar y los festivos de Alsacia-Mosela. En otros países, el código del país y de la región, que aparece en openholidaysapi.org. Las vacaciones escolares de España aún no están disponibles, solo los festivos.",
+        "fr": "Le numéro du département donne sa zone scolaire et, en Alsace-Moselle, ses jours fériés propres. Ailleurs, le code du pays et de la région, indiqué sur openholidaysapi.org."
+      }
+    }
+  ],
+  "fills": { "timezone": "server.timezone" },
+  "permissions": {
+    "network": { "lan": false, "hosts": ["openholidaysapi.org"] },
+    "memory_mb": 32
+  },
+  "read_every_s": 60,
+  "optional_calls": ["diagnostic"]
+}

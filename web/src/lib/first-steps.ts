@@ -5,7 +5,7 @@ import type {
   Routine,
   Session,
 } from "@/lib/api"
-import { isDeviceAction } from "@/lib/api"
+import { isComfortAction, isDeviceAction } from "@/lib/api"
 import { ruleDevices } from "@/lib/automation-devices"
 import { goesWith } from "@/lib/selected-installation"
 
@@ -53,7 +53,7 @@ export function firstSteps(input: {
         r.actions.some((a) =>
           isDeviceAction(a)
             ? mineIds.has(a.device_id)
-            : zonesOf.has(a.installation_id)
+            : isComfortAction(a) || zonesOf.has(a.installation_id)
         )
       ),
     },

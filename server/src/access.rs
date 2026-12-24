@@ -202,6 +202,12 @@ impl Access {
         self.admin || self.grants.iter().any(|g| g.scope == "all" || (g.scope == "part" && g.reference == part))
     }
 
+    /// Sees every device of this home, none hidden.
+    pub fn sees_everything(&self) -> bool {
+        let here = |g: &&DeviceGrant| g.home == LOCAL_HOME;
+        self.admin || (self.grants.iter().filter(here).any(|g| g.scope == "all") && !self.grants.iter().filter(here).any(|g| Self::grant_level(g) == 0))
+    }
+
     pub fn is_admin(&self) -> bool {
         self.admin
     }

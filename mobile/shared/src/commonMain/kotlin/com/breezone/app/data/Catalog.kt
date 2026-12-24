@@ -24,6 +24,8 @@ data class CatalogField(
     val stepFrom: String? = null,
     val valuesFrom: String? = null,
     val optional: Boolean = false,
+    /** Kept in history, unless the catalog says not. */
+    val history: Boolean = true,
     val label: ModuleLabel = ModuleLabel(),
     /** Not in the catalog: the step a device tells in its state ([resolvedBy]). */
     val step: Double? = null,

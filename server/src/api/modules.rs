@@ -146,6 +146,12 @@ async fn confirm(state: &AppState, id: &str, version: &str) -> ApiResult<()> {
 
 /// Installs (or updates) a module from the library.
 pub(super) async fn install(State(state): State<AppState>, AdminUser(user): AdminUser, Json(input): Json<InstallInput>) -> ApiResult<(axum::http::StatusCode, Json<ModuleView>)> {
+    from_library(&state, &user.username, &input).await?;
+    Ok((axum::http::StatusCode::CREATED, Json(view(&state, &input.id).await?)))
+}
+
+/// Installs (or updates) a module from the library, for `who`.
+pub(super) async fn from_library(state: &AppState, who: &str, input: &InstallInput) -> ApiResult<()> {
     use crate::error::ApiError;
     let from = db::module_repository(&state.db, &input.id).await?;
     let mut candidates = vec![];
@@ -209,9 +215,9 @@ pub(super) async fn install(State(state): State<AppState>, AdminUser(user): Admi
         Some((&entry.id, &published.manifest.version)),
     )
     .await?;
-    confirm(&state, &entry.id, &version).await?;
-    logged(&state, &user.username, crate::text!("Module {0} {1} installé", "Module {0} {1} installed", "Módulo {0} {1} instalado", entry.id.clone(), version)).await;
-    Ok((axum::http::StatusCode::CREATED, Json(view(&state, &entry.id).await?)))
+    confirm(state, &entry.id, &version).await?;
+    logged(state, who, crate::text!("Module {0} {1} installé", "Module {0} {1} installed", "Módulo {0} {1} instalado", entry.id.clone(), version)).await;
+    Ok(())
 }
 
 #[derive(serde::Deserialize)]

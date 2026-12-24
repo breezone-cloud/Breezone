@@ -332,7 +332,7 @@ async fn a_phone_tells_whether_its_owner_is_home() {
         }
     };
     let account = || async { home.call(&admin, Method::GET, "/api/users", Value::Null).await.1.as_array().unwrap().iter().find(|u| u["id"] == id).unwrap().clone() };
-    let sources = || async { home.call(&admin, Method::GET, "/api/sources", Value::Null).await.1.as_array().unwrap().len() };
+    let sources = || async { db::list_sources(&home.state.db).await.unwrap().len() };
 
     let (away, _) = sign_in("8.8.8.8").await;
     let (phone, refresh) = sign_in("10.255.255.7").await;
@@ -340,6 +340,7 @@ async fn a_phone_tells_whether_its_owner_is_home() {
     assert_eq!((s, &v["phone"]["address"], &v["phone"]["away_after"]), (StatusCode::OK, &json!("10.255.255.7"), &json!(10)), "{v}");
     assert_eq!(home.call(&away, Method::GET, "/api/presence/phone", Value::Null).await.1["phone"], Value::Null, "each phone for itself");
     assert_eq!(sources().await, 1);
+    assert_eq!(home.call(&admin, Method::GET, "/api/sources", Value::Null).await.1, json!([]), "set with its owner, not among the modules");
 
     // Told here rather than by the network: the machine of the tests may not be allowed to ping.
     // It was there and no longer answers: its owner left. Told by hand since, it holds.
@@ -380,7 +381,7 @@ async fn a_phone_says_by_itself_whether_it_is_home() {
     home.call(&admin, Method::POST, "/api/users", json!({"username": "lea", "password": "motdepasse1", "role": "user"})).await;
     let phone = home.sign_in("lea").await;
     const PATH: &str = "/api/presence/phone";
-    let sources = || async { home.call(&admin, Method::GET, "/api/sources", Value::Null).await.1.as_array().unwrap().clone() };
+    let sources = || async { db::list_sources(&home.state.db).await.unwrap() };
     let lea = || async {
         home.call(&admin, Method::GET, "/api/presence", Value::Null).await.1["people"].as_array().unwrap().iter().find(|p| p["username"] == "lea").map(|p| p["home"].clone())
     };

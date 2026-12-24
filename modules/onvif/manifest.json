@@ -1,0 +1,81 @@
+{
+  "id": "onvif",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "ONVIF",
+    "es": "ONVIF",
+    "fr": "ONVIF"
+  },
+  "description": {
+    "en": "ONVIF cameras of any brand on the local network: picture, live video, what the camera detects, and its preset positions",
+    "es": "Cámaras ONVIF de cualquier marca en la red local: imagen, vídeo en directo, lo que detecta la cámara y sus posiciones guardadas",
+    "fr": "Caméras ONVIF de toute marque sur le réseau local : image, direct vidéo, ce que la caméra détecte et ses positions enregistrées"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.14"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.1",
+      "button@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "ONVIF Profile S, Profile T (Tapo, Dahua, Axis, Amcrest, Foscam, Imou…)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address, with its ONVIF port if needed (192.168.1.50:2020)",
+        "es": "Dirección IP, con su puerto ONVIF si hace falta (192.168.1.50:2020)",
+        "fr": "Adresse IP, avec son port ONVIF si besoin (192.168.1.50:2020)"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "User of the camera",
+        "es": "Usuario de la cámara",
+        "fr": "Utilisateur de la caméra"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 3702,
+        "hello": "3c653a456e76656c6f706520786d6c6e733a653d22687474703a2f2f7777772e77332e6f72672f323030332f30352f736f61702d656e76656c6f70652220786d6c6e733a613d22687474703a2f2f736368656d61732e786d6c736f61702e6f72672f77732f323030342f30382f61646472657373696e672220786d6c6e733a643d22687474703a2f2f736368656d61732e786d6c736f61702e6f72672f77732f323030352f30342f646973636f76657279223e3c653a4865616465723e3c613a4d65737361676549443e757569643a623765333c2f613a4d65737361676549443e3c613a546f3e75726e3a736368656d61732d786d6c736f61702d6f72673a77733a323030353a30343a646973636f766572793c2f613a546f3e3c613a416374696f6e3e687474703a2f2f736368656d61732e786d6c736f61702e6f72672f77732f323030352f30342f646973636f766572792f50726f62653c2f613a416374696f6e3e3c2f653a4865616465723e3c653a426f64793e3c643a50726f62653e3c643a547970657320786d6c6e733a6e3d22687474703a2f2f7777772e6f6e7669662e6f72672f76657231302f6e6574776f726b2f7773646c223e6e3a4e6574776f726b566964656f5472616e736d69747465723c2f643a54797065733e3c2f643a50726f62653e3c2f653a426f64793e3c2f653a456e76656c6f70653e"
+      }
+    ]
+  },
+  "optional_calls": [
+    "identify",
+    "picture",
+    "diagnostic",
+    "live_stream"
+  ],
+  "read_every_s": 10,
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

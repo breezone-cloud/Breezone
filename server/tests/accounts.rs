@@ -227,16 +227,23 @@ async fn accounts_are_linked_used_and_removed() {
         kinds,
         [
             "airzone",
+            "alexa",
             "anker_cloud",
+            "blink",
+            "daikin_onecta",
             "deezer",
             "deltadore",
+            "dyson_cloud",
             "ecovacs",
             "entsoe",
             "ezviz",
             "forecast_solar",
+            "nest",
             "heatzy",
             "homeconnect",
             "linky",
+            "melcloud",
+            "melcloud_home",
             "meross_cloud",
             "met",
             "weather",
@@ -244,13 +251,18 @@ async fn accounts_are_linked_used_and_removed() {
             "netatmo",
             "nordpool",
             "octopus",
+            "panasonic",
             "plex",
             "pvpc",
+            "ring",
             "roborock",
             "rte",
+            "sensibo",
             "spotify",
             "switchbot",
+            "tado",
             "edf",
+            "telegram",
             "xiaomi_cloud"
         ],
         "the Airzone account, then the modules by name"
@@ -258,18 +270,29 @@ async fn accounts_are_linked_used_and_removed() {
     let account = |list: &Value, kind: &str| list.as_array().unwrap().iter().find(|a| a["kind"] == kind).cloned().unwrap();
     assert!([
         "airzone",
+        "alexa",
+        "blink",
+        "daikin_onecta",
         "deltadore",
+        "dyson_cloud",
         "ecovacs",
         "entsoe",
         "ezviz",
         "homeconnect",
         "linky",
+        "melcloud",
+        "melcloud_home",
         "meross_cloud",
+        "nest",
         "netatmo",
         "openweathermap",
+        "panasonic",
+        "ring",
         "roborock",
         "rte",
+        "sensibo",
         "switchbot",
+        "tado",
         "xiaomi_cloud"
     ]
     .iter()
@@ -561,4 +584,487 @@ async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
     assert!(!v.to_string().contains("plex-token"), "the token is not shown: {v}");
     let (_, sources) = c.call(reqwest::Method::GET, "/api/sources", None).await;
     assert_eq!(plex_sources(&sources), 1, "its source comes with it: {sources}");
+}
+
+/// The server alone, its administrator signed in.
+async fn started(name: &str) -> Client {
+    let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+    let port = serve(breezone_server::app(state)).await;
+    let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
+    let (_, v) = c.call(reqwest::Method::POST, "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+    c.token = Some(v["access_token"].as_str().unwrap().into());
+    c
+}
+
+/// Dyson: a new challenge at each code e-mailed, and only the last one goes with `123456`.
+fn dyson(sent: Arc<Mutex<u32>>) -> Router {
+    let last = Arc::clone(&sent);
+    Router::new()
+        .route("/v1/provisioningservice/application/Android/version", get(|| async { Json(json!("5.0")) }))
+        .route("/v3/userregistration/email/userstatus", post(|| async { Json(json!({"accountStatus": "ACTIVE"})) }))
+        .route(
+            "/v3/userregistration/email/auth",
+            post(move || async move {
+                let mut n = sent.lock().unwrap();
+                *n += 1;
+                Json(json!({"challengeId": format!("challenge-{n}")}))
+            }),
+        )
+        .route(
+            "/v3/userregistration/email/verify",
+            post(move |Json(b): Json<Value>| async move {
+                let challenge = format!("challenge-{}", last.lock().unwrap());
+                if b == json!({"email": "a@example.com", "password": "secret", "challengeId": challenge, "otpCode": "123456"}) {
+                    (Code::OK, Json(json!({"token": "dyson-token"})))
+                } else {
+                    (Code::BAD_REQUEST, Json(json!({"Message": "Unable to authenticate user."})))
+                }
+            }),
+        )
+        .route("/v2/provisioningservice/manifest", get(|| async { Json(json!([])) }))
+}
+
+#[tokio::test]
+async fn an_account_with_an_emailed_code_is_linked_in_two_steps() {
+    let _serial = SERIAL.lock().await;
+    let sent = Arc::new(Mutex::new(0));
+    breezone_server::modules::wasm::redirect_for_tests("appapi.cp.dyson.com", &format!("127.0.0.1:{}", serve(dyson(Arc::clone(&sent))).await));
+    let c = started("dyson").await;
+    let connect = |code: &'static str| c.call(reqwest::Method::PUT, "/api/accounts/dyson_cloud", Some(json!({"email": "a@example.com", "password": "secret", "code": code})));
+
+    let (s, v) = connect("").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    assert!(!v.to_string().contains("challenge"), "{v}");
+    let (s, v) = connect("000000").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone()), (StatusCode::OK, json!("ok")), "{v}");
+    assert_eq!(*sent.lock().unwrap(), 1, "one e-mail only, a mistyped code included");
+
+    // Nothing is left of the attempt: another account starts from the beginning.
+    c.call(reqwest::Method::DELETE, "/api/accounts/dyson_cloud", None).await;
+    assert_eq!(connect("123456").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(*sent.lock().unwrap(), 2);
+    // Removed while it waits: the attempt goes too.
+    c.call(reqwest::Method::DELETE, "/api/accounts/dyson_cloud", None).await;
+    assert_eq!(connect("123456").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(*sent.lock().unwrap(), 3);
+}
+
+/// tado°: each refresh token serves once, the access it gives has already expired; `busy`, it
+/// refuses to say whose account it is.
+fn tado(busy: Arc<Mutex<bool>>) -> Router {
+    let valid = Arc::new(Mutex::new(0));
+    Router::new()
+        .route("/oauth2/device_authorize", post(|| async { Json(json!({"device_code": "D", "user_code": "AB12", "verification_uri": "https://login.tado.com/oauth2/device"})) }))
+        .route(
+            "/oauth2/token",
+            post(move |Form(f): Form<HashMap<String, String>>| async move {
+                let mut n = valid.lock().unwrap();
+                if f.get("refresh_token").is_some_and(|r| *r != format!("refresh-{n}")) {
+                    return (Code::BAD_REQUEST, Json(json!({"error": "invalid_grant"})));
+                }
+                *n += 1;
+                (Code::OK, Json(json!({"access_token": "access", "refresh_token": format!("refresh-{n}"), "expires_in": 0})))
+            }),
+        )
+        .route(
+            "/api/v2/me",
+            get(move || async move {
+                if *busy.lock().unwrap() {
+                    return (Code::TOO_MANY_REQUESTS, Json(Value::Null));
+                }
+                (Code::OK, Json(json!({"homes": [{"id": 7, "name": "Maison"}]})))
+            }),
+        )
+        .route("/api/v2/homes/7", get(|| async { Json(json!({"generation": "PRE_LINE_X"})) }))
+}
+
+#[tokio::test]
+async fn a_failed_test_keeps_the_access_it_renewed() {
+    let _serial = SERIAL.lock().await;
+    let busy = Arc::new(Mutex::new(false));
+    let to = format!("127.0.0.1:{}", serve(tado(Arc::clone(&busy))).await);
+    for host in ["login.tado.com", "my.tado.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("tado").await;
+    let (s, v) = c.call(reqwest::Method::PUT, "/api/accounts/tado", Some(json!({}))).await;
+    assert_eq!((s, v["state"].clone()), (StatusCode::OK, json!("pending")), "{v}");
+    let test = || c.call(reqwest::Method::POST, "/api/accounts/tado/test", None);
+    let (_, v) = test().await;
+    assert_eq!(v["state"], "ok", "{v}");
+    *busy.lock().unwrap() = true;
+    for _ in 0..2 {
+        let (_, v) = test().await;
+        assert_eq!(v["state"], "error", "{v}");
+        assert!(!v.to_string().contains("refresh-"), "{v}");
+    }
+    *busy.lock().unwrap() = false;
+    let (_, v) = test().await;
+    assert_eq!(v["state"], "ok", "still linked: {v}");
+}
+
+/// MELCloud Home: the pages of its sign-in, on three sites, with a cookie at each.
+fn melcloud_home() -> Router {
+    use axum::http::header::{COOKIE, LOCATION, SET_COOKIE};
+    const LOGIN: &str = "https://live-melcloudhome.auth.eu-west-1.amazoncognito.com/login?client_id=c";
+    let go = |to: &'static str| (Code::FOUND, [(LOCATION, to)]);
+    let form = r#"<form action="/login?client_id=c" method="post"><input type="hidden" name="_csrf" value="t"/><input name="username"/><input name="password"/></form>"#;
+    Router::new()
+        .route("/connect/par", post(|| async { (Code::CREATED, Json(json!({"request_uri": "urn:1"}))) }))
+        .route("/connect/authorize", get(move || async move { go(LOGIN) }))
+        .route(
+            "/login",
+            get(move || async move {
+                let mut h = axum::http::HeaderMap::new();
+                h.append(SET_COOKIE, "one=1; Path=/".parse().unwrap());
+                h.append(SET_COOKIE, "two=2; Path=/".parse().unwrap());
+                (h, form)
+            })
+            .post(move |h: axum::http::HeaderMap, Form(f): Form<HashMap<String, String>>| async move {
+                assert_eq!((h[COOKIE].to_str().unwrap(), f["_csrf"].as_str()), ("one=1; two=2", "t"));
+                go(if f["password"] == "bon" { "https://auth.melcloudhome.com/signin-oidc" } else { LOGIN })
+            }),
+        )
+        .route("/signin-oidc", get(move || async move { go("melcloudhome://?code=C") }))
+        .route("/connect/token", post(|| async { Json(json!({"access_token": "access", "refresh_token": "refresh", "expires_in": 3600})) }))
+        .route(
+            "/context",
+            get(|h: axum::http::HeaderMap| async move {
+                assert_eq!(h["authorization"], "Bearer access");
+                Json(json!({"buildings": [{"id": "b", "name": "Maison", "airToAirUnits": [{"id": "u", "givenDisplayName": "Salon", "settings": []}], "airToWaterUnits": []}]}))
+            }),
+        )
+}
+
+#[tokio::test]
+async fn melcloud_home_signs_in_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(melcloud_home()).await);
+    for host in ["auth.melcloudhome.com", "mobile.bff.melcloudhome.com", "live-melcloudhome.auth.eu-west-1.amazoncognito.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("melcloud_home").await;
+    let connect = |password: &str| c.call(reqwest::Method::PUT, "/api/accounts/melcloud_home", Some(json!({"email": "a@example.com", "password": password})));
+    let (s, v) = connect("faux").await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = connect("bon").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    assert!(!v.to_string().contains("refresh\""), "{v}");
+    // The access kept is enough: the password is gone.
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/melcloud_home/test", None).await;
+    assert_eq!(v["state"], "ok", "{v}");
+}
+
+/// A Telegram bot: who wrote to it, and what it was asked to send.
+fn telegram(sent: Arc<Mutex<Vec<Value>>>) -> Router {
+    Router::new().route(
+        "/{bot}/{method}",
+        post(move |axum::extract::Path((bot, method)): axum::extract::Path<(String, String)>, Json(body): Json<Value>| {
+            let sent = Arc::clone(&sent);
+            async move {
+                if bot != "bot123456:AAbbCCddEEffGGhhIIjjKK" {
+                    return (Code::UNAUTHORIZED, Json(json!({"ok": false, "error_code": 401, "description": "Unauthorized"})));
+                }
+                let result = match method.as_str() {
+                    "getMe" => json!({"id": 1, "username": "maison_bot"}),
+                    "getUpdates" => json!([{"update_id": 1, "message": {"chat": {"id": 42, "type": "private", "first_name": "Camille"}}}]),
+                    _ => {
+                        sent.lock().unwrap().push(body);
+                        json!({})
+                    }
+                };
+                (Code::OK, Json(json!({"ok": true, "result": result})))
+            }
+        }),
+    )
+}
+
+/// The notifications of a home go by its Telegram bot; those of another home never do.
+#[tokio::test]
+async fn notifications_go_by_telegram_for_the_home_that_has_it() {
+    let _serial = SERIAL.lock().await;
+    let sent = Arc::new(Mutex::new(vec![]));
+    breezone_server::modules::wasm::redirect_for_tests("api.telegram.org", &format!("127.0.0.1:{}", serve(telegram(Arc::clone(&sent))).await));
+    let mut homes = vec![];
+    // The modules read the accounts of the last server started in a process: the one with the bot.
+    for name in ["telegram-other", "telegram"] {
+        let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+        let port = serve(breezone_server::app(state)).await;
+        let mut c = Client { base: format!("http://127.0.0.1:{port}"), http: reqwest::Client::new(), token: None };
+        let (_, v) = c.call(reqwest::Method::POST, "/api/setup", Some(json!({"username":"admin","password":"motdepasse1"}))).await;
+        c.token = Some(v["access_token"].as_str().unwrap().into());
+        homes.push(c);
+    }
+    let (s, v) = homes[1].call(reqwest::Method::PUT, "/api/accounts/telegram", Some(json!({"token": "123456:AAbbCCddEEffGGhhIIjjXX"}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    let (s, v) = homes[1].call(reqwest::Method::PUT, "/api/accounts/telegram", Some(json!({"token": "123456:AAbbCCddEEffGGhhIIjjKK"}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!((&v["config"]["name"], &v["config"]["chats"]), (&json!("@maison_bot"), &json!("42")), "{v}");
+    assert!(!v.to_string().contains("AAbb"), "the token is not shown: {v}");
+    assert_eq!(sent.lock().unwrap().len(), 1, "the first message");
+
+    for home in &homes {
+        let (s, v) = home.call(reqwest::Method::POST, "/api/automations/notify-test", None).await;
+        assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    }
+    let sent = sent.lock().unwrap();
+    assert_eq!(sent.len(), 2, "not the message of the other home: {sent:?}");
+    assert_eq!(sent[1]["chat_id"], "42");
+}
+
+/// Ring: a code by text message at each password, then one refresh token after another.
+fn ring() -> Router {
+    Router::new()
+        .route(
+            "/oauth/token",
+            post(|h: axum::http::HeaderMap, Json(b): Json<Value>| async move {
+                match (b["grant_type"].as_str(), h.get("2fa-code").and_then(|c| c.to_str().ok()).unwrap_or_default()) {
+                    (Some("password"), "") => (Code::PRECONDITION_FAILED, Json(json!({"tsv_state": "sms"}))),
+                    (Some("password"), "123456") if b["password"] == "ring-secret" => {
+                        (Code::OK, Json(json!({"access_token": "ring-access", "refresh_token": "ring-refresh", "expires_in": 3600})))
+                    }
+                    _ => (Code::BAD_REQUEST, Json(json!({"error": "Verification Code is invalid or expired"}))),
+                }
+            }),
+        )
+        .route("/clients_api/session", post(|| async { (Code::CREATED, Json(json!({}))) }))
+        .route("/clients_api/ring_devices", get(|| async { Json(json!({"doorbots": [{"id": 1, "description": "Entrée", "settings": {}}]})) }))
+}
+
+#[tokio::test]
+async fn ring_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(ring()).await);
+    for host in ["oauth.ring.com", "api.ring.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("ring").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/ring", Some(json!({"email": "a@example.com", "password": "ring-secret", "code": code})));
+    for (code, says) in [("", "Ring has sent a code"), ("000000", "Ring refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Entrée"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/ring/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["ring-secret", "ring-refresh", "ring-access"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Blink: the pages of a sign-in held by a cookie, then a code by text message.
+fn blink() -> Router {
+    let page = r#"<script id="oauth-args" type="application/json">{"csrf-token": "c1"}</script>"#;
+    Router::new()
+        .route(
+            "/oauth/v2/authorize",
+            get(|axum::extract::RawQuery(q): axum::extract::RawQuery| async move {
+                let to = if q.is_some() { "/oauth/v2/signin" } else { "https://applinks.blink.com/signin/callback?code=k1" };
+                (Code::FOUND, [("location", to), ("set-cookie", "sid=s1; Path=/")])
+            }),
+        )
+        .route("/oauth/v2/signin", get(move || async move { axum::response::Html(page) }).post(|| async { Code::PRECONDITION_FAILED }))
+        .route(
+            "/oauth/v2/2fa/verify",
+            post(|h: axum::http::HeaderMap, body: String| async move {
+                let same = h.get("cookie").is_some_and(|c| c == "sid=s1");
+                if same && body.contains("2fa_code=123456") {
+                    Code::CREATED
+                } else {
+                    Code::BAD_REQUEST
+                }
+            }),
+        )
+        .route("/oauth/token", post(|| async { Json(json!({"access_token": "blink-access", "refresh_token": "blink-refresh", "expires_in": 3600})) }))
+        .route("/api/v1/users/tier_info", get(|| async { Json(json!({"tier": "e002", "account_id": 7})) }))
+        .route("/api/v3/accounts/7/homescreen", get(|| async { Json(json!({"networks": [{"id": 1, "name": "Maison"}], "owls": [{"id": 2, "network_id": 1, "name": "Salon"}]})) }))
+}
+
+#[tokio::test]
+async fn blink_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(blink()).await);
+    for host in ["api.oauth.blink.com", "rest-prod.immedia-semi.com", "rest-e002.immedia-semi.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("blink").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/blink", Some(json!({"email": "a@example.com", "password": "blink-secret", "code": code})));
+    for (code, says) in [("", "Blink has sent a code"), ("000000", "Blink refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/blink/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["blink-secret", "blink-refresh", "blink-access", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Amazon: the pages of a sign-in held by a cookie, then the code of the two-step verification.
+fn amazon() -> Router {
+    use axum::response::{Html, IntoResponse};
+    let page = |action: &str, input: &str| {
+        Html(format!(r#"<form name="signIn" method="post" action="{action}"><input type="hidden" name="step" value="1"/><input name="{input}"/></form>"#))
+    };
+    let password = page("/ap/password", "password");
+    let code = page("/ap/mfa", "otpCode");
+    let again = code.clone();
+    let start = page("/ax/claim", "email");
+    Router::new()
+        .route("/ap/signin", get(move || async move { (Code::NOT_FOUND, [("set-cookie", "sid=s1; Path=/")], start) }))
+        .route("/ax/claim", post(move || async move { password }))
+        .route("/ap/password", post(move || async move { code }))
+        .route(
+            "/ap/mfa",
+            post(move |h: axum::http::HeaderMap, body: String| async move {
+                let same = h.get("cookie").and_then(|c| c.to_str().ok()).is_some_and(|c| c.contains("sid=s1"));
+                if same && body.contains("otpCode=123456") {
+                    (Code::FOUND, [("location", "https://www.amazon.com/ap/maplanding?openid.oa2.authorization_code=k1")]).into_response()
+                } else {
+                    again.into_response()
+                }
+            }),
+        )
+        .route(
+            "/auth/register",
+            post(|| async {
+                Json(json!({"response": {"success": {"tokens": {"bearer": {"refresh_token": "amazon-refresh"}, "website_cookies": [{"Name": "session-id", "Value": "i1"}]}}}}))
+            }),
+        )
+        .route("/auth/token", post(|| async { Json(json!({"response": {"tokens": {"cookies": {".amazon.fr": [{"Name": "at-acbfr", "Value": "amazon-cookie"}]}}}})) }))
+        .route("/api/welcome", get(|| async { Json(json!({"alexaHostName": "alexa.amazon.fr"})) }))
+        .route("/api/users/me", get(|| async { Json(json!({"id": "AMAZONCUSTOMER"})) }))
+        .route(
+            "/api/devices-v2/device",
+            get(|| async {
+                Json(json!({"devices": [{"accountName": "Salon", "serialNumber": "G0", "deviceType": "A1", "deviceFamily": "ECHO", "capabilities": ["AUDIO_PLAYER", "MICROPHONE"]}]}))
+            }),
+        )
+        .route("/nexus/v1/graphql", post(|| async { Json(json!({"data": {"listEndpoints": {"endpoints": []}}})) }))
+}
+
+#[tokio::test]
+async fn amazon_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(amazon()).await);
+    for host in ["www.amazon.com", "api.amazon.com", "alexa.amazon.com", "alexa.amazon.fr"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("alexa").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/alexa", Some(json!({"email": "a@example.com", "password": "amazon-secret", "code": code})));
+    for (code, says) in [("", "Amazon asks for the code"), ("000000", "Amazon refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/alexa/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["amazon-secret", "amazon-refresh", "amazon-cookie", "AMAZONCUSTOMER", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Panasonic: the pages of its sign-in, then a check of the code by another site.
+fn panasonic() -> Router {
+    let go = |to: &'static str| (Code::FOUND, [("location", to)]);
+    let done = "panasonic-iot-cfc://authglb.digital.panasonic.com/android/com.panasonic.ACCsmart/callback?code=C";
+    let mfa = r#"<script>window.__g_config = {postActionURL: "https://authglb.digital.panasonic.com/mfa", serviceUrl: "https://pdpauthglb-a1.guardian.eu.auth0.com", requestToken: "ask"}</script>"#;
+    Router::new()
+        .route("/authorize", get(move || async move { go("/login?state=s") }))
+        .route("/login", get(|| async { ([("set-cookie", "_csrf=t; Path=/")], "") }))
+        .route("/usernamepassword/login", post(|| async { r#"<input type="hidden" name="wresult" value="w">"# }))
+        .route("/login/callback", post(move || async move { go("/mfa") }))
+        .route("/mfa", get(move || async move { mfa }).post(move || async move { go(done) }))
+        .route("/api/start-flow", post(|| async { Json(json!({"transactionToken": "ticket"})) }))
+        .route("/api/verify-otp", post(|Json(v): Json<Value>| async move { if v["code"] == "123456" { Code::NO_CONTENT } else { Code::FORBIDDEN } }))
+        .route("/api/transaction-state", post(|| async { Json(json!({"state": "accepted", "token": "signed"})) }))
+        .route(
+            "/oauth/token",
+            post(|body: String| async move {
+                // The access of the sign-in has already ended: the one asked with needs a renewal.
+                let access = if body.contains("grant_type=refresh_token") && body.contains("client_id=Xmy6") { "panasonic-access" } else { "ended" };
+                Json(json!({"access_token": access, "refresh_token": "panasonic-refresh", "expires_in": 0}))
+            }),
+        )
+        .route("/auth/v2/login", post(|| async { Json(json!({"clientId": "app"})) }))
+        .route(
+            "/device/group",
+            get(|h: axum::http::HeaderMap| async move {
+                assert!(h["x-user-authorization-v2"] == "Bearer panasonic-access" && h["x-client-id"] == "app");
+                Json(json!({"groupList": [{"groupName": "Maison", "deviceList": [{"deviceGuid": "SERIAL", "deviceHashGuid": "u", "deviceName": "Salon", "deviceType": "1", "parameters": {}}]}]}))
+            }),
+        )
+}
+
+#[tokio::test]
+async fn panasonic_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(panasonic()).await);
+    for host in ["authglb.digital.panasonic.com", "accsmart.panasonic.com", "pdpauthglb-a1.guardian.eu.auth0.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("panasonic").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/panasonic", Some(json!({"email": "a@example.com", "password": "panasonic-secret", "code": code})));
+    for (code, says) in [("", "Panasonic asks for the code"), ("000000", "Panasonic refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/panasonic/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["panasonic-secret", "panasonic-refresh", "panasonic-access", "SERIAL"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+#[tokio::test]
+async fn sensibo_is_linked_with_its_key() {
+    use axum::response::IntoResponse;
+    let _serial = SERIAL.lock().await;
+    let pods = |uri: axum::http::Uri| async move {
+        if uri.query().is_some_and(|q| q.ends_with("apiKey=sensibo-secret")) {
+            Json(json!({"status": "success", "result": [{"id": "POD", "room": {"name": "Salon"}}]})).into_response()
+        } else {
+            (Code::FORBIDDEN, "<html></html>").into_response()
+        }
+    };
+    let to = format!("127.0.0.1:{}", serve(Router::new().route("/api/v2/users/me/pods", get(pods))).await);
+    breezone_server::modules::wasm::redirect_for_tests("home.sensibo.com", &to);
+    let c = started("sensibo").await;
+    let connect = |key: &str| c.call(reqwest::Method::PUT, "/api/accounts/sensibo", Some(json!({"api_key": key})));
+    let (s, v) = connect("wrong").await;
+    assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains("Sensibo refuses this API key"), "{v}");
+    let (s, v) = connect("sensibo-secret").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    assert!(["sensibo-secret", "POD"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Google Nest: where to get the code, then the code traded for the access, which is not shown.
+#[tokio::test]
+async fn nest_is_linked_with_the_code_of_an_authorisation() {
+    let _serial = SERIAL.lock().await;
+    let token = |Form(f): Form<std::collections::HashMap<String, String>>| async move {
+        assert_eq!((f["code"].as_str(), f["client_secret"].as_str()), ("4/0Abc", "nest-secret"));
+        Json(json!({"access_token": "nest-access", "refresh_token": "nest-refresh", "expires_in": 3599}))
+    };
+    let devices = |headers: axum::http::HeaderMap| async move {
+        assert_eq!(headers["authorization"], "Bearer nest-access");
+        Json(json!({"devices": [{"name": "enterprises/p-1/devices/t1", "type": "sdm.devices.types.THERMOSTAT", "traits": {"sdm.devices.traits.Info": {"customName": "Couloir"}}}]}))
+    };
+    let routes = Router::new().route("/oauth2/v4/token", post(token)).route("/v1/enterprises/p-1/devices", get(devices));
+    let to = format!("127.0.0.1:{}", serve(routes).await);
+    for host in ["www.googleapis.com", "smartdevicemanagement.googleapis.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("nest").await;
+    let connect =
+        |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/nest", Some(json!({"project_id": "p-1", "client_id": "nest-id", "client_secret": "nest-secret", "code": code})));
+    let (s, v) = connect("").await;
+    assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains("nestservices.google.com/partnerconnections/p-1/auth"), "{v}");
+    let (s, v) = connect("https://www.google.com/?code=4%2F0Abc&scope=x").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Couloir"])), "{v}");
+    assert!(["nest-secret", "nest-access", "nest-refresh", "4%2F0Abc"].iter().all(|s| !v.to_string().contains(s)), "{v}");
 }

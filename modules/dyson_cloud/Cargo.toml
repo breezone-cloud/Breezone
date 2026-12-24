@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-dyson_cloud"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Dyson account (MyDyson): the key and the name of the Dyson fans and purifiers, which are then driven on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aes = "0.9.4"
+base64 = "0.23.1"
+breezone-module-sdk = { path = "../sdk" }
+cbc = "0.2.1"
+
+[lints]
+workspace = true

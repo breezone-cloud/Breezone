@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/dialog"
 import { ConditionList, Connector, MatchToggle, leavesOf } from "./conditions"
 import type { Home, Option } from "./fields"
-import { MAX_CONDITIONS, MAX_TRIGGERS, Pick } from "./fields"
+import { DEVICE_WORD, MAX_CONDITIONS, MAX_TRIGGERS, Pick } from "./fields"
 import {
   ELSE_TONE,
   IF_TONE,
@@ -98,7 +98,8 @@ export const lasts = (w: AutomationTrigger) =>
   w.kind === "presence" ||
   w.kind === "daylight" ||
   w.kind === "tariff" ||
-  w.kind === "module"
+  w.kind === "module" ||
+  w.kind === "unreachable"
 
 export type OverMode = "none" | "restore" | "steps"
 
@@ -126,6 +127,17 @@ export function AutomationEditor({
   const [overMode, setOverMode] = useState<OverMode>(overModeOf(initial.over))
   const set = (patch: Partial<AutomationInput>) =>
     setDraft((d) => ({ ...d, ...patch }))
+  // What the pages of the profiles show of the rules.
+  const forgetPlans = () => {
+    for (const key of [
+      "charge-automations",
+      "charge-profiles",
+      "comfort-plan",
+      "comfort-profiles",
+      "device-comfort",
+    ])
+      qc.invalidateQueries({ queryKey: [key] })
+  }
   const save = useMutation({
     mutationFn: () => {
       const over: AutomationStep[] = !lasting
@@ -141,6 +153,7 @@ export function AutomationEditor({
     onSuccess: () => {
       toast.success(id ? t("Automatisme modifié") : t("Automatisme créé"))
       qc.invalidateQueries({ queryKey: ["automations"] })
+      forgetPlans()
       onClose()
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
@@ -150,7 +163,7 @@ export function AutomationEditor({
     onSuccess: () => {
       toast.success(t("Automatisme supprimé"))
       qc.invalidateQueries({ queryKey: ["automations"] })
-      qc.invalidateQueries({ queryKey: ["charge-automations"] })
+      forgetPlans()
       onClose()
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
@@ -267,6 +280,14 @@ export function AutomationEditor({
               <p className="text-xs text-muted-foreground">
                 {t(
                   "Une mesure, un état ou le soleil sur une façade déclenche une fois, puis attend que ce ne soit plus vrai avant de pouvoir déclencher de nouveau."
+                )}
+              </p>
+            )}
+            {draft.triggers.some((w) => w.kind === "unreachable") && (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Dans un message de « Prévenir », {word} est remplacé par le nom de l'appareil. Plusieurs appareils perdus ensemble sont réunis en un seul message.",
+                  { word: DEVICE_WORD }
                 )}
               </p>
             )}

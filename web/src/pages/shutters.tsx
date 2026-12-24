@@ -29,6 +29,8 @@ import { shuttersLayout } from "@/components/overview/model"
 import { SelectionContext, useSelection } from "@/components/overview/selection"
 import { RoomTitle } from "@/components/room-title"
 import { RoomSelect } from "@/components/room-select"
+import { CardGrid } from "@/components/card-grid"
+import { FitText } from "@/components/fit-text"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -272,13 +274,13 @@ export function ShutterCard({
     >
       <CardContent
         className={cn(
-          "grid gap-3 px-4",
+          "grid grid-cols-1 gap-3 px-4",
           fill && "flex-1 grid-rows-[auto_1fr_auto] items-center"
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <b className="block truncate">{device.name}</b>
+          <div className="min-w-0 flex-1">
+            <FitText as="b">{device.name}</FitText>
             <span
               className={cn(
                 "text-xs text-muted-foreground",
@@ -422,7 +424,7 @@ export function ShutterRoomBlock({ room }: { room: number | null }) {
   const opened = covers.filter(isOpen)
   return (
     <section className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-10.5 flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <RoomTitle room={rooms.find((r) => r.id === room) ?? null} />
           <span className="text-sm text-muted-foreground">
@@ -432,7 +434,7 @@ export function ShutterRoomBlock({ room }: { room: number | null }) {
         </div>
         <GroupButtons list={covers} variant="ghost" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <CardGrid>
         {covers.map((d) => (
           <ShutterCard
             key={d.id}
@@ -442,7 +444,7 @@ export function ShutterRoomBlock({ room }: { room: number | null }) {
             canDrive={d.can_control}
           />
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }

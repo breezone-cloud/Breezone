@@ -1,0 +1,90 @@
+{
+  "id": "dyson",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Dyson",
+    "es": "Dyson",
+    "fr": "Dyson"
+  },
+  "description": {
+    "en": "Dyson fans, air purifiers, heaters and humidifiers, read and driven on the local network; the key is on the label of the machine or comes from the Dyson account, once",
+    "es": "Ventiladores, purificadores de aire, calefactores y humidificadores Dyson, leídos y controlados en la red local; la clave está en la etiqueta del aparato o viene de la cuenta Dyson, una sola vez",
+    "fr": "Ventilateurs, purificateurs d'air, chauffages et humidificateurs Dyson, lus et pilotés sur le réseau local ; la clé est sur l'étiquette de l'appareil ou vient du compte Dyson, une seule fois"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11",
+    "accounts": [
+      "dyson_cloud"
+    ]
+  },
+  "provides": {
+    "traits": [
+      "fan@1.0",
+      "climate.zone@1.1",
+      "environment.sensor@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Pure Cool Link, Pure Cool, Purifier Cool (TP02, TP04, TP07, TP09, TP11, PC1, DP01, DP04)",
+    "Pure Hot+Cool Link, Pure Hot+Cool, Purifier Hot+Cool (HP02, HP04, HP07, HP09)",
+    "Pure Humidify+Cool, Purifier Humidify+Cool (PH01 à PH04)",
+    "Purifier Big+Quiet (BP02 à BP04)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    },
+    {
+      "name": "wifi",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Wi-Fi name on the label, DYSON-… (empty: the Dyson account linked in Settings › Accounts and services)",
+        "es": "Nombre Wi-Fi de la etiqueta, DYSON-… (vacío: la cuenta Dyson vinculada en Ajustes › Cuentas y servicios)",
+        "fr": "Nom Wi-Fi de l'étiquette, DYSON-… (vide : le compte Dyson relié dans Réglages › Comptes et services)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Wi-Fi password on the label",
+        "es": "Contraseña Wi-Fi de la etiqueta",
+        "fr": "Mot de passe Wi-Fi de l'étiquette"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_dyson_mqtt._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "mdns": [
+        "_dyson_mqtt._tcp"
+      ]
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 20
+}

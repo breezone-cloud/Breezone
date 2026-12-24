@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import { Link } from "react-router"
+import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   BatteryMedium,
@@ -9,15 +8,18 @@ import {
   CloudSun,
   ExternalLink,
   FileUp,
+  Flame,
   Gauge,
   House,
   Loader2,
   Music,
+  Fan,
   Plug,
   Puzzle,
   RefreshCw,
-  Search,
   Snowflake,
+  Thermometer,
+  Speaker,
   Sun,
   WashingMachine,
   Trash2,
@@ -28,18 +30,13 @@ import type { AccountKind, AccountView, ModuleView } from "@/lib/api"
 import { api } from "@/lib/api"
 import { errorText, relativeTime } from "@/lib/format"
 import { lang, t } from "@/lib/i18n"
+import { DAIKIN_REDIRECT, daikinAuthorizeUrl } from "@/lib/daikin-onecta"
+import { nestAuthorizeUrl } from "@/lib/nest"
 import { cn } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/confirm"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -50,7 +47,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { BrandTile } from "@/components/brand-tile"
 
 /** A field to fill to connect an account. */
 type Field = {
@@ -73,28 +69,13 @@ type Kind = {
   /** Where to get what it asks (none for a module's own account). */
   link?: { url: string; label: string }
   fields: Field[]
-  /** Connected from elsewhere (its module). */
-  elsewhere?: { to: string; label: string }
+  /** Where to give Breezone the right to reach it, once enough is typed. */
+  authorize?: (values: Record<string, string>) => string | null
   /** What switching it off does. */
   off: string
 }
 
 const KINDS: Partial<Record<AccountKind, Kind>> = {
-  airzone: {
-    title: "Airzone Cloud",
-    icon: Snowflake,
-    description: t(
-      "Les noms, les groupes et les programmations de vos installations Airzone. La climatisation, elle, se pilote toujours en local."
-    ),
-    steps: [],
-    link: { url: "https://www.airzonecloud.com", label: "airzonecloud.com" },
-    fields: [],
-    elsewhere: {
-      to: "/settings?tab=modules&airzone=cloud",
-      label: t("Gérer dans Modules › Airzone"),
-    },
-    off: t("Désactivé : plus de synchronisation avec Airzone Cloud."),
-  },
   rte: {
     title: "RTE",
     icon: CalendarDays,
@@ -412,6 +393,298 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
       "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
     ),
   },
+  alexa: {
+    title: "Amazon Echo",
+    icon: Speaker,
+    description: t(
+      "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification."
+      ),
+      t(
+        "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau."
+      ),
+    ],
+    link: {
+      url: "https://www.amazon.com/a/settings/approval",
+      label: "amazon.com",
+    },
+    fields: [
+      { name: "email", label: t("E-mail du compte Amazon") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code de la validation en deux étapes"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  blink: {
+    title: "Blink",
+    icon: Cctv,
+    description: t(
+      "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+    ],
+    link: { url: "https://blinkforhome.com", label: "blinkforhome.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Blink") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code reçu (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  ring: {
+    title: "Ring",
+    icon: Cctv,
+    description: t(
+      "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+    ],
+    link: { url: "https://ring.com", label: "ring.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Ring") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code reçu (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Ring s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  dyson_cloud: {
+    title: "Dyson",
+    icon: Fan,
+    description: t(
+      "Le compte de l'appli MyDyson, une seule fois, pour la clé et le nom de vos appareils. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Dyson et connectez : Dyson envoie un code par e-mail."
+      ),
+      t("Saisissez ce code dans « Code », puis connectez à nouveau."),
+      t(
+        "Ajoutez ensuite les appareils dans Modules (Dyson) : la recherche sur le réseau les trouve."
+      ),
+    ],
+    link: { url: "https://www.dyson.fr", label: "dyson.fr" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Dyson") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "country",
+        label: t("Pays du compte (FR, ES, GB… ; vide : FR)"),
+        optional: true,
+      },
+      {
+        name: "code",
+        label: t("Code reçu par e-mail (laissez vide la première fois)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : les appareils gardent la clé déjà apprise ; un appareil ajouté ensuite demande la sienne."
+    ),
+  },
+  tado: {
+    title: "tado°",
+    icon: Flame,
+    description: t(
+      "Le compte tado°, relié par un code sur le site de tado° : Breezone ne voit pas votre mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez : Breezone affiche un code, à confirmer sur le site de tado° dans les 5 minutes."
+      ),
+      t("Les pièces apparaissent ensuite toutes seules."),
+    ],
+    link: { url: "https://www.tado.com", label: "tado.com" },
+    fields: [],
+    off: t(
+      "Désactivé : Breezone ne lit plus les pièces tado°, qui suivent leurs plannings."
+    ),
+  },
+  daikin_onecta: {
+    title: "Daikin Onecta",
+    icon: Snowflake,
+    description: t(
+      "Le compte Daikin Onecta, par l'API officielle de Daikin, pour vos climatiseurs et pompes à chaleur Altherma."
+    ),
+    steps: [
+      t(
+        "Sur developer.cloud.daikineurope.com, créez un compte développeur avec l'e-mail et le mode de connexion de votre compte Onecta."
+      ),
+      t(
+        "Créez-y une application avec l'adresse de retour https://192.0.2.1/breezone, puis copiez ici son ID client et son secret."
+      ),
+      t(
+        "Ouvrez le lien d'autorisation qui apparaît et donnez votre accord. Le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez."
+      ),
+    ],
+    link: {
+      url: "https://developer.cloud.daikineurope.com",
+      label: "developer.cloud.daikineurope.com",
+    },
+    fields: [
+      { name: "client_id", label: t("ID client") },
+      { name: "client_secret", label: t("Secret client"), secret: true },
+      {
+        name: "code",
+        label: t("Code (l'adresse obtenue après l'autorisation)"),
+      },
+      {
+        name: "redirect_uri",
+        label: t("Adresse de retour"),
+        placeholder: DAIKIN_REDIRECT,
+        optional: true,
+        help: t(
+          "Adresse de retour : à remplir seulement si vous en avez donné une autre à l'application."
+        ),
+      },
+    ],
+    authorize: daikinAuthorizeUrl,
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  melcloud: {
+    title: "MELCloud",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli MELCloud, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Le mot de passe est gardé chiffré : MELCloud le redemande quand la session expire."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli MELCloud. Si vos appareils sont passés à MELCloud Home, utilisez le module MELCloud Home."
+      ),
+      t("Les climatiseurs et pompes à chaleur du compte apparaissent ensuite."),
+    ],
+    link: { url: "https://app.melcloud.com", label: "app.melcloud.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte MELCloud") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  melcloud_home: {
+    title: "MELCloud Home",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli MELCloud Home, pour vos climatiseurs et pompes à chaleur Mitsubishi Electric. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli MELCloud Home. Si vos appareils sont encore dans l'ancienne appli MELCloud, utilisez le module MELCloud."
+      ),
+      t("Les climatiseurs et pompes à chaleur du compte apparaissent ensuite."),
+    ],
+    link: { url: "https://melcloudhome.com", label: "melcloudhome.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte MELCloud Home") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  panasonic: {
+    title: "Panasonic Comfort Cloud",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli Comfort Cloud, pour vos climatiseurs Panasonic. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli Comfort Cloud (Panasonic ID). S'il a la validation en deux étapes, saisissez ensuite le code et connectez à nouveau."
+      ),
+      t("Les climatiseurs du compte apparaissent ensuite."),
+    ],
+    fields: [
+      { name: "email", label: t("E-mail du compte Panasonic ID") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code de la validation en deux étapes"),
+        optional: true,
+      },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  sensibo: {
+    title: "Sensibo",
+    icon: Snowflake,
+    description: t(
+      "Vos climatiseurs pilotés par un boîtier Sensibo, par l'API officielle."
+    ),
+    steps: [
+      t(
+        "Créez une clé sur home.sensibo.com/me/api, avec le compte de l'appli Sensibo, puis copiez-la ici."
+      ),
+      t("Les climatiseurs et les capteurs du compte apparaissent ensuite."),
+    ],
+    link: {
+      url: "https://home.sensibo.com/me/api",
+      label: "home.sensibo.com",
+    },
+    fields: [{ name: "api_key", label: t("Clé API"), secret: true }],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  nest: {
+    title: "Google Nest",
+    icon: Thermometer,
+    description: t(
+      "Vos thermostats Nest, par l'API officielle de Google. Google demande un projet à votre nom et un paiement unique de 5 $."
+    ),
+    steps: [
+      t(
+        "Sur console.nest.google.com/device-access, avec le compte Google des thermostats, acceptez les conditions et réglez les 5 $."
+      ),
+      t(
+        "Sur console.cloud.google.com, créez un projet, activez l'API « Smart Device Management », puis publiez l'application (page « Audience ») : laissée en test, elle perd l'accès au bout de 7 jours."
+      ),
+      t(
+        "Créez-y un client OAuth « Application Web » avec l'adresse de retour https://www.google.com, puis un projet Device Access avec cet ID client. Copiez ici l'ID du projet Device Access, l'ID client et le secret."
+      ),
+      t(
+        "Ouvrez le lien d'autorisation qui apparaît, cochez la maison et ses thermostats, et donnez votre accord. Le navigateur arrive sur Google : copiez son adresse dans « Code », puis connectez."
+      ),
+    ],
+    link: {
+      url: "https://console.nest.google.com/device-access",
+      label: "console.nest.google.com/device-access",
+    },
+    fields: [
+      { name: "project_id", label: t("ID du projet Device Access") },
+      { name: "client_id", label: t("ID client") },
+      { name: "client_secret", label: t("Secret client"), secret: true },
+      {
+        name: "code",
+        label: t("Code (l'adresse obtenue après l'autorisation)"),
+      },
+    ],
+    authorize: nestAuthorizeUrl,
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
   xiaomi_cloud: {
     title: "Xiaomi",
     icon: Plug,
@@ -536,7 +809,10 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
  * What an account is: the words written for those Breezone knows, else what the manifest of its
  * module says (a module installed from a library brings its own account and its form).
  */
-function kindOf(a: AccountView, modules: ModuleView[] | undefined): Kind {
+export function kindOf(
+  a: AccountView,
+  modules: ModuleView[] | undefined
+): Kind {
   const known = KINDS[a.kind]
   if (known) return known
   const m = modules?.find((x) => x.id === a.kind)?.manifest
@@ -569,7 +845,7 @@ function useKind(a: AccountView): Kind {
   return kindOf(a, modules.data)
 }
 
-function StateBadge({ a }: { a: AccountView }) {
+export function AccountBadge({ a }: { a: AccountView }) {
   const [label, tone] = !a.enabled
     ? [t("Désactivé"), "bg-muted-foreground"]
     : a.service
@@ -599,7 +875,6 @@ function summary(a: AccountView): string | null {
       code: c.link.code,
       site: c.link.url.replace(/^https?:\/\//, ""),
     })
-  if (a.kind === "airzone") return c.email ?? null
   if (a.kind === "linky")
     return c.prm ? t("Compteur {prm}", { prm: c.prm }) : null
   if (a.kind === "ezviz" && c.email)
@@ -620,13 +895,27 @@ function summary(a: AccountView): string | null {
         )
   if (
     (a.kind === "homeconnect" ||
+      a.kind === "daikin_onecta" ||
+      a.kind === "nest" ||
       a.kind === "switchbot" ||
       a.kind === "roborock" ||
       a.kind === "ecovacs") &&
     c.devices
   )
     return t("{n} appareil(s)", { n: c.devices.length })
-  if ((a.kind === "meross_cloud" || a.kind === "xiaomi_cloud") && c.email)
+  if (
+    (a.kind === "meross_cloud" ||
+      a.kind === "xiaomi_cloud" ||
+      a.kind === "melcloud" ||
+      a.kind === "melcloud_home" ||
+      a.kind === "panasonic" ||
+      a.kind === "sensibo" ||
+      a.kind === "ring" ||
+      a.kind === "blink" ||
+      a.kind === "alexa" ||
+      a.kind === "dyson_cloud") &&
+    c.email
+  )
     return t("{email} : {n} appareil(s)", {
       email: c.email,
       n: c.devices?.length ?? 0,
@@ -664,13 +953,14 @@ function LinkCode({
   a,
   link,
   name,
+  onLinked,
 }: {
   a: AccountView
   link: { url: string; code: string }
   name: string
+  onLinked?: () => void
 }) {
   const done = useDone()
-  const qc = useQueryClient()
   useEffect(() => {
     const timer = window.setInterval(() => {
       api
@@ -679,9 +969,7 @@ function LinkCode({
           done(v)
           if (v.state !== "ok") return
           toast.success(t("Compte {name} relié", { name }))
-          // Its source comes with it: its devices (a music library) show up.
-          for (const key of ["sources", "devices", "ui-pages"])
-            qc.invalidateQueries({ queryKey: [key] })
+          onLinked?.()
         })
         .catch(() => {})
     }, 4000)
@@ -720,8 +1008,9 @@ function LinkCode({
 function useDone() {
   const qc = useQueryClient()
   return (v?: AccountView) => {
-    qc.invalidateQueries({ queryKey: ["accounts"] })
-    qc.invalidateQueries({ queryKey: ["linky"] })
+    // Its source comes and goes with it: its devices too.
+    for (const key of ["accounts", "linky", "sources", "devices", "ui-pages"])
+      qc.invalidateQueries({ queryKey: [key] })
     if (v)
       qc.setQueryData<AccountView[]>(["accounts"], (list) =>
         list?.map((x) => (x.kind === v.kind ? v : x))
@@ -729,16 +1018,14 @@ function useDone() {
   }
 }
 
-/** Switching an account or a service on and off, from its tile or its detail. */
-function useEnable(a: AccountView) {
+/** Switching an account or a service on and off, from its card or its page. */
+export function useEnable(a: AccountView) {
   const qc = useQueryClient()
   const done = useDone()
   const enable = useMutation({
     mutationFn: (on: boolean) => api.setAccountEnabled(a.kind, on),
     onSuccess: (v) => {
       done(v)
-      qc.invalidateQueries({ queryKey: ["sources"] })
-      qc.invalidateQueries({ queryKey: ["ui-pages"] })
       qc.invalidateQueries({ queryKey: ["weather"] })
       qc.invalidateQueries({ queryKey: ["cloud"] })
     },
@@ -747,105 +1034,20 @@ function useEnable(a: AccountView) {
   return { enable, enabled: enable.isPending ? enable.variables : a.enabled }
 }
 
-/** An account or a service in the grid: what it is and its state; its detail opens on a click. */
-function AccountTile({ a }: { a: AccountView }) {
-  const kind = useKind(a)
-  const [open, setOpen] = useState(false)
-  const { enable, enabled } = useEnable(a)
-  const what = a.connected && enabled ? summary(a) : null
-  const failed =
-    enabled && (a.state === "error" || a.state === "expired") && a.connected
-  return (
-    <>
-      <Card
-        role="button"
-        tabIndex={0}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault()
-            setOpen(true)
-          }
-        }}
-        className="cursor-pointer rounded-3xl py-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <CardContent className="flex items-start gap-3 px-4">
-          <BrandTile
-            id={a.kind}
-            className="size-10 rounded-2xl"
-            tone={
-              (a.connected || a.service) && enabled
-                ? "bg-primary/15 text-primary"
-                : "bg-muted text-muted-foreground"
-            }
-            fallback={<kind.icon className="size-5" />}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{kind.title}</div>
-            <div className="mt-1">
-              <StateBadge a={a} />
-            </div>
-            <p
-              className={cn(
-                "mt-2 line-clamp-2 text-xs",
-                failed ? "text-destructive" : "text-muted-foreground"
-              )}
-            >
-              {failed && a.last_error
-                ? a.last_error
-                : (what ?? kind.description)}
-            </p>
-          </div>
-          {(a.connected || a.service) && (
-            <Switch
-              checked={enabled}
-              disabled={enable.isPending}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-              onCheckedChange={(on) => enable.mutate(on)}
-              aria-label={t("Activer {name}", { name: kind.title })}
-            />
-          )}
-        </CardContent>
-      </Card>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
-            <div className="flex items-center gap-3 pr-6">
-              <BrandTile
-                id={a.kind}
-                className="size-10 rounded-2xl"
-                tone="bg-primary/15 text-primary"
-                fallback={<kind.icon className="size-5" />}
-              />
-              <div className="min-w-0 flex-1">
-                <DialogTitle className="flex flex-wrap items-center gap-2">
-                  {kind.title} <StateBadge a={a} />
-                </DialogTitle>
-              </div>
-              {(a.connected || a.service) && (
-                <Switch
-                  checked={enabled}
-                  disabled={enable.isPending}
-                  onCheckedChange={(on) => enable.mutate(on)}
-                  aria-label={t("Activer {name}", { name: kind.title })}
-                />
-              )}
-            </div>
-            <DialogDescription>{kind.description}</DialogDescription>
-          </DialogHeader>
-          <AccountDetail
-            key={`${a.kind}-${a.connected}`}
-            a={a}
-            enabled={enabled}
-          />
-        </DialogContent>
-      </Dialog>
-    </>
-  )
-}
-
-function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
+/** Connecting an account or a service, then its state and its settings. */
+export function AccountDetail({
+  a,
+  enabled,
+  removable = true,
+  onConnected,
+}: {
+  a: AccountView
+  enabled: boolean
+  /** False where the module that holds it is removed as a whole. */
+  removable?: boolean
+  /** It has just been connected. */
+  onConnected?: () => void
+}) {
   const kind = useKind(a)
   const [editing, setEditing] = useState(!a.connected)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -855,11 +1057,13 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
     mutationFn: () => api.connectAccount(a.kind, values),
     onSuccess: (v) => {
       // Still to link on the service's site: its code is shown instead.
-      if (v.state !== "pending")
+      const linked = v.state !== "pending"
+      if (linked)
         toast.success(t("Compte {name} connecté", { name: kind.title }))
       setEditing(false)
       setValues({})
       done(v)
+      if (linked) onConnected?.()
     },
     onError: (e) => toast.error(errorText(e)),
   })
@@ -883,12 +1087,13 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
   })
   const filled = kind.fields.every((f) => f.optional || values[f.name]?.trim())
   const what = summary(a)
+  const authorize = kind.authorize?.(values)
   const link = a.state === "pending" ? a.config.link : null
   return (
     <div className="grid gap-4">
       {!enabled && <p className="text-sm text-muted-foreground">{kind.off}</p>}
       {link && enabled && !editing && (
-        <LinkCode a={a} link={link} name={kind.title} />
+        <LinkCode a={a} link={link} name={kind.title} onLinked={onConnected} />
       )}
       {a.connected && enabled && !link && (
         <div className="grid gap-1 text-sm">
@@ -926,12 +1131,6 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
             )}
           </div>
         )
-      ) : kind.elsewhere ? (
-        <div>
-          <Button asChild variant="outline">
-            <Link to={kind.elsewhere.to}>{kind.elsewhere.label}</Link>
-          </Button>
-        </div>
       ) : editing ? (
         <form
           className="grid gap-3"
@@ -979,6 +1178,17 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
                 {f.help}
               </p>
             ))}
+          {authorize && (
+            <a
+              href={authorize}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              {t("Autoriser Breezone auprès de {name}", { name: kind.title })}{" "}
+              <ExternalLink className="size-3.5" />
+            </a>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!filled || connect.isPending}>
               {connect.isPending && <Loader2 className="animate-spin" />}
@@ -1008,25 +1218,15 @@ function AccountDetail({ a, enabled }: { a: AccountView; enabled: boolean }) {
           <Button variant="outline" onClick={() => setEditing(true)}>
             {t("Changer les identifiants")}
           </Button>
-          <Button
-            variant="ghost"
-            className="text-destructive"
-            onClick={() => setRemoving(true)}
-          >
-            <Trash2 /> {t("Retirer")}
-          </Button>
-        </div>
-      )}
-      {a.kind === "airzone" && a.connected && enabled && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            onClick={() => test.mutate()}
-            disabled={test.isPending}
-          >
-            <RefreshCw className={test.isPending ? "animate-spin" : ""} />
-            {t("Synchroniser")}
-          </Button>
+          {removable && (
+            <Button
+              variant="ghost"
+              className="text-destructive"
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2 /> {t("Retirer")}
+            </Button>
+          )}
         </div>
       )}
       {a.kind === "linky" && a.connected && enabled && <LinkyTools />}
@@ -1103,6 +1303,51 @@ function ServiceRank({
         )}
       </p>
     </div>
+  )
+}
+
+/** An account in the page of the module it goes with: its state, its switch, its credentials. */
+export function AccountCard({
+  a,
+  title,
+  description,
+  removable,
+}: {
+  a: AccountView
+  title: string
+  description?: string
+  removable?: boolean
+}) {
+  const { enable, enabled } = useEnable(a)
+  return (
+    <Card className="rounded-3xl">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardTitle>{title}</CardTitle>
+        <div className="flex items-center gap-3">
+          <AccountBadge a={a} />
+          {/* A service that asks nothing is removed, not switched off. */}
+          {a.connected && !a.service && (
+            <Switch
+              checked={enabled}
+              disabled={enable.isPending}
+              onCheckedChange={(on) => enable.mutate(on)}
+              aria-label={t("Activer {name}", { name: title })}
+            />
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {description && (
+          <p className="text-sm text-muted-foreground">{description}</p>
+        )}
+        <AccountDetail
+          key={`${a.kind}-${a.connected}`}
+          a={a}
+          enabled={enabled}
+          removable={removable}
+        />
+      </CardContent>
+    </Card>
   )
 }
 
@@ -1244,66 +1489,6 @@ function LinkyTools() {
         }}
         onCancel={() => setForgetting(false)}
       />
-    </div>
-  )
-}
-
-/** Lower case, without accents: « Météo » is found by « meteo ». */
-const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-
-/**
- * Settings › Accounts and services: the online services Breezone may use, always in addition to
- * the local. Those in use first, then the others; a search narrows them.
- */
-export function AccountsTab() {
-  const accounts = useQuery({ queryKey: ["accounts"], queryFn: api.accounts })
-  const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
-  const [query, setQuery] = useState("")
-  const shown = useMemo(() => {
-    const words = plain(query).split(/\s+/).filter(Boolean)
-    const list = (accounts.data ?? []).filter((a) => {
-      const k = kindOf(a, modules.data)
-      const text = plain(`${k.title} ${k.description} ${k.link?.label ?? ""}`)
-      return words.every((w) => text.includes(w))
-    })
-    const rank = (a: AccountView) => (a.connected ? 0 : 1)
-    return [...list].sort((x, y) => rank(x) - rank(y))
-  }, [accounts.data, modules.data, query])
-  return (
-    <div className="grid gap-4">
-      <p className="text-sm text-muted-foreground">
-        {t(
-          "Un compte ou un service relie Breezone à internet, toujours en plus de ce qu'il lit en local : rien n'en dépend pour piloter la maison. Chacun se désactive sans être oublié ; les identifiants restent chiffrés sur ce serveur."
-        )}
-      </p>
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("Rechercher un compte ou un service")}
-          aria-label={t("Rechercher un compte ou un service")}
-          className="pl-9"
-        />
-      </div>
-      {accounts.data && shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("Aucun compte ni service ne correspond à « {query} ».", {
-            query: query.trim(),
-          })}
-        </p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {shown.map((a) => (
-            <AccountTile key={a.kind} a={a} />
-          ))}
-        </div>
-      )}
     </div>
   )
 }

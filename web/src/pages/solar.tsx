@@ -251,7 +251,7 @@ export function ForecastCard() {
         ) : !f.device ? (
           <p className="text-sm text-muted-foreground">
             {t(
-              "Réglez Forecast.Solar dans Réglages › Comptes et services pour voir la production attendue."
+              "Ajoutez Forecast.Solar dans Réglages › Modules pour voir la production attendue."
             )}
           </p>
         ) : (

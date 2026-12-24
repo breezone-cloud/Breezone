@@ -1,9 +1,13 @@
 package com.breezone.app.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -18,8 +22,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.breezone.app.data.Action
 import com.breezone.app.data.Automation
+import com.breezone.app.data.ComfortCommand
+import com.breezone.app.data.ComfortProfile
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Installation
 import com.breezone.app.data.Routine
@@ -61,7 +68,7 @@ fun InstallationRoutines(serverId: String, inst: Installation, canEdit: Boolean,
         val api = hub.api(serverId)
         runCatching { api?.routines() }.getOrNull()?.let { list ->
             // The scenes that act on this installation, and those of the modules of the server.
-            routines = list.filter { r -> r.actions.any { it.installationId == inst.id || it.isDevice } }
+            routines = list.filter { r -> r.actions.any { it.installationId == inst.id || it.isServers } }
         }
         runCatching { api?.timers() }.getOrNull()?.let { timers = timersOf(it, inst) }
         runCatching { api?.automations() }.getOrNull()?.let { automations = it }
@@ -168,7 +175,7 @@ private fun RoutineCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             val parts = buildList {
                 val n = routine.actions.size
-                add(pluralStringResource(if (routine.actions.any { it.isDevice }) Res.plurals.routines_action_count else Res.plurals.routines_zone_count, n, n))
+                add(pluralStringResource(if (routine.actions.any { it.isServers }) Res.plurals.routines_action_count else Res.plurals.routines_zone_count, n, n))
                 routine.lastRunAt?.let { add(stringResource(Res.string.routines_last, relativeTime(it))) }
             }
             Caption(parts.joinToString(" · "), Modifier.weight(1f))
@@ -190,7 +197,15 @@ private fun isSimple(actions: List<Action>): Boolean {
 private fun RoutineEditor(serverId: String, inst: Installation, routine: Routine?, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val hub = koinInject<Hub>()
     val scope = rememberCoroutineScope()
-    val (mine, others) = (routine?.actions ?: emptyList()).partition { it.installationId == inst.id }
+    val (mine, rest) = (routine?.actions ?: emptyList()).partition { it.installationId == inst.id }
+    // One profile for the whole home is chosen here; anything finer is kept as it is.
+    val plain = rest.filter { it.comfort != null }.let { it.isEmpty() || (it.size == 1 && it[0].comfort?.roomId == null && it[0].comfort?.profileId != null) }
+    val others = if (plain) rest.filter { it.comfort == null } else rest
+    var comfort by remember { mutableStateOf(if (plain) rest.firstNotNullOfOrNull { it.comfort?.profileId } else null) }
+    var profiles by remember { mutableStateOf<List<ComfortProfile>>(emptyList()) }
+    LaunchedEffect(serverId) {
+        if (plain && inst.access != "node") runCatching { hub.api(serverId)?.comfortProfiles() }.getOrNull()?.let { profiles = it }
+    }
     val simple = isSimple(mine)
     var name by remember { mutableStateOf(routine?.name ?: "") }
     var switchOn by remember { mutableStateOf(mine.firstOrNull()?.on ?: true) }
@@ -203,7 +218,8 @@ private fun RoutineEditor(serverId: String, inst: Installation, routine: Routine
     fun save() {
         val actions = if (simple) {
             val target = limits.clamp(setpoint)
-            others + chosen.map { Action(it.installationId, it.systemId, it.zoneId, on = switchOn, setpoint = if (switchOn) target else null) }
+            others + listOfNotNull(comfort?.let { Action(comfort = ComfortCommand(it)) }) +
+                chosen.map { Action(it.installationId, it.systemId, it.zoneId, on = switchOn, setpoint = if (switchOn) target else null) }
         } else {
             routine!!.actions
         }
@@ -223,7 +239,7 @@ private fun RoutineEditor(serverId: String, inst: Installation, routine: Routine
 
     EditorSheet(
         title = stringResource(if (routine == null) Res.string.routines_new else Res.string.routine_editor_edit),
-        canSave = !busy && name.isNotBlank() && (!simple || selected.isNotEmpty() || others.isNotEmpty()),
+        canSave = !busy && name.isNotBlank() && (!simple || selected.isNotEmpty() || others.isNotEmpty() || comfort != null),
         onSave = ::save,
         onDismiss = onDismiss,
         deleteName = routine?.name,
@@ -237,6 +253,13 @@ private fun RoutineEditor(serverId: String, inst: Installation, routine: Routine
     ) {
         NameField(name, { name = it }, stringResource(Res.string.routine_editor_name_placeholder))
         if (simple) {
+            if (profiles.isNotEmpty()) {
+                Text(stringResource(Res.string.comfort_scene), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(comfort == null, { comfort = null }, { Text(stringResource(Res.string.comfort_scene_none)) })
+                    profiles.forEach { p -> FilterChip(comfort == p.id, { comfort = p.id }, { Text(p.name) }, leadingIcon = { ProfileDot(p.color) }) }
+                }
+            }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(switchOn, { switchOn = true }, SegmentedButtonDefaults.itemShape(0, 2)) {
                     Text(stringResource(Res.string.routine_editor_switch_on))

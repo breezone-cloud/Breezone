@@ -47,8 +47,11 @@ async fn view(state: &AppState, s: db::Source) -> SourceView {
 pub(super) async fn list(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<Vec<SourceView>>> {
     let mut out = vec![];
     // The sources holding what other nodes share are set in Settings › Servers; the browsers that
-    // play come and go by themselves.
-    for s in db::list_sources(&state.db).await?.into_iter().filter(|s| s.driver != crate::node_devices::NODE_DRIVER && s.driver != crate::web_players::PLAYER_DRIVER) {
+    // play come and go by themselves; the phones that tell who is home are set with their owner,
+    // in Settings › Users.
+    let phones: Vec<i64> = db::presence_phones(&state.db).await?.into_iter().filter_map(|p| p.source_id).collect();
+    let elsewhere = |s: &db::Source| s.driver == crate::node_devices::NODE_DRIVER || s.driver == crate::web_players::PLAYER_DRIVER || phones.contains(&s.id);
+    for s in db::list_sources(&state.db).await?.into_iter().filter(|s| !elsewhere(s)) {
         out.push(view(&state, s).await);
     }
     Ok(Json(out))
@@ -145,24 +148,42 @@ fn with_choices(config: &str, current: &str) -> String {
 async fn polled(state: &AppState, id: i64) -> ApiResult<SourceView> {
     state.drivers.reload().await?;
     state.drivers.poll(id).await;
+    crate::companions::add(state, crate::i18n::current()).await?;
     let s = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
     Ok(view(state, s).await)
 }
 
 pub(super) async fn create(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<SourceInput>) -> ApiResult<(StatusCode, Json<SourceView>)> {
     if crate::accounts::comes_with_account(&input.driver) {
-        return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Comptes et services)"));
+        return Err(ApiError::bad_request("ce module s'ajoute en connectant son compte (Réglages › Modules)"));
     }
-    let input = SourceInput { config: placed(&state, &input.driver, input.config.clone()).await, ..input };
+    let signs_in = crate::modules::manifest(&input.driver).is_some_and(|m| m.config.iter().any(|f| f.kind == "password"));
+    let id = add(&state, input, None).await?;
+    let source = polled(&state, id).await?;
+    // It answered and refuses the password, the key or the rights given: nothing is kept, so that
+    // the form says why and is sent again. Off or out of reach, it is kept and read later.
+    if signs_in && source.status.state == "error" {
+        db::delete_source(&state.db, id).await?;
+        state.drivers.reload().await?;
+        let why = source.status.last_error.unwrap_or_else(|| crate::text!("l'appareil refuse", "the device refuses", "el dispositivo rechaza"));
+        return Err(ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, why).with_detail("code", "refused"));
+    }
+    Ok((StatusCode::CREATED, Json(source)))
+}
+
+/// Checks a source and keeps it (not read yet: see `polled`). `paired`: what its pairing gave, for
+/// the modules added that way. Gives its id.
+pub(super) async fn add(state: &AppState, input: SourceInput, paired: Option<&str>) -> ApiResult<i64> {
+    let input = SourceInput { config: placed(state, &input.driver, input.config.clone()).await, ..input };
     let (config, given) = split_secrets(&input.driver, &input.config);
-    let secret = merged_secret(&state, None, &given);
+    let secret = paired.map(str::to_string).or_else(|| merged_secret(state, None, &given));
     let driver = input.driver.clone();
     let (name, config) = checked(&SourceInput { config, ..input }, secret.as_deref()).await?;
     let id = db::insert_source(&state.db, &driver, &name, &config).await?;
     if let Some(s) = secret {
         db::set_source_secret(&state.db, id, Some(&crate::crypto::encrypt(&state.data_key, &s))).await?;
     }
-    Ok((StatusCode::CREATED, Json(polled(&state, id).await?)))
+    Ok(id)
 }
 
 pub(super) async fn update(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>, Json(input): Json<SourceInput>) -> ApiResult<Json<SourceView>> {
@@ -311,6 +332,7 @@ async fn candidates(state: &AppState) -> Vec<crate::discovery::Candidate> {
                 hints: m.discovery.http.clone(),
                 mdns: m.discovery.mdns.clone(),
                 udp: m.discovery.udp.clone(),
+                traits: crate::discovery::trait_names(m),
                 install: crate::discovery::Install { repository: repo.id, repository_name: repo.name.clone(), official: repo.official, version: m.version.clone() },
             });
         }
@@ -341,13 +363,31 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
                 "airzone" => installations.iter().any(|i| i.host == p.host || (p.mac.is_some() && mac(&i.mac) == mac(&p.mac))),
                 driver => sources.iter().any(|s| {
                     let config: Value = serde_json::from_str(&s.config).unwrap_or(Value::Null);
-                    s.driver == driver && (config["host"] == p.host.as_str() || (p.device_id.is_some() && config["device_id"].as_str() == p.device_id.as_deref()))
+                    s.driver == driver
+                        && (config["host"] == p.host.as_str()
+                            || p.device_id.as_deref().zip(config["device_id"].as_str()).is_some_and(|(a, b)| crate::drivers::same_hardware(driver, a, b)))
                 }),
             };
             FoundProduct { product: p, added }
         })
         .collect();
-    Ok(Json(serde_json::json!({ "subnet": subnet, "duration_ms": started.elapsed().as_millis() as u64, "products": found })))
+    Ok(Json(serde_json::json!({ "subnet": subnet, "duration_ms": started.elapsed().as_millis() as u64, "products": once(found) })))
+}
+
+/// A WebServer reached at two addresses (Wi-Fi and cable) is told once: the one already added, else
+/// the first. Only by the MAC it gives itself: behind a repeater, the network gives the same one to
+/// several devices.
+fn once(found: Vec<FoundProduct>) -> Vec<FoundProduct> {
+    let mac = |f: &FoundProduct| f.product.mac.as_deref().filter(|_| f.product.driver == "airzone").map(crate::cloud::normalize_mac);
+    let mut out: Vec<FoundProduct> = vec![];
+    for f in found {
+        match out.iter_mut().find(|o| mac(o).is_some() && mac(o) == mac(&f)) {
+            Some(kept) if f.added && !kept.added => *kept = f,
+            Some(_) => {}
+            None => out.push(f),
+        }
+    }
+    out
 }
 
 #[derive(Debug, Serialize)]
@@ -577,6 +617,35 @@ pub(super) async fn set_twin(State(state): State<AppState>, _admin: AdminUser, P
 
 #[cfg(test)]
 mod tests {
+    use super::{once, FoundProduct};
+
+    #[test]
+    fn a_webserver_at_two_addresses_is_told_once() {
+        let at = |driver: &'static str, host: &str, mac: Option<&str>, added: bool| FoundProduct {
+            product: crate::discovery::Product {
+                brand: driver,
+                driver,
+                model: String::new(),
+                host: host.into(),
+                port: 1,
+                mac: mac.map(String::from),
+                device_id: None,
+                firmware: None,
+                note: None,
+                supported: true,
+                flags: 0,
+                install: None,
+            },
+            added,
+        };
+        let hosts = |l: Vec<FoundProduct>| once(l).into_iter().map(|f| f.product.host).collect::<Vec<_>>();
+        let (one, other) = (Some("AA:BB:CC:00:00:01"), Some("aabbcc000002"));
+        assert_eq!(hosts(vec![at("airzone", "a", one, false), at("airzone", "b", other, false), at("airzone", "c", Some("aabbcc000001"), false)]), ["a", "b"]);
+        assert_eq!(hosts(vec![at("airzone", "a", one, false), at("airzone", "c", one, true)]), ["c"], "the one already added is kept");
+        assert_eq!(hosts(vec![at("airzone", "a", None, false), at("airzone", "b", None, false)]), ["a", "b"], "nothing tells they are the same");
+        assert_eq!(hosts(vec![at("shelly", "a", one, false), at("shelly", "b", one, false)]), ["a", "b"], "behind a repeater");
+    }
+
     #[test]
     fn the_form_of_a_module_keeps_the_choices_made_on_its_devices() {
         let kept = super::with_choices(r#"{"host":"10.0.0.2"}"#, r#"{"host":"10.0.0.1","ignored":["gas"]}"#);

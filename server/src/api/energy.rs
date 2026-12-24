@@ -355,6 +355,9 @@ pub async fn charted(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let devices = db::list_devices(&state.db).await?;
     let mut by_device: BTreeMap<i64, Vec<String>> = BTreeMap::new();
     for (id, field) in db::charted_fields(&state.db, since).await? {
+        if field == crate::traits::YES_NO {
+            continue;
+        }
         by_device.entry(id).or_default().push(field);
     }
     for (inst, system, zone, temp, humidity, setpoint) in db::charted_zones(&state.db, since).await? {
@@ -382,6 +385,9 @@ pub struct HistoryView {
     pub series: BTreeMap<String, Vec<(i64, f64)>>,
     /// The oldest point of the device: the periods a client offers stop there.
     pub oldest: Option<i64>,
+    /// The modes of an electric heater over the period; the times without a reading are left out.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub modes: Vec<db::ModePeriod>,
 }
 
 /// The longest period a curve covers: five years and a bit.
@@ -392,6 +398,11 @@ pub async fn device_history(State(state): State<AppState>, user: AuthUser, Path(
     let device = db::device_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("device"))?;
     if let Some(inst) = device.installation_id {
         Access::of(&state.db, &user).await?.view(inst)?;
+    } else {
+        let view = devices::get(&state, id).await?.ok_or_else(|| ApiError::not_found("device"))?;
+        if !Access::of(&state.db, &user).await?.can_view_module(&devices::module_device(&view)) {
+            return Err(ApiError::not_found("device"));
+        }
     }
     let (from, until, bucket) = match (q.from, q.until) {
         (Some(from), Some(until)) => {
@@ -444,7 +455,8 @@ pub async fn device_history(State(state): State<AppState>, user: AuthUser, Path(
             (field, points)
         })
         .collect();
-    Ok(Json(HistoryView { bucket, series, oldest }))
+    let modes = if device.kind == "climate.heater" { db::heater_modes(&state.db, id, from, until).await? } else { vec![] };
+    Ok(Json(HistoryView { bucket, series, oldest, modes }))
 }
 
 #[derive(Deserialize)]

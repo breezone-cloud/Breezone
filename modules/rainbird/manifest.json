@@ -1,0 +1,71 @@
+{
+  "id": "rainbird",
+  "version": "1.0.0-beta.2",
+  "name": {
+    "en": "Rain Bird",
+    "es": "Rain Bird",
+    "fr": "Rain Bird"
+  },
+  "description": {
+    "en": "Rain Bird irrigation controllers with the LNK WiFi module, on the local network: each zone, the rain sensor and the rain delay",
+    "es": "Programadores de riego Rain Bird con el módulo LNK WiFi, en la red local: cada zona, el sensor de lluvia y la pausa por lluvia",
+    "fr": "Programmateurs d'arrosage Rain Bird avec le module LNK WiFi, sur le réseau local : chaque zone, le capteur de pluie et la pause pluie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.switch@1.0",
+      "generic.sensor@1.1",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "ESP-TM2, ESP-Me, ESP-ME3, ESP-RZXe, RC2, ARC8 (LNK WiFi, LNK2 WiFi)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password of the controller (that of the Rain Bird app)",
+        "es": "Contraseña del programador (la de la aplicación Rain Bird)",
+        "fr": "Mot de passe du programmateur (celui de l'application Rain Bird)"
+      }
+    },
+    {
+      "name": "duration",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Watering time of a zone switched on by hand (minutes, 6 otherwise)",
+        "es": "Duración del riego de una zona activada a mano (minutos, 6 si no)",
+        "fr": "Durée d'arrosage d'une zone allumée à la main (minutes, 6 sinon)"
+      },
+      "min": 1,
+      "max": 100
+    }
+  ],
+  "read_every_s": 60,
+  "optional_calls": [
+    "diagnostic"
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "reolink",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "name": {
     "en": "Reolink",
     "es": "Reolink",
@@ -10,12 +10,14 @@
     "driver"
   ],
   "requires": {
-    "api": "^1.1"
+    "api": "^1.14"
   },
   "provides": {
     "traits": [
-      "camera@1.0",
-      "button@1.0"
+      "camera@1.1",
+      "button@1.0",
+      "light@1.0",
+      "generic.switch@1.0"
     ]
   },
   "models": [
@@ -68,6 +70,7 @@
     "probe",
     "listen",
     "picture",
-    "diagnostic"
+    "diagnostic",
+    "live_stream"
   ]
 }

@@ -1,0 +1,74 @@
+{
+  "id": "synology_dsm",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Synology DSM",
+    "es": "Synology DSM",
+    "fr": "Synology DSM"
+  },
+  "description": {
+    "en": "Synology NAS on the local network: processor, memory, network, volumes, temperatures and health of the disks",
+    "es": "NAS Synology en la red local: procesador, memoria, red, volúmenes, temperaturas y estado de los discos",
+    "fr": "NAS Synology sur le réseau local : processeur, mémoire, réseau, volumes, températures et état des disques"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Synology DSM 6, DSM 7"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the NAS, with its port if needed (192.168.1.10:5001)",
+        "es": "Dirección del NAS, con su puerto si hace falta (192.168.1.10:5001)",
+        "fr": "Adresse du NAS, avec son port si besoin (192.168.1.10:5001)"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "label": {
+        "en": "User of the NAS (administrator, without two-step sign-in)",
+        "es": "Usuario del NAS (administrador, sin verificación en dos pasos)",
+        "fr": "Utilisateur du NAS (administrateur, sans double authentification)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      5000
+    ]
+  },
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ],
+  "read_every_s": 60,
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  }
+}

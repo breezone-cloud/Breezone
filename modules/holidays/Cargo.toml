@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-holidays"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Public and school holidays of a region (OpenHolidays), for the automations"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }

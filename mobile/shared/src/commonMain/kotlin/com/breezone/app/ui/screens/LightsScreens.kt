@@ -1,5 +1,6 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.ui.home.DeviceHistorySection
 import com.breezone.app.ui.home.installationDevices
 import com.breezone.app.data.Room
 import com.breezone.app.data.BlockTypes
@@ -277,6 +278,7 @@ fun LightScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
                         }
                     }
                 }
+                item(key = "history", contentType = "history") { DeviceHistorySection(serverId, d) }
             }
         }
     }

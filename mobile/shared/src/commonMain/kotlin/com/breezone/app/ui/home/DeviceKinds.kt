@@ -24,6 +24,7 @@ import com.breezone.app.data.ButtonState
 import com.breezone.app.data.ChargerShown
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnergyPowerState
+import com.breezone.app.data.EnvironmentSensorState
 import com.breezone.app.data.EvChargerState
 import com.breezone.app.data.Hub
 import com.breezone.app.data.SwitchRelayState
@@ -37,6 +38,7 @@ import com.breezone.app.data.zoneRef
 import com.breezone.app.resources.*
 import com.breezone.app.ui.components.CommandIndicator
 import com.breezone.app.ui.components.IconBadge
+import com.breezone.app.ui.components.measureText
 import com.breezone.app.ui.formatTemp
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.plugIcon
@@ -149,7 +151,7 @@ fun ZoneLine(zone: Zone, ctx: HomeContext) {
     }
 }
 
-/** A device only looked at here: what it does now, and its page. */
+/** A device only looked at here: what it does now, and its detail. */
 @Composable
 private fun InfoLine(d: DeviceView, ctx: HomeContext) {
     val kind = d.deviceKind
@@ -168,10 +170,15 @@ private fun InfoLine(d: DeviceView, ctx: HomeContext) {
             val b = d.stateAs(ButtonState.serializer())
             (b?.lastButton?.let { stringResource(Res.string.remote_last_button, it.toInt()) } ?: stringResource(Res.string.remote_no_press)) to false
         }
+        kind == DeviceKind.Sensor -> {
+            val s = d.stateAs(EnvironmentSensorState.serializer())
+            listOfNotNull(s?.temperature?.let { formatTemp(it) }, s?.humidity?.let { measureText(it, "%") }).joinToString(" · ")
+                .ifEmpty { primaryText(d, rememberCatalog(ctx.hub, ctx.serverId, d.traits).orEmpty()).orEmpty() } to false
+        }
         power != null -> formatPower(power) to (power > 0)
-        else -> "" to false
+        else -> primaryText(d, rememberCatalog(ctx.hub, ctx.serverId, d.traits).orEmpty()).orEmpty() to false
     }
-    DeviceLine(kind.icon, kind.color(), active, d.name, text.ifEmpty { null }, onClick = kind.page?.let { { ctx.nav.openDevice(d) } })
+    DeviceLine(kind.icon, kind.color(), active, d.name, text.ifEmpty { null }, onClick = { ctx.nav.openDevice(d) })
 }
 
 /** A line of a card: an icon, a name and what it is now, then its controls. */

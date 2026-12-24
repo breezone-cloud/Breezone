@@ -5,11 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,10 +51,12 @@ import com.breezone.app.data.DeviceHistory
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnvironmentSensorState
 import com.breezone.app.data.Hub
+import com.breezone.app.data.ModePeriod
 import com.breezone.app.data.Periods
 import com.breezone.app.data.Room
 import com.breezone.app.data.ServerDevices
 import com.breezone.app.data.SheddingView
+import com.breezone.app.data.modeSpans
 import com.breezone.app.ui.home.AppPage
 import com.breezone.app.data.TraitIds
 import com.breezone.app.resources.*
@@ -301,7 +305,7 @@ internal fun HeatersBlock(ctx: HomeContext) {
 
 /** The screen of a room heated by electric heaters, as the screen of a zone. */
 @Composable
-fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
+fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit, onProfiles: () -> Unit) {
     val hub = koinInject<Hub>()
     val all by hub.devices.collectAsState()
     LaunchedEffect(serverId) { hub.followDevices(serverId, everyMs = 15_000) }
@@ -315,6 +319,12 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
     LaunchedEffect(serverId, r?.reader?.id, hours) {
         val reader = r?.reader ?: return@LaunchedEffect
         history = runCatching { hub.api(serverId)?.deviceHistoryOver(reader.id, hours) }.getOrNull() ?: history
+    }
+    val heaterIds = room?.heaters.orEmpty().map { it.id }
+    var modes by remember(heaterIds) { mutableStateOf<Map<Long, List<ModePeriod>>>(emptyMap()) }
+    LaunchedEffect(serverId, heaterIds, hours) {
+        val api = hub.api(serverId) ?: return@LaunchedEffect
+        modes = heaterIds.associateWith { id -> runCatching { api.deviceHistoryOver(id, hours).modes }.getOrNull() ?: modes[id].orEmpty() }
     }
     Scaffold(topBar = {
         FzTopBar(
@@ -387,6 +397,9 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                     ) { refresh++ }
                 }
             }
+            item(key = "plan", contentType = "plan") {
+                ComfortPlanCard(hub, serverId, room.heaters.first().id, heater = true, onProfiles.takeIf { hub.server(serverId)?.user?.isAdmin == true })
+            }
             item(key = "heaters", contentType = "heaters") {
                 SectionCard {
                     SectionTitle(stringResource(Res.string.heater_room_heaters))
@@ -403,16 +416,58 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit) {
                     }
                 }
             }
-            if (r.reader != null) {
+            if (r.reader != null || modes.values.any { it.isNotEmpty() }) {
                 item(key = "history", contentType = "history") {
                     SectionCard {
                         SectionTitle(stringResource(Res.string.heater_room_history))
                         PeriodChips(hours, history?.oldest) { hours = it }
-                        history?.series?.get(r.field)?.takeIf { it.size > 1 }?.let {
+                        val curve = history?.series?.get(r.field)?.takeIf { it.size > 1 }
+                        curve?.let {
                             Sparkline(it, mode?.takeIf { m -> m != ClimateHeaterMode.Off }?.color() ?: Fz.colors.heat, Modifier.fillMaxWidth().height(120.dp))
                         }
+                        ModeBands(room.heaters, modes, curve?.first()?.first()?.toLong(), curve?.last()?.first()?.toLong())
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Confort -1 and -2 share the colour of Confort: paler and paler. */
+@Composable
+private fun ClimateHeaterMode.bandColor(): Color = when (this) {
+    ClimateHeaterMode.Comfort1 -> color().copy(alpha = 0.65f)
+    ClimateHeaterMode.Comfort2 -> color().copy(alpha = 0.4f)
+    ClimateHeaterMode.Off -> color().copy(alpha = 0.35f)
+    else -> color()
+}
+
+/** Under the curve, the modes each heater was in, over the time of the curve ([from] to [until]). */
+@Composable
+private fun ModeBands(heaters: List<DeviceView>, modes: Map<Long, List<ModePeriod>>, from: Long?, until: Long?) {
+    val all = modes.values.flatten()
+    if (all.isEmpty()) return
+    val start = from ?: all.minOf { it.since }
+    val end = until ?: all.maxOf { it.until }
+    val bands = remember(heaters.map { it.id }, modes, start, end) {
+        heaters.map { it to modeSpans(modes[it.id].orEmpty(), start, end) }.filter { it.second.isNotEmpty() }
+    }
+    bands.forEach { (d, spans) ->
+        if (heaters.size > 1) Caption(d.name, maxLines = 1)
+        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))) {
+            spans.forEach { s ->
+                val color = s.mode?.let(::heaterModeOf)?.bandColor() ?: Color.Transparent
+                Box(Modifier.weight((s.end - s.start).coerceAtLeast(0.0001f)).fillMaxHeight().background(color))
+            }
+        }
+    }
+    val seen = ClimateHeaterMode.entries.filter { m -> bands.any { (_, spans) -> spans.any { it.mode == m.wire } } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        seen.forEach { m ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(m.bandColor()))
+                Spacer(Modifier.width(4.dp))
+                Caption(stringResource(m.text))
             }
         }
     }

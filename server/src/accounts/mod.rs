@@ -232,24 +232,81 @@ fn account_fields(m: &crate::modules::manifest::Manifest, input: &Value) -> ApiR
     Ok((Value::Object(config), Value::Object(all)))
 }
 
-/// Asks the module to check its account's fields (`fields`, as JSON): those to keep (with an
-/// OAuth access renewed meanwhile).
-async fn check_module_account(kind: &str, fields: &str) -> ApiResult<String> {
+type Fields = serde_json::Map<String, Value>;
+
+/// What the modules ask to find again at the next connection of their account (`resume`): the
+/// service has sent a code, which only goes with what the first attempt was given. In memory: a
+/// code does not outlive a restart by much.
+static RESUMED: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Fields)>>> = std::sync::LazyLock::new(Default::default);
+const RESUMED_FOR: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// Forgets an attempt to connect an account that waited for its code.
+pub fn forget_attempt(kind: &str) {
+    RESUMED.lock().unwrap_or_else(|e| e.into_inner()).remove(kind);
+}
+
+/// `fields`, with what the attempt before kept for this one.
+fn resumed(kind: &str, mut fields: Value) -> Value {
+    let attempts = RESUMED.lock().unwrap_or_else(|e| e.into_inner());
+    if let (Some((_, kept)), Some(fields)) = (attempts.get(kind).filter(|(at, _)| at.elapsed() < RESUMED_FOR), fields.as_object_mut()) {
+        for (k, v) in kept {
+            fields.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+    }
+    fields
+}
+
+/// What a check that failed changed in the fields of an account: a null for a field it removed,
+/// unless it is one of its form (the password, asked again otherwise).
+#[cfg(feature = "wasm")]
+fn changed(m: &crate::modules::manifest::Manifest, before: &Value, after: &Value) -> Fields {
+    let (Some(before), Some(after)) = (before.as_object(), after.as_object()) else { return Fields::new() };
+    let kept = |k: &str| !matches!(k, "resume" | "pending" | "shown");
+    let mut out: Fields = after.iter().filter(|(k, v)| kept(k) && before.get(*k) != Some(*v)).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let removed = before.keys().filter(|k| kept(k) && !after.contains_key(*k) && !m.config.iter().any(|f| f.name == **k));
+    out.extend(removed.map(|k| (k.clone(), Value::Null)));
+    out
+}
+
+/// Asks the module to check its account's fields: those to keep (with an OAuth access renewed
+/// meanwhile). When it fails, what the module changed itself is not lost: `stored`, it goes in the
+/// account already kept; and a module that waits for a code (`resume`) finds it at the next try.
+async fn check_module_account(state: &AppState, kind: &str, fields: &Value, stored: bool) -> ApiResult<Value> {
     #[cfg(feature = "wasm")]
     {
         let m = crate::modules::manifest(kind).ok_or_else(|| ApiError::not_found("unknown account"))?;
         let dir = crate::modules::installed_dir(kind).ok_or_else(|| ApiError::not_found("unknown account"))?;
         let module = crate::modules::wasm::loaded(m, &dir).await.map_err(ApiError::bad_gateway)?;
         // What was typed is refused (a wrong password): the user's to fix; else the service fails.
-        module.check_account(fields).await.map_err(|e| match e {
+        let (checked, kept) = module.check_account(&fields.to_string()).await;
+        let mut kept: Value = serde_json::from_str(&kept).unwrap_or_else(|_| fields.clone());
+        let Err(e) = checked else {
+            forget_attempt(kind);
+            if let Some(k) = kept.as_object_mut() {
+                k.remove("resume");
+            }
+            return Ok(kept);
+        };
+        let update = changed(m, fields, &kept);
+        if stored && !update.is_empty() {
+            if let Err(e) = crate::modules::wasm::update_account(&state.db, &state.data_key, kind, &update).await {
+                tracing::warn!("{kind}: what its check renewed is not kept: {e}");
+            }
+        }
+        if kept["resume"] == true {
+            let own = kept.as_object().into_iter().flatten().filter(|(k, _)| *k != "resume" && !m.config.iter().any(|f| f.name == **k));
+            let own = own.map(|(k, v)| (k.clone(), v.clone())).collect();
+            RESUMED.lock().unwrap_or_else(|e| e.into_inner()).insert(kind.to_string(), (std::time::Instant::now(), own));
+        }
+        Err(match e {
             crate::drivers::DriverError::Unreachable(m) => ApiError::bad_gateway(m),
             crate::drivers::DriverError::Invalid(m) | crate::drivers::DriverError::Unsupported(m) => ApiError::bad_request(m),
         })
     }
     #[cfg(not(feature = "wasm"))]
     {
-        let _ = (kind, fields);
-        Err::<String, _>(ApiError::bad_request("this build of Breezone has no module host"))
+        let _ = (state, kind, fields, stored);
+        Err::<Value, _>(ApiError::bad_request("this build of Breezone has no module host"))
     }
 }
 
@@ -282,8 +339,12 @@ fn waiting(mut kept: Value) -> (Value, bool) {
 /// code typed at plex.tv/link) is kept waiting, its source added once linked.
 pub async fn connect_module(state: &AppState, kind: &str, input: &Value) -> ApiResult<()> {
     let m = crate::modules::manifest(kind).ok_or_else(|| ApiError::not_found("unknown account"))?;
-    let (config, all) = account_fields(m, input)?;
-    let kept: Value = serde_json::from_str(&check_module_account(kind, &all.to_string()).await?).unwrap_or(all);
+    let (mut config, all) = account_fields(m, input)?;
+    let kept = check_module_account(state, kind, &resumed(kind, all), false).await?;
+    // A field the module took out (a code that serves once) is not shown, nor typed again for the user.
+    if let (Some(shown), Some(kept)) = (config.as_object_mut(), kept.as_object()) {
+        shown.retain(|k, _| kept.contains_key(k));
+    }
     let (kept, pending) = waiting(kept);
     let expires = kept["expires_at"].as_i64();
     let (config, kept) = shown(m, config, kept);
@@ -311,9 +372,9 @@ pub async fn ensure_module_source(state: &AppState, kind: &str) -> ApiResult<()>
 /// Checks the account of a module again, with what is kept.
 pub async fn test_module(state: &AppState, kind: &str) -> ApiResult<()> {
     let Some((config, fields)) = load::<Value>(state, kind).await? else { return Err(ApiError::bad_request("not connected")) };
-    let result = check_module_account(kind, &fields.to_string()).await;
+    let result = check_module_account(state, kind, &fields, true).await;
     if let (Ok(kept), Some(m)) = (&result, crate::modules::manifest(kind)) {
-        let (kept, pending) = waiting(serde_json::from_str(kept).unwrap_or(fields));
+        let (kept, pending) = waiting(kept.clone());
         let expires = kept["expires_at"].as_i64();
         let (config, kept) = shown(m, config, kept);
         save(state, kind, &config, &kept, expires).await?;
@@ -337,5 +398,14 @@ mod tests {
         assert_eq!(config, serde_json::json!({"client_id": "id"}));
         assert_eq!(all, serde_json::json!({"client_id": "id", "client_secret": "s"}));
         assert!(account_fields(&m, &serde_json::json!({"client_id": "id"})).is_err());
+    }
+
+    #[cfg(feature = "wasm")]
+    #[test]
+    fn a_failed_check_keeps_what_it_renewed_and_what_was_typed() {
+        let m = crate::modules::manifest::Manifest::parse(include_str!("../../../modules/netatmo/manifest.json")).unwrap();
+        let before = serde_json::json!({"client_secret": "s", "refresh_token": "old", "device_code": "d", "homes": []});
+        let after = serde_json::json!({"refresh_token": "new", "access_token": "a", "homes": [], "resume": true, "pending": null});
+        assert_eq!(Value::Object(changed(&m, &before, &after)), serde_json::json!({"refresh_token": "new", "access_token": "a", "device_code": null}));
     }
 }

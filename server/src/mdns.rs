@@ -4,6 +4,8 @@
 //! The question is asked from a port of our own, not 5353 (a "legacy unicast" query, RFC 6762,
 //! 6.7): responders answer it directly to that port. It works next to the system's own responder
 //! (mDNSResponder, Avahi on a NAS), which holds port 5353 and would get the answers otherwise.
+//! Some services never answer such a query (the remote service of Android TV): the same question
+//! also leaves from port 5353, shared with the system, and its answers are heard on the group.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -97,6 +99,41 @@ struct Records {
     responders: Vec<Ipv4Addr>,
 }
 
+impl Records {
+    /// What `other` has more: the instances of the services asked, with their address and
+    /// description (the rest of the network talks on the group too).
+    fn add(&mut self, other: Records) {
+        for (instance, service) in other.instances {
+            let key = instance.to_ascii_lowercase();
+            if self.instances.iter().any(|(i, _)| i.to_ascii_lowercase() == key) {
+                continue;
+            }
+            if let Some((host, port)) = other.srv.get(&key) {
+                if let Some(ip) = other.a.get(host) {
+                    self.a.entry(host.clone()).or_insert(*ip);
+                }
+                if let Some(ips) = other.aaaa.get(host) {
+                    self.aaaa.entry(host.clone()).or_insert_with(|| ips.clone());
+                }
+                self.srv.insert(key.clone(), (host.clone(), *port));
+            }
+            if let Some(ip) = other.via.get(&key) {
+                self.via.insert(key.clone(), *ip);
+                if !self.responders.contains(ip) {
+                    self.responders.push(*ip);
+                }
+            }
+            if let Some(txt) = other.txt.get(&key) {
+                self.txt.insert(key.clone(), txt.clone());
+            }
+            if let Some(bytes) = other.txt_bytes.get(&key) {
+                self.txt_bytes.insert(key, bytes.clone());
+            }
+            self.instances.push((instance, service));
+        }
+    }
+}
+
 fn read(msg: &[u8], records: &mut Records, from: Option<Ipv4Addr>) -> Option<()> {
     if let Some(ip) = from.filter(|ip| !records.responders.contains(ip)) {
         records.responders.push(ip);
@@ -166,6 +203,19 @@ fn read(msg: &[u8], records: &mut Records, from: Option<Ipv4Addr>) -> Option<()>
     Some(())
 }
 
+/// The group of mDNS (224.0.0.251:5353), shared with the system's responder.
+pub fn group() -> std::io::Result<UdpSocket> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+    socket.set_reuse_address(true)?;
+    #[cfg(unix)]
+    socket.set_reuse_port(true)?;
+    socket.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, 5353)).into())?;
+    socket.join_multicast_v4(&Ipv4Addr::new(224, 0, 0, 251), &Ipv4Addr::UNSPECIFIED)?;
+    socket.set_nonblocking(true)?;
+    UdpSocket::from_std(socket.into())
+}
+
 async fn listen(socket: &UdpSocket, within: Duration, records: &mut Records) {
     let deadline = tokio::time::Instant::now() + within;
     let mut buf = [0u8; 9000];
@@ -175,6 +225,21 @@ async fn listen(socket: &UdpSocket, within: Duration, records: &mut Records) {
             std::net::IpAddr::V6(_) => None,
         };
         let _ = read(&buf[..n], records, ip);
+    }
+}
+
+/// Reads what is answered on the group, until dropped.
+async fn overhear(shared: &UdpSocket, said: &mut Records) {
+    let mut buf = [0u8; 9000];
+    loop {
+        match shared.recv_from(&mut buf).await {
+            // The highest bit of the flags: an answer.
+            Ok((n, SocketAddr::V4(from))) if n > 2 && buf[2] & 0x80 != 0 => {
+                let _ = read(&buf[..n], said, Some(*from.ip()));
+            }
+            Ok(_) => {}
+            Err(_) => return std::future::pending().await,
+        }
     }
 }
 
@@ -240,8 +305,25 @@ async fn gather(services: &[&str], within: Duration, hosts: &[Ipv4Addr], ipv6: b
     let names = records.services.clone();
     let question = query(&names.iter().map(|s| (s.as_str(), PTR)).collect::<Vec<_>>());
     let to = std::iter::once(group).chain(hosts.iter().map(|h| SocketAddr::from((*h, 5353)))).collect::<Vec<_>>();
-    send_all(&socket, &question, &to, Instant::now() + within).await;
-    listen(&socket, within, &mut records).await;
+    let shared = self::group().ok();
+    if let Some(shared) = &shared {
+        send_all(shared, &question, &[group], Instant::now() + within).await;
+    }
+    // What the group says is read aside: the question of another machine is not an answer.
+    let mut said = Records { services: names.clone(), ..Default::default() };
+    tokio::select! {
+        _ = async {
+            send_all(&socket, &question, &to, Instant::now() + within).await;
+            listen(&socket, within, &mut records).await;
+        } => {}
+        _ = async {
+            match &shared {
+                Some(shared) => overhear(shared, &mut said).await,
+                None => std::future::pending().await,
+            }
+        } => {}
+    }
+    records.add(said);
     // Some answer the service only: ask them their address and description.
     let missing: Vec<String> = records
         .instances
@@ -394,6 +476,22 @@ mod tests {
         read(&m, &mut records, None).unwrap();
         assert_eq!(records.txt_bytes["module control._hap._tcp.local"]["omr"], omr[4..]);
         assert_eq!(records.aaaa["module-control.local"], ["fe80::90da:72ff:fef6:c188".parse::<Ipv6Addr>().unwrap()]);
+    }
+
+    /// What only the group said is added, with its address; what was already answered is kept once.
+    #[test]
+    fn an_instance_heard_on_the_group_is_added_once() {
+        let mut said = hap();
+        read(&answer(), &mut said, Some([192, 168, 86, 25].into())).unwrap();
+        let mut records = hap();
+        records.add(said);
+        let service = found(&records).remove(0);
+        assert_eq!((service.name.as_str(), service.ip, service.port), ("Module Control", [192, 168, 86, 25].into(), 5001));
+        assert_eq!(service.txt["md"], "Legrand Gateway");
+        let mut again = hap();
+        read(&answer(), &mut again, Some([192, 168, 86, 25].into())).unwrap();
+        records.add(again);
+        assert_eq!(found(&records).len(), 1);
     }
 
     #[test]

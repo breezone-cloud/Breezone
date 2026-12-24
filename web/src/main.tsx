@@ -4,20 +4,25 @@ import { QueryClientProvider } from "@tanstack/react-query"
 
 import "./index.css"
 import App from "./App.tsx"
+import { CrashScreen } from "@/components/crash-screen"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { queryClient } from "@/lib/query-client"
 import { applyPalette, storedPalette } from "@/lib/palette"
+import { reloadOnce } from "@/lib/stale-page"
 
 applyPalette(storedPalette())
+window.addEventListener("vite:preloadError", () => void reloadOnce())
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider defaultTheme="dark">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={300}>
-          <App />
+          <CrashScreen>
+            <App />
+          </CrashScreen>
           <Toaster position="top-center" richColors />
         </TooltipProvider>
       </QueryClientProvider>

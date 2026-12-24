@@ -19,6 +19,7 @@ import { MODE_ICON, MODE_LABEL, MODE_TONE, formatTemp } from "@/lib/format"
 import { useZoneControl } from "@/hooks/use-zone-control"
 import { useSetpointDraft } from "@/components/zone-card"
 import { SetpointDial } from "@/components/setpoint-dial"
+import { ComfortPlanCard } from "@/components/comfort-plan"
 import { DailyComfort } from "@/components/daily-comfort"
 import { AirQualityCard } from "@/components/air-quality"
 import { ZoneHistory } from "@/components/zone-history"
@@ -131,6 +132,20 @@ function EditZone({ zone }: { zone: Zone }) {
       </DialogContent>
     </Dialog>
   )
+}
+
+/** What the automations plan for the zone, found among the devices. */
+function ZonePlan({ zone }: { zone: Zone }) {
+  const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices })
+  const device = devices.data?.find((d) => {
+    const at = d.reference as { system_id?: number; zone_id?: number } | null
+    return (
+      d.installation_id === zone.installation_id &&
+      at?.system_id === zone.system_id &&
+      at?.zone_id === zone.zone_id
+    )
+  })
+  return device ? <ComfortPlanCard device={device} /> : null
 }
 
 function ZoneDetail({ zone }: { zone: Zone }) {
@@ -342,6 +357,7 @@ function ZoneDetail({ zone }: { zone: Zone }) {
           </Card>
         )}
 
+        <ZonePlan zone={zone} />
         <ZoneHistory zone={zone} />
         <DailyComfort zone={zone} />
         {zone.air_quality && <AirQualityCard zone={zone} />}
