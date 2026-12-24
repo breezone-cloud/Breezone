@@ -11,12 +11,18 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Airzone](airzone.md) | local network and cloud account | ✅ |
-| [Daikin](daikin.md) | local network | 🔜 |
+| [Daikin](daikin.md) | local network and cloud account | 🔜 |
+| [Dyson](dyson.md) | local network | 🔜 |
 | [Gree](gree.md) | local network | 🔜 |
 | [Heatzy](heatzy.md) | cloud account | 🔜 |
 | [Hoben · Fondis](hoben.md) | local network | ✅ 🟡 |
+| [MELCloud · Mitsubishi Electric](melcloud.md) | cloud account | 🔜 |
+| [Midea](midea.md) | local network | 🔜 |
+| [Mitsubishi Heavy](mitsubishi-heavy.md) | local network | 🔜 |
 | [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
+| [Philips Air+](philips-air.md) | local network | 🔜 |
 | [Renson](renson.md) | local network | ✅ |
+| [tado°](tado.md) | cloud account | 🔜 |
 
 ## Energy: solar, batteries, meters
 
@@ -62,6 +68,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Broadlink](broadlink.md) | local network | 🔜 |
 | [FRITZ!](fritzbox.md) | local network | 🔜 |
 | [Meross](meross.md) | local network and cloud account | 🔜 |
+| [Rain Bird](rainbird.md) | local network | 🔜 |
 | [Sonoff · eWeLink](sonoff.md) | local network and cloud account | 🔜 |
 | [SwitchBot](switchbot.md) | cloud account | 🔜 |
 | [TP-Link Kasa · Tapo](tplink.md) | local network | 🟡 |
@@ -74,6 +81,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Delta Dore Tydom](deltadore.md) | local network and cloud account | ✅ 🟡 |
+| [Nuki](nuki.md) | local network | 🔜 |
 | [Somfy · Rexel (Overkiz)](somfy.md) | local network | 🟡 🔜 |
 | [VELUX](velux.md) | local network | ✅ |
 
@@ -83,7 +91,11 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 |---|---|---|
 | [Android TV · Google TV](androidtv.md) | local network | 🔜 |
 | [Apple TV](appletv.md) | local network | 🔜 |
+| [Bose SoundTouch](soundtouch.md) | local network | 🔜 |
+| [Amazon Echo](amazon-echo.md) | cloud account | 🔜 |
 | [Denon · Marantz · HEOS](denon.md) | local network | 🔜 |
+| [DLNA · UPnP](dlna.md) | local network | 🔜 |
+| [Fire TV](fire-tv.md) | local network | 🔜 |
 | [Google Cast](google-cast.md) | local network | 🔜 |
 | [LG](lg.md) | local network and cloud account | 🔜 |
 | [Roku](roku.md) | local network | 🔜 |
@@ -96,8 +108,12 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [EZVIZ](ezviz.md) | cloud account | 🟡 |
+| [Hikvision](hikvision.md) | local network | 🔜 |
 | [IP cameras (generic)](camera.md) | local network | ✅ 🟡 |
-| [Reolink](reolink.md) | local network | 🟡 |
+| [ONVIF](onvif.md) | local network | 🔜 |
+| [Reolink](reolink.md) | local network | 🟡 🔜 |
+| [Blink](blink.md) | cloud account | 🔜 |
+| [Ring](ring.md) | cloud account | 🔜 |
 | [UniFi Protect](unifi.md) | local network | 🔜 |
 
 ## Appliances and robot vacuums
@@ -113,6 +129,15 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | Brand | Connection | Status |
 |---|---|---|
 | [Ecowitt](ecowitt.md) | local network | 🔜 |
+| [Synology](synology.md) | local network | 🔜 |
+
+## Daily life
+
+| Service | Connection | Status |
+|---|---|---|
+| [Calendars](calendars.md) | address of the calendar or CalDAV account | 🔜 |
+| [Public and school holidays](holidays.md) | Internet, no account | 🔜 |
+| [Telegram](telegram.md) | bot of your own | 🔜 |
 
 ## Protocols and bridges
 

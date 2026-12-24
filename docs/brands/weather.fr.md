@@ -9,7 +9,7 @@
 
 ## Comment l'ajouter
 
-Installer le module et ajouter le service dans **Réglages › Comptes et services**.
+Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ## ✅ Validés
 

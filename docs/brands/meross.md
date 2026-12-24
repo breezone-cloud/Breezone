@@ -9,7 +9,7 @@
 
 ## How to add it
 
-Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Accounts and services**).
+Install the module and follow its form: depending on the device, it is found on the local network or comes from your account (**Settings › Modules**).
 
 ## 🔜 Coming
 

@@ -9,7 +9,7 @@
 
 ## Comment l'ajouter
 
-Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Comptes et services**).
+Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Modules**).
 
 ## ✅ Validés
 
