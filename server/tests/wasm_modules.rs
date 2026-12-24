@@ -594,6 +594,58 @@ async fn an_oauth_access_is_renewed_by_the_host() {
     assert!(module.check_account(r#"{"refresh_token": "revoked"}"#).await.0.is_err());
 }
 
+/// The Bluetooth module, on the connection of an ESPHome proxy: the sensors it hears come by
+/// themselves, and another source has none of them.
+#[tokio::test]
+async fn the_bluetooth_module_hears_through_a_proxy() {
+    use breezone_server::esphome_wire::{Frames, Msg};
+    let _serial = SERIAL.lock().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let served = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            // The first client only hears something.
+            let first = !served.swap(true, std::sync::atomic::Ordering::SeqCst);
+            tokio::spawn(async move {
+                let mut frames = Frames::plain(tcp);
+                while let Ok((kind, _)) = frames.recv().await {
+                    let sent = match kind {
+                        1 => frames.send(2, &Msg::default().varint(1, 1).varint(2, 10).0).await,
+                        9 => frames.send(10, &Msg::default().string(2, "couloir").varint(15, 0b10_0001).0).await,
+                        66 if first => {
+                            // A thermometer: 25.06 °C, 50.55 %.
+                            let data = [2, 1, 6, 12, 0x16, 0xd2, 0xfc, 0x40, 0x00, 0x01, 0x02, 0xca, 0x09, 0x03, 0xbf, 0x13];
+                            let one = Msg::default().varint(1, 0x5448_e68f_80a5).varint(2, 119).bytes(4, &data);
+                            frames.send(93, &Msg::default().bytes(1, &one.0).0).await
+                        }
+                        _ => Ok(()),
+                    };
+                    if sent.is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    let module = Arc::new(WasmModule::load("bluetooth", &wasm("bluetooth"), local(), None).unwrap());
+    let config = json!({"host": addr.to_string()});
+    let home = module.open(Some(51), &config, None).await.unwrap();
+    assert_eq!(home.describe().await.unwrap().model, "Bluetooth · couloir");
+    let mut state = HashMap::new();
+    for _ in 0..100 {
+        state = home.read().await.unwrap();
+        if !state.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+    }
+    assert_eq!(state["5448e68f80a5"], *json!({"temperature": 25.06, "humidity": 50.55}).as_object().unwrap());
+    assert_eq!(home.describe().await.unwrap().devices[0].reference, "5448e68f80a5");
+    let other = module.open(Some(52), &config, None).await.unwrap();
+    assert!(other.describe().await.unwrap().devices.is_empty(), "the sensors of another home");
+}
+
 /// The ESPHome module (lot L8): an encrypted node on a real connection, its handshake and listing
 /// read during the call (`host.receive`), its states pushed afterwards (`on-message`), a relay
 /// driven.
@@ -1193,6 +1245,7 @@ async fn the_shipped_modules_load() {
         ("hoben", json!({"identifier": "1234abcd-0000-4000-8000-00000000beef"})),
         // The connection is opened at the first description, not before.
         ("esphome", json!({"host": "192.168.1.62"})),
+        ("bluetooth", json!({"host": "192.168.1.70, 192.168.1.71"})),
         ("homekit", json!({"host": "192.168.1.25:5001", "device_id": "AA:BB:CC:DD:EE:FF"})),
         ("forecast_solar", json!({"kwp": 4.5, "declination": 30, "azimuth": 0, "latitude": 43.5, "longitude": 1.5, "timezone": "Europe/Paris"})),
     ];

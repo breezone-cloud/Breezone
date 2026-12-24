@@ -46,6 +46,9 @@ accepted).
 | `ZIGBEE_HTTP_PORT` | With `--radio`: the port of Zigbee2MQTT on this machine (8088 by default) |
 | `BREEZONE_WEATHER` | `1` to read the weather (off by default in development) |
 
+On a Mac, `swift scripts/bluetooth-relay.swift` makes its Bluetooth a relay for the `bluetooth` module
+(address `127.0.0.1:6053`; `--sample` adds two invented sensors).
+
 Examples: `./scripts/dev.sh --real` tries the shipped modules with your own hardware;
 `BREEZONE_DEV_DATA=data/screenshots ./scripts/dev.sh --reset --modules` gives a fresh
 demonstration home.

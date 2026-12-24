@@ -1,0 +1,40 @@
+{
+  "id": "bluetooth",
+  "version": "1.0.0-beta.1",
+  "name": {"en": "Bluetooth", "es": "Bluetooth", "fr": "Bluetooth"},
+  "description": {
+    "en": "Bluetooth sensors in the BTHome format (Shelly BLU, homemade sensors), heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
+    "es": "Sensores Bluetooth en formato BTHome (Shelly BLU, sensores caseros), escuchados por un relé de la red local: un ESP32 con ESPHome o un Shelly",
+    "fr": "Capteurs Bluetooth au format BTHome (Shelly BLU, capteurs maison), entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
+  },
+  "roles": ["driver"],
+  "requires": {"api": "^1.2"},
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "sensor.contact@1.0",
+      "sensor.motion@1.0",
+      "sensor.presence@1.0",
+      "sensor.leak@1.0",
+      "sensor.smoke@1.0",
+      "sensor.vibration@1.0",
+      "button@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Shelly BLU Button, BLU Door/Window, BLU Motion, BLU H&T, BLU RC Button 4, BLU Wall Switch 4",
+    "Capteurs BTHome v2 (b-parasite, thermomètres ATC, montages maison)"
+  ],
+  "config": [
+    {"name": "host", "type": "string", "label": {"en": "Address of the relay: ESP32 running ESPHome or Shelly (several: separated by commas)", "es": "Dirección del relé: ESP32 con ESPHome o Shelly (varios: separados por comas)", "fr": "Adresse du relais : ESP32 sous ESPHome ou Shelly (plusieurs : séparées par des virgules)"}},
+    {"name": "key", "type": "password", "optional": true, "label": {"en": "API encryption key of the ESPHome relay (several: separated by commas)", "es": "Clave de cifrado de la API del relé ESPHome (varias: separadas por comas)", "fr": "Clé de chiffrement de l'API du relais ESPHome (plusieurs : séparées par des virgules)"}},
+    {"name": "sensor_keys", "type": "password", "optional": true, "label": {"en": "Keys of the encrypted sensors: address=key, separated by commas", "es": "Claves de los sensores cifrados: dirección=clave, separadas por comas", "fr": "Clés des capteurs chiffrés : adresse=clé, séparées par des virgules"}}
+  ],
+  "permissions": {"network": {"lan": true}},
+  "read_every_s": 10,
+  "describe_each_read": true,
+  "optional_calls": ["diagnostic", "forget"]
+}

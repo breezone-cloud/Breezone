@@ -76,6 +76,14 @@ const en: Record<string, string> = {
     "heating by room, weather station, cameras, detectors, lines of the Ecometer, and what the local does not have: shutters, plugs, lights missing from HomeKit",
   "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité":
     "setpoint by room, heating mode (schedule, away, frost protection) and schedule of the home, pilot-wire radiators, position and stop of the shutters, on and off, brightness",
+  "capteurs Bluetooth au format BTHome, entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly":
+    "Bluetooth sensors in the BTHome format, heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
+  "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol et autres mesures":
+    "temperature, humidity, opening, motion, presence, leak, smoke, buttons, power, soil moisture and other measures",
+  "rien : ces capteurs ne se commandent pas":
+    "nothing: these sensors take no command",
+  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici.":
+    "ESPHome: add “bluetooth_proxy:” to the configuration of the ESP32. Shelly (2nd generation or later): turn its Bluetooth on, Breezone puts a small script on it. An encrypted sensor shows up with its address, to give its key here.",
   "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
     "The Amazon account of the Echo speakers. Breezone does not keep the password.",
   "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":

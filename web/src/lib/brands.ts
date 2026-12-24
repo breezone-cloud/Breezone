@@ -84,6 +84,7 @@ export const BRAND: Record<string, string> = {
   melcloud_home: "Mitsubishi Electric",
   panasonic: "Panasonic",
   sensibo: "Sensibo",
+  bluetooth: "Bluetooth",
   nest: "Google Nest",
   elgato: "Elgato",
   plex: "Plex",

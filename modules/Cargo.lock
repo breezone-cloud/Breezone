@@ -214,6 +214,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-bluetooth"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.8.4",
+ "base64",
+ "breezone-module-esphome-api",
+ "breezone-module-sdk",
+ "ccm",
+]
+
+[[package]]
 name = "breezone-module-bond"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -369,7 +380,16 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-esphome"
-version = "1.0.2"
+version = "1.0.3"
+dependencies = [
+ "base64",
+ "breezone-module-esphome-api",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-esphome-api"
+version = "1.0.0"
 dependencies = [
  "base64",
  "breezone-module-sdk",
@@ -1142,6 +1162,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce2dc9ee5f88d11e0beb842c88b33c8a5cf0d1329c4b19494af42b07dbfe8896"
 dependencies = [
  "cipher 0.5.2",
+]
+
+[[package]]
+name = "ccm"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ae3c82e4355234767756212c570e29833699ab63e6ffd161887314cc5b43847"
+dependencies = [
+ "aead 0.5.2",
+ "cipher 0.4.4",
+ "ctr",
+ "subtle",
 ]
 
 [[package]]

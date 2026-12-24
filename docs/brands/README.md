@@ -67,6 +67,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 
 | Brand | Connection | Status |
 |---|---|---|
+| [Bluetooth](bluetooth.md) | local network | 🔜 |
 | [Bond](bond.md) | local network | 🔜 |
 | [Broadlink](broadlink.md) | local network | 🔜 |
 | [FRITZ!](fritzbox.md) | local network | 🔜 |

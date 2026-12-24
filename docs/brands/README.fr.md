@@ -67,6 +67,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 
 | Marque | Connexion | État |
 |---|---|---|
+| [Bluetooth](bluetooth.fr.md) | réseau local | 🔜 |
 | [Bond](bond.fr.md) | réseau local | 🔜 |
 | [Broadlink](broadlink.fr.md) | réseau local | 🔜 |
 | [FRITZ!](fritzbox.fr.md) | réseau local | 🔜 |

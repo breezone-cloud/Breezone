@@ -54,6 +54,7 @@ import {
   Sprout,
   CalendarDays,
   PartyPopper,
+  Bluetooth,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
@@ -1049,6 +1050,21 @@ const DRIVER: Record<
     ),
     note: t(
       "La clé est celle de la section « api: encryption: key » de la configuration ESPHome de l'appareil. Un appareil sans chiffrement s'ajoute sans clé."
+    ),
+  },
+  bluetooth: {
+    icon: Bluetooth,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "capteurs Bluetooth au format BTHome, entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
+    ),
+    every: t("en direct"),
+    reads: t(
+      "température, humidité, ouverture, mouvement, présence, fuite, fumée, boutons, puissance, humidité du sol et autres mesures"
+    ),
+    writes: t("rien : ces capteurs ne se commandent pas"),
+    note: t(
+      "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici."
     ),
   },
   tasmota: {
