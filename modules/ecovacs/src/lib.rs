@@ -396,7 +396,10 @@ impl Service for Account {
                 }
                 SignIn::Confirm => {
                     cloud.send_code(&email)?;
-                    host::account_update(&kept(&cloud, &hash))?;
+                    let mut waiting = kept(&cloud, &hash);
+                    // The code confirms this device: the next connection must be the same one.
+                    waiting["resume"] = json!(true);
+                    host::account_update(&waiting)?;
                     return Err(Error::Invalid(
                         "Ecovacs demande de confirmer ce nouvel appareil : saisissez le code reçu par e-mail dans « Code », puis connectez à nouveau".into(),
                     ));

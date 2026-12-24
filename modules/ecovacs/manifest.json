@@ -1,6 +1,6 @@
 {
   "id": "ecovacs",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.3",
   "name": {"fr": "Ecovacs", "en": "Ecovacs", "es": "Ecovacs"},
   "description": {
     "fr": "Les aspirateurs robots Ecovacs Deebot, par le compte de l'appli Ecovacs Home : état, batterie, puissance d'aspiration, lancer, mettre en pause, renvoyer à la base, localiser",

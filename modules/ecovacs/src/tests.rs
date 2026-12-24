@@ -179,12 +179,12 @@ fn a_new_device_is_confirmed_with_the_code_e_mailed() {
     let sealed = STANDARD.decode(url_decode(&query_of(&sent, "encryptEmail").unwrap())).unwrap();
     assert_eq!(ecies_open(&p256_key().0, &sealed), b"a@b.fr");
     let a = host::account("ecovacs").unwrap();
-    assert_eq!(a["password"], Value::Null);
+    assert_eq!((a["password"].clone(), a["resume"].clone()), (Value::Null, json!(true)));
     let device_id = a["device_id"].as_str().unwrap().to_string();
     // The code, with the same device id as the sign-in.
     testing::account(
         "ecovacs",
-        &json!({"email": "a@b.fr", "country": "fr", "code": "123456", "password_md5": a["password_md5"], "device_id": device_id, "email_used": "a@b.fr", "country_used": "FR"}),
+        &json!({"email": "a@b.fr", "country": "fr", "password": "secret", "code": "123456", "password_md5": a["password_md5"], "device_id": device_id, "email_used": "a@b.fr", "country_used": "FR"}),
     );
     Account::check().unwrap();
     let verify = testing::requests().into_iter().find(|r| r.contains("/user/verifyDevice")).unwrap();
