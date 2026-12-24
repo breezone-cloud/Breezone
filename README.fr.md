@@ -11,7 +11,7 @@
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
 ![Licence : Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
 
-<img src="docs/images/hero-fr.webp" alt="Breezone dans un navigateur et sur deux téléphones ; son serveur et les appareils sont dans la maison">
+<img src="docs/images/hero-fr.webp" alt="Une maison en coupe avec son portail, sa piscine, sa serrure, sa sonnette, sa climatisation, ses lumières de couleur, sa télé, ses enceintes, ses volets, ses panneaux solaires, sa batterie, ses caméras, son arrosage, son aspirateur robot, son purificateur et sa borne de recharge, reliés à un tout petit serveur Breezone posé sur un meuble ; à côté, l'application web et l'application mobile">
 
 </div>
 
