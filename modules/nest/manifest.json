@@ -1,0 +1,29 @@
+{
+  "id": "nest",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Google Nest", "en": "Google Nest", "es": "Google Nest"},
+  "description": {
+    "fr": "Les thermostats Google Nest, par l'API officielle de Google : mode, consigne, Eco, ventilateur, température et humidité",
+    "en": "Google Nest thermostats, through Google's official API: mode, setpoint, Eco, fan, temperature and humidity",
+    "es": "Los termostatos Google Nest, por la API oficial de Google: modo, consigna, Eco, ventilador, temperatura y humedad"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.0", "generic.switch@1.0"]},
+  "models": [
+    "Nest Learning Thermostat (3e et 4e génération)",
+    "Nest Thermostat E",
+    "Nest Thermostat (2020)"
+  ],
+  "permissions": {"network": {"lan": false, "hosts": ["smartdevicemanagement.googleapis.com", "www.googleapis.com"]}},
+  "oauth": {"token_url": "https://www.googleapis.com/oauth2/v4/token"},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic", "rooms"],
+  "config": [
+    {"name": "project_id", "type": "string", "label": {"fr": "ID du projet Device Access", "en": "Device Access project id", "es": "ID del proyecto Device Access"}},
+    {"name": "client_id", "type": "string", "label": {"fr": "ID client de l'application", "en": "Client id of the application", "es": "ID de cliente de la aplicación"}},
+    {"name": "client_secret", "type": "password", "label": {"fr": "Secret client", "en": "Client secret", "es": "Secreto de cliente"}},
+    {"name": "code", "type": "string", "optional": true, "label": {"fr": "Code (l'adresse obtenue après l'autorisation)", "en": "Code (the address reached after the authorisation)", "es": "Código (la dirección obtenida tras la autorización)"}}
+  ]
+}

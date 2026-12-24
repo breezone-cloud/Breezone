@@ -339,8 +339,12 @@ fn waiting(mut kept: Value) -> (Value, bool) {
 /// code typed at plex.tv/link) is kept waiting, its source added once linked.
 pub async fn connect_module(state: &AppState, kind: &str, input: &Value) -> ApiResult<()> {
     let m = crate::modules::manifest(kind).ok_or_else(|| ApiError::not_found("unknown account"))?;
-    let (config, all) = account_fields(m, input)?;
+    let (mut config, all) = account_fields(m, input)?;
     let kept = check_module_account(state, kind, &resumed(kind, all), false).await?;
+    // A field the module took out (a code that serves once) is not shown, nor typed again for the user.
+    if let (Some(shown), Some(kept)) = (config.as_object_mut(), kept.as_object()) {
+        shown.retain(|k, _| kept.contains_key(k));
+    }
     let (kept, pending) = waiting(kept);
     let expires = kept["expires_at"].as_i64();
     let (config, kept) = shown(m, config, kept);

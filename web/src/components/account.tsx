@@ -18,6 +18,7 @@ import {
   Puzzle,
   RefreshCw,
   Snowflake,
+  Thermometer,
   Speaker,
   Sun,
   WashingMachine,
@@ -30,6 +31,7 @@ import { api } from "@/lib/api"
 import { errorText, relativeTime } from "@/lib/format"
 import { lang, t } from "@/lib/i18n"
 import { DAIKIN_REDIRECT, daikinAuthorizeUrl } from "@/lib/daikin-onecta"
+import { nestAuthorizeUrl } from "@/lib/nest"
 import { cn } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/confirm"
 import { Badge } from "@/components/ui/badge"
@@ -605,6 +607,84 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     ],
     off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
   },
+  panasonic: {
+    title: "Panasonic Comfort Cloud",
+    icon: Snowflake,
+    description: t(
+      "Le compte de l'appli Comfort Cloud, pour vos climatiseurs Panasonic. Breezone ne garde pas le mot de passe."
+    ),
+    steps: [
+      t(
+        "Connectez le compte de l'appli Comfort Cloud (Panasonic ID). S'il a la validation en deux étapes, saisissez ensuite le code et connectez à nouveau."
+      ),
+      t("Les climatiseurs du compte apparaissent ensuite."),
+    ],
+    fields: [
+      { name: "email", label: t("E-mail du compte Panasonic ID") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "code",
+        label: t("Code de la validation en deux étapes"),
+        optional: true,
+      },
+    ],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  sensibo: {
+    title: "Sensibo",
+    icon: Snowflake,
+    description: t(
+      "Vos climatiseurs pilotés par un boîtier Sensibo, par l'API officielle."
+    ),
+    steps: [
+      t(
+        "Créez une clé sur home.sensibo.com/me/api, avec le compte de l'appli Sensibo, puis copiez-la ici."
+      ),
+      t("Les climatiseurs et les capteurs du compte apparaissent ensuite."),
+    ],
+    link: {
+      url: "https://home.sensibo.com/me/api",
+      label: "home.sensibo.com",
+    },
+    fields: [{ name: "api_key", label: t("Clé API"), secret: true }],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  nest: {
+    title: "Google Nest",
+    icon: Thermometer,
+    description: t(
+      "Vos thermostats Nest, par l'API officielle de Google. Google demande un projet à votre nom et un paiement unique de 5 $."
+    ),
+    steps: [
+      t(
+        "Sur console.nest.google.com/device-access, avec le compte Google des thermostats, acceptez les conditions et réglez les 5 $."
+      ),
+      t(
+        "Sur console.cloud.google.com, créez un projet, activez l'API « Smart Device Management », puis publiez l'application (page « Audience ») : laissée en test, elle perd l'accès au bout de 7 jours."
+      ),
+      t(
+        "Créez-y un client OAuth « Application Web » avec l'adresse de retour https://www.google.com, puis un projet Device Access avec cet ID client. Copiez ici l'ID du projet Device Access, l'ID client et le secret."
+      ),
+      t(
+        "Ouvrez le lien d'autorisation qui apparaît, cochez la maison et ses thermostats, et donnez votre accord. Le navigateur arrive sur Google : copiez son adresse dans « Code », puis connectez."
+      ),
+    ],
+    link: {
+      url: "https://console.nest.google.com/device-access",
+      label: "console.nest.google.com/device-access",
+    },
+    fields: [
+      { name: "project_id", label: t("ID du projet Device Access") },
+      { name: "client_id", label: t("ID client") },
+      { name: "client_secret", label: t("Secret client"), secret: true },
+      {
+        name: "code",
+        label: t("Code (l'adresse obtenue après l'autorisation)"),
+      },
+    ],
+    authorize: nestAuthorizeUrl,
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
   xiaomi_cloud: {
     title: "Xiaomi",
     icon: Plug,
@@ -816,6 +896,7 @@ function summary(a: AccountView): string | null {
   if (
     (a.kind === "homeconnect" ||
       a.kind === "daikin_onecta" ||
+      a.kind === "nest" ||
       a.kind === "switchbot" ||
       a.kind === "roborock" ||
       a.kind === "ecovacs") &&
@@ -827,6 +908,8 @@ function summary(a: AccountView): string | null {
       a.kind === "xiaomi_cloud" ||
       a.kind === "melcloud" ||
       a.kind === "melcloud_home" ||
+      a.kind === "panasonic" ||
+      a.kind === "sensibo" ||
       a.kind === "ring" ||
       a.kind === "blink" ||
       a.kind === "alexa" ||

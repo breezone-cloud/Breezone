@@ -13,6 +13,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Airzone](airzone.fr.md) | réseau local et compte cloud | ✅ |
 | [Daikin](daikin.fr.md) | réseau local et compte cloud | 🔜 |
 | [Dyson](dyson.fr.md) | réseau local | 🔜 |
+| [Google Nest](nest.fr.md) | compte cloud | 🔜 |
 | [Gree](gree.fr.md) | réseau local | 🔜 |
 | [Heatzy](heatzy.fr.md) | compte cloud | 🔜 |
 | [Hoben · Fondis](hoben.fr.md) | réseau local | ✅ 🟡 |
@@ -20,6 +21,8 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Midea](midea.fr.md) | réseau local | 🔜 |
 | [Mitsubishi Heavy](mitsubishi-heavy.fr.md) | réseau local | 🔜 |
 | [Netatmo · Legrand](netatmo.fr.md) | compte cloud | ✅ 🟡 🔜 |
+| [Panasonic](panasonic.fr.md) | compte cloud | 🔜 |
+| [Sensibo](sensibo.fr.md) | compte cloud | 🔜 |
 | [Philips Air+](philips-air.fr.md) | réseau local | 🔜 |
 | [Renson](renson.fr.md) | réseau local | ✅ |
 | [tado°](tado.fr.md) | compte cloud | 🔜 |

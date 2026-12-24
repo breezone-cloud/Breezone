@@ -24,6 +24,10 @@
 //!        sets the heating of a room driven by an OpenTherm or Smarther thermostat.
 //!   POST /api/setroomthermpoint (home_id, room_id, mode=manual|home|off, temp, endtime): the
 //!        heating of a room with a Netatmo thermostat or valves.
+//!        A room that cools tells `cooling_setpoint_…`, one of a home on automatic `auto_setpoint_…`.
+//!   POST /api/setthermmode (home_id, mode=schedule|away|hg) and /api/switchhomeschedule (home_id,
+//!        schedule_id): the heating of the whole home. Only `homesdata` tells them back
+//!        (`therm_mode`, `schedules: [{id, name, type, selected}]`).
 //!   GET  /api/getevents?home_id=…&size=… → {body: {home: {events: [{type, time, module_id, subevents}]}}}
 //!   GET  {vpn_url}/live/snapshot_720.jpg: what a camera sees now.
 //!   {vpn_url}/live/files/high/index.m3u8: its live video in HLS, for the indoor camera (NACamera)
@@ -50,7 +54,18 @@ const DEFAULT_DURATION_MIN: i64 = 180;
 /// The cameras whose live video is an HLS playlist at their `vpn_url`.
 const HLS_CAMERAS: &[&str] = &["NACamera", "NOC"];
 /// The modules of a room's heating.
-const HEATING: &[&str] = &["NATherm1", "NRV", "OTM", "BNS"];
+const HEATING: &[&str] = &["NATherm1", "NRV", "OTM", "BNS", "BNTH", "NAC"];
+/// The mode and the schedule of the homes are read again this often: they change seldom, and only
+/// the whole list of the homes tells them.
+const HOMES_EVERY: i64 = 300;
+/// The modes of the heating of a home: what is shown, Netatmo's word.
+const HOME_MODES: &[(&str, &str)] = &[("Planning", "schedule"), ("Absent", "away"), ("Hors-gel", "hg")];
+/// A valve has no « off » (only a thermostat has): it is closed at this setpoint, for this long.
+const CLOSED: f64 = 7.0;
+const CLOSED_FOR: i64 = 365 * 24 * 3600;
+/// What a home does, with the start of the fields of its rooms, the type of its schedules, and the
+/// mode of its rooms.
+const CONTROLS: &[(&str, &str, &str, &str)] = &[("heating", "therm", "therm", "heating"), ("cooling", "cooling", "cooling", "cooling"), ("auto", "auto", "auto", "auto")];
 /// The modes of a room of pilot-wire radiators (`climate.heater`), with Netatmo's (setpoint mode, order).
 const PILOT_WIRE: &[(&str, &str, &str)] = &[
     ("schedule", "home", ""),
@@ -101,7 +116,13 @@ enum Kind {
     Climate {
         /// Set by `setroomthermpoint` (Netatmo's thermostat and valves), else by `setstate`.
         thermpoint: bool,
+        /// Radiator valves without a thermostat in the room.
+        valves: bool,
     },
+    /// The heating of a whole home: its schedule, away, frost protection.
+    HomeMode,
+    /// Which of its schedules a home follows.
+    HomeSchedule,
     /// A weather station's module or a Home Coach: temperature, humidity, CO₂, pressure.
     Weather,
     Reading(Reading),
@@ -176,6 +197,8 @@ impl Module {
         match self.kind {
             Kind::Climate { .. } => format!("{}/room:{}", self.home, self.id),
             Kind::PilotWire => format!("{}/room:{}/pilot_wire", self.home, self.id),
+            Kind::HomeMode => format!("{}/heating_mode", self.home),
+            Kind::HomeSchedule => format!("{}/heating_schedule", self.home),
             Kind::Reading(r) => format!("{}/{}/{}", self.home, self.id, r.parts().0),
             Kind::Floodlight => format!("{}/{}/floodlight", self.home, self.id),
             _ => format!("{}/{}", self.home, self.id),
@@ -189,6 +212,7 @@ impl Module {
             Kind::Relay => ("switch.relay", vec!["switch.relay@1"]),
             Kind::Power => ("energy.power", vec![]),
             Kind::Climate { .. } => ("thermostat", vec!["climate.zone@1"]),
+            Kind::HomeMode | Kind::HomeSchedule => ("select", vec!["generic.select@1"]),
             Kind::Weather => ("sensor", vec!["environment.sensor@1"]),
             Kind::Reading(_) => ("sensor", vec!["generic.sensor@1"]),
             Kind::Camera { doorbell: true } => ("doorbell", vec!["camera@1"]),
@@ -205,6 +229,8 @@ impl Module {
         let name = match self.kind {
             Kind::Reading(r) => format!("{} · {}", self.name, r.parts().3),
             Kind::PilotWire => format!("{} · radiateurs", self.name),
+            Kind::HomeMode => format!("{} · mode du chauffage", self.name),
+            Kind::HomeSchedule => format!("{} · planning du chauffage", self.name),
             Kind::Floodlight => format!("{} · éclairage", self.name),
             _ => self.name.clone(),
         };
@@ -221,6 +247,56 @@ fn battery(s: &Value) -> Option<i64> {
         "low" => Some(25),
         "very_low" => Some(10),
         _ => None,
+    }
+}
+
+/// The heating of a home as a whole, from the list of the homes.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Heating {
+    /// "heating", "cooling" or "auto".
+    control: String,
+    mode: String,
+    /// (id, name) of the schedules of what the home does now.
+    schedules: Vec<(String, String)>,
+    /// The id of the schedule it follows.
+    selected: Option<String>,
+}
+
+impl Heating {
+    fn of(home: &Value) -> Heating {
+        let control = home["temperature_control_mode"].as_str().unwrap_or("heating").to_string();
+        let kind = CONTROLS.iter().find(|c| c.0 == control).map_or("therm", |c| c.2);
+        let schedules: Vec<&Value> = home["schedules"].as_array().into_iter().flatten().filter(|s| s["type"].as_str().unwrap_or("therm") == kind).collect();
+        let id = |s: &Value| s["id"].as_str().map(str::to_string);
+        Heating {
+            mode: home["therm_mode"].as_str().unwrap_or("schedule").to_string(),
+            selected: schedules.iter().find(|s| s["selected"] == true).and_then(|s| id(s)),
+            schedules: schedules.iter().filter_map(|s| Some((id(s)?, s["name"].as_str()?.to_string()))).collect(),
+            control,
+        }
+    }
+
+    /// The start of the fields of a room: what the room tells, else what the home does.
+    fn fields_of(&self, room: Option<&Value>) -> &'static str {
+        let own = CONTROLS.iter().find(|c| c.0 == self.control).map_or("therm", |c| c.1);
+        let told = |p: &str| room.is_some_and(|r| r[format!("{p}_setpoint_mode")].is_string());
+        if told(own) {
+            return own;
+        }
+        CONTROLS.iter().map(|c| c.1).find(|p| told(p)).unwrap_or(own)
+    }
+
+    /// The choices of the home. `None`: none now (away and frost protection are for a home that heats).
+    fn state(&self, kind: Kind) -> Option<State> {
+        let (value, options): (Option<&str>, Vec<&str>) = if kind == Kind::HomeMode {
+            if self.control != "heating" {
+                return None;
+            }
+            (HOME_MODES.iter().find(|(_, m)| *m == self.mode).map(|(shown, _)| *shown), HOME_MODES.iter().map(|(shown, _)| *shown).collect())
+        } else {
+            (self.schedules.iter().find(|(id, _)| Some(id) == self.selected.as_ref()).map(|(_, n)| n.as_str()), self.schedules.iter().map(|(_, n)| n.as_str()).collect())
+        };
+        json!({"value": value?, "options": options}).as_object().cloned()
     }
 }
 
@@ -299,7 +375,7 @@ fn state_of(m: &Module, s: &Value) -> Option<State> {
             out.insert("on".into(), json!(s["on"].as_bool().unwrap_or(false)));
         }
         // Their state comes from the room or from the events.
-        Kind::Power | Kind::Climate { .. } | Kind::PilotWire | Kind::Smoke | Kind::CarbonMonoxide => {}
+        Kind::Power | Kind::Climate { .. } | Kind::PilotWire | Kind::HomeMode | Kind::HomeSchedule | Kind::Smoke | Kind::CarbonMonoxide => {}
         Kind::Floodlight => {
             out.insert("on".into(), json!(s["floodlight"].as_str() == Some("on")));
         }
@@ -343,24 +419,33 @@ fn state_of(m: &Module, s: &Value) -> Option<State> {
     Some(out)
 }
 
-/// The heating of a room, from its status and those of its modules. `None`: the room is not
-/// reached.
-fn room_state(room: &Value, members: &[&Value]) -> Option<State> {
-    if room["reachable"].as_bool() == Some(false) {
+/// The heating of a room, from its status (whose fields start with `fields`) and those of its
+/// modules. `None`: the room is not reached.
+fn room_state(room: &Value, members: &[&Value], fields: &str, valves: bool) -> Option<State> {
+    // A wired BTicino thermostat is always reached, whatever its room says.
+    let wired = members.iter().any(|m| m["type"].as_str() == Some("BNTH"));
+    if room["reachable"].as_bool() == Some(false) && !wired {
         return None;
     }
     let mut out = Map::new();
-    let mode = room["therm_setpoint_mode"].as_str().unwrap_or("schedule");
-    let on = mode != "off";
+    let mode = room[format!("{fields}_setpoint_mode")].as_str().unwrap_or("schedule");
+    let setpoint = room[format!("{fields}_setpoint_temperature")].as_f64();
+    let closed = valves && mode == "manual" && setpoint.is_some_and(|t| t <= CLOSED);
+    let on = mode != "off" && !closed;
+    let running = CONTROLS.iter().find(|c| c.1 == fields).map_or("heating", |c| c.3);
     out.insert("on".into(), json!(on));
-    out.insert("mode".into(), json!(if on { "heating" } else { "stop" }));
+    out.insert("mode".into(), json!(if on { running } else { "stop" }));
     if let Some(t) = room["therm_measured_temperature"].as_f64() {
         out.insert("room_temp".into(), json!(t));
     }
-    if let Some(t) = room["therm_setpoint_temperature"].as_f64() {
+    if let Some(h) = room["humidity"].as_f64() {
+        out.insert("humidity".into(), json!(h.round() as i64));
+    }
+    if let Some(t) = setpoint {
         out.insert("setpoint".into(), json!(t));
     }
-    let demand = room["heating_power_request"].as_f64().is_some_and(|p| p > 0.0) || members.iter().any(|m| m["boiler_status"].as_bool() == Some(true));
+    let runs = |field: &str| members.iter().any(|m| m[field].as_bool() == Some(true));
+    let demand = room["heating_power_request"].as_f64().is_some_and(|p| p > 0.0) || runs("boiler_status") || runs("cooler_status");
     out.insert("demand".into(), json!(demand));
     if let Some(b) = members.iter().filter_map(|m| battery(m)).min() {
         out.insert("battery".into(), json!(b));
@@ -527,6 +612,7 @@ fn modules_of(home: &Value, status: &[Value]) -> Vec<Module> {
     }
     // An OpenTherm or Smarther thermostat in the home: its rooms are set through `setstate`.
     let other_thermostat = modules.iter().any(|m| matches!(m["type"].as_str(), Some("OTM" | "BNS")));
+    let before = out.len();
     for room in home["rooms"].as_array().into_iter().flatten() {
         let Some(room_id) = room["id"].as_str() else { continue };
         let radiators = room["module_ids"]
@@ -544,7 +630,19 @@ fn modules_of(home: &Value, status: &[Value]) -> Vec<Module> {
             continue;
         }
         let thermpoint = members.iter().any(|id| type_of(id) == "NATherm1") || (members.iter().any(|id| type_of(id) == "NRV") && !other_thermostat);
-        out.push(Module { members, room: Some(room_id.to_string()), ..Module::new(home_id, room_id, room["name"].as_str().unwrap_or(room_id), Kind::Climate { thermpoint }) });
+        let valves = members.iter().all(|id| type_of(id) == "NRV");
+        let kind = Kind::Climate { thermpoint, valves };
+        out.push(Module { members, room: Some(room_id.to_string()), ..Module::new(home_id, room_id, room["name"].as_str().unwrap_or(room_id), kind) });
+    }
+    // Some of its rooms are heated: what is chosen for the whole home.
+    if out.len() > before {
+        let name = home["name"].as_str().unwrap_or("Netatmo");
+        if home["therm_mode"].is_string() {
+            out.push(Module::new(home_id, home_id, name, Kind::HomeMode));
+        }
+        if Heating::of(home).schedules.len() > 1 {
+            out.push(Module::new(home_id, home_id, name, Kind::HomeSchedule));
+        }
     }
     out
 }
@@ -554,6 +652,10 @@ pub struct Netatmo {
     modules: RefCell<Vec<Module>>,
     /// How long a manual setpoint lasts in each home (minutes).
     durations: RefCell<HashMap<String, i64>>,
+    /// The heating of each home as a whole, and when it was read.
+    heating: RefCell<(i64, HashMap<String, Heating>)>,
+    /// The start of the fields of each room's status (`therm`, `cooling`, `auto`), by reference.
+    fields: RefCell<HashMap<String, &'static str>>,
     /// The power of the lines of the Ecometer, and when they were read.
     lines: RefCell<(Option<i64>, HashMap<String, Told>)>,
     /// Where each camera answers (its `vpn_url`), from the last status.
@@ -585,8 +687,41 @@ impl Netatmo {
             out.extend(modules_of(home, &status));
             self.durations.borrow_mut().insert(home_id.to_string(), home["therm_setpoint_default_duration"].as_i64().unwrap_or(DEFAULT_DURATION_MIN));
         }
+        self.note_heating(&data);
         *self.modules.borrow_mut() = out.clone();
         Ok(out)
+    }
+
+    fn note_heating(&self, data: &Value) {
+        let homes = data["body"]["homes"].as_array().into_iter().flatten();
+        *self.heating.borrow_mut() = (host::now(), homes.filter_map(|h| Some((h["id"].as_str()?.to_string(), Heating::of(h)))).collect());
+    }
+
+    fn heating_of(&self, home: &str) -> Heating {
+        self.heating.borrow().1.get(home).cloned().unwrap_or_default()
+    }
+
+    /// Chooses the mode or the schedule of the heating of a home.
+    fn set_home(&self, m: &Module, params: &State) -> Result<()> {
+        let value = params.get("value").and_then(Value::as_str).ok_or_else(|| Error::Invalid("`value` is required".into()))?;
+        let unknown = || Error::Invalid(format!("{value}: not one of the choices"));
+        let mut heating = self.heating_of(&m.home);
+        if m.kind == Kind::HomeMode {
+            if heating.control != "heating" {
+                return Err(Error::Invalid("Netatmo: the home is cooling, its mode is chosen in the Netatmo app".into()));
+            }
+            let (_, mode) = HOME_MODES.iter().find(|(shown, _)| *shown == value).ok_or_else(unknown)?;
+            form("/api/setthermmode", &[("home_id", m.home.clone()), ("mode", mode.to_string())])?;
+            heating.mode = mode.to_string();
+        } else {
+            let id = heating.schedules.iter().find(|(_, name)| name == value).map(|(id, _)| id.clone()).ok_or_else(unknown)?;
+            form("/api/switchhomeschedule", &[("home_id", m.home.clone()), ("schedule_id", id.clone())])?;
+            heating.selected = Some(id);
+        }
+        self.heating.borrow_mut().1.insert(m.home.clone(), heating);
+        // The setpoint of every room follows.
+        host::changed();
+        Ok(())
     }
 
     /// The power of each line of the Ecometer, read again when it is old.
@@ -636,30 +771,38 @@ impl Netatmo {
 
     /// Sets the heating of a room: a setpoint, off, or back to its schedule.
     fn set_room(&self, m: &Module, params: &State) -> Result<()> {
-        let Kind::Climate { thermpoint } = m.kind else { return Err(Error::Unsupported("not a room".into())) };
+        let Kind::Climate { thermpoint, valves } = m.kind else { return Err(Error::Unsupported("not a room".into())) };
+        let fields = self.fields.borrow().get(&m.reference()).copied().unwrap_or_else(|| self.heating_of(&m.home).fields_of(None));
+        let running = CONTROLS.iter().find(|c| c.1 == fields).map_or("heating", |c| c.3);
         let setpoint = params.get("setpoint").and_then(Value::as_f64);
-        let off = params.get("on").and_then(Value::as_bool) == Some(false) || params.get("mode").and_then(Value::as_str) == Some("stop");
-        let back = params.get("on").and_then(Value::as_bool) == Some(true) || params.get("mode").and_then(Value::as_str) == Some("heating");
-        let (mode, temp) = match (off, setpoint) {
+        let on = params.get("on").and_then(Value::as_bool);
+        let wanted = params.get("mode").and_then(Value::as_str);
+        if wanted.is_some_and(|w| w != "stop" && w != running) {
+            return Err(Error::Invalid("Netatmo: heating or cooling is chosen for the whole home, in the Netatmo app".into()));
+        }
+        let off = on == Some(false) || wanted == Some("stop");
+        let minutes = self.durations.borrow().get(&m.home).copied().unwrap_or(DEFAULT_DURATION_MIN);
+        let (mode, held) = match (off, setpoint) {
+            (true, _) if valves => ("manual", Some((CLOSED, CLOSED_FOR))),
             (true, _) => ("off", None),
-            (false, Some(t)) => ("manual", Some(t.clamp(7.0, 30.0))),
-            (false, None) if back => ("home", None),
+            (false, Some(t)) => ("manual", Some((t.clamp(7.0, 30.0), minutes * 60))),
+            (false, None) if on == Some(true) || wanted.is_some() => ("home", None),
             _ => return Err(Error::Invalid("nothing to set".into())),
         };
-        let minutes = self.durations.borrow().get(&m.home).copied().unwrap_or(DEFAULT_DURATION_MIN);
-        let end = host::now() + minutes * 60;
-        if thermpoint {
-            let mut fields = vec![("home_id", m.home.clone()), ("room_id", m.id.clone()), ("mode", mode.to_string())];
-            if let Some(t) = temp {
-                fields.push(("temp", t.to_string()));
-                fields.push(("endtime", end.to_string()));
+        if thermpoint && fields == "therm" {
+            let mut form_fields = vec![("home_id", m.home.clone()), ("room_id", m.id.clone()), ("mode", mode.to_string())];
+            if let Some((t, for_s)) = held {
+                form_fields.push(("temp", t.to_string()));
+                form_fields.push(("endtime", (host::now() + for_s).to_string()));
             }
-            return form("/api/setroomthermpoint", &fields).map(|_| ());
+            return form("/api/setroomthermpoint", &form_fields).map(|_| ());
         }
-        let mut room = json!({"id": m.id, "therm_setpoint_mode": mode});
-        if let Some(t) = temp {
-            room["therm_setpoint_temperature"] = json!(t);
-            room["therm_setpoint_end_time"] = json!(end);
+        let mut room = Map::new();
+        room.insert("id".into(), json!(m.id));
+        room.insert(format!("{fields}_setpoint_mode"), json!(mode));
+        if let Some((t, for_s)) = held {
+            room.insert(format!("{fields}_setpoint_temperature"), json!(t));
+            room.insert(format!("{fields}_setpoint_end_time"), json!(host::now() + for_s));
         }
         let body = json!({ "home": { "id": m.home, "rooms": [room] } });
         call("POST", "/api/setstate", Some("application/json"), Some(body.to_string().as_bytes())).map(|_| ())
@@ -671,6 +814,8 @@ impl Driver for Netatmo {
         Ok(Self {
             modules: RefCell::default(),
             durations: RefCell::default(),
+            heating: RefCell::default(),
+            fields: RefCell::default(),
             lines: RefCell::new((None, HashMap::new())),
             cameras: RefCell::default(),
             alarms: RefCell::default(),
@@ -688,8 +833,15 @@ impl Driver for Netatmo {
         homes.dedup();
         let lines = self.lines(&modules);
         let now = host::now();
+        if modules.iter().any(|m| matches!(m.kind, Kind::Climate { .. } | Kind::PilotWire)) && now - self.heating.borrow().0 >= HOMES_EVERY {
+            match get("/api/homesdata") {
+                Ok(data) => self.note_heating(&data),
+                Err(e) => host::log("debug", &format!("homesdata: {e:?}")),
+            }
+        }
         let mut out = vec![];
         for home in homes {
+            let heating = self.heating_of(home);
             let status = self.status(home)?;
             let list: Vec<Value> = status["modules"].as_array().cloned().unwrap_or_default();
             let of = |id: &str| list.iter().find(|s| s["id"].as_str() == Some(id));
@@ -712,6 +864,10 @@ impl Driver for Netatmo {
             }
             for m in modules.iter().filter(|m| m.home == home) {
                 let room = status["rooms"].as_array().into_iter().flatten().find(|r| r["id"].as_str() == Some(m.id.as_str()));
+                if matches!(m.kind, Kind::HomeMode | Kind::HomeSchedule) {
+                    out.extend(heating.state(m.kind).map(|state| (m.reference(), state)));
+                    continue;
+                }
                 if m.kind == Kind::PilotWire {
                     if let Some(state) = room.and_then(pilot_wire_state) {
                         out.push((m.reference(), state));
@@ -731,9 +887,11 @@ impl Driver for Netatmo {
                     out.push((m.reference(), state));
                     continue;
                 }
-                if let Kind::Climate { .. } = m.kind {
+                if let Kind::Climate { valves, .. } = m.kind {
+                    let fields = heating.fields_of(room);
+                    self.fields.borrow_mut().insert(m.reference(), fields);
                     let members: Vec<&Value> = m.members.iter().filter_map(|id| of(id)).collect();
-                    if let Some(state) = room.and_then(|r| room_state(r, &members)) {
+                    if let Some(state) = room.and_then(|r| room_state(r, &members, fields, valves)) {
                         out.push((m.reference(), state));
                     }
                     continue;
@@ -785,6 +943,7 @@ impl Driver for Netatmo {
         }
         match (trait_name, action) {
             ("climate.zone", "set") => return self.set_room(m, params),
+            ("generic.select", "set") if matches!(m.kind, Kind::HomeMode | Kind::HomeSchedule) => return self.set_home(m, params),
             ("climate.heater", "set") => return self.set_pilot_wire(m, params),
             ("cover.position", "set") => {
                 let p = params.get("position").and_then(Value::as_i64).ok_or_else(|| Error::Invalid("`position` is required".into()))?;

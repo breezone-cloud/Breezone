@@ -568,6 +568,34 @@ refuse alors l'arrêt), `{id}/tank` et `{id}/outdoor` (`environment.sensor@1`), 
 (`generic.number@1`), `{id}/hot-water-now` (`generic.switch@1`). Lecture toutes les minutes
 (`melcloud_home`) ou toutes les 5 minutes (`melcloud`, puis une heure d'arrêt si le service refuse).
 
+**Panasonic Comfort Cloud** (`panasonic`, compte et pilote) : les climatiseurs de l'appli Comfort Cloud,
+sans interface locale. Compte `{email, password, code?}` : `code` est celui de la validation en deux
+étapes, demandé par une erreur 400 quand le compte en a une (la seconde connexion reprend la première) ;
+seuls les jetons sont gardés. Références `{id}` (`climate.zone@1` ; `speed` 0 = auto, sinon 20 à 100 %,
+absent d'une unité gainable à vitesse fixe) et `{id}/outdoor` (`environment.sensor@1`). Une requête par
+appareil toutes les 3 minutes, et 30 s après un ordre ; un appareil qui ne répond pas est lu tel que le
+service l'a gardé pendant 30 minutes ; une heure d'arrêt si le service refuse. Les pompes à chaleur
+Aquarea et les chauffe-eau du compte ne sont pas lus.
+
+**Sensibo** (`sensibo`, compte et pilote) : les climatiseurs pilotés en infrarouge par un boîtier Sensibo,
+par l'API officielle. Compte `{api_key}` (clé créée sur home.sensibo.com/me/api). Références `{id}`
+(`climate.zone@1` ; `speed` 0 = auto ; `fan@1` pour un purificateur Pure), `{id}/react`
+(`generic.switch@1`, Climate React), `{id}/air` (`environment.sensor@1`), `{id}/pm25`, `{id}/tvoc` et
+`{id}/quality` (`generic.sensor@1`), `{id}/presence` (`sensor.presence@1`), et pour chaque capteur de
+pièce `{id}/motion-{capteur}` (`sensor.motion@1`) et `{id}/room-{capteur}` (`environment.sensor@1`). Une
+requête par minute lit tout le compte ; un ordre envoie l'état complet, réduit à ce que la télécommande
+permet dans le mode choisi (la consigne va à la valeur permise la plus proche). Une clé refusée est
+réessayée au bout d'une heure ; 10 minutes d'arrêt si le service refuse.
+
+**Google Nest** (`nest`, compte et pilote) : les thermostats Nest, par l'API officielle de Google (Smart
+Device Management). Compte `{project_id, client_id, client_secret, code}` : un projet Device Access (payant une
+fois, 5 $ à Google) et le client OAuth d'un projet Google Cloud ; le code d'une autorisation (l'adresse obtenue
+convient) est échangé contre un refresh token. Références `{id}` (`climate.zone@1`), `{id}/eco` et `{id}/fan`
+(`generic.switch@1` ; le ventilateur tourne 12 h au plus). En mode automatique, `setpoint` est le milieu de
+`heat_setpoint` et `cool_setpoint` et déplace les deux. En mode Eco, la consigne dite est celle d'Eco ; en régler
+une, ou choisir un mode, quitte Eco. Une lecture par minute pour tout le compte ; un état lu il y a moins de 10
+minutes est redonné quand Google ne répond pas. Les caméras et les sonnettes ne sont pas lues (WebRTC seulement).
+
 **Daikin Onecta** (`daikin_onecta`, compte et pilote) : les climatiseurs et pompes à chaleur Altherma de
 l'appli Onecta, par l'API officielle de Daikin. Compte `{client_id, client_secret, redirect_uri?, code}` :
 une application créée sur developer.cloud.daikineurope.com, et le code d'une autorisation (l'adresse
@@ -1202,7 +1230,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :
@@ -1226,7 +1254,10 @@ Avec un compte `netatmo`, le module `netatmo` (« Netatmo · Legrand », cloud) 
 sources. Il lit les maisons du compte toutes les minutes : volets, lumières, prises, et lignes de
 l'Écocompteur (`energy.power@1`) ; le chauffage par pièce, thermostat et vannes Netatmo (`climate.zone@1`, référence
 `{maison}/room:{pièce}` : une consigne dure ce que la maison prévoit, `on: false` l'arrête, `on: true` revient au
-planning) ; la station météo et le Home Coach (`environment.sensor@1`, bruit, vent, rafales et pluie en
+planning ; une pièce qui n'a que des vannes est fermée à 7 °C, les vannes n'ayant pas d'arrêt ; `mode` suit ce que
+fait la maison, chaud, froid ou automatique) ; la maison entière (`generic.select@1`) : `{maison}/heating_mode`
+(« Planning », « Absent », « Hors-gel ») et, avec plusieurs plannings, `{maison}/heating_schedule`, relus toutes les
+5 minutes ; la station météo et le Home Coach (`environment.sensor@1`, bruit, vent, rafales et pluie en
 `generic.sensor@1`) ; les caméras et la sonnette (`camera@1`, image en direct par `picture`, mouvement et ce qui a
 été vu par les événements) et les détecteurs d'ouverture (`sensor.contact@1`) ; l'éclairage de la caméra extérieure (`light@1`, éteint : de nouveau
 sur détection) ; les détecteurs de fumée (`sensor.smoke@1`) et de CO (`generic.sensor@1`, `code` `yes` / `no`), d'après

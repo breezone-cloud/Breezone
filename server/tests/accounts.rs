@@ -238,6 +238,7 @@ async fn accounts_are_linked_used_and_removed() {
             "entsoe",
             "ezviz",
             "forecast_solar",
+            "nest",
             "heatzy",
             "homeconnect",
             "linky",
@@ -250,11 +251,13 @@ async fn accounts_are_linked_used_and_removed() {
             "netatmo",
             "nordpool",
             "octopus",
+            "panasonic",
             "plex",
             "pvpc",
             "ring",
             "roborock",
             "rte",
+            "sensibo",
             "spotify",
             "switchbot",
             "tado",
@@ -280,11 +283,14 @@ async fn accounts_are_linked_used_and_removed() {
         "melcloud",
         "melcloud_home",
         "meross_cloud",
+        "nest",
         "netatmo",
         "openweathermap",
+        "panasonic",
         "ring",
         "roborock",
         "rte",
+        "sensibo",
         "switchbot",
         "tado",
         "xiaomi_cloud"
@@ -960,4 +966,105 @@ async fn amazon_is_linked_with_a_code_and_keeps_no_password() {
     let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/alexa/test", None).await;
     assert_eq!(v["state"], "ok", "without the password: {v}");
     assert!(["amazon-secret", "amazon-refresh", "amazon-cookie", "AMAZONCUSTOMER", "sid"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Panasonic: the pages of its sign-in, then a check of the code by another site.
+fn panasonic() -> Router {
+    let go = |to: &'static str| (Code::FOUND, [("location", to)]);
+    let done = "panasonic-iot-cfc://authglb.digital.panasonic.com/android/com.panasonic.ACCsmart/callback?code=C";
+    let mfa = r#"<script>window.__g_config = {postActionURL: "https://authglb.digital.panasonic.com/mfa", serviceUrl: "https://pdpauthglb-a1.guardian.eu.auth0.com", requestToken: "ask"}</script>"#;
+    Router::new()
+        .route("/authorize", get(move || async move { go("/login?state=s") }))
+        .route("/login", get(|| async { ([("set-cookie", "_csrf=t; Path=/")], "") }))
+        .route("/usernamepassword/login", post(|| async { r#"<input type="hidden" name="wresult" value="w">"# }))
+        .route("/login/callback", post(move || async move { go("/mfa") }))
+        .route("/mfa", get(move || async move { mfa }).post(move || async move { go(done) }))
+        .route("/api/start-flow", post(|| async { Json(json!({"transactionToken": "ticket"})) }))
+        .route("/api/verify-otp", post(|Json(v): Json<Value>| async move { if v["code"] == "123456" { Code::NO_CONTENT } else { Code::FORBIDDEN } }))
+        .route("/api/transaction-state", post(|| async { Json(json!({"state": "accepted", "token": "signed"})) }))
+        .route(
+            "/oauth/token",
+            post(|body: String| async move {
+                // The access of the sign-in has already ended: the one asked with needs a renewal.
+                let access = if body.contains("grant_type=refresh_token") && body.contains("client_id=Xmy6") { "panasonic-access" } else { "ended" };
+                Json(json!({"access_token": access, "refresh_token": "panasonic-refresh", "expires_in": 0}))
+            }),
+        )
+        .route("/auth/v2/login", post(|| async { Json(json!({"clientId": "app"})) }))
+        .route(
+            "/device/group",
+            get(|h: axum::http::HeaderMap| async move {
+                assert!(h["x-user-authorization-v2"] == "Bearer panasonic-access" && h["x-client-id"] == "app");
+                Json(json!({"groupList": [{"groupName": "Maison", "deviceList": [{"deviceGuid": "SERIAL", "deviceHashGuid": "u", "deviceName": "Salon", "deviceType": "1", "parameters": {}}]}]}))
+            }),
+        )
+}
+
+#[tokio::test]
+async fn panasonic_is_linked_with_a_code_and_keeps_no_password() {
+    let _serial = SERIAL.lock().await;
+    let to = format!("127.0.0.1:{}", serve(panasonic()).await);
+    for host in ["authglb.digital.panasonic.com", "accsmart.panasonic.com", "pdpauthglb-a1.guardian.eu.auth0.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("panasonic").await;
+    let connect = |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/panasonic", Some(json!({"email": "a@example.com", "password": "panasonic-secret", "code": code})));
+    for (code, says) in [("", "Panasonic asks for the code"), ("000000", "Panasonic refuses this code")] {
+        let (s, v) = connect(code).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(says), "{v}");
+    }
+    let (s, v) = connect("123456").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    let (_, v) = c.call(reqwest::Method::POST, "/api/accounts/panasonic/test", None).await;
+    assert_eq!(v["state"], "ok", "without the password: {v}");
+    assert!(["panasonic-secret", "panasonic-refresh", "panasonic-access", "SERIAL"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+#[tokio::test]
+async fn sensibo_is_linked_with_its_key() {
+    use axum::response::IntoResponse;
+    let _serial = SERIAL.lock().await;
+    let pods = |uri: axum::http::Uri| async move {
+        if uri.query().is_some_and(|q| q.ends_with("apiKey=sensibo-secret")) {
+            Json(json!({"status": "success", "result": [{"id": "POD", "room": {"name": "Salon"}}]})).into_response()
+        } else {
+            (Code::FORBIDDEN, "<html></html>").into_response()
+        }
+    };
+    let to = format!("127.0.0.1:{}", serve(Router::new().route("/api/v2/users/me/pods", get(pods))).await);
+    breezone_server::modules::wasm::redirect_for_tests("home.sensibo.com", &to);
+    let c = started("sensibo").await;
+    let connect = |key: &str| c.call(reqwest::Method::PUT, "/api/accounts/sensibo", Some(json!({"api_key": key})));
+    let (s, v) = connect("wrong").await;
+    assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains("Sensibo refuses this API key"), "{v}");
+    let (s, v) = connect("sensibo-secret").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Salon"])), "{v}");
+    assert!(["sensibo-secret", "POD"].iter().all(|s| !v.to_string().contains(s)), "{v}");
+}
+
+/// Google Nest: where to get the code, then the code traded for the access, which is not shown.
+#[tokio::test]
+async fn nest_is_linked_with_the_code_of_an_authorisation() {
+    let _serial = SERIAL.lock().await;
+    let token = |Form(f): Form<std::collections::HashMap<String, String>>| async move {
+        assert_eq!((f["code"].as_str(), f["client_secret"].as_str()), ("4/0Abc", "nest-secret"));
+        Json(json!({"access_token": "nest-access", "refresh_token": "nest-refresh", "expires_in": 3599}))
+    };
+    let devices = |headers: axum::http::HeaderMap| async move {
+        assert_eq!(headers["authorization"], "Bearer nest-access");
+        Json(json!({"devices": [{"name": "enterprises/p-1/devices/t1", "type": "sdm.devices.types.THERMOSTAT", "traits": {"sdm.devices.traits.Info": {"customName": "Couloir"}}}]}))
+    };
+    let routes = Router::new().route("/oauth2/v4/token", post(token)).route("/v1/enterprises/p-1/devices", get(devices));
+    let to = format!("127.0.0.1:{}", serve(routes).await);
+    for host in ["www.googleapis.com", "smartdevicemanagement.googleapis.com"] {
+        breezone_server::modules::wasm::redirect_for_tests(host, &to);
+    }
+    let c = started("nest").await;
+    let connect =
+        |code: &str| c.call(reqwest::Method::PUT, "/api/accounts/nest", Some(json!({"project_id": "p-1", "client_id": "nest-id", "client_secret": "nest-secret", "code": code})));
+    let (s, v) = connect("").await;
+    assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains("nestservices.google.com/partnerconnections/p-1/auth"), "{v}");
+    let (s, v) = connect("https://www.google.com/?code=4%2F0Abc&scope=x").await;
+    assert_eq!((s, v["state"].clone(), v["config"]["devices"].clone()), (StatusCode::OK, json!("ok"), json!(["Couloir"])), "{v}");
+    assert!(["nest-secret", "nest-access", "nest-refresh", "4%2F0Abc"].iter().all(|s| !v.to_string().contains(s)), "{v}");
 }

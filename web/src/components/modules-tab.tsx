@@ -20,6 +20,7 @@ import {
   CloudSun,
   Plug,
   Snowflake,
+  Thermometer,
   ToggleRight,
   EyeOff,
   Fan,
@@ -949,9 +950,11 @@ const DRIVER: Record<
     ),
     every: t("toutes les minutes (le cloud limite les appels)"),
     reads: t(
-      "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit"
+      "chauffage par pièce, station météo, caméras, détecteurs, lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit"
     ),
-    writes: t("position et arrêt des volets, marche et arrêt, intensité"),
+    writes: t(
+      "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité"
+    ),
     note: t(
       "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus."
     ),
@@ -1779,6 +1782,47 @@ const DRIVER: Record<
     writes: t("marche, mode, consigne, vitesse de ventilation, eau chaude"),
     note: t(
       "Pour les appareils de l'appli MELCloud Home. Arrêter une pompe à chaleur l'arrête entièrement, eau chaude comprise : avec un ballon ou deux zones, un interrupteur à part s'en charge."
+    ),
+  },
+  panasonic: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Compte de l'appli Comfort Cloud (cloud)"),
+    every: t("toutes les 3 min"),
+    reads: t(
+      "marche, mode, consigne, vitesse de ventilation, températures de la pièce et de l'extérieur"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation"),
+    note: t(
+      "Quand Panasonic change ses conditions d'utilisation, acceptez-les dans l'appli Comfort Cloud. Les pompes à chaleur Aquarea ne sont pas prises en charge."
+    ),
+  },
+  sensibo: {
+    icon: Snowflake,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API officielle de Sensibo, avec la clé du compte"),
+    every: t("chaque minute"),
+    reads: t(
+      "marche, mode, consigne, vitesse de ventilation, température, humidité, mouvement, qualité de l'air"
+    ),
+    writes: t("marche, mode, consigne, vitesse de ventilation, Climate React"),
+    note: t(
+      "Sensibo commande le climatiseur en infrarouge, sans retour : si le climatiseur a été réglé autrement, l'état affiché peut être faux."
+    ),
+  },
+  nest: {
+    icon: Thermometer,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API officielle de Google (cloud), avec un projet à votre nom"
+    ),
+    every: t("chaque minute"),
+    reads: t(
+      "marche, mode, consigne, Eco, ventilateur, température et humidité de la pièce"
+    ),
+    writes: t("marche et arrêt, mode, consigne, Eco, ventilateur"),
+    note: t(
+      "Régler une consigne ou choisir un mode quitte le mode Eco. Les caméras et les sonnettes Nest ne sont pas prises en charge."
     ),
   },
   heatzy: {

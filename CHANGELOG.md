@@ -12,6 +12,14 @@ All notable changes are documented here. The format follows
   or of the MELCloud app: on, mode, setpoint, fan speed, zones, hot water, outdoor temperature.
 - Daikin air conditioners and Altherma heat pumps of the Onecta app, through Daikin's official API: on,
   mode, setpoint, fan speed, water temperature, hot water. The readings keep within its 200 requests a day.
+- Panasonic air conditioners, through the account of the Comfort Cloud app: on, mode, setpoint, fan speed,
+  room and outdoor temperatures.
+- Air conditioners driven by a Sensibo, with the API key of the account: on, mode, setpoint, fan speed,
+  Climate React, temperature, humidity, motion; air quality of the Elements and AirQ, Pure purifier.
+- Google Nest thermostats, through Google's official API: on, mode, setpoint, Eco, fan, temperature and
+  humidity. Google asks for a project of one's own and a one-time payment.
+- Netatmo: heating mode of the home (schedule, away, frost protection) and choice of its schedule, rooms that
+  cool, BTicino thermostats and air conditioning controller.
 - Ring doorbells, cameras, chimes and intercoms, through the account of the Ring app: rings and motion in real
   time, picture, floodlight, siren, motion detection, volume, door opening. No live video.
 - Blink cameras and doorbells, through the account of the Blink app: rings, motion, last picture, photo on demand,
@@ -24,6 +32,8 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- Accounts linked with a code: the code already used is no longer kept in the form.
+- Netatmo: a room with radiator valves only can be turned off (closed at 7 °C).
 - Gree air conditioners: the automatic fan speed is shown and can be chosen.
 - Rain Bird: a controller busy or that refuses the password is no longer told as an unknown zone.
 

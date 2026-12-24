@@ -13,6 +13,7 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Airzone](airzone.md) | local network and cloud account | ✅ |
 | [Daikin](daikin.md) | local network and cloud account | 🔜 |
 | [Dyson](dyson.md) | local network | 🔜 |
+| [Google Nest](nest.md) | cloud account | 🔜 |
 | [Gree](gree.md) | local network | 🔜 |
 | [Heatzy](heatzy.md) | cloud account | 🔜 |
 | [Hoben · Fondis](hoben.md) | local network | ✅ 🟡 |
@@ -20,6 +21,8 @@ Legend: ✅ validated · 🟡 probably supported · 🔜 coming. *Local* = on yo
 | [Midea](midea.md) | local network | 🔜 |
 | [Mitsubishi Heavy](mitsubishi-heavy.md) | local network | 🔜 |
 | [Netatmo · Legrand](netatmo.md) | cloud account | ✅ 🟡 🔜 |
+| [Panasonic](panasonic.md) | cloud account | 🔜 |
+| [Sensibo](sensibo.md) | cloud account | 🔜 |
 | [Philips Air+](philips-air.md) | local network | 🔜 |
 | [Renson](renson.md) | local network | ✅ |
 | [tado°](tado.md) | cloud account | 🔜 |

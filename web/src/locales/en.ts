@@ -22,25 +22,94 @@ const en: Record<string, string> = {
     "Air conditioners already connected to the Wi-Fi with the Smart M-Air app. The unit remembers four clients at most: Breezone takes one. Give the unit a fixed address in your router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Direct connection to the machine (MQTT) on the local network, with the key of its label or of the Dyson account",
-  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.": "The Amazon account of the Echo speakers. Breezone does not keep the password.",
-  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.": "In the Amazon account, turn on the two-step verification with an authenticator app.",
-  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.": "Enter the e-mail, the password and the code of the app. If Amazon asks for a code afterwards, enter it and connect again.",
+  "Le compte de l'appli Comfort Cloud, pour vos climatiseurs Panasonic. Breezone ne garde pas le mot de passe.":
+    "The account of the Comfort Cloud app, for your Panasonic air conditioners. Breezone does not keep the password.",
+  "Connectez le compte de l'appli Comfort Cloud (Panasonic ID). S'il a la validation en deux étapes, saisissez ensuite le code et connectez à nouveau.":
+    "Connect the account of the Comfort Cloud app (Panasonic ID). If it has the two-step verification, then enter the code and connect again.",
+  "Les climatiseurs du compte apparaissent ensuite.":
+    "The air conditioners of the account then appear.",
+  "E-mail du compte Panasonic ID": "Panasonic ID account e-mail",
+  "Compte de l'appli Comfort Cloud (cloud)":
+    "Account of the Comfort Cloud app (cloud)",
+  "toutes les 3 min": "every 3 min",
+  "marche, mode, consigne, vitesse de ventilation, températures de la pièce et de l'extérieur":
+    "on, mode, setpoint, fan speed, room and outdoor temperatures",
+  "marche, mode, consigne, vitesse de ventilation":
+    "on, mode, setpoint, fan speed",
+  "Quand Panasonic change ses conditions d'utilisation, acceptez-les dans l'appli Comfort Cloud. Les pompes à chaleur Aquarea ne sont pas prises en charge.":
+    "When Panasonic changes its terms of use, accept them in the Comfort Cloud app. The Aquarea heat pumps are not handled.",
+  "Vos climatiseurs pilotés par un boîtier Sensibo, par l'API officielle.":
+    "Your air conditioners driven by a Sensibo controller, through the official API.",
+  "Créez une clé sur home.sensibo.com/me/api, avec le compte de l'appli Sensibo, puis copiez-la ici.":
+    "Create a key at home.sensibo.com/me/api, with the account of the Sensibo app, then copy it here.",
+  "Les climatiseurs et les capteurs du compte apparaissent ensuite.":
+    "The air conditioners and sensors of the account then appear.",
+  "Clé API": "API key",
+  "API officielle de Sensibo, avec la clé du compte":
+    "Official Sensibo API, with the key of the account",
+  "marche, mode, consigne, vitesse de ventilation, température, humidité, mouvement, qualité de l'air":
+    "on, mode, setpoint, fan speed, temperature, humidity, motion, air quality",
+  "marche, mode, consigne, vitesse de ventilation, Climate React":
+    "on, mode, setpoint, fan speed, Climate React",
+  "Sensibo commande le climatiseur en infrarouge, sans retour : si le climatiseur a été réglé autrement, l'état affiché peut être faux.":
+    "Sensibo drives the air conditioner by infrared, without an answer: if it was set another way, the state shown may be wrong.",
+  "Vos thermostats Nest, par l'API officielle de Google. Google demande un projet à votre nom et un paiement unique de 5 $.":
+    "Your Nest thermostats, through Google's official API. Google asks for a project in your name and a one-time payment of $5.",
+  "Sur console.nest.google.com/device-access, avec le compte Google des thermostats, acceptez les conditions et réglez les 5 $.":
+    "At console.nest.google.com/device-access, with the Google account of the thermostats, accept the terms and pay the $5.",
+  "Sur console.cloud.google.com, créez un projet, activez l'API « Smart Device Management », puis publiez l'application (page « Audience ») : laissée en test, elle perd l'accès au bout de 7 jours.":
+    "At console.cloud.google.com, create a project, enable the “Smart Device Management” API, then publish the application (“Audience” page): left in testing, it loses its access after 7 days.",
+  "Créez-y un client OAuth « Application Web » avec l'adresse de retour https://www.google.com, puis un projet Device Access avec cet ID client. Copiez ici l'ID du projet Device Access, l'ID client et le secret.":
+    "Create a “Web application” OAuth client there with the redirect address https://www.google.com, then a Device Access project with that client ID. Copy here the ID of the Device Access project, the client ID and the secret.",
+  "Ouvrez le lien d'autorisation qui apparaît, cochez la maison et ses thermostats, et donnez votre accord. Le navigateur arrive sur Google : copiez son adresse dans « Code », puis connectez.":
+    "Open the authorisation link that appears, tick the home and its thermostats, and agree. The browser reaches Google: copy its address in “Code”, then connect.",
+  "ID du projet Device Access": "Device Access project ID",
+  "API officielle de Google (cloud), avec un projet à votre nom":
+    "Google's official API (cloud), with a project in your name",
+  "marche, mode, consigne, Eco, ventilateur, température et humidité de la pièce":
+    "on, mode, setpoint, Eco, fan, temperature and humidity of the room",
+  "marche et arrêt, mode, consigne, Eco, ventilateur":
+    "on and off, mode, setpoint, Eco, fan",
+  "Régler une consigne ou choisir un mode quitte le mode Eco. Les caméras et les sonnettes Nest ne sont pas prises en charge.":
+    "Setting a temperature or choosing a mode leaves the Eco mode. Nest cameras and doorbells are not supported.",
+  "chauffage par pièce, station météo, caméras, détecteurs, lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
+    "heating by room, weather station, cameras, detectors, lines of the Ecometer, and what the local does not have: shutters, plugs, lights missing from HomeKit",
+  "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité":
+    "setpoint by room, heating mode (schedule, away, frost protection) and schedule of the home, pilot-wire radiators, position and stop of the shutters, on and off, brightness",
+  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
+    "The Amazon account of the Echo speakers. Breezone does not keep the password.",
+  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":
+    "In the Amazon account, turn on the two-step verification with an authenticator app.",
+  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.":
+    "Enter the e-mail, the password and the code of the app. If Amazon asks for a code afterwards, enter it and connect again.",
   "E-mail du compte Amazon": "E-mail of the Amazon account",
   "Code de la validation en deux étapes": "Two-step verification code",
-  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.": "Off: the Amazon Echo module stops, the devices keep their last state.",
-  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa": "Amazon's cloud, through the linked account, as the Alexa app",
+  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Amazon Echo module stops, the devices keep their last state.",
+  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa":
+    "Amazon's cloud, through the linked account, as the Alexa app",
   "chaque minute": "every minute",
-  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle": "what plays, volume, Do Not Disturb; temperature, light and motion depending on the model",
-  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger": "spoken announcements, requests to Alexa, playback, volume, Do Not Disturb",
-  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.": "An announcement is chosen for each speaker, in an automation, a scene or on its card. “Ask the assistant” does what the same words said aloud would.",
-  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "The account of the Blink app: cameras and doorbells. Breezone does not keep the password.",
-  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Enter the e-mail and the password of the Blink account and connect: Blink sends a code by text message or e-mail.",
+  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle":
+    "what plays, volume, Do Not Disturb; temperature, light and motion depending on the model",
+  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger":
+    "spoken announcements, requests to Alexa, playback, volume, Do Not Disturb",
+  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.":
+    "An announcement is chosen for each speaker, in an automation, a scene or on its card. “Ask the assistant” does what the same words said aloud would.",
+  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.":
+    "The account of the Blink app: cameras and doorbells. Breezone does not keep the password.",
+  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.":
+    "Enter the e-mail and the password of the Blink account and connect: Blink sends a code by text message or e-mail.",
   "E-mail du compte Blink": "E-mail of the Blink account",
-  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.": "Off: the Blink module stops, the devices keep their last state.",
-  "Cloud de Blink, par le compte lié, comme l'appli Blink": "Blink's cloud, through the linked account, as the Blink app",
-  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes": "cameras and doorbells: ring, motion, last picture, low battery, temperature; arming of the systems",
-  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)": "arming, motion detection, photo on demand, floodlight, siren (30 s)",
-  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.": "Blink only watches for motion while the system is armed. A ring is a button press: it can start an automation. No live video.",
+  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Blink module stops, the devices keep their last state.",
+  "Cloud de Blink, par le compte lié, comme l'appli Blink":
+    "Blink's cloud, through the linked account, as the Blink app",
+  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes":
+    "cameras and doorbells: ring, motion, last picture, low battery, temperature; arming of the systems",
+  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)":
+    "arming, motion detection, photo on demand, floodlight, siren (30 s)",
+  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.":
+    "Blink only watches for motion while the system is armed. A ring is a button press: it can start an automation. No live video.",
   "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
     "The account of the Ring app: doorbells, cameras, chimes and intercoms. Breezone does not keep the password.",
   "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
@@ -2305,10 +2374,6 @@ const en: Record<string, string> = {
     "Netatmo's cloud, through the linked account: on top of the local",
   "toutes les minutes (le cloud limite les appels)":
     "every minute (the cloud limits the calls)",
-  "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
-    "the Ecometer's lines, and what the local lacks: shutters, plugs, lights missing from HomeKit",
-  "position et arrêt des volets, marche et arrêt, intensité":
-    "position and stop of the shutters, on and off, brightness",
   "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus.":
     "A device already there locally (same name and type, through HomeKit) is not added a second time: it stays driven locally, and goes through the cloud only for what the local cannot do (stopping a Legrand shutter midway) or when the local does not answer.",
   Compte: "Account",

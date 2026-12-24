@@ -27,15 +27,20 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 - Caméras, sonnette, détecteurs d'ouverture Netatmo
 - Détecteurs de fumée et de monoxyde de carbone Netatmo
 - Câble connecté Legrand pour radiateurs à fil pilote
+- Volets et ouvrants Legrand et Bubendorff
 
 ## 🔜 À venir
 
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+*Dans les prochaines versions.*
 
-- Volets et ouvrants Legrand et Bubendorff, dans la nouvelle page Ouvrants
+- Mode du chauffage de la maison et choix du planning
+- Thermostats BTicino Smarther en mode froid, BTicino MyHome, contrôleur de climatisation Netatmo
 
 ## À savoir
 
+- Le mode du chauffage (planning, absent, hors-gel) et le planning suivi se choisissent pour toute la maison, comme dans l'appli Netatmo. Un choix fait dans l'appli se voit dans Breezone au bout de 5 minutes au plus.
+- Une pièce qui n'a que des vannes n'a pas d'arrêt : l'éteindre la règle à 7 °C.
+- Le chaud ou le froid (Smarther, contrôleur de climatisation) se choisit pour toute la maison, dans l'appli Netatmo.
 - Legrand Home + Control marche aussi en local par HomeKit, voir [HomeKit](homekit.fr.md).
 
 ---

@@ -1,0 +1,26 @@
+{
+  "id": "sensibo",
+  "version": "1.0.0-beta.1",
+  "name": {"fr": "Sensibo", "en": "Sensibo", "es": "Sensibo"},
+  "description": {
+    "fr": "Les climatiseurs pilotés par un boîtier Sensibo, par l'API officielle : marche, mode, consigne, ventilation, Climate React, température, humidité, mouvement ; purificateur Sensibo Pure",
+    "en": "The air conditioners driven by a Sensibo controller, through the official API: on, mode, setpoint, fan speed, Climate React, temperature, humidity, motion; Sensibo Pure purifier",
+    "es": "Los aires acondicionados controlados por un Sensibo, por la API oficial: marcha, modo, consigna, ventilación, Climate React, temperatura, humedad, movimiento; purificador Sensibo Pure"
+  },
+  "roles": ["account", "driver"],
+  "requires": {"api": "^1.1"},
+  "provides": {"traits": ["climate.zone@1.0", "fan@1.0", "generic.switch@1.0", "environment.sensor@1.0", "sensor.motion@1.0", "sensor.presence@1.0", "generic.sensor@1.0"]},
+  "models": [
+    "Sensibo Sky, Sky v2, Sky Plus, Air, Air Pro",
+    "Sensibo Room Sensor (mouvement, température)",
+    "Sensibo Elements, AirQ (qualité de l'air)",
+    "Sensibo Pure (purificateur)"
+  ],
+  "permissions": {"network": {"lan": false, "hosts": ["home.sensibo.com"]}},
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": ["diagnostic"],
+  "config": [
+    {"name": "api_key", "type": "password", "label": {"fr": "Clé API", "en": "API key", "es": "Clave API"}}
+  ]
+}

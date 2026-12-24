@@ -69,10 +69,13 @@ const ACCOUNTS: &[&str] = &[
     "melcloud",
     "melcloud_home",
     "meross_cloud",
+    "nest",
     "netatmo",
     "openweathermap",
+    "panasonic",
     "ring",
     "roborock",
+    "sensibo",
     "sonoff",
     "switchbot",
     "tado",
@@ -283,9 +286,9 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         }
         // Accounts and services.
         "switchbot_cloud" => plain(form(&[("token", Some(t("api_token")?)), ("secret", Some(t("api_key")?))])),
-        "openweathermap" => plain(form(&[("api_key", Some(t("api_key")?))])),
+        "openweathermap" | "sensibo" => plain(form(&[("api_key", Some(t("api_key")?))])),
         "entsoe" => plain(form(&[("token", Some(t("api_key")?))])),
-        "heatzy" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?))])),
+        "heatzy" | "panasonic_cc" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?))])),
         // MELCloud keeps no password there: its account is typed again.
         "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
         "lg_thinq" => plain(form(&[("token", Some(t("access_token")?)), ("country", t("country"))])),

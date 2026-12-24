@@ -27,15 +27,20 @@ Install the module, then add your account in **Settings › Modules**. The devic
 - Netatmo cameras, doorbell, opening sensors
 - Netatmo smoke and carbon monoxide alarms
 - Legrand connected cable for pilot-wire radiators
+- Shutters and openings of Legrand and Bubendorff
 
 ## 🔜 Coming
 
-*Developed on the `alpha` branch, in the next versions.*
+*In the next versions.*
 
-- Shutters and openings of Legrand and Bubendorff, in the new Openings page
+- Heating mode of the home and choice of the schedule
+- BTicino Smarther thermostats when cooling, BTicino MyHome thermostats, Netatmo air conditioning controller
 
 ## Notes
 
+- The heating mode (schedule, away, frost protection) and the schedule followed are chosen for the whole home, as in the Netatmo app. A choice made in the app shows in Breezone within 5 minutes.
+- A room with valves only has no off: turning it off sets it to 7 °C.
+- Heating or cooling (Smarther, air conditioning controller) is chosen for the whole home, in the Netatmo app.
 - Legrand Home + Control also works locally through HomeKit, see [HomeKit](homekit.md).
 
 ---

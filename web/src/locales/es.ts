@@ -22,25 +22,95 @@ const es: Record<string, string> = {
     "Aires acondicionados ya conectados al Wi-Fi con la aplicación Smart M-Air. La unidad recuerda cuatro clientes como máximo: Breezone ocupa uno. Dé a la unidad una dirección fija en el router.",
   "Connexion directe à l'appareil (MQTT) sur le réseau local, avec la clé de son étiquette ou du compte Dyson":
     "Conexión directa al aparato (MQTT) en la red local, con la clave de su etiqueta o de la cuenta Dyson",
-  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.": "La cuenta de Amazon de los altavoces Echo. Breezone no guarda la contraseña.",
-  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.": "En la cuenta de Amazon, active la verificación en dos pasos con una aplicación de autenticación.",
-  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.": "Introduzca el correo, la contraseña y el código de la aplicación. Si Amazon pide un código después, introdúzcalo y vuelva a conectar.",
+  "Le compte de l'appli Comfort Cloud, pour vos climatiseurs Panasonic. Breezone ne garde pas le mot de passe.":
+    "La cuenta de la app Comfort Cloud, para sus aires acondicionados Panasonic. Breezone no guarda la contraseña.",
+  "Connectez le compte de l'appli Comfort Cloud (Panasonic ID). S'il a la validation en deux étapes, saisissez ensuite le code et connectez à nouveau.":
+    "Conecte la cuenta de la app Comfort Cloud (Panasonic ID). Si tiene la verificación en dos pasos, introduzca después el código y vuelva a conectar.",
+  "Les climatiseurs du compte apparaissent ensuite.":
+    "Los aires acondicionados de la cuenta aparecen después.",
+  "E-mail du compte Panasonic ID": "Correo de la cuenta Panasonic ID",
+  "Compte de l'appli Comfort Cloud (cloud)":
+    "Cuenta de la app Comfort Cloud (nube)",
+  "toutes les 3 min": "cada 3 min",
+  "marche, mode, consigne, vitesse de ventilation, températures de la pièce et de l'extérieur":
+    "marcha, modo, consigna, velocidad de ventilación, temperaturas de la habitación y del exterior",
+  "marche, mode, consigne, vitesse de ventilation":
+    "marcha, modo, consigna, velocidad de ventilación",
+  "Quand Panasonic change ses conditions d'utilisation, acceptez-les dans l'appli Comfort Cloud. Les pompes à chaleur Aquarea ne sont pas prises en charge.":
+    "Cuando Panasonic cambie sus condiciones de uso, acéptelas en la app Comfort Cloud. Las bombas de calor Aquarea no son compatibles.",
+  "Vos climatiseurs pilotés par un boîtier Sensibo, par l'API officielle.":
+    "Sus aires acondicionados controlados por un Sensibo, por la API oficial.",
+  "Créez une clé sur home.sensibo.com/me/api, avec le compte de l'appli Sensibo, puis copiez-la ici.":
+    "Cree una clave en home.sensibo.com/me/api, con la cuenta de la app Sensibo, y cópiela aquí.",
+  "Les climatiseurs et les capteurs du compte apparaissent ensuite.":
+    "Los aires acondicionados y los sensores de la cuenta aparecen después.",
+  "Clé API": "Clave API",
+  "API officielle de Sensibo, avec la clé du compte":
+    "API oficial de Sensibo, con la clave de la cuenta",
+  "marche, mode, consigne, vitesse de ventilation, température, humidité, mouvement, qualité de l'air":
+    "marcha, modo, consigna, velocidad de ventilación, temperatura, humedad, movimiento, calidad del aire",
+  "marche, mode, consigne, vitesse de ventilation, Climate React":
+    "marcha, modo, consigna, velocidad de ventilación, Climate React",
+  "Sensibo commande le climatiseur en infrarouge, sans retour : si le climatiseur a été réglé autrement, l'état affiché peut être faux.":
+    "Sensibo controla el aire acondicionado por infrarrojos, sin respuesta: si se ha ajustado de otra forma, el estado mostrado puede ser incorrecto.",
+  "Vos thermostats Nest, par l'API officielle de Google. Google demande un projet à votre nom et un paiement unique de 5 $.":
+    "Sus termostatos Nest, por la API oficial de Google. Google pide un proyecto a su nombre y un pago único de 5 $.",
+  "Sur console.nest.google.com/device-access, avec le compte Google des thermostats, acceptez les conditions et réglez les 5 $.":
+    "En console.nest.google.com/device-access, con la cuenta de Google de los termostatos, acepte las condiciones y pague los 5 $.",
+  "Sur console.cloud.google.com, créez un projet, activez l'API « Smart Device Management », puis publiez l'application (page « Audience ») : laissée en test, elle perd l'accès au bout de 7 jours.":
+    "En console.cloud.google.com, cree un proyecto, active la API «Smart Device Management» y publique la aplicación (página «Público»): si se deja en prueba, pierde el acceso a los 7 días.",
+  "Créez-y un client OAuth « Application Web » avec l'adresse de retour https://www.google.com, puis un projet Device Access avec cet ID client. Copiez ici l'ID du projet Device Access, l'ID client et le secret.":
+    "Cree allí un cliente OAuth «Aplicación web» con la dirección de retorno https://www.google.com y, después, un proyecto Device Access con ese ID de cliente. Copie aquí el ID del proyecto Device Access, el ID de cliente y el secreto.",
+  "Ouvrez le lien d'autorisation qui apparaît, cochez la maison et ses thermostats, et donnez votre accord. Le navigateur arrive sur Google : copiez son adresse dans « Code », puis connectez.":
+    "Abra el enlace de autorización que aparece, marque la casa y sus termostatos y acepte. El navegador llega a Google: copie su dirección en «Código» y conecte.",
+  "ID du projet Device Access": "ID del proyecto Device Access",
+  "API officielle de Google (cloud), avec un projet à votre nom":
+    "API oficial de Google (nube), con un proyecto a su nombre",
+  "marche, mode, consigne, Eco, ventilateur, température et humidité de la pièce":
+    "marcha, modo, consigna, Eco, ventilador, temperatura y humedad de la habitación",
+  "marche et arrêt, mode, consigne, Eco, ventilateur":
+    "encendido y apagado, modo, consigna, Eco, ventilador",
+  "Régler une consigne ou choisir un mode quitte le mode Eco. Les caméras et les sonnettes Nest ne sont pas prises en charge.":
+    "Ajustar una consigna o elegir un modo sale del modo Eco. Las cámaras y los timbres Nest no son compatibles.",
+  "chauffage par pièce, station météo, caméras, détecteurs, lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
+    "calefacción por habitación, estación meteorológica, cámaras, detectores, líneas del Ecómetro, y lo que falta en local: persianas, enchufes, luces ausentes de HomeKit",
+  "consigne par pièce, mode du chauffage (planning, absent, hors-gel) et planning de la maison, radiateurs à fil pilote, position et arrêt des volets, marche et arrêt, intensité":
+    "consigna por habitación, modo de la calefacción (programación, ausente, antihielo) y programación de la casa, radiadores de hilo piloto, posición y parada de las persianas, encendido y apagado, intensidad",
+  "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
+    "La cuenta de Amazon de los altavoces Echo. Breezone no guarda la contraseña.",
+  "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":
+    "En la cuenta de Amazon, active la verificación en dos pasos con una aplicación de autenticación.",
+  "Saisissez l'e-mail, le mot de passe et le code de l'application. Si Amazon demande un code ensuite, saisissez-le puis connectez à nouveau.":
+    "Introduzca el correo, la contraseña y el código de la aplicación. Si Amazon pide un código después, introdúzcalo y vuelva a conectar.",
   "E-mail du compte Amazon": "Correo de la cuenta de Amazon",
-  "Code de la validation en deux étapes": "Código de la verificación en dos pasos",
-  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.": "Desactivado: el módulo Amazon Echo se detiene, los aparatos conservan su último estado.",
-  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa": "Nube de Amazon, mediante la cuenta vinculada, como la aplicación Alexa",
+  "Code de la validation en deux étapes":
+    "Código de la verificación en dos pasos",
+  "Désactivé : le module Amazon Echo s'arrête, les appareils gardent leur dernier état.":
+    "Desactivado: el módulo Amazon Echo se detiene, los aparatos conservan su último estado.",
+  "Cloud d'Amazon, par le compte lié, comme l'appli Alexa":
+    "Nube de Amazon, mediante la cuenta vinculada, como la aplicación Alexa",
   "chaque minute": "cada minuto",
-  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle": "lo que suena, volumen, No molestar; temperatura, luz y movimiento según el modelo",
-  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger": "anuncios de voz, peticiones a Alexa, reproducción, volumen, No molestar",
-  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.": "Un anuncio se elige para cada altavoz, en una automatización, una escena o en su tarjeta. «Pedir al asistente» hace lo que harían las mismas palabras dichas en voz alta.",
-  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.": "La cuenta de la aplicación Blink: cámaras y timbres. Breezone no guarda la contraseña.",
-  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.": "Introduzca el correo y la contraseña de la cuenta Blink y conecte: Blink envía un código por SMS o correo.",
+  "lecture en cours, volume, Ne pas déranger ; température, luminosité et mouvement selon le modèle":
+    "lo que suena, volumen, No molestar; temperatura, luz y movimiento según el modelo",
+  "annonces vocales, demandes à Alexa, lecture, volume, Ne pas déranger":
+    "anuncios de voz, peticiones a Alexa, reproducción, volumen, No molestar",
+  "Une annonce se choisit pour chaque enceinte, dans un automatisme, une scène ou sur sa carte. « Demander à l'assistant » fait ce que feraient les mêmes mots dits à voix haute.":
+    "Un anuncio se elige para cada altavoz, en una automatización, una escena o en su tarjeta. «Pedir al asistente» hace lo que harían las mismas palabras dichas en voz alta.",
+  "Le compte de l'appli Blink : caméras et sonnettes. Breezone ne garde pas le mot de passe.":
+    "La cuenta de la aplicación Blink: cámaras y timbres. Breezone no guarda la contraseña.",
+  "Saisissez l'e-mail et le mot de passe du compte Blink et connectez : Blink envoie un code par SMS ou par e-mail.":
+    "Introduzca el correo y la contraseña de la cuenta Blink y conecte: Blink envía un código por SMS o correo.",
   "E-mail du compte Blink": "Correo de la cuenta Blink",
-  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.": "Desactivado: el módulo Blink se detiene, los aparatos conservan su último estado.",
-  "Cloud de Blink, par le compte lié, comme l'appli Blink": "Nube de Blink, mediante la cuenta vinculada, como la aplicación Blink",
-  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes": "cámaras y timbres: timbre, movimiento, última imagen, batería baja, temperatura; armado de los sistemas",
-  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)": "armado, detección de movimiento, foto a petición, foco, sirena (30 s)",
-  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.": "Blink solo vigila el movimiento si el sistema está armado. Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo.",
+  "Désactivé : le module Blink s'arrête, les appareils gardent leur dernier état.":
+    "Desactivado: el módulo Blink se detiene, los aparatos conservan su último estado.",
+  "Cloud de Blink, par le compte lié, comme l'appli Blink":
+    "Nube de Blink, mediante la cuenta vinculada, como la aplicación Blink",
+  "caméras et sonnettes : sonnerie, mouvement, dernière image, batterie faible, température ; armement des systèmes":
+    "cámaras y timbres: timbre, movimiento, última imagen, batería baja, temperatura; armado de los sistemas",
+  "armement, détection de mouvement, photo à la demande, projecteur, sirène (30 s)":
+    "armado, detección de movimiento, foto a petición, foco, sirena (30 s)",
+  "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.":
+    "Blink solo vigila el movimiento si el sistema está armado. Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo.",
   "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
     "La cuenta de la aplicación Ring: timbres, cámaras, carillones e interfonos. Breezone no guarda la contraseña.",
   "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
@@ -2332,10 +2402,6 @@ const es: Record<string, string> = {
     "Nube de Netatmo, por la cuenta vinculada: además de lo local",
   "toutes les minutes (le cloud limite les appels)":
     "cada minuto (la nube limita las llamadas)",
-  "lignes de l'Écocompteur, et ce que le local n'a pas : volets, prises, lumières absents de HomeKit":
-    "las líneas del Ecocontador, y lo que falta en local: persianas, enchufes, luces ausentes de HomeKit",
-  "position et arrêt des volets, marche et arrêt, intensité":
-    "posición y parada de las persianas, encendido y apagado, intensidad",
   "Un appareil déjà présent en local (même nom et même type, par HomeKit) n'est pas ajouté une seconde fois : il reste piloté en local, et passe par le cloud seulement pour ce que le local ne sait pas faire (arrêter un volet Legrand en cours de route) ou quand le local ne répond plus.":
     "Un aparato ya presente en local (mismo nombre y tipo, por HomeKit) no se añade dos veces: sigue manejándose en local y pasa por la nube solo para lo que el local no sabe hacer (detener una persiana Legrand a medio camino) o cuando el local no responde.",
   Compte: "Cuenta",

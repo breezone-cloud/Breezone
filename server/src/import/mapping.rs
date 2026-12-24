@@ -119,6 +119,7 @@ const MODULES: &[(&str, &str)] = &[
     ("ring", "ring"),
     ("blink", "blink"),
     // Heating, appliances
+    ("nest", "nest"),
     ("netatmo", "netatmo"),
     ("gree", "gree"),
     ("midea_ac", "midea"),
@@ -135,6 +136,8 @@ const MODULES: &[(&str, &str)] = &[
     ("melcloud", "melcloud"),
     ("melcloud_home", "melcloud_home"),
     ("melcloudhome", "melcloud_home"),
+    ("panasonic_cc", "panasonic"),
+    ("sensibo", "sensibo"),
     ("home_connect", "homeconnect"),
     ("lg_thinq", "lg_thinq"),
     ("smartthinq_sensors", "lg_thinq"),
