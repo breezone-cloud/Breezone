@@ -164,6 +164,22 @@
     @apply font-sans;
     /* The place of the scrollbar is always kept: going from a short page to a long one moves nothing. */
     scrollbar-gutter: stable;
+    /* Without it, the browser draws a white track in the dark themes. Inherited by every scrolling area. */
+    color-scheme: light;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent)
+      transparent;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* The menu, dark in some light themes. */
+  aside {
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--sidebar-foreground) 35%,
+        transparent
+      )
+      transparent;
   }
   /* Also under an open dialog, which would add a margin for the scrollbar it hides. */
   html body[data-scroll-locked] {

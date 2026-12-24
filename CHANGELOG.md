@@ -15,6 +15,7 @@ All notable changes are documented here. The format follows
 ### Fixed
 
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
+- Web: the scrollbars take the colours of the theme, in place of a white track in the dark ones.
 
 ## [0.20.0-beta.9] - 2026-12-22
 
