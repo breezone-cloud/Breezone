@@ -4,7 +4,29 @@
 lumières, volets, énergie, panneaux solaires, recharge de voiture et ventilation. En local d'abord,
 pour une maison ou plusieurs, sur le web et sur le téléphone.**
 
+![L'application Breezone : la maison d'un coup d'œil, la consigne d'une pièce, l'énergie en direct et une lampe avec ses couleurs](docs/images/hero-fr.jpg)
+
 🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Appareils pris en charge](docs/brands/README.fr.md) · 🇬🇧 [Read in English](README.md)
+
+Si Breezone vous est utile, une étoile sur ce dépôt aide d'autres personnes à le trouver.
+
+## Essayer sans matériel
+
+- **Sur le téléphone** : installez l'application ([Android](https://play.google.com/store/apps/details?id=com.breezone.app),
+  [iOS](https://apps.apple.com/app/id6837482814)) et touchez « Essayer la démo » sur le premier écran. Une
+  maison simulée s'ouvre ; aucun serveur n'est nécessaire.
+- **Sur un ordinateur**, avec Git et Docker, pour voir l'interface web avec une climatisation Airzone
+  simulée :
+
+```bash
+git clone https://github.com/breezone-cloud/breezone.git
+cd breezone
+./scripts/run-local.sh --demo
+```
+
+Le premier lancement construit les images Docker depuis les sources, ce qui prend plusieurs minutes.
+Ouvrez ensuite `http://localhost:8427` et créez le compte administrateur. Le script remplace un
+Breezone déjà lancé sur le même ordinateur.
 
 ## Pourquoi Breezone
 

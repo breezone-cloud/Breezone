@@ -4,11 +4,33 @@
 energy, solar panels, EV charging and ventilation. Local first, for one home or several, on the web
 and on your phone.**
 
+![The Breezone app: the home at a glance, the setpoint of a room, live energy, and a lamp with its colours](docs/images/hero-en.jpg)
+
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
 ![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![Image](https://img.shields.io/badge/image-ghcr.io%2Fbreezone--cloud%2Fbreezone-2496ED?logo=docker&logoColor=white)
 
 🌐 [breezone.cloud](https://breezone.cloud) · 🔌 [Supported devices](docs/brands/README.md) · 🇫🇷 [Lire en français](README.fr.md)
+
+If Breezone is useful to you, a star on this repository helps other people find it.
+
+## Try it without hardware
+
+- **On your phone**: install the app ([Android](https://play.google.com/store/apps/details?id=com.breezone.app),
+  [iOS](https://apps.apple.com/app/id6837482814)) and tap "Try the demo" on the first screen. It opens a
+  simulated home; no server is needed.
+- **On your computer**, with Git and Docker, to see the web interface with a simulated Airzone air
+  conditioning system:
+
+```bash
+git clone https://github.com/breezone-cloud/breezone.git
+cd breezone
+./scripts/run-local.sh --demo
+```
+
+The first run builds the Docker images from the sources, which takes several minutes. Then open
+`http://localhost:8427` and create the administrator account. The script replaces a Breezone already
+running on the same computer.
 
 ## Why Breezone
 
