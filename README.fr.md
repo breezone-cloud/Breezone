@@ -22,7 +22,6 @@
 - [Essayer la démo](#essayer-la-démo)
 - [Installer](#installer)
 - [Appareils pris en charge](#appareils-pris-en-charge)
-- [Ce qu'on peut en faire](#ce-quon-peut-en-faire)
 - [Sous le capot](#sous-le-capot)
 - [Contribuer](#contribuer)
 - [Licence](#licence)
@@ -124,20 +123,6 @@ Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C et bien d'autres. La
 **[liste par marque](docs/brands/README.fr.md)** dit ce qui a été essayé sur le vrai matériel, ce qui
 devrait marcher et ce qui arrive.
 
-Il manque un appareil courant ? [Ouvrez une issue](https://github.com/breezone-cloud/breezone/issues).
-
-## Ce qu'on peut en faire
-
-- **Automatiser** : « quand le dernier part, tout éteindre », « charger la voiture sur le surplus
-  solaire ».
-- **Préparer des scènes et des minuteries** : le salon s'éteint maintenant, les chambres dans deux heures.
-- **Revenir en arrière** : l'historique de chaque appareil, et le journal en direct de ce qui s'est passé
-  et pourquoi.
-- **Partager** : chacun ne voit que ce que vous lui donnez, à consulter ou à piloter. Un téléphone perdu
-  se déconnecte depuis le web.
-- **Relier des maisons** : la vôtre, celle de vos parents, la maison de vacances. Chacune garde son
-  serveur ([guide](docs/federation.md)).
-
 ## Sous le capot
 
 Le serveur est écrit en Rust et range tout dans SQLite. Les appareils sont pris en charge par des modules
@@ -153,9 +138,14 @@ WebAssembly, qui se mettent à jour sans toucher au reste.
 
 ## Contribuer
 
-Essayez-le chez vous et dites-nous ce qui coince : un retour sur du vrai matériel est précieux. Pour le
-code, commencez par [CONTRIBUTING.md](CONTRIBUTING.md) ; pour un problème de sécurité,
-[SECURITY.md](SECURITY.md).
+Essayez-le chez vous et dites-nous ce qui coince : un retour sur du vrai matériel est précieux.
+
+Il manque un appareil ou une fonction, quelque chose ne marche pas ? [Ouvrez une issue](https://github.com/breezone-cloud/breezone/issues) :
+toutes les demandes, d'ajout ou de correction, passent par GitHub. Le travail prévu pour les prochaines
+versions n'y est pas suivi pour l'instant : vous ne le trouverez donc pas parmi les issues.
+
+Pour le code, commencez par [CONTRIBUTING.md](CONTRIBUTING.md) ; pour un problème de sécurité, suivez
+[SECURITY.md](SECURITY.md) au lieu d'ouvrir une issue.
 
 Si Breezone vous plaît, une étoile aide d'autres personnes à le trouver.
 

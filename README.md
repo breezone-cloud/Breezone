@@ -22,7 +22,6 @@
 - [Try the demo](#try-the-demo)
 - [Install](#install)
 - [Supported devices](#supported-devices)
-- [What you can do with it](#what-you-can-do-with-it)
 - [Under the hood](#under-the-hood)
 - [Contributing](#contributing)
 - [License](#license)
@@ -121,18 +120,6 @@ Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C and many others. The
 **[list by brand](docs/brands/README.md)** says what was tested on real hardware, what should work and
 what is coming.
 
-Something common is missing? [Open an issue](https://github.com/breezone-cloud/breezone/issues).
-
-## What you can do with it
-
-- **Automate**: "when the last person leaves, switch everything off", "charge the car on solar surplus".
-- **Prepare scenes and timers**: living room off now, bedrooms in two hours.
-- **Look back**: the history of each device, and a live feed of what happened and why.
-- **Share**: each person sees only what you give them, to look at or to control. A lost phone can be
-  signed out from the web.
-- **Link homes**: yours, your parents', the holiday house. Each keeps its own server
-  ([guide](docs/federation.md), in French).
-
 ## Under the hood
 
 The server is written in Rust and stores everything in SQLite. Device support comes as WebAssembly
@@ -148,8 +135,14 @@ modules, which can be updated without touching the rest.
 
 ## Contributing
 
-Try it at home and tell us what broke: a report from real hardware is worth a lot here. For code, start
-with [CONTRIBUTING.md](CONTRIBUTING.md); for a security problem, [SECURITY.md](SECURITY.md).
+Try it at home and tell us what broke: a report from real hardware is worth a lot here.
+
+A device or a feature is missing, something does not work? [Open an issue](https://github.com/breezone-cloud/breezone/issues):
+every request, for an addition or a fix, goes through GitHub. The work planned for the next versions is not
+tracked there for now, so you will not find it among the issues.
+
+For code, start with [CONTRIBUTING.md](CONTRIBUTING.md); for a security problem, follow
+[SECURITY.md](SECURITY.md) instead of opening an issue.
 
 If you like Breezone, a star helps others find it.
 
