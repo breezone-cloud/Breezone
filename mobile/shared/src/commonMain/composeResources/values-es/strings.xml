@@ -608,6 +608,7 @@
     <string name="charger_charging">Cargando</string>
     <string name="charger_fault">Fallo</string>
     <string name="charger_paused">En pausa</string>
+    <string name="charger_awaited">Esperando el inicio de la carga</string>
     <string name="charger_session">%1$s añadidos · %2$d h %3$d min</string>
     <string name="charger_goal">Objetivo: %1$s</string>
     <string name="charger_pause">Pausar la carga</string>

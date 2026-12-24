@@ -612,6 +612,7 @@
     <string name="charger_charging">Charging</string>
     <string name="charger_fault">Fault</string>
     <string name="charger_paused">Paused</string>
+    <string name="charger_awaited">Waiting for the charge to start</string>
     <string name="charger_session">%1$s added · %2$d h %3$d min</string>
     <string name="charger_goal">Goal: %1$s</string>
     <string name="charger_pause">Pause the charge</string>

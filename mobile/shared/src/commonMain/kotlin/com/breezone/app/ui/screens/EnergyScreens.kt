@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -399,6 +400,22 @@ fun chargerLabel(shown: ChargerShown): String = stringResource(
     },
 )
 
+/** Below this, a charger draws nothing (W, as the server sees it). */
+private const val CHARGE_IDLE_W = 100.0
+
+/** The server may need this long to replace what it said before the charge was asked. */
+private const val CHARGE_ASKED_MS = 30_000L
+
+/**
+ * Whether a charge asked now has yet to draw power. The server ends the wait: a charger that still
+ * draws nothing after a while is `stalled`.
+ */
+internal fun awaitsCharge(view: ChargingView?, power: Double?, justAsked: Boolean): Boolean = when {
+    power == null || power >= CHARGE_IDLE_W || view?.now == null -> false
+    justAsked -> true
+    else -> view.status?.state !in setOf("stalled", "manual", "held", "unavailable", "no_car")
+}
+
 /**
  * A charger as its page shows it: what it does now, its plan and profile, its power over time and
  * its settings (the block of the charging page).
@@ -408,6 +425,7 @@ internal fun ChargerPanel(serverId: String, charger: DeviceView, onProfiles: (()
     val hub = koinInject<Hub>()
     val plan = rememberCharging(hub, serverId, charger.id)
     var chargeNow by remember { mutableStateOf(false) }
+    var justAsked by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val change: (suspend BreezoneApi.() -> ChargingView) -> Unit = { call ->
         scope.launch { hub.changeCharging(serverId, call)?.let { plan.value = it } }
@@ -422,6 +440,7 @@ internal fun ChargerPanel(serverId: String, charger: DeviceView, onProfiles: (()
                             charger,
                             onChargeNow = { chargeNow = true }.takeIf { view?.canControl == true && view.now == null },
                             planned = view?.now != null,
+                            awaited = awaitsCharge(view, charger.stateAs(EnergyPowerState.serializer())?.power, justAsked),
                         )
                     }
                     if (view != null) {
@@ -505,7 +524,12 @@ internal fun ChargerPanel(serverId: String, charger: DeviceView, onProfiles: (()
     if (chargeNow) {
         ChargeNowSheet(charger, onDismiss = { chargeNow = false }) { input ->
             chargeNow = false
-            change { chargeNow(charger.id, input) }
+            scope.launch {
+                plan.value = hub.changeCharging(serverId) { chargeNow(charger.id, input) } ?: return@launch
+                justAsked = true
+                delay(CHARGE_ASKED_MS)
+                justAsked = false
+            }
         }
     }
 }
@@ -532,7 +556,7 @@ fun ChargingScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack
 
 /** A charger now: what it does, the power it draws, its goal, and pause or start. */
 @Composable
-internal fun ChargerHero(serverId: String, charger: DeviceView, onChargeNow: (() -> Unit)? = null, planned: Boolean = false) {
+internal fun ChargerHero(serverId: String, charger: DeviceView, onChargeNow: (() -> Unit)? = null, planned: Boolean = false, awaited: Boolean = false) {
     val hub = koinInject<Hub>()
     val s = charger.stateAs(EvChargerState.serializer()) ?: EvChargerState()
     val power = charger.stateAs(EnergyPowerState.serializer())?.power
@@ -543,17 +567,27 @@ internal fun ChargerHero(serverId: String, charger: DeviceView, onChargeNow: (()
             IconBadge(FzIcons.PlugZap, MaterialTheme.colorScheme.primary, active = charging, size = 48.dp)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(chargerLabel(s.shown), style = MaterialTheme.typography.titleMedium)
+                Text(chargerLabel(if (awaited) ChargerShown.Plugged else s.shown), style = MaterialTheme.typography.titleMedium)
                 if (s.vehicle == true && s.sessionSecs > 0) Caption(stringResource(Res.string.charger_session, formatEnergy(s.sessionEnergy), s.sessionSecs.toInt() / 3600, s.sessionSecs.toInt() % 3600 / 60))
             }
         }
-        Text(
-            formatPower(power ?: 0.0),
-            fontSize = 48.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (charging) MaterialTheme.colorScheme.primary else Fz.colors.muted,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
+        if (awaited) {
+            Text(
+                stringResource(Res.string.charger_awaited),
+                style = MaterialTheme.typography.titleLarge,
+                color = Fz.colors.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
+            )
+        } else {
+            Text(
+                formatPower(power ?: 0.0),
+                fontSize = 48.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (charging) MaterialTheme.colorScheme.primary else Fz.colors.muted,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
         s.energyGoal?.let { goal ->
             Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth((s.sessionEnergy / goal).toFloat().coerceIn(0f, 1f)).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
