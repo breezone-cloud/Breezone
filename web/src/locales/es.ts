@@ -4960,6 +4960,9 @@ const es: Record<string, string> = {
     "potencia consumida e inyectada, energía tomada y devuelta, fases, gas y agua",
   "prix de votre contrat ; avec un Tibber Pulse, puissance de la maison":
     "precios de su contrato; con un Tibber Pulse, potencia de la casa",
+  "Recherche du serveur Matter…": "Buscando el servidor Matter…",
+  "Le serveur Matter n'a pas été trouvé sur la machine de Breezone. Pour l'y installer : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis relancez Breezone. S'il tourne ailleurs, indiquez son adresse.":
+    "No se encontró el servidor Matter en la máquina de Breezone. Para instalarlo en ella: ponga COMPOSE_PROFILES=matter en el archivo .env y reinicie Breezone. Si funciona en otra, indique su dirección.",
 }
 
 export default es

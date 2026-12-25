@@ -26,7 +26,7 @@ Breezone pilote les appareils Matter par un [serveur Matter](https://github.com/
 
 1. Mettre `COMPOSE_PROFILES=matter` dans `.env`.
 2. Lancer `docker compose up -d`.
-3. Dans Breezone, Modules › Ajouter un module, choisir Matter avec l'adresse `host.docker.internal` (proposée d'office).
+3. Dans Breezone, Modules › Ajouter un module, choisir Matter : l'adresse du serveur est trouvée toute seule.
 4. Dans l'onglet du module, « Ajouter un appareil » avec son code Matter.
 
 Le serveur Matter n'a **pas de mot de passe** : il n'écoute donc que sur le réseau interne de Docker (`172.17.0.1`). Si ce réseau a une autre adresse chez vous, ou pour ouvrir la page du serveur depuis votre navigateur, mettez `MATTER_LISTEN=<adresse>` dans `.env` ; `0.0.0.0` l'ouvre à tout votre réseau, jamais à Internet. Pour l'instant il n'ajoute que des appareils déjà sur le réseau, par exemple partagés depuis une autre application (pas d'appairage Bluetooth), et les appareils Thread demandent un routeur de bordure Thread.

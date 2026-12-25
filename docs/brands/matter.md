@@ -26,7 +26,7 @@ Breezone controls Matter devices through a separate [Matter server](https://gith
 
 1. Put `COMPOSE_PROFILES=matter` in `.env`.
 2. Run `docker compose up -d`.
-3. In Breezone, Modules › Add a module, choose Matter with the address `host.docker.internal` (filled in for you).
+3. In Breezone, Modules › Add a module, choose Matter: the address of the server is found by itself.
 4. In the module's page, "Add a device" with its Matter code.
 
 It reads and drives lights, plugs and switches, shutters, thermostats, sensors, fans and air purifiers (speed, modes, oscillation) and door locks. In the app, add the Matter server to a page as a device and touch it to see the network.

@@ -3232,7 +3232,12 @@ function SourceDetail({
                   <Button
                     variant="outline"
                     disabled={locate.isPending}
-                    onClick={() => (known ? locate.mutate() : onSearch())}
+                    onClick={() =>
+                      // The Matter server is looked for on Breezone's own machine.
+                      known || source.driver === "matter"
+                        ? locate.mutate()
+                        : onSearch()
+                    }
                   >
                     {locate.isPending ? (
                       <Loader2 className="animate-spin" />

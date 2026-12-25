@@ -4903,6 +4903,9 @@ const en: Record<string, string> = {
     "power drawn and fed in, energy taken and given back, phases, gas and water",
   "prix de votre contrat ; avec un Tibber Pulse, puissance de la maison":
     "prices of your contract; with a Tibber Pulse, power of the home",
+  "Recherche du serveur Matter…": "Looking for the Matter server…",
+  "Le serveur Matter n'a pas été trouvé sur la machine de Breezone. Pour l'y installer : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis relancez Breezone. S'il tourne ailleurs, indiquez son adresse.":
+    "The Matter server was not found on Breezone's machine. To install it there: set COMPOSE_PROFILES=matter in the .env file, then restart Breezone. If it runs elsewhere, enter its address.",
 }
 
 export default en

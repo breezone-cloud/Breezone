@@ -189,7 +189,9 @@ export function AddWithConfig({
     ...(host ? { host } : {}),
     ...(mac && info.config.some((f) => f.name === "mac") ? { mac } : {}),
   }))
-  const fields = info.config.filter((f) => f.name !== "device_id")
+  const fields = info.config.filter(
+    (f) => f.name !== "device_id" && !THREAD_FIELDS.includes(f.name)
+  )
   const add = useMutation({
     mutationKey: ADD_PRODUCT,
     mutationFn: (p: Adding) =>

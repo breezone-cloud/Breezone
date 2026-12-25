@@ -289,7 +289,12 @@ pub(super) struct LocateView {
 /// Looks for the source's hardware on the network by its identity (« Rechercher »), and follows it
 /// if its address changed.
 pub(super) async fn locate(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<Json<LocateView>> {
-    db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
+    let source = db::source_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("source not found"))?;
+    if super::matter::is_driver(&source.driver) {
+        let moved = super::matter::relocate(&state, &source).await?;
+        let located = crate::drivers::Located { identified: false, seen: None, moved };
+        return Ok(Json(LocateView { source: polled(&state, id).await?, located }));
+    }
     let located = state.drivers.locate(id, state.cfg.scan_subnet.as_deref(), state.cfg.scan_port).await.map_err(ApiError::bad_request)?;
     Ok(Json(LocateView { source: polled(&state, id).await?, located }))
 }
@@ -352,7 +357,12 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
     .ok_or_else(|| ApiError::bad_request("indiquez le réseau à analyser, par exemple 192.168.1.0/24"))?;
     let started = std::time::Instant::now();
     let candidates = candidates(&state).await;
-    let products = crate::discovery::scan_products(&subnet, state.cfg.scan_port, &state.drivers.quiet_hosts().await, &candidates).await.map_err(ApiError::bad_request)?;
+    let quiet = state.drivers.quiet_hosts().await;
+    let (products, matter) = tokio::join!(crate::discovery::scan_products(&subnet, state.cfg.scan_port, &quiet, &candidates), super::matter::product());
+    let mut products = products.map_err(ApiError::bad_request)?;
+    // The Matter server of the installation does not listen on the local network. Open to it, it
+    // was found there already.
+    products.extend(matter.filter(|m| !products.iter().any(|p| p.driver == m.driver)));
     let installations = db::list_installations(&state.db).await?;
     let sources = db::list_sources(&state.db).await?;
     let mac = |m: &Option<String>| m.as_deref().map(crate::cloud::normalize_mac);
@@ -365,6 +375,7 @@ pub(super) async fn scan(State(state): State<AppState>, _admin: AdminUser, body:
                     let config: Value = serde_json::from_str(&s.config).unwrap_or(Value::Null);
                     s.driver == driver
                         && (config["host"] == p.host.as_str()
+                            || (super::matter::is_driver(driver) && [config["host"].as_str().unwrap_or_default(), &p.host].into_iter().all(super::matter::is_here))
                             || p.device_id.as_deref().zip(config["device_id"].as_str()).is_some_and(|(a, b)| crate::drivers::same_hardware(driver, a, b)))
                 }),
             };

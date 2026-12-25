@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The Matter server of the installation is found by itself, by the search and when its module is added:
+  no address to type. “Search” on the page of the module corrects an address that does not work.
+- Adding the Matter module no longer asks for a Thread network: it is chosen on the page of the module.
+
 ## [0.20.0-beta.16] - 2026-12-25
 
 ### Fixed

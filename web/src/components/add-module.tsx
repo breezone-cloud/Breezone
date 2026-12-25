@@ -268,6 +268,18 @@ export function AddModuleDialog({
         ? { id: initial }
         : null
 
+  // Looked for by the server: the address that works depends on the network Breezone runs on.
+  const matterServer = useQuery({
+    queryKey: ["matter-server"],
+    queryFn: api.matterServer,
+    enabled: open && chosen?.id === "matter" && !chosen.product,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+  const matterHost =
+    chosen?.id === "matter" ? (matterServer.data?.host ?? undefined) : undefined
+
   const [subnet, setSubnet] = useState("")
   const [choosingNetwork, setChoosingNetwork] = useState(false)
   const [showAdded, setShowAdded] = useState(false)
@@ -697,21 +709,27 @@ export function AddModuleDialog({
               pairingForm(m, from, address)
             )}
           </form>
+        ) : e.id === "matter" && !from && matterServer.isLoading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            {t("Recherche du serveur Matter…")}
+          </div>
         ) : (
           <AddWithConfig
             key={`${e.id}-${from?.host ?? ""}`}
             plain
             info={info}
             name={from?.model ?? name}
-            // The Matter server of the installation does not listen on the local network: no scan
-            // finds it.
-            host={
-              from?.host ??
-              (e.id === "matter" ? "host.docker.internal" : undefined)
-            }
+            host={from?.host ?? matterHost}
             deviceId={from?.device_id}
             mac={from?.mac}
-            note={from?.note}
+            note={
+              e.id === "matter" && !from && !matterHost
+                ? t(
+                    "Le serveur Matter n'a pas été trouvé sur la machine de Breezone. Pour l'y installer : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis relancez Breezone. S'il tourne ailleurs, indiquez son adresse."
+                  )
+                : from?.note
+            }
             onDone={(s) => added(s)}
           />
         )}

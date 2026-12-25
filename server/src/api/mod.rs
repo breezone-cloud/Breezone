@@ -15,6 +15,7 @@ mod hvac;
 mod import;
 mod linked;
 mod live;
+mod matter;
 mod mcp;
 pub mod media;
 mod modules;
@@ -40,7 +41,6 @@ pub mod ws;
 mod zigbee;
 
 /// The port of the Matter server.
-#[cfg(feature = "wasm")]
 const MATTER_PORT: u16 = 5580;
 
 /// Opens to the modules what the radio containers publish on this machine: the Matter server (it
@@ -283,6 +283,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/scenes", get(sources::scenes))
         .route("/api/scenes/{source_id}/{scene}", post(sources::activate_scene))
         .route("/api/discovery/products", post(sources::scan))
+        .route("/api/discovery/matter", get(matter::here))
         .route("/api/rooms", get(home::list_rooms).post(home::create_room))
         .route("/api/rooms/{id}", put(home::update_room).delete(home::delete_room))
         .route("/api/system/update", get(system::update_status).post(system::install))

@@ -2786,6 +2786,9 @@ export const api = {
       "/api/discovery/products",
       subnet ? { subnet } : {}
     ),
+  /** Where the Matter server of the installation answers (null: it does not run). */
+  matterServer: () =>
+    request<{ host: string | null }>("GET", "/api/discovery/matter"),
   version: () =>
     request<ServerVersion>("GET", "/api/version", undefined, false),
   update: () => request<UpdateView>("GET", "/api/system/update"),
