@@ -54,13 +54,43 @@ pub(super) async fn open(State(state): State<AppState>, user: AuthUser, Path(id)
     if view.installation_id.is_some() || !access.can_view_module(&devices::module_device(&view)) {
         return Err(ApiError::not_found("device not found"));
     }
+    if view.source == crate::node_devices::NODE_DRIVER {
+        return open_shared(&state, &view).await.map(Json);
+    }
+    open_here(&state, &view).await.map(Json)
+}
+
+/// The live view of a camera another node shares: opened there, passed on by this server.
+async fn open_shared(state: &AppState, view: &devices::DeviceView) -> ApiResult<crate::live::Opened> {
+    let gone = || ApiError::not_found("device not found");
+    let node = state.hub.node_devices().get(view.node_id.ok_or_else(gone)?).await.ok_or_else(gone)?;
+    let remote_id = node.visible().find(|d| view.reference.as_str() == Some(d.id.to_string().as_str())).ok_or_else(gone)?.id;
+    let client = node.client.ok_or_else(|| {
+        ApiError::bad_gateway(crate::text!(
+            "clé du nœud « {0} » illisible : ajoutez-le de nouveau",
+            "key of the node “{0}” unreadable: add it again",
+            "clave del nodo «{0}» ilegible: añádalo de nuevo",
+            node.name
+        ))
+    })?;
+    // Said with the name of the node: « feature missing on this server » is about that one.
+    let there = client.live(remote_id).await.map_err(|e| ApiError::bad_gateway(crate::text!("« {0} » : {1}", "“{0}”: {1}", "«{0}»: {1}", node.name, e.text().arg())))?;
+    state.live.open_node(client, there).map_err(|f| {
+        tracing::warn!("live view of device {}: {f}", view.id);
+        ApiError::bad_gateway(crate::text!("la caméra ne répond pas", "the camera does not answer", "la cámara no responde"))
+    })
+}
+
+/// Opens the live view of a camera of this server.
+pub(super) async fn open_here(state: &AppState, view: &devices::DeviceView) -> ApiResult<crate::live::Opened> {
+    let id = view.id;
     let Some(source) = (match view.source_id {
-        Some(s) => source_of(&state, s, view.reference.as_str()).await?,
+        Some(s) => source_of(state, s, view.reference.as_str()).await?,
         None => None,
     }) else {
         return Err(ApiError::conflict(crate::text!("cette caméra n'a pas d'URL de flux", "this camera has no stream URL", "esta cámara no tiene URL de flujo")));
     };
-    state.live.open(id, source).await.map(Json).map_err(|f| {
+    state.live.open(id, source).await.map_err(|f| {
         let text = match &f {
             crate::live::Failure::Refused => crate::text!(
                 "la caméra refuse le nom d'utilisateur ou le mot de passe",

@@ -1284,6 +1284,17 @@ pub(super) async fn picture(State(state): State<AppState>, Path(id): Path<i64>, 
     Ok(([(axum::http::header::CONTENT_TYPE, kind), (axum::http::header::CACHE_CONTROL, "private, no-store")], bytes).into_response())
 }
 
+/// Opens the live view of a shared camera, for the node it is shared with (read-only shares too):
+/// that node then reads it at `/live/{token}/…`.
+pub(super) async fn live(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<crate::live::Opened>> {
+    let all = crate::devices::list(&state).await?;
+    if !node_devices::shared_devices(&auth.scope, &all).iter().any(|d| d.id == id) {
+        return Err(ApiError::not_found("appareil non partagé"));
+    }
+    let view = all.iter().find(|d| d.id == id).ok_or_else(|| ApiError::not_found("appareil non partagé"))?;
+    crate::api::live::open_here(&state, view).await.map(Json)
+}
+
 fn certificate_trusted(server: &str) -> Text {
     crate::text!(
         "Certificat HTTPS du serveur « {0} » accepté manuellement",

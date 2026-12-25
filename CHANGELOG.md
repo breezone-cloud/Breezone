@@ -58,6 +58,10 @@ All notable changes are documented here. The format follows
 
 ### Fixed
 
+- The live view of a camera shared by another Breezone plays, on the web and in the app. Both servers need
+  this version.
+- Reolink: the search finds the Home Hub and recent cameras, whose web access is off by default, with
+  their name, and says to turn on HTTPS in the Reolink app.
 - Accounts linked with a code: the code already used is no longer kept in the form.
 - Netatmo: a room with radiator valves only can be turned off (closed at 7 °C).
 - Gree air conditioners: the automatic fan speed is shown and can be chosen.

@@ -6,6 +6,7 @@ use super::Text;
 
 const FIXED: &[(&str, &str, &str)] = &[
     ("acceptez Breezone sur le téléviseur pour l'ajouter", "accept Breezone on the TV to add it", "acepte Breezone en el televisor para añadirlo"),
+    ("activez d'abord HTTPS dans l'application Reolink", "turn on HTTPS in the Reolink app first", "active primero HTTPS en la aplicación Reolink"),
     ("API locale", "local API", "API local"),
     (
         "API locale à activer dans l'application HomeWizard Energy",
@@ -151,6 +152,7 @@ mod tests {
         assert_eq!(note("2 micro-onduleurs · 8 panneaux · chiffré").es, "2 microinversores · 8 paneles · cifrado");
         assert_eq!(note("HomeKit · pont « Entrée » · à appairer avec son code").en, "HomeKit · bridge “Entrée” · to pair with its code");
         assert_eq!(note("ws_az · 10 zones").es, "ws_az · 10 zonas");
+        assert_eq!(note("« Garage » · activez d'abord HTTPS dans l'application Reolink").en, "“Garage” · turn on HTTPS in the Reolink app first");
         assert_eq!(note("made up").en, "made up");
     }
 

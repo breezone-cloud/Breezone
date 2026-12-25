@@ -1,6 +1,6 @@
 {
   "id": "reolink",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "name": {
     "en": "Reolink",
     "es": "Reolink",
@@ -55,13 +55,17 @@
   ],
   "discovery": {
     "tcp": [
-      80
+      80,
+      9000
     ]
   },
   "web_ui": "http://{host}/",
   "permissions": {
     "network": {
-      "lan": true
+      "lan": true,
+      "udp_listen": [
+        3000
+      ]
     }
   },
   "read_every_s": 5,

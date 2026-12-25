@@ -9,11 +9,14 @@
 //! A camera whose service gives an HLS playlist (Netatmo, through its own address of the moment)
 //! is relayed instead: the server reads the playlist and the segments for the viewer, under names
 //! of its own, so that the camera's address never reaches the browser.
+//!
+//! A camera another Breezone shares is read there: that one opens its stream, and this server
+//! passes on its playlist and its files, whose names are kept.
 
 use axum::body::Bytes;
 use retina::client::{Credentials, PlayOptions, Session, SessionOptions, SetupOptions, Transport};
 use retina::codec::{CodecItem, ParametersRef};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -65,7 +68,7 @@ impl std::fmt::Display for Failure {
 }
 
 /// What a viewer gets: its link, and what the stream is.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Opened {
     /// `/live/{token}/index.m3u8`.
     pub url: String,
@@ -110,6 +113,17 @@ pub struct Live {
     streams: Mutex<HashMap<i64, Arc<Stream>>>,
     relays: Mutex<HashMap<i64, Arc<Relay>>>,
     tokens: Mutex<HashMap<String, i64>>,
+    /// The live views of the cameras other nodes share, by token: one for each viewer, the node
+    /// shares the camera's stream between them.
+    node_views: Mutex<HashMap<String, Arc<NodeView>>>,
+}
+
+/// A live view open on another node.
+struct NodeView {
+    client: crate::federation::NodeClient,
+    /// Its token there.
+    token: String,
+    last_seen: AtomicI64,
 }
 
 /// An HLS playlist of a camera, relayed.
@@ -146,7 +160,11 @@ fn same_origin(a: &reqwest::Url, b: &reqwest::Url) -> bool {
 }
 
 async fn fetch(url: &reqwest::Url) -> Result<Bytes, Failure> {
-    let answer = relay_client().get(url.clone()).send().await.map_err(|e| Failure::Unreachable(e.without_url().to_string()))?;
+    read_file(relay_client().get(url.clone()).send().await).await
+}
+
+async fn read_file(answer: reqwest::Result<reqwest::Response>) -> Result<Bytes, Failure> {
+    let answer = answer.map_err(|e| Failure::Unreachable(e.without_url().to_string()))?;
     match answer.status().as_u16() {
         401 | 403 => return Err(Failure::Refused),
         s if !(200..300).contains(&s) => return Err(Failure::Unreachable(format!("HTTP {s}"))),
@@ -199,6 +217,7 @@ fn relay_type(name: &str) -> &'static str {
         Some("ts") => "video/mp2t",
         Some("aac") => "audio/aac",
         Some("vtt") => "text/vtt",
+        Some("m4s") => "video/iso.segment",
         _ => "video/mp4",
     }
 }
@@ -258,6 +277,22 @@ impl Relay {
         }
         out
     }
+}
+
+/// The token of a link given by a node (`/live/{token}/index.m3u8`).
+fn token_of(url: &str) -> Option<&str> {
+    url.strip_prefix("/live/")?.strip_suffix("/index.m3u8").filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// A file as a Breezone names those of a live view (`init.mp4`, `12.m4s`, `r3.ts`).
+fn plain_name(name: &str) -> bool {
+    name.len() <= 40 && name.split_once('.').is_some_and(|(a, b)| [a, b].iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric())))
+}
+
+/// Whether a playlist names only files of its own live view: a node cannot send the players elsewhere.
+fn names_its_own_files(playlist: &str) -> bool {
+    playlist.trim_start().starts_with("#EXTM3U")
+        && playlist.lines().map(str::trim).filter(|l| !l.is_empty()).all(|l| if l.starts_with('#') { attribute(l, "URI").is_none_or(plain_name) } else { plain_name(l) })
 }
 
 fn new_token() -> String {
@@ -359,6 +394,26 @@ impl Live {
         Opened { url: format!("/live/{token}/index.m3u8"), codec: relay.codec.clone(), width: relay.size.0, height: relay.size.1 }
     }
 
+    /// Hands out a live view `client`'s node opened, under a token of this server.
+    pub fn open_node(&self, client: crate::federation::NodeClient, there: Opened) -> Result<Opened, Failure> {
+        let remote = token_of(&there.url).ok_or_else(|| Failure::Unreachable("unexpected link from the node".into()))?.to_string();
+        let token = new_token();
+        let view = Arc::new(NodeView { client, token: remote, last_seen: AtomicI64::new(crate::db::now()) });
+        self.node_views.lock().unwrap_or_else(|e| e.into_inner()).insert(token.clone(), view);
+        Ok(Opened { url: format!("/live/{token}/index.m3u8"), ..there })
+    }
+
+    async fn from_node(view: &NodeView, file: &str) -> Result<(&'static str, Bytes), Failure> {
+        let body = read_file(view.client.live_file(&view.token, file).await).await?;
+        if file != "index.m3u8" {
+            return Ok((relay_type(file), body));
+        }
+        if !names_its_own_files(&String::from_utf8_lossy(&body)) {
+            return Err(Failure::Unreachable("unexpected playlist from the node".into()));
+        }
+        Ok(("application/vnd.apple.mpegurl", body))
+    }
+
     fn relay(&self, token: &str) -> Option<Arc<Relay>> {
         let device = *self.tokens.lock().unwrap_or_else(|e| e.into_inner()).get(token)?;
         let relay = self.relays.lock().unwrap_or_else(|e| e.into_inner()).get(&device).cloned()?;
@@ -366,9 +421,17 @@ impl Live {
         Some(relay)
     }
 
-    /// A file of a relayed camera (`index.m3u8` or a name of the relay), with its media type;
+    /// A file of a relayed camera (`index.m3u8` or a name of the relay) or of a camera another node shares, with its media type;
     /// `None` when the token is not one of a relay.
     pub async fn relayed(&self, token: &str, file: &str) -> Option<Result<(&'static str, Bytes), Failure>> {
+        let view = self.node_views.lock().unwrap_or_else(|e| e.into_inner()).get(token).cloned();
+        if let Some(view) = view {
+            if !plain_name(file) {
+                return None;
+            }
+            view.last_seen.store(crate::db::now(), Ordering::Relaxed);
+            return Some(Self::from_node(&view, file).await);
+        }
         let relay = self.relay(token)?;
         if file == "index.m3u8" {
             return Some(fetch(&relay.playlist).await.map(|b| ("application/vnd.apple.mpegurl", Bytes::from(relay.rewrite(&String::from_utf8_lossy(&b))))));
@@ -417,11 +480,14 @@ impl Live {
 
     /// The streams open now (for the tests and the diagnostics).
     pub fn open_streams(&self) -> usize {
-        self.streams.lock().unwrap_or_else(|e| e.into_inner()).len() + self.relays.lock().unwrap_or_else(|e| e.into_inner()).len()
+        self.streams.lock().unwrap_or_else(|e| e.into_inner()).len()
+            + self.relays.lock().unwrap_or_else(|e| e.into_inner()).len()
+            + self.node_views.lock().unwrap_or_else(|e| e.into_inner()).len()
     }
 
     /// Closes the streams nobody reads any more, and those that failed.
     pub fn reap(&self, now: i64) {
+        self.node_views.lock().unwrap_or_else(|e| e.into_inner()).retain(|_, v| now - v.last_seen.load(Ordering::Relaxed) < IDLE_SECS);
         let done: Vec<i64> = self
             .streams
             .lock()
@@ -904,6 +970,20 @@ mod tests {
         live.reap(crate::db::now() + IDLE_SECS);
         assert_eq!(live.open_streams(), 0);
         assert!(live.relayed(&token, "index.m3u8").await.is_none(), "its token is forgotten");
+    }
+
+    #[test]
+    fn a_node_names_only_the_files_of_its_live_view() {
+        let own = |body: &str| names_its_own_files(&format!("#EXTM3U\n#EXT-X-VERSION:7\n{body}\n"));
+        assert!(own("#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:1.000,\n12.m4s"));
+        assert!(own("#EXTINF:2.0,\nr3.ts"));
+        assert!(!own("#EXTINF:2.0,\nhttp://elsewhere.example/seg.ts"));
+        assert!(!own("#EXT-X-MAP:URI=\"//elsewhere.example/init.mp4\""));
+        assert!(!own("#EXTINF:2.0,\n../../api/devices"));
+        assert!(!names_its_own_files("<html></html>"));
+        assert_eq!(token_of("/live/ab12/index.m3u8"), Some("ab12"));
+        assert_eq!(token_of("/live/../api/x/index.m3u8"), None);
+        assert_eq!(token_of("http://elsewhere.example/live/ab12/index.m3u8"), None);
     }
 
     #[tokio::test]

@@ -630,6 +630,17 @@ impl NodeClient {
         Ok((bytes.to_vec(), kind))
     }
 
+    /// Opens the live view of a camera the node shares: it waits for the first seconds of video.
+    pub async fn live(&self, remote_id: i64) -> Result<crate::live::Opened, NodeError> {
+        let path = format!("/api/federation/devices/{remote_id}/live");
+        self.send_with(reqwest::Method::POST, &path, None, None, Some(std::time::Duration::from_secs(30))).await
+    }
+
+    /// A file of a live view the node opened, read by its token there.
+    pub async fn live_file(&self, token: &str, file: &str) -> reqwest::Result<reqwest::Response> {
+        self.http.get(format!("{}/live/{token}/{file}", self.url)).send().await
+    }
+
     /// Asks the node to change the Airzone schedules of one of its installations.
     pub async fn schedule(&self, remote_id: i64, op: &crate::airzone_schedules::ScheduleOp, actor: &str) -> Result<serde_json::Value, NodeError> {
         let path = format!("/api/federation/installations/{remote_id}/schedules");

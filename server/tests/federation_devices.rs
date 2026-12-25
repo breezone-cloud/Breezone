@@ -392,6 +392,59 @@ async fn the_picture_of_a_shared_camera_comes_through_the_node() {
 }
 
 #[tokio::test]
+async fn the_live_view_of_a_shared_camera_comes_through_the_node() {
+    // Two cameras at the office, one of which gives a live video (HLS).
+    let camera = serve(
+        Router::new()
+            .route("/snap.png", get(|| async { ([(axum::http::header::CONTENT_TYPE, "image/png")], "png") }))
+            .route("/live.m3u8", get(|| async { "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:7\n#EXTINF:2.0,\nseg7.ts\n" }))
+            .route("/seg7.ts", get(|| async { vec![0x47u8; 188] })),
+    )
+    .await;
+    let sites = Sites::new("live", json!([{"part":"cameras","permission":"read"}])).await;
+    for name in ["Portail", "Garage"] {
+        let config = json!({"name": name, "image_url": format!("http://127.0.0.1:{camera}/snap.png")});
+        let (s, v) = sites.office.call(Method::POST, "/api/sources", Some(json!({"driver":"generic_camera","name":name,"config":config}))).await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+    }
+    // The form of this module takes RTSP only: the playlist is written as another one would give it.
+    sqlx::query("UPDATE sources SET config = json_set(config, '$.stream_url', ?) WHERE name = 'Portail'")
+        .bind(format!("http://127.0.0.1:{camera}/live.m3u8"))
+        .execute(&sites.office.state.db)
+        .await
+        .unwrap();
+    sites.sync().await;
+    let cameras = sites.home.devices().await;
+    let id = |name: &str| cameras.iter().find(|d| d["source"] == "breezone.node" && d["name"] == name).unwrap()["id"].as_i64().unwrap();
+
+    let (s, opened) = sites.home.call(Method::POST, &format!("/api/devices/{}/live", id("Portail")), None).await;
+    assert_eq!(s, StatusCode::OK, "{opened}");
+    let url = opened["url"].as_str().unwrap();
+    let read = |path: String| {
+        let request = sites.home.http.get(format!("{}{path}", sites.home.base));
+        async move { request.send().await.unwrap() }
+    };
+    let playlist = read(url.to_string()).await;
+    assert_eq!(playlist.status(), StatusCode::OK);
+    let playlist = playlist.text().await.unwrap();
+    let segment = playlist.lines().find(|l| !l.starts_with('#')).unwrap().to_string();
+    let segment = read(url.replace("index.m3u8", &segment)).await;
+    assert_eq!(segment.headers()["content-type"], "video/mp2t");
+    assert_eq!(segment.bytes().await.unwrap().len(), 188);
+
+    // What the office answers is told with its name.
+    let (s, v) = sites.home.call(Method::POST, &format!("/api/devices/{}/live", id("Garage")), None).await;
+    assert_eq!(s, StatusCode::BAD_GATEWAY);
+    assert!(v["error"].as_str().unwrap().contains("Atelier"), "{v}");
+
+    // The office no longer shares its cameras: no live view any more, even before the home knows.
+    let (s, _) = sites.office.call(Method::PUT, &format!("/api/shares/{}", sites.share_id), Some(json!({"label":"Maison","parts":[{"part":"energy","permission":"read"}]}))).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = sites.home.call(Method::POST, &format!("/api/devices/{}/live", id("Portail")), None).await;
+    assert_ne!(s, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn what_the_accounts_read_comes_through_the_node_that_shares_them() {
     use breezone_server::mock::{self, MockState};
     let mock: MockState = Arc::new(Mutex::new(mock::preset("bureau")));

@@ -19,8 +19,12 @@
 //! The live video is the camera's RTSP stream, read by Breezone. A main stream in H.265, which many
 //! browsers do not play, leaves its place to the sub-stream, in H.264. The camera's own certificate is accepted (Breezone allows it on
 //! the local network only).
+//!
+//! Recent cameras and the Home Hub come with HTTP, HTTPS and RTSP off: only the port of the Reolink
+//! app (9000) is open. They are found by it, and by their answer to the app's search on UDP, which
+//! tells their name; they are driven once HTTP or HTTPS is on.
 
-use breezone_module_sdk::{device, host, json, module, Described, Driver, Error, Found, Map, Picture, Result, State, Value};
+use breezone_module_sdk::{device, host, json, module, Described, Driver, Error, Found, Map, Picture, ReadUntil, Result, State, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
@@ -137,6 +141,59 @@ fn post(url: &str, body: &Value) -> Result<Value> {
     answer.json()
 }
 
+/// The port of the Reolink app, always open.
+const APP_PORT: u16 = 9000;
+/// The app's first message, asking how to log in (no account is given), and how its answer starts.
+const APP_HELLO: [u8; 20] = [0xF0, 0xDE, 0xBC, 0x0A, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x12, 0xDC, 0x14, 0x65];
+const APP_MAGIC: &[u8] = &[0xF0, 0xDE, 0xBC, 0x0A];
+
+/// The app's search: the question's port, and the one every device answers to, whoever asked.
+const SEARCH_PORT: u16 = 2000;
+const SEARCH_ANSWER_PORT: u16 = 3000;
+const SEARCH_HELLO: [u8; 4] = [0xAA, 0xAA, 0, 0];
+/// The answers of other devices, searched at the same time, passed over at most.
+const OTHERS_AT_MOST: usize = 32;
+
+/// Whether `host` answers as a Reolink on the port of the app.
+fn answers_the_app(host_: &str) -> bool {
+    host::exchange(&format!("tcp://{host_}:{APP_PORT}"), &APP_HELLO, ReadUntil::Bytes(APP_HELLO.len() as u32), 3_000).is_ok_and(|a| a.starts_with(APP_MAGIC))
+}
+
+/// What a device says of itself to the app's search.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Announce {
+    name: Option<String>,
+    mac: Option<String>,
+    hub: bool,
+}
+
+fn announce(data: &[u8]) -> Announce {
+    let text = |from: usize, len: usize| {
+        let field = data.get(from..from + len)?.split(|b| *b == 0).next()?;
+        Some(String::from_utf8_lossy(field).trim().to_string()).filter(|t| !t.is_empty())
+    };
+    Announce { name: text(132, 32), mac: text(164, 18).map(|m| m.to_lowercase()).filter(|m| m.len() == 17), hub: text(260, 32).is_some_and(|k| k.eq_ignore_ascii_case("homehub")) }
+}
+
+/// The answer of `host` to the app's search; none when the port is taken or out of reach (a
+/// container on Docker's own network): it is then found without its name.
+fn search(host_: &str) -> Option<Announce> {
+    let ip: std::net::Ipv4Addr = host_.parse().ok()?;
+    let answers = host::listen_udp(SEARCH_ANSWER_PORT).ok()?;
+    let asked = host::udp(&format!("udp://{ip}:{SEARCH_PORT}")).ok();
+    let sent = asked.is_some_and(|s| host::send(s, &SEARCH_HELLO).is_ok());
+    let mut said = None;
+    for _ in 0..if sent { OTHERS_AT_MOST } else { 0 } {
+        let Ok(datagram) = host::receive(answers, 1_500) else { break };
+        if let Some((_, data)) = host::heard(&datagram).filter(|(from, _)| *from == ip) {
+            said = Some(announce(data));
+            break;
+        }
+    }
+    asked.into_iter().chain([answers]).for_each(host::unsubscribe);
+    said
+}
+
 impl Reolink {
     /// The bases to try: the one given, else HTTPS then HTTP.
     fn bases(&self) -> Vec<String> {
@@ -168,6 +225,9 @@ impl Reolink {
             }
             let detail = first["error"]["detail"].as_str().unwrap_or("login failed");
             return Err(Error::Invalid(format!("Reolink : identifiants refusés ({detail})")));
+        }
+        if answers_the_app(bare_host(&self.host)) {
+            return Err(Error::Unreachable("Reolink : l'accès web de l'appareil est désactivé, activez HTTPS dans ses réglages réseau avancés de l'application Reolink".into()));
         }
         Err(last_error.unwrap_or_else(|| unreachable("no answer")))
     }
@@ -443,12 +503,20 @@ impl Driver for Reolink {
         }))
     }
 
-    /// A Reolink camera or NVR on `host`: its API answers, asking to log in.
+    /// A Reolink camera or NVR on `host`: it answers the app, or its API does, asking to log in.
     fn identify(host_: &str, announced: Option<&Value>) -> Option<Found> {
         if announced.is_some() {
             return None;
         }
-        Self::probe(host_).map(|_| Found { model: "Reolink".into(), note: Some("identifiant et mot de passe de la caméra".into()), ..Found::default() })
+        let app = answers_the_app(host_);
+        let web = Self::probe(host_).is_some();
+        if !app && !web {
+            return None;
+        }
+        let said = if app { search(host_).unwrap_or_default() } else { Announce::default() };
+        let todo = if web { "identifiant et mot de passe de la caméra" } else { "activez d'abord HTTPS dans l'application Reolink" };
+        let note = said.name.map_or_else(|| todo.to_string(), |n| format!("« {n} » · {todo}"));
+        Some(Found { model: if said.hub { "Reolink Home Hub" } else { "Reolink" }.into(), note: Some(note), mac: said.mac, ..Found::default() })
     }
 
     fn probe(host_: &str) -> Option<String> {
@@ -594,6 +662,42 @@ mod tests {
         assert!(matches!(live("192.168.1.54", "pw", "0"), Err(Error::Unsupported(_))), "RTSP is off");
         assert!(live("192.168.1.52", "one", "3").is_err(), "a channel it does not have");
         assert!(live("192.168.1.52", "one", "0/light").is_err());
+    }
+
+    /// The answer of a device to the app's search, as a Home Hub Pro gives it (388 bytes).
+    fn said(ip: [u8; 4], name: &str, mac: &str, kind: &str) -> Vec<u8> {
+        let mut d = vec![0u8; 388];
+        for (at, text) in [(132, name), (164, mac), (260, kind)] {
+            d[at..at + text.len()].copy_from_slice(text.as_bytes());
+        }
+        [&ip[..], &d].concat()
+    }
+
+    #[test]
+    fn found_with_its_web_access_off() {
+        testing::reset();
+        testing::answer_exchange("192.168.1.60:9000", [APP_MAGIC, &[0; 16]].concat());
+        testing::incoming(1, said([192, 168, 1, 61], "Terrasse", "EC:71:DB:00:00:02", ""));
+        testing::incoming(1, said([192, 168, 1, 60], "Garage", "EC:71:DB:00:00:01", "homehub"));
+        let f = Reolink::identify("192.168.1.60", None).unwrap();
+        assert_eq!((f.model.as_str(), f.mac.as_deref()), ("Reolink Home Hub", Some("ec:71:db:00:00:01")));
+        assert_eq!(f.note.as_deref(), Some("« Garage » · activez d'abord HTTPS dans l'application Reolink"), "its own name, not its neighbour's");
+        // Added all the same: what to do is told.
+        let r: Reolink = testing::open(json!({"host": "192.168.1.60"}), Some(json!({"password": "pw"})));
+        assert!(matches!(r.describe(), Err(Error::Unreachable(m)) if m.contains("activez HTTPS")));
+    }
+
+    #[test]
+    fn found_without_an_answer_to_the_search() {
+        testing::reset();
+        testing::answer_exchange("192.168.1.60:9000", [APP_MAGIC, &[0; 16]].concat());
+        testing::answer_json("POST", "192.168.1.60/cgi-bin/api.cgi?cmd=GetDevInfo", &json!([{"cmd": "GetDevInfo", "code": 1}]));
+        let f = Reolink::identify("192.168.1.60", None).unwrap();
+        assert_eq!((f.model.as_str(), f.note.as_deref()), ("Reolink", Some("identifiant et mot de passe de la caméra")));
+        // Something else on port 9000.
+        testing::answer_exchange("192.168.1.70:9000", b"HTTP/1.1 400 Bad Request".to_vec());
+        assert_eq!(Reolink::identify("192.168.1.70", None), None);
+        assert_eq!(announce(&[0; 10]), Announce::default(), "a short answer");
     }
 
     #[test]

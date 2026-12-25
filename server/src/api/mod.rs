@@ -167,6 +167,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/federation/installations/{id}/schedules", post(federation::schedule))
         .route("/api/federation/devices/{id}/actions", post(federation::act))
         .route("/api/federation/devices/{id}/picture", get(federation::picture))
+        .route("/api/federation/devices/{id}/live", post(federation::live))
         .route("/api/federation/accounts/linky", get(linked::shared_linky))
         .route("/api/federation/accounts/electricity/{id}", get(federation::shared_electricity))
         .route("/api/federation/accounts/electricity/{id}/price", get(federation::shared_price))
