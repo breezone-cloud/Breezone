@@ -1,6 +1,6 @@
 {
   "id": "internet",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "name": {
     "en": "Internet connection",
     "es": "Conexión a internet",
@@ -43,6 +43,14 @@
             "en": "On demand only",
             "es": "Solo a petición",
             "fr": "À la demande seulement"
+          }
+        },
+        {
+          "value": 1,
+          "label": {
+            "en": "Every hour",
+            "es": "Cada hora",
+            "fr": "Toutes les heures"
           }
         },
         {

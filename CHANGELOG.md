@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Internet connection: its speed can be measured every hour.
+
 ### Fixed
 
 - The Matter server of the installation is found by itself, by the search and when its module is added:
