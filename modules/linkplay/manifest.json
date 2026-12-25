@@ -1,0 +1,56 @@
+{
+  "id": "linkplay",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "WiiM · LinkPlay",
+    "es": "WiiM · LinkPlay",
+    "fr": "WiiM · LinkPlay"
+  },
+  "description": {
+    "en": "WiiM, Arylic, Audio Pro and other LinkPlay players on the local network: playback, volume, presets and inputs",
+    "es": "Reproductores WiiM, Arylic, Audio Pro y otros LinkPlay en la red local: reproducción, volumen, preajustes y entradas",
+    "fr": "Lecteurs WiiM, Arylic, Audio Pro et autres LinkPlay sur le réseau local : lecture, volume, préréglages et entrées"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12"
+    ]
+  },
+  "models": [
+    "WiiM Mini, Pro, Pro Plus, Ultra, Amp",
+    "Arylic, Audio Pro, iEAST"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_linkplay._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 10
+}

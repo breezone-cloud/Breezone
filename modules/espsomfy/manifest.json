@@ -1,0 +1,57 @@
+{
+  "id": "espsomfy",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "ESPSomfy RTS",
+    "es": "ESPSomfy RTS",
+    "fr": "ESPSomfy RTS"
+  },
+  "description": {
+    "en": "The Somfy RTS shutters, blinds, gates and groups driven by an ESPSomfy RTS controller of the local network",
+    "es": "Las persianas, toldos, portones y grupos Somfy RTS que controla un ESPSomfy RTS de la red local",
+    "fr": "Les volets, stores, portails et groupes Somfy RTS pilotés par un boîtier ESPSomfy RTS du réseau local"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "cover.position@1.0",
+      "generic.number@1.0",
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "ESPSomfy RTS (ESP32)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_espsomfy_rts._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 5
+}

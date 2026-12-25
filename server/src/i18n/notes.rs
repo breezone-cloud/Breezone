@@ -43,6 +43,7 @@ const FIXED: &[(&str, &str, &str)] = &[
     ),
     ("à appairer avec son code", "to pair with its code", "se vincula con su código"),
     ("e-mail et mot de passe du compte TP-Link à donner", "asks for the e-mail and the password of the TP-Link account", "pide el correo y la contraseña de la cuenta TP-Link"),
+    ("identifiant et mot de passe d'un utilisateur DoorBird", "user and password of a DoorBird user", "usuario y contraseña de un usuario DoorBird"),
     ("identifiant et mot de passe de la caméra", "user and password of the camera", "usuario y contraseña de la cámara"),
     (
         "identifiant et mot de passe d'un utilisateur de la box avec le droit Smart Home",

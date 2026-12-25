@@ -1,0 +1,74 @@
+{
+  "id": "solcast",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Solcast",
+    "es": "Solcast",
+    "fr": "Solcast"
+  },
+  "description": {
+    "en": "The solar production Solcast forecasts for the panels of your account",
+    "es": "La producción solar que Solcast prevé para los paneles de su cuenta",
+    "fr": "La production solaire prévue par Solcast pour les panneaux de votre compte"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "solar.forecast@1.0"
+    ]
+  },
+  "models": [
+    "Solcast"
+  ],
+  "config": [
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave API",
+        "fr": "Clé API"
+      },
+      "help": {
+        "en": "On toolkit.solcast.com.au, “Your API Key”. Declare your panels there first (Home PV System).",
+        "es": "En toolkit.solcast.com.au, «Your API Key». Declare antes sus paneles (Home PV System).",
+        "fr": "Sur toolkit.solcast.com.au, « Your API Key ». Déclarez-y d'abord vos panneaux (Home PV System)."
+      }
+    },
+    {
+      "name": "calls",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Requests per day",
+        "es": "Peticiones al día",
+        "fr": "Demandes par jour"
+      },
+      "help": {
+        "en": "10 by default, the limit of a free account.",
+        "es": "10 por defecto, el límite de una cuenta gratuita.",
+        "fr": "10 par défaut, la limite d'un compte gratuit."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.solcast.com.au"
+      ]
+    }
+  },
+  "optional_calls": [
+    "forecast"
+  ],
+  "read_every_s": 60
+}

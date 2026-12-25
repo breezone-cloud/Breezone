@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-xiaomi_cloud"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition.workspace = true
 description = "The Xiaomi account (Mi Home): the token, the name and the address of the Xiaomi devices, which are then driven on the local network"
 

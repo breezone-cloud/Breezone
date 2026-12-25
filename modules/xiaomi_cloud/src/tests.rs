@@ -69,9 +69,10 @@ fn api_steps() {
     testing::respond("POST", "de.api.io.mi.com/app/v2/home/home_device_list", |_, _| {
         api_answer(json!({"device_info": [
             {"did": "123456789", "name": "Prise du salon", "model": "cuco.plug.v3", "token": "00112233445566778899aabbccddeeff", "localip": "192.168.1.20", "mac": "AA:BB:CC:00:11:22", "spec_type": "urn:miot-spec-v2:device:outlet:0000A002:cuco-v3:2"},
-            {"did": "blt.3.abc", "name": "Thermomètre", "model": "miaomiaoce.sensor_ht.t2", "token": "", "localip": ""}
+            {"did": "blt.3.abc", "name": "Thermomètre", "model": "miaomiaoce.sensor_ht.t2", "token": "", "localip": "", "mac": "A4:C1:38:00:00:01"}
         ]}))
     });
+    testing::respond("POST", "de.api.io.mi.com/app/v2/device/blt_get_beaconkey", |_, _| api_answer(json!({"beaconkey": "e9ea895fac7cca6d30532432a516f3a8"})));
 }
 
 #[test]
@@ -116,8 +117,17 @@ fn the_account_keeps_the_tokens_and_the_names_never_the_password() {
     assert_eq!(plug["spec_type"], json!("urn:miot-spec-v2:device:outlet:0000A002:cuco-v3:2"));
     assert_eq!(kept["devices"]["blt.3.abc"]["token"], Value::Null);
     assert_eq!(kept["shown"]["devices"].as_array().unwrap().len(), 2);
-    // Checked again later: from the hash.
+    // The key of the Bluetooth sensor, asked for it alone.
+    let sensor = &kept["devices"]["blt.3.abc"];
+    assert_eq!((&sensor["beaconkey"], &sensor["mac"]), (&json!("e9ea895fac7cca6d30532432a516f3a8"), &json!("A4:C1:38:00:00:01")));
+    assert!(plug.get("beaconkey").is_none());
+    let keys = asked.iter().filter(|r| r.contains("blt_get_beaconkey")).filter_map(|r| data_of(r)).collect::<Vec<_>>();
+    assert!(!keys.is_empty() && keys.iter().all(|k| *k == json!({"did": "blt.3.abc", "pdid": 1})), "{keys:?}");
+    assert!(!kept["shown"].to_string().contains("e9ea895f"), "a key is not shown");
+    // Checked again later: from the hash. A key Xiaomi does not give this time stays.
+    testing::respond("POST", "de.api.io.mi.com/app/v2/device/blt_get_beaconkey", |_, _| Answer { status: 500, headers: vec![], body: vec![] });
     Account::check().unwrap();
+    assert_eq!(host::account("xiaomi_cloud").unwrap()["devices"]["blt.3.abc"]["beaconkey"], json!("e9ea895fac7cca6d30532432a516f3a8"));
 }
 
 #[test]

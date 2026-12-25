@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Module | `weather` (built in), `forecast_solar`, `met`, `openweathermap` |
+| Module | `weather` (built in), `forecast_solar`, `met`, `openweathermap`, `meteo_france`, `solcast` |
 | Connection | online service |
 
 ## How to add it
@@ -24,6 +24,8 @@ Install the module and add the service in **Settings › Modules**.
 
 - Met.no
 - OpenWeather (with your own key)
+- Météo-France: rain within the hour and weather warnings (France)
+- Solcast: solar production forecast (with your own key)
 
 ## Notes
 

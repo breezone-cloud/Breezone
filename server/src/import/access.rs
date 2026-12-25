@@ -47,39 +47,49 @@ pub enum Need {
 }
 
 /// The modules added by pairing.
-const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "firetv", "homekit", "hue", "nanoleaf", "nuki", "samsungtv", "webos"];
+const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "firetv", "homekit", "hue", "huesyncbox", "nanoleaf", "nuki", "samsungtv", "webos"];
 /// Those that go through an account or a service's key.
 const ACCOUNTS: &[&str] = &[
     "agenda",
+    "airthings",
     "alexa",
     "anker_cloud",
     "blink",
     "daikin_onecta",
+    "discord",
     "dyson_cloud",
     "ecovacs",
     "electricity_maps",
     "entsoe",
     "ezviz",
+    "flipr",
     "forecast_solar",
     "heatzy",
     "holidays",
     "homeconnect",
+    "hydrawise",
+    "iopool",
     "lg_thinq",
     "linky",
     "melcloud",
     "melcloud_home",
     "meross_cloud",
+    "meteo_france",
     "nest",
     "netatmo",
+    "ntfy",
     "openweathermap",
     "panasonic",
+    "pushover",
     "ring",
     "roborock",
     "sensibo",
+    "solcast",
     "sonoff",
     "switchbot",
     "tado",
     "telegram",
+    "tibber",
     "tuya",
 ];
 
@@ -217,27 +227,38 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "broadlink"
         | "daikin"
         | "denonavr"
+        | "devialet"
+        | "duco"
         | "elgato"
+        | "espsomfy_rts"
         | "flux_led"
         | "fronius"
+        | "goecharger_api2"
+        | "goodwe"
         | "heos"
         | "homewizard"
         | "hoymiles_wifi"
+        | "intex_spa"
         | "lifx"
+        | "linkplay"
+        | "onkyo"
         | "renson"
         | "roku"
         | "soundtouch"
         | "tesla_wall_connector"
         | "tplink"
         | "twinkly"
+        | "wiim"
         | "wiz"
         | "wled"
         | "yamaha_musiccast"
         | "yeelight" => plain(form(&[("host", Some(host()?))])),
         "shelly" => plain(form(&[("host", Some(k.host_port(80)?))])),
+        "bluesound" => plain(form(&[("host", Some(k.host_port(11000)?))])),
         "dlna_dmr" => plain(form(&[("host", Some(t("url").filter(|u| reachable(u))?))])),
         // An address and an account of the hardware.
-        "fritzbox" | "smlight" | "rainbird" => login(host()),
+        "doorbird" | "fritzbox" | "smlight" | "rainbird" => login(host()),
+        "kodi" => login(k.host_port(8080)),
         "nut" => login(k.host_port(3493)),
         "onvif" => login(k.host_port(80)),
         "synology_dsm" | "hikvision" => login(k.url("ssl")),
@@ -256,6 +277,7 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         // The box itself with the token of its local API; through the cloud, its address is not kept.
         "overkiz" => plain(form(&[("host", Some(host()?)), ("token", Some(t("token")?))])),
         "deltadore_tydom" => plain(form(&[("host", Some(host()?)), ("mac", Some(t("mac")?)), ("password", Some(t("tydom_password")?))])),
+        "tedee" => plain(form(&[("host", Some(host()?)), ("token", Some(t("local_access_token")?))])),
         // Cameras by their addresses; one made from a template only works in the other box.
         "generic" | "mjpeg" => {
             let url = |key: &str| t(key).filter(|u| !u.contains("{{") && !u.contains("{%") && reachable(u));
@@ -272,6 +294,7 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "nanoleaf" => paired(host()?, t("token")?),
         "nuki" => paired(k.host_port(8080)?, t("token")?),
         "bond" => paired(host()?, t("access_token")?),
+        "huesyncbox" => paired(host()?, t("access_token")?),
         "webostv" => paired(host()?, t("client_secret")?),
         "homekit_controller" => {
             let ip = t("AccessoryIP").filter(|h| reachable(h))?;
@@ -286,11 +309,13 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         }
         // Accounts and services.
         "switchbot_cloud" => plain(form(&[("token", Some(t("api_token")?)), ("secret", Some(t("api_key")?))])),
-        "openweathermap" | "sensibo" => plain(form(&[("api_key", Some(t("api_key")?))])),
+        "hydrawise" | "iopool" | "openweathermap" | "sensibo" | "solcast_solar" => plain(form(&[("api_key", Some(t("api_key")?))])),
+        "airthings" => plain(form(&[("client_id", Some(t("id")?)), ("client_secret", Some(t("secret")?))])),
+        "pushover" => plain(form(&[("user", Some(t("user_key")?)), ("token", Some(t("api_key")?))])),
         "entsoe" => plain(form(&[("token", Some(t("api_key")?))])),
         "heatzy" | "panasonic_cc" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?))])),
         // MELCloud keeps no password there: its account is typed again.
-        "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
+        "flipr" | "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
         "lg_thinq" => plain(form(&[("token", Some(t("access_token")?)), ("country", t("country"))])),
         "anker_solix" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?)), ("country", t("country"))])),
         "co2signal" => {
@@ -307,9 +332,26 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
             plain(form(&[("token", Some(t("api_key")?)), ("chats", (!chats.is_empty()).then(|| chats.join(",")))]))
         }
         "remote_calendar" | "caldav" => plain(form(&[("url", Some(t("url")?)), ("username", t("username")), ("password", t("password"))])),
+        "dsmr" => {
+            // A reader on a USB port of the other box has no address.
+            let mut fields = form(&[("host", Some(host()?)), ("key", t("encryption_key"))]);
+            if let Some(port) = k.port() {
+                fields.0.insert("port".into(), port.into());
+            }
+            plain(fields)
+        }
+        "ntfy" => {
+            // One topic at a time: several are to be set by hand.
+            let [topic] = k.subentries("topic")[..] else { return None };
+            let server = t("url").map(|u| u.trim_end_matches('/').to_string()).filter(|u| u != "https://ntfy.sh");
+            if server.as_deref().is_some_and(|u| !reachable(u)) {
+                return None;
+            }
+            plain(form(&[("topic", Some(topic["topic"].as_str()?.to_string())), ("server", server), ("token", t("token"))]))
+        }
         "forecast_solar" => solar(k),
         // Nothing to set.
-        "met" | "open_meteo" | "nordpool" | "octopus_energy" | "pvpc_hourly_pricing" | "speedtestdotnet" => plain(Fields::default()),
+        "met" | "meteo_france" | "open_meteo" | "nordpool" | "octopus_energy" | "pvpc_hourly_pricing" | "speedtestdotnet" => plain(Fields::default()),
         _ => None,
     }
 }
@@ -443,6 +485,18 @@ mod tests {
     fn a_bot_keeps_its_conversations() {
         let chats = json!([{"subentry_type": "allowed_chat_ids", "data": {"chat_id": 12}}, {"subentry_type": "allowed_chat_ids", "data": {"chat_id": -34}}]);
         assert_eq!(read("telegram_bot", json!({"api_key": "t"}), json!({}), chats).unwrap().0, json!({"token": "t", "chats": "12,-34"}));
+    }
+
+    #[test]
+    fn a_topic_and_a_meter_keep_their_server() {
+        let topic = |t: &str| json!({"subentry_type": "topic", "data": {"topic": t}});
+        let mine = json!({"url": "https://ntfy.example.org/", "token": "tk"});
+        assert_eq!(read("ntfy", mine.clone(), json!({}), json!([topic("maison")])).unwrap().0, json!({"topic": "maison", "server": "https://ntfy.example.org", "token": "tk"}));
+        assert_eq!(read("ntfy", json!({"url": "https://ntfy.sh/"}), json!({}), json!([topic("maison")])).unwrap().0, json!({"topic": "maison"}));
+        assert!(read("ntfy", mine, json!({}), json!([topic("a"), topic("b")])).is_none());
+        assert_eq!(fields("dsmr", json!({"host": "192.0.2.7", "port": 23})), Some(json!({"host": "192.0.2.7", "port": 23})));
+        assert!(fields("dsmr", json!({"port": "/dev/ttyUSB0"})).is_none());
+        assert_eq!(fields("bluesound", json!({"host": "192.0.2.8", "port": 11010})), Some(json!({"host": "192.0.2.8:11010"})));
     }
 
     #[test]

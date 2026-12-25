@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Module | `weather` (built in), `forecast_solar`, `met`, `openweathermap` |
+| Module | `weather` (built in), `forecast_solar`, `met`, `openweathermap`, `meteo_france`, `solcast` |
 | Connexion | service en ligne |
 
 ## Comment l'ajouter
@@ -24,6 +24,8 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 - Met.no
 - OpenWeather (avec votre clé)
+- Météo-France : pluie dans l'heure et vigilance (France)
+- Solcast : prévision de production solaire (avec votre clé)
 
 ## À savoir
 

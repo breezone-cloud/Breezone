@@ -233,11 +233,13 @@ async fn accounts_are_linked_used_and_removed() {
             "daikin_onecta",
             "deezer",
             "deltadore",
+            "discord",
             "dyson_cloud",
             "ecovacs",
             "entsoe",
             "ezviz",
             "forecast_solar",
+            "free_mobile",
             "nest",
             "heatzy",
             "homeconnect",
@@ -250,9 +252,11 @@ async fn accounts_are_linked_used_and_removed() {
             "openweathermap",
             "netatmo",
             "nordpool",
+            "ntfy",
             "octopus",
             "panasonic",
             "plex",
+            "pushover",
             "pvpc",
             "ring",
             "roborock",
@@ -263,6 +267,7 @@ async fn accounts_are_linked_used_and_removed() {
             "tado",
             "edf",
             "telegram",
+            "tibber",
             "xiaomi_cloud"
         ],
         "the Airzone account, then the modules by name"
@@ -293,6 +298,11 @@ async fn accounts_are_linked_used_and_removed() {
         "sensibo",
         "switchbot",
         "tado",
+        "discord",
+        "free_mobile",
+        "ntfy",
+        "pushover",
+        "tibber",
         "xiaomi_cloud"
     ]
     .iter()
@@ -816,6 +826,39 @@ async fn notifications_go_by_telegram_for_the_home_that_has_it() {
     let sent = sent.lock().unwrap();
     assert_eq!(sent.len(), 2, "not the message of the other home: {sent:?}");
     assert_eq!(sent[1]["chat_id"], "42");
+}
+
+/// A server of ntfy: it keeps what it receives.
+fn ntfy(sent: Arc<Mutex<Vec<Value>>>) -> Router {
+    Router::new().route(
+        "/",
+        post(move |Json(b): Json<Value>| async move {
+            sent.lock().unwrap().push(b);
+            Json(json!({"id": "m1", "event": "message"}))
+        }),
+    )
+}
+
+/// The account of a module may name a server of the user: that one is reached, and no other.
+#[tokio::test]
+async fn notifications_go_to_the_ntfy_server_typed_in_the_account() {
+    let _serial = SERIAL.lock().await;
+    let sent = Arc::new(Mutex::new(vec![]));
+    breezone_server::modules::wasm::redirect_for_tests("ntfy.example.org", &format!("127.0.0.1:{}", serve(ntfy(Arc::clone(&sent))).await));
+    let other = started("ntfy-other").await;
+    let home = started("ntfy").await;
+    let (s, v) = home.call(reqwest::Method::PUT, "/api/accounts/ntfy", Some(json!({"topic": "maison", "server": "https://ntfy.example.org", "token": "tk_secret"}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["config"]["name"], "ntfy.example.org/maison", "{v}");
+    assert!(!v.to_string().contains("tk_secret"), "the token is not shown: {v}");
+    assert_eq!(sent.lock().unwrap().len(), 1, "the first message");
+    for c in [&other, &home] {
+        let (s, v) = c.call(reqwest::Method::POST, "/api/automations/notify-test", None).await;
+        assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    }
+    let sent = sent.lock().unwrap();
+    assert_eq!(sent.len(), 2, "not the message of the other home: {sent:?}");
+    assert_eq!(sent[1]["topic"], "maison");
 }
 
 /// Ring: a code by text message at each password, then one refresh token after another.

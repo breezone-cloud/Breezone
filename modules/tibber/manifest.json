@@ -1,0 +1,60 @@
+{
+  "id": "tibber",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Tibber",
+    "es": "Tibber",
+    "fr": "Tibber"
+  },
+  "description": {
+    "en": "The prices of your Tibber contract, and the live power of the home with a Tibber Pulse",
+    "es": "Los precios de su contrato Tibber y la potencia de la casa en directo con un Tibber Pulse",
+    "fr": "Les prix de votre contrat Tibber, et la puissance de la maison en direct avec un Tibber Pulse"
+  },
+  "roles": [
+    "account",
+    "driver",
+    "service"
+  ],
+  "requires": {
+    "api": "^1.8"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.1"
+    ],
+    "services": [
+      "tariff.offers@1.0"
+    ]
+  },
+  "models": [
+    "Tibber Pulse, Watty"
+  ],
+  "config": [
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Access token",
+        "es": "Token de acceso",
+        "fr": "Jeton d'accès"
+      },
+      "help": {
+        "en": "On developer.tibber.com, “Load personal token”.",
+        "es": "En developer.tibber.com, «Load personal token».",
+        "fr": "Sur developer.tibber.com, « Load personal token »."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.tibber.com",
+        "websocket-api.tibber.com"
+      ]
+    }
+  },
+  "read_every_s": 10,
+  "cloud": true
+}

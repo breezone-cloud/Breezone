@@ -1,11 +1,11 @@
 {
   "id": "xiaomi_cloud",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "name": {"fr": "Xiaomi", "en": "Xiaomi", "es": "Xiaomi"},
   "description": {
-    "fr": "Le compte de l'appli Mi Home (Xiaomi Home), une seule fois : il donne le jeton, le nom et l'adresse de vos appareils Xiaomi, qui sont ensuite lus et pilotés sur le réseau local.",
-    "en": "The account of the Mi Home (Xiaomi Home) app, once: it gives the token, the name and the address of your Xiaomi devices, which are then read and driven on the local network.",
-    "es": "La cuenta de la app Mi Home (Xiaomi Home), una sola vez: da el token, el nombre y la dirección de sus dispositivos Xiaomi, que luego se leen y controlan en la red local."
+    "fr": "Le compte de l'appli Mi Home (Xiaomi Home), une seule fois : il donne le jeton, le nom et l'adresse de vos appareils Xiaomi, et la clé de vos capteurs Bluetooth, qui sont ensuite lus et pilotés sur le réseau local.",
+    "en": "The account of the Mi Home (Xiaomi Home) app, once: it gives the token, the name and the address of your Xiaomi devices, and the key of your Bluetooth sensors, which are then read and driven on the local network.",
+    "es": "La cuenta de la app Mi Home (Xiaomi Home), una sola vez: da el token, el nombre y la dirección de sus dispositivos Xiaomi, y la clave de sus sensores Bluetooth, que luego se leen y controlan en la red local."
   },
   "roles": ["account"],
   "requires": {"api": "^1.1"},

@@ -1,0 +1,66 @@
+{
+  "id": "airthings",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Airthings",
+    "es": "Airthings",
+    "fr": "Airthings"
+  },
+  "description": {
+    "en": "Airthings air monitors, through their online service: radon, CO₂, VOC, particles, temperature, humidity",
+    "es": "Los sensores de aire Airthings, por su servicio en línea: radón, CO₂, COV, partículas, temperatura, humedad",
+    "fr": "Les capteurs d'air Airthings, par leur service en ligne : radon, CO₂, COV, particules, température, humidité"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Airthings View Plus, View Radon, View Pollution",
+    "Airthings Wave Plus, Wave Radon, Wave Mini (avec un Hub ou un View)"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "API client id",
+        "es": "Identificador del cliente API",
+        "fr": "Identifiant du client API"
+      },
+      "help": {
+        "en": "On consumer-api-doc.airthings.com, “Dashboard”, create a “confidential” client.",
+        "es": "En consumer-api-doc.airthings.com, «Dashboard», cree un cliente de tipo «confidential».",
+        "fr": "Sur consumer-api-doc.airthings.com, « Dashboard », créez un client de type « confidential »."
+      }
+    },
+    {
+      "name": "client_secret",
+      "type": "password",
+      "label": {
+        "en": "API client secret",
+        "es": "Secreto del cliente API",
+        "fr": "Secret du client API"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "accounts-api.airthings.com",
+        "consumer-api.airthings.com"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true
+}

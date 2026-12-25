@@ -30,6 +30,13 @@ pub const ZIGBEE2MQTT: &str = "zigbee2mqtt";
 
 const MODULES: &[(&str, &str)] = &[
     // Weather, energy, services
+    ("meteo_france", "meteo_france"),
+    ("solcast_solar", "solcast"),
+    ("tibber", "tibber"),
+    ("dsmr", "dsmr"),
+    ("ntfy", "ntfy"),
+    ("pushover", "pushover"),
+    ("discord", "discord"),
     ("met", "met"),
     ("open_meteo", "weather"),
     ("openweathermap", "openweathermap"),
@@ -49,6 +56,7 @@ const MODULES: &[(&str, &str)] = &[
     ("ping", "network_presence"),
     ("speedtestdotnet", "internet"),
     // Protocols and hubs
+    ("espsomfy_rts", "espsomfy"),
     ("mqtt", "mqtt"),
     ("tuya", "tuya"),
     ("localtuya", "tuya"),
@@ -62,6 +70,12 @@ const MODULES: &[(&str, &str)] = &[
     ("deltadore_tydom", "tydom"),
     ("bond", "bond"),
     // Plugs, lights, DIY
+    ("tedee", "tedee"),
+    ("hydrawise", "hydrawise"),
+    ("airthings", "airthings"),
+    ("flipr", "flipr"),
+    ("iopool", "iopool"),
+    ("intex_spa", "intex_spa"),
     ("esphome", "esphome"),
     ("shelly", "shelly"),
     ("tplink", "tplink"),
@@ -91,6 +105,14 @@ const MODULES: &[(&str, &str)] = &[
     ("nuki", "nuki"),
     ("rainbird", "rainbird"),
     // TV and audio
+    ("kodi", "kodi"),
+    ("jellyfin", "jellyfin"),
+    ("onkyo", "onkyo"),
+    ("bluesound", "bluesound"),
+    ("linkplay", "linkplay"),
+    ("wiim", "linkplay"),
+    ("devialet", "devialet"),
+    ("huesyncbox", "huesyncbox"),
     ("sonos", "sonos"),
     ("cast", "google_cast"),
     ("androidtv_remote", "androidtv"),
@@ -108,6 +130,7 @@ const MODULES: &[(&str, &str)] = &[
     ("alexa_media", "alexa"),
     ("dlna_dmr", "dlna"),
     // Cameras
+    ("doorbird", "doorbird"),
     ("generic", "generic_camera"),
     ("onvif", "onvif"),
     ("mjpeg", "generic_camera"),
@@ -119,6 +142,7 @@ const MODULES: &[(&str, &str)] = &[
     ("ring", "ring"),
     ("blink", "blink"),
     // Heating, appliances
+    ("duco", "duco"),
     ("nest", "nest"),
     ("netatmo", "netatmo"),
     ("gree", "gree"),
@@ -144,6 +168,10 @@ const MODULES: &[(&str, &str)] = &[
     ("roborock", "roborock"),
     ("ecovacs", "ecovacs"),
     // Solar and charging
+    ("goodwe", "goodwe"),
+    ("goecharger_api2", "goecharger"),
+    ("keba", "keba"),
+    ("evcc_intg", "evcc"),
     ("enphase_envoy", "enphase"),
     ("fronius", "fronius"),
     ("solarman", "deye"),

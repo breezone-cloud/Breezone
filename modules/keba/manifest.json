@@ -1,0 +1,51 @@
+{
+  "id": "keba",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "KEBA",
+    "es": "KEBA",
+    "fr": "KEBA"
+  },
+  "description": {
+    "en": "KEBA KeContact P20 and P30 chargers, and BMW Wallbox, on the local network: charging, current, power and energy",
+    "es": "Cargadores KEBA KeContact P20 y P30, y BMW Wallbox, en la red local: carga, intensidad, potencia y energía",
+    "fr": "Bornes KEBA KeContact P20 et P30, et BMW Wallbox, sur le réseau local : charge, intensité, puissance et énergie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.13"
+  },
+  "provides": {
+    "traits": [
+      "ev.charger@1.2",
+      "energy.power@1.1",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "KEBA KeContact P20, P30",
+    "BMW Wallbox, Wallbox Plus, Wallbox Connect"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "udp_listen": [
+        7090
+      ]
+    }
+  },
+  "read_every_s": 15
+}

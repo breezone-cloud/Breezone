@@ -133,6 +133,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-airthings"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-airzone_local"
 version = "1.0.0"
 dependencies = [
@@ -214,8 +222,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-bluesound"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "roxmltree",
+]
+
+[[package]]
 name = "breezone-module-bluetooth"
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 dependencies = [
  "aes 0.8.4",
  "base64",
@@ -284,10 +300,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-devialet"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-deye"
 version = "1.0.0"
 dependencies = [
  "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-discord"
+version = "1.0.0-beta.1"
+dependencies = [
  "breezone-module-sdk",
 ]
 
@@ -297,6 +327,29 @@ version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
  "roxmltree",
+]
+
+[[package]]
+name = "breezone-module-doorbird"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-dsmr"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes-gcm",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-duco"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -397,6 +450,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-espsomfy"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-evcc"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-ezviz"
 version = "1.2.0"
 dependencies = [
@@ -431,12 +498,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-flipr"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-forecast_solar"
 version = "1.0.1"
 dependencies = [
  "breezone-module-sdk",
  "chrono",
  "chrono-tz",
+]
+
+[[package]]
+name = "breezone-module-free_mobile"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -465,6 +546,20 @@ dependencies = [
  "breezone-module-sdk",
  "getrandom 0.4.3",
  "md-5",
+]
+
+[[package]]
+name = "breezone-module-goecharger"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-goodwe"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -576,9 +671,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-huesyncbox"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-hydrawise"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-internet"
 version = "1.0.0-beta.2"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-intex_spa"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-iopool"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-jellyfin"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-keba"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-kodi"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
  "breezone-module-sdk",
 ]
 
@@ -592,6 +737,13 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-lifx"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-linkplay"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
@@ -664,6 +816,13 @@ version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
  "chrono",
+]
+
+[[package]]
+name = "breezone-module-meteo_france"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -746,6 +905,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-ntfy"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-nuki"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -768,6 +934,14 @@ version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
  "chrono",
+]
+
+[[package]]
+name = "breezone-module-onkyo"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "roxmltree",
 ]
 
 [[package]]
@@ -822,6 +996,13 @@ dependencies = [
 [[package]]
 name = "breezone-module-plex"
 version = "1.0.0-beta.2"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-pushover"
+version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
 ]
@@ -935,6 +1116,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-solcast"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
+]
+
+[[package]]
 name = "breezone-module-sonoff"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -1013,6 +1203,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-tedee"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-telegram"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -1023,6 +1221,14 @@ dependencies = [
 name = "breezone-module-tesla_wall_connector"
 version = "1.0.0-beta.2"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-tibber"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
  "breezone-module-sdk",
 ]
 
@@ -1131,7 +1337,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-xiaomi_cloud"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "base64",
  "breezone-module-sdk",

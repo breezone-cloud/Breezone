@@ -1,0 +1,64 @@
+{
+  "id": "free_mobile",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Free Mobile",
+    "es": "Free Mobile",
+    "fr": "Free Mobile"
+  },
+  "description": {
+    "en": "The notifications of the automations by SMS, on your Free Mobile line (France)",
+    "es": "Las notificaciones de las automatizaciones por SMS, en su línea Free Mobile (Francia)",
+    "fr": "Les notifications des automatismes par SMS, sur votre ligne Free Mobile"
+  },
+  "roles": [
+    "account",
+    "service"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "services": [
+      "notify@1.0"
+    ]
+  },
+  "config": [
+    {
+      "name": "user",
+      "type": "string",
+      "label": {
+        "en": "Free Mobile identifier",
+        "es": "Identificador Free Mobile",
+        "fr": "Identifiant Free Mobile"
+      },
+      "help": {
+        "en": "The 8 digits of your subscriber area.",
+        "es": "Las 8 cifras de su área de abonado.",
+        "fr": "Les 8 chiffres de votre espace abonné."
+      }
+    },
+    {
+      "name": "key",
+      "type": "password",
+      "label": {
+        "en": "Identification key",
+        "es": "Clave de identificación",
+        "fr": "Clé d'identification"
+      },
+      "help": {
+        "en": "In the subscriber area: Mes options, “Notifications par SMS”, then turn the option on.",
+        "es": "En el área de abonado: Mes options, «Notifications par SMS», y active la opción.",
+        "fr": "Dans l'espace abonné : Mes options, « Notifications par SMS », puis activez l'option."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "smsapi.free-mobile.fr"
+      ]
+    }
+  }
+}

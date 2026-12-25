@@ -83,6 +83,11 @@ pub fn name(data: &[u8]) -> Option<String> {
     Some(model(data).map_or_else(|| format!("Xiaomi {product:04X}"), |m| format!("{} {}", m.brand, m.name)))
 }
 
+/// Whether what a sensor says is encrypted, from its service data.
+pub fn encrypted(data: &[u8]) -> bool {
+    data.first().is_some_and(|control| control & 0x08 != 0)
+}
+
 /// Reads the service data `FE95` of a sensor heard with `address`; `key` gives the key of a sensor.
 pub fn read(data: &[u8], address: Address, key: impl Fn(&Address) -> Option<Key>) -> Option<Heard> {
     let control = u16::from_le_bytes(bytes(data, 0)?);

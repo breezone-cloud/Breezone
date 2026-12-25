@@ -1,0 +1,56 @@
+{
+  "id": "bluesound",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Bluesound",
+    "es": "Bluesound",
+    "fr": "Bluesound"
+  },
+  "description": {
+    "en": "Bluesound and BluOS speakers and players (NAD, Dali) on the local network: playback, volume, presets and inputs",
+    "es": "Altavoces y reproductores Bluesound y BluOS (NAD, Dali) en la red local: reproducción, volumen, preajustes y entradas",
+    "fr": "Enceintes et lecteurs Bluesound et BluOS (NAD, Dali) sur le réseau local : lecture, volume, préréglages et entrées"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12"
+    ]
+  },
+  "models": [
+    "Bluesound NODE, PULSE, POWERNODE",
+    "NAD, Dali, Monitor Audio (BluOS)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_musc._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 10
+}

@@ -22,7 +22,7 @@ bluetooth_proxy:
 
 Then install the module from **Settings › Modules › Add a module**, and give the address of the relay (several: separated by commas). The sensors show up as soon as they speak; a button, at its first press.
 
-An encrypted sensor shows up with its address, used to give its key in the settings of the module: `54:48:E6:8F:80:A5=231d39c1…`. The key of a Xiaomi sensor (its « bind key ») is made when it is added to the Xiaomi Home app, and kept in the Xiaomi account: a tool such as Xiaomi Cloud Tokens Extractor shows it.
+An encrypted sensor shows up with its address, used to give its key in the settings of the module: `54:48:E6:8F:80:A5=231d39c1…`. The key of a Xiaomi sensor (its « bind key ») is made when it is added to the Xiaomi Home app, and kept in the Xiaomi account: once this account is linked (**Xiaomi account**, on the page of the module), Breezone finds it by itself. After adding a new sensor in the app, use **Test** on the account.
 
 ## 🔜 Coming
 

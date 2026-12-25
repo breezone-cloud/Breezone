@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-tedee"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Tedee locks, through their bridge on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+sha2 = "0.11.1"
+
+[lints]
+workspace = true

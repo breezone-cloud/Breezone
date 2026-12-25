@@ -1248,6 +1248,19 @@ async fn the_shipped_modules_load() {
         ("bluetooth", json!({"host": "192.168.1.70, 192.168.1.71"})),
         ("homekit", json!({"host": "192.168.1.25:5001", "device_id": "AA:BB:CC:DD:EE:FF"})),
         ("forecast_solar", json!({"kwp": 4.5, "declination": 30, "azimuth": 0, "latitude": 43.5, "longitude": 1.5, "timezone": "Europe/Paris"})),
+        // Reached at the first read, not before.
+        ("espsomfy", json!({"host": "192.168.1.110"})),
+        ("goodwe", json!({"host": "192.168.1.111"})),
+        ("dsmr", json!({"host": "192.168.1.112"})),
+        ("tedee", json!({"host": "192.168.1.113"})),
+        ("onkyo", json!({"host": "192.168.1.114"})),
+        ("keba", json!({"host": "192.168.1.115"})),
+        ("intex_spa", json!({"host": "192.168.1.116"})),
+        ("solcast", json!({})),
+        ("meteo_france", json!({"latitude": 48.85, "longitude": 2.35})),
+        ("tibber", json!({})),
+        ("ntfy", json!(null)),
+        ("discord", json!(null)),
     ];
     let host = breezone_server::capabilities::Host::local();
     for (id, config) in configs {
@@ -1266,7 +1279,8 @@ async fn the_shipped_modules_load() {
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
             "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" => Some(r#"{"password": "secret"}"#),
-            "overkiz" => Some(r#"{"token": "secret"}"#),
+            "overkiz" | "tedee" => Some(r#"{"token": "secret"}"#),
+            "solcast" => Some(r#"{"api_key": "secret"}"#),
             _ => None,
         };
         module.open(None, &config, secret).await.unwrap_or_else(|e| panic!("{id}: {e}"));

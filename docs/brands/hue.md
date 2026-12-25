@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Module | `hue` |
+| Module | `hue`, `huesyncbox` |
 | Connection | local network |
 
 ## How to add it
@@ -23,6 +23,12 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 *Covered by the published module, not tested on real hardware yet.*
 
 - Hue Bridge Pro
+
+## 🔜 Coming
+
+*Developed on the `alpha` branch, in the next versions.*
+
+- Philips Hue Play HDMI Sync Box: sync, mode, intensity, brightness, input
 
 ---
 

@@ -1,0 +1,72 @@
+{
+  "id": "jellyfin",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Jellyfin",
+    "es": "Jellyfin",
+    "fr": "Jellyfin"
+  },
+  "description": {
+    "en": "The players connected to a Jellyfin or Emby server: what plays, volume, playback and remote control",
+    "es": "Los reproductores conectados a un servidor Jellyfin o Emby: lo que se reproduce, volumen, reproducción y mando",
+    "fr": "Les lecteurs connectés à un serveur Jellyfin ou Emby : ce qui est lu, volume, lecture et télécommande"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.tv@1.0"
+    ]
+  },
+  "models": [
+    "Jellyfin 10.8 et suivants",
+    "Emby 4"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the server",
+        "es": "Dirección del servidor",
+        "fr": "Adresse du serveur"
+      },
+      "help": {
+        "en": "For example 192.168.1.20 (port 8096 is added) or https://jellyfin.example.com.",
+        "es": "Por ejemplo 192.168.1.20 (se añade el puerto 8096) o https://jellyfin.ejemplo.es.",
+        "fr": "Par exemple 192.168.1.20 (le port 8096 est ajouté) ou https://jellyfin.exemple.fr."
+      }
+    },
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave de API",
+        "fr": "Clé API"
+      },
+      "help": {
+        "en": "In the dashboard of the server: API Keys, then Add.",
+        "es": "En el panel del servidor: Claves API, luego Añadir.",
+        "fr": "Dans le tableau de bord du serveur : Clés API, puis Ajouter."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "typed_hosts": [
+        "host"
+      ]
+    }
+  },
+  "optional_calls": [
+    "diagnostic"
+  ],
+  "read_every_s": 10,
+  "describe_each_read": true
+}

@@ -340,6 +340,24 @@ fn context() -> Option<(crate::db::Db, [u8; 32])> {
     CONTEXT.read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
+/// What the account `kind` of this home holds, as JSON: what is not secret (a meter number) with
+/// the secret.
+async fn account_fields(kind: &str) -> Result<String, String> {
+    let (db, key) = context().ok_or("no account here")?;
+    let row = crate::db::account(&db, kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
+    if !row.enabled {
+        return Err(format!("{kind}: switched off"));
+    }
+    let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(&key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
+    // What is not secret (a meter number) with the secret, the secret's fields first.
+    let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&row.config).unwrap_or_default();
+    match serde_json::from_str::<serde_json::Value>(&secret) {
+        Ok(serde_json::Value::Object(s)) => fields.extend(s),
+        _ => return Ok(secret),
+    }
+    Ok(serde_json::Value::Object(fields).to_string())
+}
+
 /// The server, for the devices a module may drive (`host.devices`, `host.act`): the last started in
 /// the process.
 static APP: std::sync::RwLock<Option<crate::AppState>> = std::sync::RwLock::new(None);
@@ -554,19 +572,7 @@ impl breezone::module::host::Host for HostState {
             if let Some(fields) = self.ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()).clone().filter(|_| *kind == *self.ctx.module) {
                 return Ok(fields);
             }
-            let (db, key) = context().ok_or("no account here")?;
-            let row = crate::db::account(&db, &kind).await.map_err(|e| e.to_string())?.ok_or_else(|| format!("{kind}: not connected"))?;
-            if !row.enabled {
-                return Err(format!("{kind}: switched off"));
-            }
-            let secret = row.secret.as_deref().and_then(|s| crate::crypto::decrypt(&key, s)).ok_or_else(|| format!("{kind}: not connected"))?;
-            // What is not secret (a meter number) with the secret, the secret's fields first.
-            let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&row.config).unwrap_or_default();
-            match serde_json::from_str::<serde_json::Value>(&secret) {
-                Ok(serde_json::Value::Object(s)) => fields.extend(s),
-                _ => return Ok(secret),
-            }
-            Ok(serde_json::Value::Object(fields).to_string())
+            account_fields(&kind).await
         }
         .await;
         self.waited += started.elapsed();
@@ -1445,8 +1451,9 @@ async fn http(permissions: &Permissions, req: Request) -> Result<Response, Strin
         return Err(format!("{}: only http and https", url.scheme()));
     }
     // A test's fake, for a host the module may reach.
+    let named = url.host_str().unwrap_or_default();
     let url = match redirected(&url) {
-        Some(to) if permissions.allows_name(url.host_str().unwrap_or_default()) => to,
+        Some(to) if permissions.allows_name(named) || permissions.typed.iter().any(|t| t.eq_ignore_ascii_case(named)) => to,
         _ => url,
     };
     let addrs = permissions.resolve(&url).await?;
@@ -1788,7 +1795,18 @@ impl WasmModule {
     /// The context of an instance of its own (a probe, a step of an appairage, a query): what its
     /// subscriptions receive goes to its inbox, for `receive`.
     fn one_shot(&self) -> Arc<SourceCtx> {
-        let (ctx, received) = self.context(None, None);
+        self.one_shot_with(None)
+    }
+
+    /// The same for what is asked of the module's account: with the host its user typed there (a
+    /// server of their own), when the module declares such a field.
+    fn one_shot_for(&self, fields: &str) -> Arc<SourceCtx> {
+        let fields: serde_json::Value = serde_json::from_str(fields).unwrap_or_default();
+        self.one_shot_with(self.permissions.typed(&fields, None).map(Arc::new))
+    }
+
+    fn one_shot_with(&self, permissions: Option<Arc<Permissions>>) -> Arc<SourceCtx> {
+        let (ctx, received) = self.context(None, permissions);
         tokio::spawn(forward(received, Arc::clone(&ctx.inbox)));
         ctx
     }
@@ -1830,7 +1848,7 @@ impl WasmModule {
     /// how it went, and the fields to keep. Those matter when it fails too: an OAuth access renewed
     /// during the check has already replaced the former one.
     pub async fn check_account(&self, fields: &str) -> (Result<(), DriverError>, String) {
-        let ctx = self.one_shot();
+        let ctx = self.one_shot_for(fields);
         *ctx.checked_account.lock().unwrap_or_else(|e| e.into_inner()) = Some(fields.to_string());
         let checked = async {
             let (mut store, module) = self.instantiate(Arc::clone(&ctx)).await?;
@@ -1848,7 +1866,9 @@ impl WasmModule {
     /// A query of a service contract (`contract`: "tariff.day_color@1"), in an instance of its own;
     /// the answer is checked against the contract.
     pub async fn query(&self, contract: &str, query: &str, params: &serde_json::Value) -> Result<serde_json::Value, DriverError> {
-        let ctx = self.one_shot();
+        // Only a module that may have such a host has its account read before it asks for it.
+        let fields = if self.permissions.typed_hosts.is_empty() { None } else { account_fields(&self.id).await.ok() };
+        let ctx = fields.map_or_else(|| self.one_shot(), |f| self.one_shot_for(&f));
         let (mut store, module) = self.instantiate(ctx).await?;
         let answer = tokio::time::timeout(CALL_TIMEOUT, module.breezone_module_service().call_query(&mut store, contract, query, &params.to_string()))
             .await

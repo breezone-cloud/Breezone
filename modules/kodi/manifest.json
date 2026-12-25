@@ -1,0 +1,81 @@
+{
+  "id": "kodi",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Kodi",
+    "es": "Kodi",
+    "fr": "Kodi"
+  },
+  "description": {
+    "en": "The Kodi media player on the local network: what plays, volume, playback and remote control",
+    "es": "El reproductor Kodi en la red local: lo que se reproduce, volumen, reproducción y mando",
+    "fr": "Le lecteur Kodi sur le réseau local : ce qui est lu, volume, lecture et télécommande"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.tv@1.0"
+    ]
+  },
+  "models": [
+    "Kodi 18 et suivants",
+    "LibreELEC, CoreELEC, OSMC"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      },
+      "help": {
+        "en": "With its port when it is not 8080: 192.168.1.20:8081. In Kodi: Settings › Services › Control, “Allow remote control via HTTP”.",
+        "es": "Con el puerto si no es el 8080: 192.168.1.20:8081. En Kodi: Ajustes › Servicios › Control, «Permitir control remoto por HTTP».",
+        "fr": "Avec le port s'il n'est pas 8080 : 192.168.1.20:8081. Dans Kodi : Paramètres › Services › Contrôle, « Autoriser le contrôle à distance via HTTP »."
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "User name",
+        "es": "Usuario",
+        "fr": "Utilisateur"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_xbmc-jsonrpc-h._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 10
+}

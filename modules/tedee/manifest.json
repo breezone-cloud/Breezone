@@ -1,0 +1,60 @@
+{
+  "id": "tedee",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Tedee",
+    "es": "Tedee",
+    "fr": "Tedee"
+  },
+  "description": {
+    "en": "Tedee locks through their bridge, on the local network: lock, unlock, open, battery, door open or closed",
+    "es": "Las cerraduras Tedee mediante su puente, en la red local: cerrar, abrir, batería, puerta abierta o cerrada",
+    "fr": "Les serrures Tedee par leur pont, sur le réseau local : verrouiller, déverrouiller, ouvrir, batterie, porte ouverte ou fermée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "lock@1.0",
+      "sensor.contact@1.0"
+    ]
+  },
+  "models": [
+    "Tedee PRO, Tedee GO, avec un Tedee Bridge"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the bridge",
+        "es": "Dirección IP del puente",
+        "fr": "Adresse IP du pont"
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Local API token",
+        "es": "Token de la API local",
+        "fr": "Jeton de l'API locale"
+      },
+      "help": {
+        "en": "In the Tedee app: the bridge, Settings, Local API, then turn it on.",
+        "es": "En la aplicación Tedee: el puente, Ajustes, API local, y actívela.",
+        "fr": "Dans l'application Tedee : le pont, Réglages, API locale, puis activez-la."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10
+}

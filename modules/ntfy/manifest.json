@@ -1,0 +1,83 @@
+{
+  "id": "ntfy",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "ntfy",
+    "es": "ntfy",
+    "fr": "ntfy"
+  },
+  "description": {
+    "en": "The notifications of the automations through ntfy, on ntfy.sh or your own server",
+    "es": "Las notificaciones de las automatizaciones por ntfy, en ntfy.sh o su propio servidor",
+    "fr": "Les notifications des automatismes par ntfy, sur ntfy.sh ou votre propre serveur"
+  },
+  "roles": [
+    "account",
+    "service"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "services": [
+      "notify@1.0"
+    ]
+  },
+  "config": [
+    {
+      "name": "topic",
+      "type": "string",
+      "label": {
+        "en": "Topic",
+        "es": "Tema",
+        "fr": "Sujet"
+      },
+      "help": {
+        "en": "The one the ntfy app is subscribed to. On ntfy.sh, whoever knows its name can read it: choose one hard to guess.",
+        "es": "Aquel al que está suscrita la aplicación ntfy. En ntfy.sh, quien conoce su nombre puede leerlo: elija uno difícil de adivinar.",
+        "fr": "Celui auquel l'application ntfy est abonnée. Sur ntfy.sh, qui connaît son nom peut le lire : choisissez-le difficile à deviner."
+      }
+    },
+    {
+      "name": "server",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Server",
+        "es": "Servidor",
+        "fr": "Serveur"
+      },
+      "help": {
+        "en": "https://ntfy.sh by default.",
+        "es": "https://ntfy.sh por defecto.",
+        "fr": "https://ntfy.sh par défaut."
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Access token",
+        "es": "Token de acceso",
+        "fr": "Jeton d'accès"
+      },
+      "help": {
+        "en": "Only if the topic is protected.",
+        "es": "Solo si el tema está protegido.",
+        "fr": "Seulement si le sujet est protégé."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "hosts": [
+        "ntfy.sh"
+      ],
+      "typed_hosts": [
+        "server"
+      ]
+    }
+  }
+}

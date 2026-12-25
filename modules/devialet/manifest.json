@@ -1,0 +1,56 @@
+{
+  "id": "devialet",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Devialet",
+    "es": "Devialet",
+    "fr": "Devialet"
+  },
+  "description": {
+    "en": "Devialet Phantom, Dialog and Arch speakers on the local network: playback, volume and sources",
+    "es": "Altavoces Devialet Phantom, Dialog y Arch en la red local: reproducción, volumen y fuentes",
+    "fr": "Enceintes Devialet Phantom, Dialog et Arch sur le réseau local : lecture, volume et sources"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.11"
+    ]
+  },
+  "models": [
+    "Phantom I, Phantom II",
+    "Dialog, Arch"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_devialet-http._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 10
+}

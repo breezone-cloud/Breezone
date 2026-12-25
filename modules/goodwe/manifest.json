@@ -1,0 +1,60 @@
+{
+  "id": "goodwe",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "GoodWe",
+    "es": "GoodWe",
+    "fr": "GoodWe"
+  },
+  "description": {
+    "en": "GoodWe inverters on the local network: solar production, grid and battery",
+    "es": "Inversores GoodWe en la red local: producción solar, red y batería",
+    "fr": "Onduleurs GoodWe sur le réseau local : production solaire, réseau et batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.1",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "Hybrides ET, EH, BT, BH, ES, EM, BP",
+    "Réseau DT, MS, D-NS, XS"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 48899,
+        "hello": "574946494b49542d3231343032382d52454144"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 15
+}

@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-solcast"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Solar production forecast by Solcast"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

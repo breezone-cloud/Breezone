@@ -1,0 +1,58 @@
+{
+  "id": "huesyncbox",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Philips Hue Sync Box",
+    "es": "Philips Hue Sync Box",
+    "fr": "Philips Hue Sync Box"
+  },
+  "description": {
+    "en": "The Philips Hue Play HDMI Sync Box, on the local network: light sync, mode, intensity, brightness and input",
+    "es": "La Philips Hue Play HDMI Sync Box, en la red local: sincronización de las luces, modo, intensidad, brillo y entrada",
+    "fr": "Le boîtier HDMI Philips Hue Play, sur le réseau local : synchronisation des lumières, mode, intensité, luminosité et entrée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.switch@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Hue Play HDMI Sync Box, 4K et 8K"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    }
+  ],
+  "pairing": "button",
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_huesync._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 10
+}

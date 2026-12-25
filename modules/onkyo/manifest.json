@@ -1,0 +1,107 @@
+{
+  "id": "onkyo",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Onkyo · Pioneer · Integra",
+    "es": "Onkyo · Pioneer · Integra",
+    "fr": "Onkyo · Pioneer · Integra"
+  },
+  "description": {
+    "en": "Onkyo, Pioneer and Integra AV receivers on the local network: power, volume and input, zone by zone",
+    "es": "Receptores AV Onkyo, Pioneer e Integra en la red local: encendido, volumen y entrada, zona por zona",
+    "fr": "Amplis audio-vidéo Onkyo, Pioneer et Integra sur le réseau local : marche, volume et entrée, zone par zone"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "media.tv@1.0"
+    ]
+  },
+  "models": [
+    "Onkyo TX-NR, TX-RZ, HT-R",
+    "Pioneer VSX et SC depuis 2016",
+    "Integra DTR, DRX"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "steps",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Volume scale",
+        "es": "Escala de volumen",
+        "fr": "Échelle du volume"
+      },
+      "help": {
+        "en": "The highest volume the receiver shows. Change it if the volume in Breezone does not match its own.",
+        "es": "El volumen más alto que muestra el receptor. Cámbielo si el volumen de Breezone no coincide con el suyo.",
+        "fr": "Le volume le plus haut que l'ampli affiche. À changer si le volume de Breezone ne correspond pas au sien."
+      },
+      "choices": [
+        {
+          "value": "50",
+          "label": {
+            "en": "50",
+            "es": "50",
+            "fr": "50"
+          }
+        },
+        {
+          "value": "80",
+          "label": {
+            "en": "80",
+            "es": "80",
+            "fr": "80"
+          }
+        },
+        {
+          "value": "100",
+          "label": {
+            "en": "100",
+            "es": "100",
+            "fr": "100"
+          }
+        },
+        {
+          "value": "200",
+          "label": {
+            "en": "200",
+            "es": "200",
+            "fr": "200"
+          }
+        }
+      ]
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 60128,
+        "hello": "49534350000000100000000b01000000217845434e5153544e0d0a"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify"
+  ],
+  "read_every_s": 20
+}

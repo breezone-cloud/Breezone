@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-airthings"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Airthings air monitors, through their cloud"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+base64 = "0.23.1"
+
+[lints]
+workspace = true

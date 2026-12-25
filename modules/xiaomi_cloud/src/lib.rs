@@ -13,7 +13,8 @@
 //! The calls to the API (`{server.}api.io.mi.com/app/v2/…`) are encrypted with RC4: the key is
 //! sha256(ssecurity + nonce), the first 1024 bytes of its stream dropped; each parameter is
 //! encrypted, and signed with sha1("POST&/path&k=v…&key") before and after. The `xiaomi` module
-//! reads the tokens and drives the devices locally.
+//! reads the tokens and drives the devices locally; the `bluetooth` one, the keys of the sensors
+//! (`/v2/device/blt_get_beaconkey`, as `xiaomi-ble`).
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use breezone_module_sdk::{host, json, module, Error, Map, Result, Service, Value};
@@ -25,6 +26,8 @@ const ACCOUNT: &str = "https://account.xiaomi.com";
 /// The servers of Xiaomi, tried in this order when the form names none.
 pub const SERVERS: [&str; 8] = ["de", "i2", "us", "ru", "sg", "cn", "tw", "in"];
 const TIMEOUT_MS: u32 = 15_000;
+/// Keys refused in a row before the others of a server are left for another time.
+const REFUSED: u32 = 3;
 
 pub fn md5_hex(data: &[u8]) -> String {
     Md5::digest(data).iter().map(|b| format!("{b:02x}")).collect()
@@ -348,6 +351,30 @@ pub fn devices(signed: &Signed, server: &str) -> Result<Map<String, Value>> {
     Ok(out)
 }
 
+/// Adds the key of each Bluetooth sensor (« bind key ») to the devices of a server; `before`: those
+/// of the last check, whose keys stay when Xiaomi does not give them this time.
+fn add_keys(signed: &Signed, server: &str, found: &mut Map<String, Value>, before: &Value) {
+    let mut refused = 0;
+    for (did, device) in found.iter_mut().filter(|(did, _)| did.starts_with("blt.")) {
+        let mut key = before[did]["beaconkey"].clone();
+        if refused < REFUSED {
+            match api(signed, server, "/v2/device/blt_get_beaconkey", &json!({"did": did, "pdid": 1})) {
+                Ok(v) => {
+                    refused = 0;
+                    if let Some(k) = v["beaconkey"].as_str().filter(|k| !k.is_empty()) {
+                        key = json!(k);
+                    }
+                }
+                Err(e) => {
+                    refused += 1;
+                    host::log("info", &format!("{server}: no key for {did}: {e:?}"));
+                }
+            }
+        }
+        device["beaconkey"] = key;
+    }
+}
+
 pub struct Account;
 
 impl Service for Account {
@@ -370,8 +397,9 @@ impl Service for Account {
         let mut reached = false;
         for server in &servers {
             match devices(&signed, server) {
-                Ok(list) => {
+                Ok(mut list) => {
                     reached = true;
+                    add_keys(&signed, server, &mut list, &a["devices"]);
                     found.extend(list);
                 }
                 Err(e @ Error::Invalid(_)) => return Err(e),

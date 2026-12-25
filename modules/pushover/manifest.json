@@ -1,0 +1,64 @@
+{
+  "id": "pushover",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Pushover",
+    "es": "Pushover",
+    "fr": "Pushover"
+  },
+  "description": {
+    "en": "The notifications of the automations through Pushover",
+    "es": "Las notificaciones de las automatizaciones por Pushover",
+    "fr": "Les notifications des automatismes par Pushover"
+  },
+  "roles": [
+    "account",
+    "service"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "services": [
+      "notify@1.0"
+    ]
+  },
+  "config": [
+    {
+      "name": "user",
+      "type": "password",
+      "label": {
+        "en": "User or group key",
+        "es": "Clave de usuario o de grupo",
+        "fr": "Clé utilisateur ou de groupe"
+      },
+      "help": {
+        "en": "On pushover.net, “Your User Key”.",
+        "es": "En pushover.net, «Your User Key».",
+        "fr": "Sur pushover.net, « Your User Key »."
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Application token",
+        "es": "Token de aplicación",
+        "fr": "Jeton d'application"
+      },
+      "help": {
+        "en": "On pushover.net, “Create an Application/API Token”.",
+        "es": "En pushover.net, «Create an Application/API Token».",
+        "fr": "Sur pushover.net, « Create an Application/API Token »."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.pushover.net"
+      ]
+    }
+  }
+}

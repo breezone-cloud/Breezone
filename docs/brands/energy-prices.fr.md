@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Module | `rte`, `linky`, `edf`, `entsoe`, `nordpool`, `octopus`, `pvpc`, `electricity_maps` |
+| Module | `rte`, `linky`, `edf`, `entsoe`, `nordpool`, `octopus`, `pvpc`, `tibber`, `electricity_maps` |
 | Connexion | service en ligne |
 
 ## Comment l'ajouter
@@ -27,6 +27,7 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 - Nord Pool : prix du marché
 - Octopus Energy (Royaume-Uni)
 - PVPC (Espagne)
+- Tibber : prix de votre contrat, puissance en direct avec un Tibber Pulse
 - Electricity Maps : intensité carbone, parts bas carbone et renouvelable
 
 ---

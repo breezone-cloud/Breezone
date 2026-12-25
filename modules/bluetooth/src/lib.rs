@@ -4,7 +4,8 @@
 //!
 //! One source has all the relays of the home, so that a sensor several of them hear stays one
 //! device. The formats read are BTHome v2 (`bthome`) and Xiaomi's (`xiaomi`), in clear or encrypted
-//! with the key of each sensor, and those of Govee, Inkbird and ThermoPro. What each last said is kept with the source (`sensors`).
+//! with the key of each sensor (from the form, or the Xiaomi account for its own), and those of
+//! Govee, Inkbird and ThermoPro. What each last said is kept with the source (`sensors`).
 
 mod advert;
 mod bthome;
@@ -23,7 +24,7 @@ use breezone_module_sdk::{host, json, module, Described, Driver, Error, Result, 
 use reading::{Heard, Key};
 use sensors::Sensors;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A relay that does not answer is tried again this often: each try holds the others up.
 const RETRY_S: i64 = 60;
@@ -41,9 +42,24 @@ struct Relay {
     failed: Option<(Error, i64)>,
 }
 
+/// The keys of the Xiaomi account.
+#[derive(Default)]
+struct AccountKeys {
+    keys: HashMap<Address, Key>,
+    read_at: Option<i64>,
+    /// Those that do encrypt: Xiaomi may give a key to a sensor that speaks in clear.
+    used: HashSet<Address>,
+}
+
+/// A key as it is written.
+fn key_of(text: &str) -> Option<Key> {
+    bytes_of(text).map(Key::Full).or_else(|| bytes_of(text).map(Key::Short))
+}
+
 pub struct Bluetooth {
     api_keys: Vec<String>,
     keys: HashMap<Address, Key>,
+    account: RefCell<AccountKeys>,
     /// The names that tell the format: some sensors do not give theirs with each measure.
     names: RefCell<HashMap<Address, String>>,
     relays: RefCell<Vec<Relay>>,
@@ -130,13 +146,41 @@ impl Bluetooth {
             return Some((bthome::read(d, a.address, key)?, name));
         }
         if let Some(d) = advert::service(&a.data, xiaomi::SERVICE) {
-            return Some((xiaomi::read(d, a.address, key)?, xiaomi::name(d)));
+            return Some((self.xiaomi(d, a.address)?, xiaomi::name(d)));
         }
         let old = advert::service(&a.data, xiaomi::PLANT)
             .and_then(|d| xiaomi::plant(d, a.address))
             .or_else(|| [xiaomi::SCALE, xiaomi::BODY_SCALE].iter().find_map(|s| xiaomi::scale(*s, advert::service(&a.data, *s)?, a.address)));
         let (reading, name) = old.or_else(|| self.by_maker(a, name))?;
         Some((Heard::Reading(reading), Some(name)))
+    }
+
+    /// A Xiaomi sensor: with the key of the form, else the one of the account.
+    fn xiaomi(&self, data: &[u8], address: Address) -> Option<Heard> {
+        let mut account = self.account.borrow_mut();
+        let heard = xiaomi::read(data, address, |a| self.keys.get(a).or_else(|| account.keys.get(a)).copied())?;
+        match &heard {
+            Heard::Unsafe(a) if !self.keys.contains_key(a) && !account.used.contains(a) => xiaomi::read(data, address, |_| None),
+            Heard::Reading(r) if account.keys.contains_key(&r.address) && xiaomi::encrypted(data) => {
+                account.used.insert(r.address);
+                Some(heard)
+            }
+            _ => Some(heard),
+        }
+    }
+
+    /// Reads the keys of the Xiaomi account: at start, then while a sensor waits for its own.
+    fn account_keys(&self) {
+        let now = host::now();
+        let mut account = self.account.borrow_mut();
+        if account.read_at.is_some_and(|at| now - at < RETRY_S || !self.sensors.borrow().waiting()) {
+            return;
+        }
+        account.read_at = Some(now);
+        // None linked, or switched off.
+        let Ok(linked) = host::account("xiaomi_cloud") else { return };
+        let devices = linked["devices"].as_object().into_iter().flatten();
+        account.keys = devices.filter_map(|(_, d)| Some((address_of(d["mac"].as_str()?)?, key_of(d["beaconkey"].as_str()?)?))).collect();
     }
 
     /// The formats told by the name of the sensor and the data of its manufacturer.
@@ -187,7 +231,7 @@ impl Driver for Bluetooth {
         }
         let mut keys = HashMap::new();
         for one in listed(secret["sensor_keys"].as_str()) {
-            let read = one.split_once('=').and_then(|(a, k)| Some((address_of(a.trim())?, bytes_of(k.trim()).map(Key::Full).or_else(|| bytes_of(k.trim()).map(Key::Short))?)));
+            let read = one.split_once('=').and_then(|(a, k)| Some((address_of(a.trim())?, key_of(k.trim())?)));
             let (address, key) = read.ok_or_else(|| {
                 Error::Invalid("Bluetooth : clé de capteur non valable (adresse=clé, la clé a 32 caractères de 0 à 9 et de A à F, ou 24 pour les premiers Xiaomi)".into())
             })?;
@@ -196,6 +240,7 @@ impl Driver for Bluetooth {
         Ok(Self {
             api_keys,
             keys,
+            account: RefCell::default(),
             names: RefCell::default(),
             relays: RefCell::new(relays.into_iter().map(|address| Relay { address, line: None, name: None, failed: None }).collect()),
             sensors: RefCell::new(host::store_get(KEPT).map(|k| Sensors::from_bytes(&k)).unwrap_or_default()),
@@ -204,12 +249,14 @@ impl Driver for Bluetooth {
     }
 
     fn describe(&self) -> Result<Described> {
+        self.account_keys();
         self.connect()?;
         let names: Vec<String> = self.relays.borrow().iter().filter(|r| r.line.is_some()).filter_map(|r| r.name.clone()).collect();
         Ok(Described { model: format!("Bluetooth · {}", names.join(", ")), firmware: None, devices: self.sensors.borrow().devices(), identity: None })
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
+        self.account_keys();
         self.connect()?;
         self.keep();
         Ok(self.sensors.borrow().states(host::now()))

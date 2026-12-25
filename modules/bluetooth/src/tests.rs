@@ -679,3 +679,36 @@ fn the_sensors_of_the_other_makers_become_devices() {
     assert_eq!(states["a4c1380283f4/locked"]["text"], "A4:C1:38:02:83:F4");
     assert_eq!(testing::presses(), [(s("f82441c5988b"), 1, s("single"))]);
 }
+
+#[test]
+fn the_keys_of_xiaomi_sensors_come_from_the_account() {
+    let b = opened(json!({}));
+    let say = |from: &str, data: &str| b.on_message(1, &heard(&[(address(from), service(0xfe95, &hex(data)))])).unwrap();
+    // A knob encrypted, and a thermometer in clear although the account has a key for it.
+    let (knob, thermometer) = ("F8:24:41:C5:98:8B", "58:2D:34:3B:2E:BF");
+    let clear = "5020aa01a3bf2e3b342d580d1004b40095020a10013b";
+    say(knob, "5830b603d28b98c54124f8c3491476757e00000099");
+    assert!(b.read().unwrap()[0].1.contains_key("text"), "it waits for its key");
+    testing::account(
+        "xiaomi_cloud",
+        &json!({"devices": {
+            "blt.3.a": {"mac": knob, "beaconkey": "b853075158487ca39a5b5ea9"},
+            "blt.3.b": {"mac": thermometer, "beaconkey": "e9ea895fac7cca6d30532432a516f3a8"},
+            "blt.3.c": {"mac": null, "beaconkey": null},
+            "123": {"mac": "AA:BB:CC:00:11:22", "token": "t"}
+        }}),
+    );
+    // The account linked meanwhile is read within a minute.
+    testing::set_now(1_000_061);
+    b.read().unwrap();
+    say(knob, "5830b603d28b98c54124f8c3491476757e00000099");
+    say(thermometer, clear);
+    assert_eq!(testing::presses(), [("f82441c5988b".to_string(), 1, "single".to_string())]);
+    let states = testing::check(&b, MANIFEST);
+    assert_eq!(states["582d343b2ebf"]["temperature"], 18.0);
+    assert!(!states.contains_key("f82441c5988b/locked"));
+    // Once a sensor has spoken encrypted, someone else cannot speak for it in clear.
+    let said = |from: &str, data: &str| b.understand(&relay::Advert { address: address(from), data: service(0xfe95, &hex(data)) }).map(|(h, _)| h);
+    assert_eq!(said(knob, "5030b603d38b98c54124f8011003000000"), Some(Heard::Unsafe(address(knob))));
+    assert!(!b.diagnostic().unwrap().to_string().contains("b8530751"), "no key in the diagnostic");
+}

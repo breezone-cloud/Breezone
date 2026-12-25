@@ -1,6 +1,6 @@
 {
   "id": "bluetooth",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "name": {"en": "Bluetooth", "es": "Bluetooth", "fr": "Bluetooth"},
   "description": {
     "en": "Bluetooth sensors (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, BTHome format), heard by a relay on the local network: an ESP32 running ESPHome or a Shelly",
@@ -8,7 +8,7 @@
     "fr": "Capteurs Bluetooth (Shelly BLU, Xiaomi Mijia, Govee, Inkbird, ThermoPro, format BTHome), entendus par un relais du réseau local : un ESP32 sous ESPHome ou un Shelly"
   },
   "roles": ["driver"],
-  "requires": {"api": "^1.2"},
+  "requires": {"api": "^1.2", "accounts": ["xiaomi_cloud"]},
   "provides": {
     "traits": [
       "environment.sensor@1.0",
@@ -35,7 +35,7 @@
   "config": [
     {"name": "host", "type": "string", "label": {"en": "Address of the relay: ESP32 running ESPHome or Shelly (several: separated by commas)", "es": "Dirección del relé: ESP32 con ESPHome o Shelly (varios: separados por comas)", "fr": "Adresse du relais : ESP32 sous ESPHome ou Shelly (plusieurs : séparées par des virgules)"}},
     {"name": "key", "type": "password", "optional": true, "label": {"en": "API encryption key of the ESPHome relay (several: separated by commas)", "es": "Clave de cifrado de la API del relé ESPHome (varias: separadas por comas)", "fr": "Clé de chiffrement de l'API du relais ESPHome (plusieurs : séparées par des virgules)"}},
-    {"name": "sensor_keys", "type": "password", "optional": true, "label": {"en": "Keys of the encrypted sensors: address=key, separated by commas", "es": "Claves de los sensores cifrados: dirección=clave, separadas por comas", "fr": "Clés des capteurs chiffrés : adresse=clé, séparées par des virgules"}}
+    {"name": "sensor_keys", "type": "password", "optional": true, "label": {"en": "Keys of the encrypted sensors: address=key, separated by commas (not needed for Xiaomi with its account)", "es": "Claves de los sensores cifrados: dirección=clave, separadas por comas (no hace falta para Xiaomi con su cuenta)", "fr": "Clés des capteurs chiffrés : adresse=clé, séparées par des virgules (inutile pour Xiaomi avec son compte)"}}
   ],
   "permissions": {"network": {"lan": true}},
   "read_every_s": 10,

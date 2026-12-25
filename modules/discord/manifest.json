@@ -1,0 +1,50 @@
+{
+  "id": "discord",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Discord",
+    "es": "Discord",
+    "fr": "Discord"
+  },
+  "description": {
+    "en": "The notifications of the automations in a Discord channel",
+    "es": "Las notificaciones de las automatizaciones en un canal de Discord",
+    "fr": "Les notifications des automatismes dans un salon Discord"
+  },
+  "roles": [
+    "account",
+    "service"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "services": [
+      "notify@1.0"
+    ]
+  },
+  "config": [
+    {
+      "name": "webhook",
+      "type": "password",
+      "label": {
+        "en": "Webhook URL",
+        "es": "URL del webhook",
+        "fr": "URL du webhook"
+      },
+      "help": {
+        "en": "In Discord: the settings of the channel, Integrations, Webhooks, “New Webhook”, then “Copy Webhook URL”.",
+        "es": "En Discord: los ajustes del canal, Integraciones, Webhooks, «Nuevo webhook», y «Copiar URL».",
+        "fr": "Dans Discord : les paramètres du salon, Intégrations, Webhooks, « Nouveau webhook », puis « Copier l'URL »."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "discord.com"
+      ]
+    }
+  }
+}

@@ -354,6 +354,11 @@ pub struct Sensors {
 }
 
 impl Sensors {
+    /// Whether a sensor waits for its key.
+    pub fn waiting(&self) -> bool {
+        self.all.values().any(|s| s.locked)
+    }
+
     /// Takes in what was heard: whether something changed, and the presses (reference, button,
     /// press).
     pub fn hear(&mut self, heard: Heard, name: Option<String>, now: i64) -> (bool, Vec<(String, u32, &'static str)>) {

@@ -1,0 +1,55 @@
+{
+  "id": "iopool",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "iopool",
+    "es": "iopool",
+    "fr": "iopool"
+  },
+  "description": {
+    "en": "iopool pool analysers, through their official API: temperature, pH, redox, advised filtration time",
+    "es": "Los analizadores de piscina iopool, por su API oficial: temperatura, pH, redox, duración de filtración aconsejada",
+    "fr": "Les analyseurs de piscine iopool, par leur API officielle : température, pH, redox, durée de filtration conseillée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "iopool EcO, EcO Start"
+  ],
+  "config": [
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave API",
+        "fr": "Clé API"
+      },
+      "help": {
+        "en": "In the iopool app: More, Settings, API key.",
+        "es": "En la aplicación iopool: Más, Ajustes, Clave API.",
+        "fr": "Dans l'application iopool : Plus, Réglages, Clé API."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.iopool.com"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true
+}

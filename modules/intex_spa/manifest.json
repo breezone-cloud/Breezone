@@ -1,0 +1,47 @@
+{
+  "id": "intex_spa",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Spa Intex",
+    "es": "Spa Intex",
+    "fr": "Spa Intex"
+  },
+  "description": {
+    "en": "Intex PureSpa inflatable spas with Wi-Fi, on the local network: heating, setpoint, filter, bubbles, jets and sanitizer",
+    "es": "Los spas hinchables Intex PureSpa con Wi-Fi, en la red local: calefacción, consigna, filtración, burbujas, chorros y desinfección",
+    "fr": "Les spas gonflables Intex PureSpa avec Wi-Fi, sur le réseau local : chauffage, consigne, filtration, bulles, jets et désinfection"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.0",
+      "generic.switch@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Intex PureSpa avec Wi-Fi"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address",
+        "es": "Dirección IP",
+        "fr": "Adresse IP"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 20
+}

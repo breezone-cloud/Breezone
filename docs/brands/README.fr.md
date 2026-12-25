@@ -12,6 +12,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 |---|---|---|
 | [Airzone](airzone.fr.md) | réseau local et compte cloud | ✅ |
 | [Daikin](daikin.fr.md) | réseau local et compte cloud | 🔜 |
+| [Duco](duco.fr.md) | réseau local | 🔜 |
 | [Dyson](dyson.fr.md) | réseau local | 🔜 |
 | [Google Nest](nest.fr.md) | compte cloud | 🔜 |
 | [Gree](gree.fr.md) | réseau local | 🔜 |
@@ -32,9 +33,11 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [Anker SOLIX](anker.fr.md) | réseau local et compte cloud | ✅ 🟡 |
+| [Compteurs DSMR (port P1)](dsmr.fr.md) | réseau local | 🔜 |
 | [Deye](deye.fr.md) | réseau local | 🟡 |
 | [Enphase](enphase.fr.md) | réseau local | 🔜 |
 | [Fronius](fronius.fr.md) | réseau local | 🔜 |
+| [GoodWe](goodwe.fr.md) | réseau local | 🔜 |
 | [HomeWizard](homewizard.fr.md) | réseau local | 🔜 |
 | [Hoymiles](hoymiles.fr.md) | réseau local | ✅ 🟡 |
 | [Shelly](shelly.fr.md) | réseau local | ✅ 🟡 🔜 |
@@ -45,6 +48,9 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 
 | Marque | Connexion | État |
 |---|---|---|
+| [evcc](evcc.fr.md) | réseau local | 🔜 |
+| [go-e](goecharger.fr.md) | réseau local | 🔜 |
+| [KEBA](keba.fr.md) | réseau local | 🔜 |
 | [Tesla Wall Connector](tesla.fr.md) | réseau local | 🔜 |
 | [V2C](v2c.fr.md) | réseau local | ✅ |
 
@@ -57,7 +63,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [LIFX](lifx.fr.md) | réseau local | 🔜 |
 | [Magic Home](magichome.fr.md) | réseau local | 🔜 |
 | [Nanoleaf](nanoleaf.fr.md) | réseau local | 🔜 |
-| [Philips Hue](hue.fr.md) | réseau local | ✅ 🟡 |
+| [Philips Hue](hue.fr.md) | réseau local | ✅ 🟡 🔜 |
 | [Twinkly](twinkly.fr.md) | réseau local | 🔜 |
 | [WiZ](wiz.fr.md) | réseau local | 🔜 |
 | [WLED](wled.fr.md) | réseau local | 🔜 |
@@ -71,6 +77,7 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | [Bond](bond.fr.md) | réseau local | 🔜 |
 | [Broadlink](broadlink.fr.md) | réseau local | 🔜 |
 | [FRITZ!](fritzbox.fr.md) | réseau local | 🔜 |
+| [Hunter Hydrawise](hydrawise.fr.md) | compte cloud | 🔜 |
 | [Meross](meross.fr.md) | réseau local et compte cloud | 🔜 |
 | [Rain Bird](rainbird.fr.md) | réseau local | 🔜 |
 | [Sonoff · eWeLink](sonoff.fr.md) | réseau local et compte cloud | 🔜 |
@@ -85,8 +92,10 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Marque | Connexion | État |
 |---|---|---|
 | [Delta Dore Tydom](deltadore.fr.md) | réseau local et compte cloud | ✅ 🟡 |
+| [ESPSomfy RTS](espsomfy.fr.md) | réseau local | 🔜 |
 | [Nuki](nuki.fr.md) | réseau local | 🔜 |
 | [Somfy · Rexel (Overkiz)](somfy.fr.md) | réseau local | 🟡 🔜 |
+| [Tedee](tedee.fr.md) | réseau local | 🔜 |
 | [VELUX](velux.fr.md) | réseau local | ✅ |
 
 ## TV et audio
@@ -95,22 +104,29 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 |---|---|---|
 | [Android TV · Google TV](androidtv.fr.md) | réseau local | 🔜 |
 | [Apple TV](appletv.fr.md) | réseau local | 🔜 |
+| [Bluesound · BluOS](bluesound.fr.md) | réseau local | 🔜 |
 | [Bose SoundTouch](soundtouch.fr.md) | réseau local | 🔜 |
 | [Amazon Echo](amazon-echo.fr.md) | compte cloud | 🔜 |
 | [Denon · Marantz · HEOS](denon.fr.md) | réseau local | 🔜 |
+| [Devialet](devialet.fr.md) | réseau local | 🔜 |
 | [DLNA · UPnP](dlna.fr.md) | réseau local | 🔜 |
 | [Fire TV](fire-tv.fr.md) | réseau local | 🔜 |
 | [Google Cast](google-cast.fr.md) | réseau local | 🔜 |
+| [Jellyfin · Emby](jellyfin.fr.md) | réseau local | 🔜 |
+| [Kodi](kodi.fr.md) | réseau local | 🔜 |
 | [LG](lg.fr.md) | réseau local et compte cloud | 🔜 |
+| [Onkyo · Pioneer · Integra](onkyo.fr.md) | réseau local | 🔜 |
 | [Roku](roku.fr.md) | réseau local | 🔜 |
 | [Samsung TV](samsung.fr.md) | réseau local | ✅ 🔜 |
 | [Sonos](sonos.fr.md) | réseau local | ✅ 🟡 |
+| [WiiM · LinkPlay](linkplay.fr.md) | réseau local | 🔜 |
 | [Yamaha MusicCast](yamaha.fr.md) | réseau local | 🔜 |
 
 ## Caméras
 
 | Marque | Connexion | État |
 |---|---|---|
+| [DoorBird](doorbird.fr.md) | réseau local | 🔜 |
 | [EZVIZ](ezviz.fr.md) | compte cloud | 🟡 |
 | [Hikvision](hikvision.fr.md) | réseau local | 🔜 |
 | [IP cameras (generic)](camera.fr.md) | réseau local | ✅ 🟡 |
@@ -132,7 +148,11 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 
 | Marque | Connexion | État |
 |---|---|---|
+| [Airthings](airthings.fr.md) | compte cloud | 🔜 |
 | [Ecowitt](ecowitt.fr.md) | réseau local | 🔜 |
+| [Flipr](flipr.fr.md) | compte cloud | 🔜 |
+| [iopool](iopool.fr.md) | compte cloud | 🔜 |
+| [Spa Intex](intex.fr.md) | réseau local | 🔜 |
 | [Synology](synology.fr.md) | réseau local | 🔜 |
 
 ## Vie de la maison
@@ -140,7 +160,11 @@ Légende : ✅ validé · 🟡 probablement pris en charge · 🔜 à venir. *Lo
 | Service | Connexion | État |
 |---|---|---|
 | [Agendas](calendars.fr.md) | adresse de l'agenda ou compte CalDAV | 🔜 |
+| [Discord](discord.fr.md) | webhook d'un salon | 🔜 |
+| [Free Mobile](free-mobile.fr.md) | ligne Free Mobile | 🔜 |
 | [Jours fériés et vacances scolaires](holidays.fr.md) | internet, sans compte | 🔜 |
+| [ntfy](ntfy.fr.md) | ntfy.sh ou votre serveur | 🔜 |
+| [Pushover](pushover.fr.md) | compte Pushover | 🔜 |
 | [Telegram](telegram.fr.md) | votre propre bot | 🔜 |
 
 ## Protocoles et passerelles

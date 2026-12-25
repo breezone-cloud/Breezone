@@ -689,7 +689,7 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     title: "Xiaomi",
     icon: Plug,
     description: t(
-      "Le compte de l'application Mi Home (Xiaomi Home), seulement pour le jeton de vos prises, lumières, ventilateurs, purificateurs et rideaux Xiaomi en Wi-Fi, leur adresse et le nom que vous leur avez donné. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud."
+      "Le compte de l'application Mi Home (Xiaomi Home), seulement pour le jeton de vos prises, lumières, ventilateurs, purificateurs et rideaux Xiaomi en Wi-Fi, leur adresse et le nom que vous leur avez donné. Il donne aussi la clé des capteurs Bluetooth. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud."
     ),
     steps: [
       t(
@@ -699,7 +699,7 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
         "Si Xiaomi envoie un code par e-mail, saisissez-le puis connectez à nouveau."
       ),
       t(
-        "Ajoutez ensuite les appareils dans Modules (Xiaomi) : la recherche sur le réseau les trouve. Les capteurs Bluetooth et Zigbee, sans adresse sur le réseau, ne sont pas encore pris en charge."
+        "Ajoutez ensuite les appareils dans Modules (Xiaomi) : la recherche sur le réseau les trouve. Les capteurs Bluetooth passent par le module Bluetooth, qui trouve leur clé dans ce compte ; après l'ajout d'un nouveau capteur dans Mi Home, testez à nouveau le compte."
       ),
     ],
     link: { url: "https://home.mi.com", label: "home.mi.com" },

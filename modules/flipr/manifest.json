@@ -1,0 +1,62 @@
+{
+  "id": "flipr",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Flipr",
+    "es": "Flipr",
+    "fr": "Flipr"
+  },
+  "description": {
+    "en": "Flipr pool analysers and their Hub socket, through the online service: temperature, pH, chlorine, redox, pump",
+    "es": "Los analizadores de piscina Flipr y su enchufe Hub, por el servicio en línea: temperatura, pH, cloro, redox, bomba",
+    "fr": "Les analyseurs de piscine Flipr et leur prise Hub, par le service en ligne : température, pH, chlore, redox, pompe"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Flipr Start, Start Max, AnalysR",
+    "Flipr Hub"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "Account e-mail",
+        "es": "Correo de la cuenta",
+        "fr": "E-mail du compte"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "apis.goflipr.com"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true
+}

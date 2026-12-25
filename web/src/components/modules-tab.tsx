@@ -1064,7 +1064,7 @@ const DRIVER: Record<
     ),
     writes: t("rien : ces capteurs ne se commandent pas"),
     note: t(
-      "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici. Celle d'un capteur Xiaomi est dans le compte Xiaomi."
+      "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici. Celle d'un capteur Xiaomi vient du compte Xiaomi, une fois relié."
     ),
   },
   tasmota: {
@@ -1932,7 +1932,7 @@ const DRIVER: Record<
       "marche et arrêt, intensité, blanc et couleur, vitesse, mode et oscillation, position et arrêt des rideaux"
     ),
     note: t(
-      "Appareils Xiaomi en Wi-Fi qui suivent la spécification MIoT (la plupart depuis 2019). Les capteurs Bluetooth et Zigbee passent par une passerelle et viendront ensuite ; les lumières Yeelight ont aussi leur propre module."
+      "Appareils Xiaomi en Wi-Fi qui suivent la spécification MIoT (la plupart depuis 2019). Les capteurs Bluetooth passent par le module Bluetooth ; les lumières Yeelight ont aussi leur propre module."
     ),
   },
   govee: {
@@ -2211,6 +2211,296 @@ const DRIVER: Record<
     writes: t("rien : lecture seule"),
     note: t(
       "Ses panneaux (puissance, inclinaison, orientation) se règlent ici ; la prévision est faite pour la ville de l'installation."
+    ),
+  },
+  kodi: {
+    icon: Tv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale de Kodi (HTTP) : sans compte"),
+    every: t("toutes les 10 s"),
+    reads: t("ce qui est lu, lecture ou pause, volume, son coupé"),
+    writes: t(
+      "volume, son coupé, lecture et pause, touches de la télécommande"
+    ),
+    note: t(
+      "Dans Kodi, autorisez d'abord le contrôle à distance via HTTP (Paramètres › Services › Contrôle). Breezone n'allume ni n'éteint la machine de Kodi."
+    ),
+  },
+  jellyfin: {
+    icon: Tv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API de votre serveur Jellyfin ou Emby, avec une clé API"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "les lecteurs connectés au serveur : ce qui est lu, lecture ou pause, volume"
+    ),
+    writes: t(
+      "volume, son coupé, lecture et pause, touches de la télécommande"
+    ),
+    note: t(
+      "Un lecteur n'est commandé que si son application est ouverte et accepte le contrôle à distance."
+    ),
+  },
+  bluesound: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale de BluOS : sans compte"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, pochette, position"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, position, préréglages et entrées"
+    ),
+  },
+  linkplay: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale du lecteur (HTTP) : sans compte"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, position"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, position, préréglages et entrées"
+    ),
+  },
+  devialet: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API locale des enceintes Devialet (IP Control) : sans compte"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "lecture ou pause, volume, son coupé, titre, artiste, album, pochette"
+    ),
+    writes: t(
+      "lecture et pause, volume, son coupé, morceau suivant et précédent, source"
+    ),
+  },
+  onkyo: {
+    icon: Speaker,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Protocole local eISCP de l'ampli : sans compte"),
+    every: t("toutes les 20 s"),
+    reads: t("marche, volume, son coupé et entrée de chaque zone"),
+    writes: t(
+      "allumer et mettre en veille, volume, son coupé, entrée, zone par zone"
+    ),
+    note: t(
+      "Pour l'allumer depuis Breezone, activez la veille réseau dans les réglages de l'ampli."
+    ),
+  },
+  huesyncbox: {
+    icon: Tv,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale du boîtier, appairé avec son bouton"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "marche, synchronisation, mode, intensité, luminosité, entrée HDMI"
+    ),
+    writes: t(
+      "synchroniser les lumières ou non, mode, intensité, luminosité, entrée"
+    ),
+  },
+  goecharger: {
+    icon: PlugZap,
+    tone: "bg-success/15 text-success",
+    connection: t("API HTTP locale de la borne go-e : sans compte"),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "branché, en charge, puissance, énergie de la session et totale, intensité"
+    ),
+    writes: t("démarrer et arrêter la charge, intensité maximale"),
+    note: t(
+      "Activez d'abord « HTTP API v2 locale » dans l'application go-e (Internet, Paramètres avancés)."
+    ),
+  },
+  keba: {
+    icon: PlugZap,
+    tone: "bg-success/15 text-success",
+    connection: t("Protocole local UDP de la borne : sans compte"),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "branché, en charge, puissance, énergie de la session et totale, intensité"
+    ),
+    writes: t("démarrer et arrêter la charge, intensité maximale"),
+    note: t(
+      "L'interrupteur DSW1.3 de la borne doit être sur ON : il active ses fonctions UDP. Une borne à badge attend encore son badge."
+    ),
+  },
+  evcc: {
+    icon: PlugZap,
+    tone: "bg-success/15 text-success",
+    connection: t("API locale de votre serveur evcc"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "ses bornes et leur mode de charge, la production solaire, le réseau et la batterie"
+    ),
+    writes: t(
+      "démarrer et arrêter la charge, mode, intensité maximale, limite de charge du véhicule"
+    ),
+    note: t(
+      "Ne connectez pas aussi à Breezone les compteurs et les bornes qu'evcc mesure déjà : ils compteraient deux fois."
+    ),
+  },
+  goodwe: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Protocole local de l'onduleur (UDP 8899) : sans compte"),
+    every: t("toutes les 15 s"),
+    reads: t("production solaire, réseau, batterie et son niveau, énergies"),
+    writes: t("rien : lecture seule"),
+  },
+  dsmr: {
+    icon: Gauge,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Lecteur réseau du port P1 du compteur (SlimmeLezer, ser2net), en TCP"
+    ),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "puissance consommée et injectée, énergie prise et rendue, phases, gaz et eau"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour les compteurs néerlandais, belges et luxembourgeois. Le port P1 doit parfois être ouvert auprès du gestionnaire du réseau."
+    ),
+  },
+  solcast: {
+    icon: CloudSun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Service en ligne Solcast, avec la clé de votre compte"),
+    every: t(
+      "selon la limite de demandes par jour du compte (10 pour un compte gratuit)"
+    ),
+    reads: t(
+      "puissance prévue maintenant, production prévue aujourd'hui, restant à produire et demain"
+    ),
+    writes: t("rien : lecture seule"),
+  },
+  tibber: {
+    icon: Zap,
+    tone: "bg-warning/15 text-warning",
+    connection: t("API de Tibber, avec le jeton de votre compte"),
+    every: t("en direct pour la puissance ; les prix, chaque jour"),
+    reads: t(
+      "prix de votre contrat ; avec un Tibber Pulse, puissance de la maison"
+    ),
+    writes: t("rien : lecture seule"),
+  },
+  espsomfy: {
+    icon: Blinds,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale du boîtier ESPSomfy RTS : sans compte"),
+    every: t("toutes les 5 s"),
+    reads: t(
+      "position des volets, stores et portails, inclinaison des lames, groupes"
+    ),
+    writes: t("ouvrir, fermer, arrêter, position, inclinaison"),
+    note: t(
+      "Les moteurs RTS ne répondent pas : la position est calculée par le boîtier, d'après les durées réglées dans son interface."
+    ),
+  },
+  duco: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale de la Connectivity Board 2 de la VMC : sans compte"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "mode de ventilation, débit, CO₂, humidité et température des pièces"
+    ),
+    writes: t("mode de ventilation"),
+  },
+  tedee: {
+    icon: KeyRound,
+    tone: "bg-primary/15 text-primary",
+    connection: t("API locale du pont Tedee, avec son jeton"),
+    every: t("toutes les 10 s"),
+    reads: t("verrouillée ou non, porte ouverte ou fermée, batterie"),
+    writes: t("verrouiller, déverrouiller, ouvrir la porte"),
+    note: t(
+      "Il faut un pont Tedee Bridge : une serrure seule ne parle qu'en Bluetooth."
+    ),
+  },
+  doorbird: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API locale du visiophone, avec un utilisateur créé dans son application"
+    ),
+    every: t("sonnerie et mouvement en temps réel, le reste toutes les 30 s"),
+    reads: t("sonnerie, mouvement, image, direct vidéo"),
+    writes: t("ouvrir la porte, allumer l'éclairage de nuit"),
+  },
+  intex_spa: {
+    icon: Thermometer,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Protocole local du spa (Wi-Fi) : sans compte"),
+    every: t("toutes les 20 s"),
+    reads: t(
+      "température de l'eau, consigne, chauffage, filtration, bulles, jets, désinfection, code d'erreur"
+    ),
+    writes: t(
+      "marche, consigne, chauffage, filtration, bulles, jets, désinfection"
+    ),
+  },
+  airthings: {
+    icon: Gauge,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API officielle d'Airthings, avec un client API de votre compte"
+    ),
+    every: t("toutes les 5 min"),
+    reads: t(
+      "radon, CO₂, COV, particules, température, humidité, pression, bruit, batterie"
+    ),
+    writes: t("rien : lecture seule"),
+  },
+  hydrawise: {
+    icon: Sprout,
+    tone: "bg-success/15 text-success",
+    connection: t("API officielle d'Hydrawise, avec la clé du compte"),
+    every: t("toutes les minutes"),
+    reads: t("zones et arrosage en cours"),
+    writes: t("arroser une zone, arrêter l'arrosage"),
+    note: t(
+      "Une zone allumée s'arrête seule après la durée réglée (15 minutes sinon). « Allumer toutes les prises » n'arrose jamais."
+    ),
+  },
+  flipr: {
+    icon: Thermometer,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Cloud de Flipr, avec le compte de son application"),
+    every: t("toutes les 5 min"),
+    reads: t(
+      "température de l'eau, pH, chlore, redox, batterie ; état et mode de la prise Hub"
+    ),
+    writes: t("allumer et éteindre la prise Hub, son mode"),
+    note: t("L'analyseur ne mesure l'eau que quelques fois par jour."),
+  },
+  iopool: {
+    icon: Thermometer,
+    tone: "bg-cool/15 text-cool",
+    connection: t("API officielle d'iopool, avec la clé de son application"),
+    every: t("toutes les 5 min"),
+    reads: t(
+      "température de l'eau, pH, redox, durée de filtration conseillée, action à faire"
+    ),
+    writes: t("rien : lecture seule"),
+  },
+  meteo_france: {
+    icon: CloudSun,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Service en ligne de Météo-France, sans compte"),
+    every: t("toutes les 5 min"),
+    reads: t("pluie dans l'heure, vigilance du département"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "En France seulement. La pluie dans l'heure ne couvre pas tout le territoire."
     ),
   },
 }

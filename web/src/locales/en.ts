@@ -82,8 +82,8 @@ const en: Record<string, string> = {
     "temperature, humidity, opening, motion, presence, leak, smoke, buttons, power, soil moisture, meat probes, weight and other measures",
   "rien : ces capteurs ne se commandent pas":
     "nothing: these sensors take no command",
-  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici. Celle d'un capteur Xiaomi est dans le compte Xiaomi.":
-    "ESPHome: add “bluetooth_proxy:” to the configuration of the ESP32. Shelly (2nd generation or later): turn its Bluetooth on, Breezone puts a small script on it. An encrypted sensor shows up with its address, to give its key here. That of a Xiaomi sensor is in the Xiaomi account.",
+  "ESPHome : ajoutez « bluetooth_proxy: » à la configuration de l'ESP32. Shelly (2e génération ou plus) : activez son Bluetooth, Breezone y met un petit script. Un capteur chiffré s'affiche avec son adresse, pour donner sa clé ici. Celle d'un capteur Xiaomi vient du compte Xiaomi, une fois relié.":
+    "ESPHome: add “bluetooth_proxy:” to the configuration of the ESP32. Shelly (2nd generation or later): turn its Bluetooth on, Breezone puts a small script on it. An encrypted sensor shows up with its address, to give its key here. That of a Xiaomi sensor comes from the Xiaomi account, once linked.",
   "Le compte Amazon des enceintes Echo. Breezone ne garde pas le mot de passe.":
     "The Amazon account of the Echo speakers. Breezone does not keep the password.",
   "Dans le compte Amazon, activez la validation en deux étapes avec une application d'authentification.":
@@ -3864,14 +3864,14 @@ const en: Record<string, string> = {
     "picture of each camera, online or not, motion and what was seen (person, vehicle, animal, package), doorbell rings; floodlight detectors; doors and windows, motion, temperature, humidity, light and leaks of the sensors",
   "Créez la clé dans UniFi OS › Paramètres › Control Plane › Intégrations (Protect 5.3 ou plus). Le direct vidéo viendra plus tard ; un coup de sonnette sert dans les automatismes comme l'appui d'un bouton.":
     "Make the key in UniFi OS › Settings › Control Plane › Integrations (Protect 5.3 or later). Live video will come later; a doorbell ring works in automations like a button press.",
-  "Le compte de l'application Mi Home (Xiaomi Home), seulement pour le jeton de vos prises, lumières, ventilateurs, purificateurs et rideaux Xiaomi en Wi-Fi, leur adresse et le nom que vous leur avez donné. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud.":
-    "The account of the Mi Home (Xiaomi Home) app, only for the token of your Xiaomi Wi-Fi plugs, lights, fans, purifiers and curtains, their address and the names you gave them. Breezone does not keep the password, then drives the devices locally, without the cloud.",
+  "Le compte de l'application Mi Home (Xiaomi Home), seulement pour le jeton de vos prises, lumières, ventilateurs, purificateurs et rideaux Xiaomi en Wi-Fi, leur adresse et le nom que vous leur avez donné. Il donne aussi la clé des capteurs Bluetooth. Breezone ne garde pas le mot de passe, puis pilote les appareils en local, sans le cloud.":
+    "The account of the Mi Home (Xiaomi Home) app, only for the token of your Xiaomi Wi-Fi plugs, lights, fans, purifiers and curtains, their address and the names you gave them. It also gives the key of the Bluetooth sensors. Breezone does not keep the password, then drives the devices locally, without the cloud.",
   "Connectez ici le compte de l'application Mi Home (e-mail, téléphone ou identifiant Xiaomi, et mot de passe).":
     "Connect the account of the Mi Home app here (e-mail, phone or Xiaomi ID, and password).",
   "Si Xiaomi envoie un code par e-mail, saisissez-le puis connectez à nouveau.":
     "If Xiaomi sends a code by e-mail, enter it and connect again.",
-  "Ajoutez ensuite les appareils dans Modules (Xiaomi) : la recherche sur le réseau les trouve. Les capteurs Bluetooth et Zigbee, sans adresse sur le réseau, ne sont pas encore pris en charge.":
-    "Then add the devices in Modules (Xiaomi): the network search finds them. Bluetooth and Zigbee sensors, which have no address on the network, are not supported yet.",
+  "Ajoutez ensuite les appareils dans Modules (Xiaomi) : la recherche sur le réseau les trouve. Les capteurs Bluetooth passent par le module Bluetooth, qui trouve leur clé dans ce compte ; après l'ajout d'un nouveau capteur dans Mi Home, testez à nouveau le compte.":
+    "Then add the devices in Modules (Xiaomi): the network search finds them. Bluetooth sensors go through the Bluetooth module, which finds their key in this account; after adding a new sensor in Mi Home, test the account again.",
   "E-mail, téléphone ou identifiant Xiaomi": "E-mail, phone or Xiaomi ID",
   "Serveur de l'appli (de, i2, us, ru, sg, cn, tw, in) : vide pour tous les essayer":
     "Server of the app (de, i2, us, ru, sg, cn, tw, in): empty to try them all",
@@ -3885,8 +3885,8 @@ const en: Record<string, string> = {
     "on and off, power of the plugs that measure it, brightness, white and colour of the lights, speed, mode and oscillation of the fans and purifiers, position of the curtains, temperature, humidity, CO₂ and PM2.5",
   "marche et arrêt, intensité, blanc et couleur, vitesse, mode et oscillation, position et arrêt des rideaux":
     "on and off, brightness, white and colour, speed, mode and oscillation, position and stop of the curtains",
-  "Appareils Xiaomi en Wi-Fi qui suivent la spécification MIoT (la plupart depuis 2019). Les capteurs Bluetooth et Zigbee passent par une passerelle et viendront ensuite ; les lumières Yeelight ont aussi leur propre module.":
-    "Xiaomi Wi-Fi devices that follow the MIoT specification (most since 2019). Bluetooth and Zigbee sensors go through a gateway and will come later; Yeelight lights also have their own module.",
+  "Appareils Xiaomi en Wi-Fi qui suivent la spécification MIoT (la plupart depuis 2019). Les capteurs Bluetooth passent par le module Bluetooth ; les lumières Yeelight ont aussi leur propre module.":
+    "Xiaomi Wi-Fi devices that follow the MIoT specification (most since 2019). Bluetooth sensors go through the Bluetooth module; Yeelight lights also have their own module.",
   "L'électroménager Bosch, Siemens, Neff, Gaggenau et Constructa relié à l'application Home Connect : état et temps restant, porte, programmes à lancer, et la fin d'un programme pour les automatismes.":
     "The Bosch, Siemens, Neff, Gaggenau and Constructa appliances linked to the Home Connect app: state and time left, door, programs to start, and the end of a program for automations.",
   "Sur developer.home-connect.com, créez un compte développeur avec l'e-mail du compte Home Connect, puis une application (« Register Application ») : type « Authorization Code Grant Flow », adresse de retour https://localhost/breezone.":
@@ -4761,6 +4761,148 @@ const en: Record<string, string> = {
     "wake and standby, app to open, remote keys",
   "Pour un état sûr, l'application en cours et les touches de volume, activez le débogage ADB (Paramètres › Ma Fire TV › Options pour les développeurs), puis répondez « Toujours autoriser » à la question affichée une seule fois sur le téléviseur. Sans lui, un Fire TV allumé avec sa télécommande peut rester affiché en veille.":
     "For a sure state, the current app and the volume keys, turn on ADB debugging (Settings › My Fire TV › Developer options), then answer “Always allow” to the question shown once on the TV. Without it, a Fire TV turned on with its remote may stay shown in standby.",
+  "API locale de Kodi (HTTP) : sans compte":
+    "Local API of Kodi (HTTP): no account",
+  "Dans Kodi, autorisez d'abord le contrôle à distance via HTTP (Paramètres › Services › Contrôle). Breezone n'allume ni n'éteint la machine de Kodi.":
+    "In Kodi, first allow remote control via HTTP (Settings › Services › Control). Breezone turns the machine of Kodi neither on nor off.",
+  "API de votre serveur Jellyfin ou Emby, avec une clé API":
+    "API of your Jellyfin or Emby server, with an API key",
+  "Un lecteur n'est commandé que si son application est ouverte et accepte le contrôle à distance.":
+    "A player can only be controlled while its app is open and accepts remote control.",
+  "API locale de BluOS : sans compte": "Local API of BluOS: no account",
+  "API locale du lecteur (HTTP) : sans compte":
+    "Local API of the player (HTTP): no account",
+  "API locale des enceintes Devialet (IP Control) : sans compte":
+    "Local API of the Devialet speakers (IP Control): no account",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, source":
+    "play and pause, volume, mute, next and previous track, source",
+  "Protocole local eISCP de l'ampli : sans compte":
+    "Local eISCP protocol of the receiver: no account",
+  "marche, volume, son coupé et entrée de chaque zone":
+    "power, volume, mute and input of each zone",
+  "allumer et mettre en veille, volume, son coupé, entrée, zone par zone":
+    "turn on and put on standby, volume, mute, input, zone by zone",
+  "Pour l'allumer depuis Breezone, activez la veille réseau dans les réglages de l'ampli.":
+    "To turn it on from Breezone, turn on network standby in the settings of the receiver.",
+  "API locale du boîtier, appairé avec son bouton":
+    "Local API of the box, paired with its button",
+  "marche, synchronisation, mode, intensité, luminosité, entrée HDMI":
+    "power, sync, mode, intensity, brightness, HDMI input",
+  "synchroniser les lumières ou non, mode, intensité, luminosité, entrée":
+    "sync the lights or not, mode, intensity, brightness, input",
+  "API HTTP locale de la borne go-e : sans compte":
+    "Local HTTP API of the go-e charger: no account",
+  "branché, en charge, puissance, énergie de la session et totale, intensité":
+    "plugged in, charging, power, energy of the session and in total, current",
+  "démarrer et arrêter la charge, intensité maximale":
+    "start and stop charging, maximum current",
+  "Activez d'abord « HTTP API v2 locale » dans l'application go-e (Internet, Paramètres avancés).":
+    "First turn on “Local HTTP API v2” in the go-e app (Internet, Advanced settings).",
+  "Protocole local UDP de la borne : sans compte":
+    "Local UDP protocol of the charger: no account",
+  "L'interrupteur DSW1.3 de la borne doit être sur ON : il active ses fonctions UDP. Une borne à badge attend encore son badge.":
+    "Switch DSW1.3 of the charger must be on ON: it turns on its UDP functions. A charger with a card still waits for its card.",
+  "API locale de votre serveur evcc": "Local API of your evcc server",
+  "Ne connectez pas aussi à Breezone les compteurs et les bornes qu'evcc mesure déjà : ils compteraient deux fois.":
+    "Do not also connect to Breezone the meters and chargers evcc already measures: they would count twice.",
+  "Protocole local de l'onduleur (UDP 8899) : sans compte":
+    "Local protocol of the inverter (UDP 8899): no account",
+  "production solaire, réseau, batterie et son niveau, énergies":
+    "solar production, grid, battery and its level, energies",
+  "Lecteur réseau du port P1 du compteur (SlimmeLezer, ser2net), en TCP":
+    "Network reader of the P1 port of the meter (SlimmeLezer, ser2net), over TCP",
+  "Pour les compteurs néerlandais, belges et luxembourgeois. Le port P1 doit parfois être ouvert auprès du gestionnaire du réseau.":
+    "For Dutch, Belgian and Luxembourg meters. The P1 port sometimes has to be opened by the network operator.",
+  "Service en ligne Solcast, avec la clé de votre compte":
+    "Solcast online service, with the key of your account",
+  "selon la limite de demandes par jour du compte (10 pour un compte gratuit)":
+    "according to the limit of requests a day of the account (10 for a free one)",
+  "API de Tibber, avec le jeton de votre compte":
+    "API of Tibber, with the token of your account",
+  "en direct pour la puissance ; les prix, chaque jour":
+    "live for the power; the prices, every day",
+  "API locale du boîtier ESPSomfy RTS : sans compte":
+    "Local API of the ESPSomfy RTS controller: no account",
+  "position des volets, stores et portails, inclinaison des lames, groupes":
+    "position of the shutters, blinds and gates, tilt of the slats, groups",
+  "ouvrir, fermer, arrêter, position, inclinaison":
+    "open, close, stop, position, tilt",
+  "Les moteurs RTS ne répondent pas : la position est calculée par le boîtier, d'après les durées réglées dans son interface.":
+    "RTS motors do not answer: the position is worked out by the controller, from the durations set in its own interface.",
+  "API locale de la Connectivity Board 2 de la VMC : sans compte":
+    "Local API of the Connectivity Board 2 of the unit: no account",
+  "mode de ventilation, débit, CO₂, humidité et température des pièces":
+    "ventilation mode, flow, CO₂, humidity and temperature of the rooms",
+  "mode de ventilation": "ventilation mode",
+  "API locale du pont Tedee, avec son jeton":
+    "Local API of the Tedee bridge, with its token",
+  "verrouillée ou non, porte ouverte ou fermée, batterie":
+    "locked or not, door open or closed, battery",
+  "verrouiller, déverrouiller, ouvrir la porte": "lock, unlock, open the door",
+  "Il faut un pont Tedee Bridge : une serrure seule ne parle qu'en Bluetooth.":
+    "A Tedee Bridge is needed: a lock alone only speaks Bluetooth.",
+  "API locale du visiophone, avec un utilisateur créé dans son application":
+    "Local API of the door station, with a user made in its app",
+  "sonnerie et mouvement en temps réel, le reste toutes les 30 s":
+    "ring and motion in real time, the rest every 30 s",
+  "sonnerie, mouvement, image, direct vidéo":
+    "ring, motion, picture, live video",
+  "ouvrir la porte, allumer l'éclairage de nuit":
+    "open the door, turn on the night light",
+  "Protocole local du spa (Wi-Fi) : sans compte":
+    "Local protocol of the spa (Wi-Fi): no account",
+  "température de l'eau, consigne, chauffage, filtration, bulles, jets, désinfection, code d'erreur":
+    "water temperature, setpoint, heating, filter, bubbles, jets, sanitizer, error code",
+  "marche, consigne, chauffage, filtration, bulles, jets, désinfection":
+    "power, setpoint, heating, filter, bubbles, jets, sanitizer",
+  "API officielle d'Airthings, avec un client API de votre compte":
+    "Official API of Airthings, with an API client of your account",
+  "radon, CO₂, COV, particules, température, humidité, pression, bruit, batterie":
+    "radon, CO₂, VOC, particles, temperature, humidity, pressure, noise, battery",
+  "API officielle d'Hydrawise, avec la clé du compte":
+    "Official API of Hydrawise, with the key of the account",
+  "zones et arrosage en cours": "zones and watering in progress",
+  "arroser une zone, arrêter l'arrosage": "water a zone, stop the watering",
+  "Une zone allumée s'arrête seule après la durée réglée (15 minutes sinon). « Allumer toutes les prises » n'arrose jamais.":
+    "A zone turned on stops by itself after the duration set (15 minutes otherwise). “Turn on all the plugs” never waters.",
+  "Cloud de Flipr, avec le compte de son application":
+    "Flipr cloud, with the account of its app",
+  "température de l'eau, pH, chlore, redox, batterie ; état et mode de la prise Hub":
+    "water temperature, pH, chlorine, redox, battery; state and mode of the Hub socket",
+  "allumer et éteindre la prise Hub, son mode":
+    "turn the Hub socket on and off, its mode",
+  "L'analyseur ne mesure l'eau que quelques fois par jour.":
+    "The analyser only measures the water a few times a day.",
+  "API officielle d'iopool, avec la clé de son application":
+    "Official API of iopool, with the key of its app",
+  "température de l'eau, pH, redox, durée de filtration conseillée, action à faire":
+    "water temperature, pH, redox, advised filtration time, action needed",
+  "Service en ligne de Météo-France, sans compte":
+    "Météo-France online service, no account",
+  "pluie dans l'heure, vigilance du département":
+    "rain within the hour, weather warnings of the department",
+  "En France seulement. La pluie dans l'heure ne couvre pas tout le territoire.":
+    "In France only. The rain within the hour does not cover the whole territory.",
+  "ce qui est lu, lecture ou pause, volume, son coupé":
+    "what plays, playing or paused, volume, mute",
+  "volume, son coupé, lecture et pause, touches de la télécommande":
+    "volume, mute, play and pause, keys of the remote control",
+  "les lecteurs connectés au serveur : ce qui est lu, lecture ou pause, volume":
+    "the players connected to the server: what plays, playing or paused, volume",
+  "lecture ou pause, volume, son coupé, titre, artiste, album, position":
+    "playing or paused, volume, mute, title, artist, album, position",
+  "lecture ou pause, volume, son coupé, titre, artiste, album, pochette":
+    "playing or paused, volume, mute, title, artist, album, cover",
+  "lecture et pause, volume, son coupé, morceau suivant et précédent, position, préréglages et entrées":
+    "play and pause, volume, mute, next and previous track, position, presets and inputs",
+  "ses bornes et leur mode de charge, la production solaire, le réseau et la batterie":
+    "its chargers and their charge mode, the solar production, the grid and the battery",
+  "démarrer et arrêter la charge, mode, intensité maximale, limite de charge du véhicule":
+    "start and stop charging, mode, maximum current, charge limit of the vehicle",
+  "puissance consommée et injectée, énergie prise et rendue, phases, gaz et eau":
+    "power drawn and fed in, energy taken and given back, phases, gas and water",
+  "prix de votre contrat ; avec un Tibber Pulse, puissance de la maison":
+    "prices of your contract; with a Tibber Pulse, power of the home",
 }
 
 export default en

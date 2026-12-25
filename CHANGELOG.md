@@ -31,7 +31,20 @@ All notable changes are documented here. The format follows
 - Bluetooth sensors, heard by a relay on the local network: an ESP32 running ESPHome or a Shelly of the 2nd
   generation or later. Shelly BLU, Xiaomi Mijia (and Qingping, Linptech, Yeelight), Govee, Inkbird, ThermoPro and
   the BTHome format (b-parasite, homemade ones), encrypted or not. Temperature, humidity, opening, motion,
-  presence, leak, smoke, buttons, power, plants, meat probes, scales and other measures.
+  presence, leak, smoke, buttons, power, plants, meat probes, scales and other measures. The keys of the
+  encrypted Xiaomi sensors come from the Xiaomi account.
+- Media, on the local network: Kodi, the players of a Jellyfin or Emby server, Bluesound (BluOS), WiiM and other
+  LinkPlay players, Devialet, Onkyo, Pioneer and Integra receivers, Philips Hue Play HDMI Sync Box.
+- Chargers, on the local network: go-e, KEBA KeContact and BMW Wallbox, and the chargers managed by evcc, with their
+  charge mode.
+- Energy: GoodWe inverters, Dutch, Belgian and Luxembourg meters through their P1 port (DSMR), solar forecast of
+  Solcast, prices and live power of Tibber.
+- Somfy RTS shutters, blinds and gates through ESPSomfy RTS, Duco ventilation units, Tedee locks through their bridge,
+  DoorBird door stations, on the local network.
+- Airthings air monitors, Hunter Hydrawise irrigation, Flipr and iopool pool analysers, Intex PureSpa spas.
+- Météo-France: rain within the hour and weather warnings (France).
+- Notifications of the automations through ntfy (ntfy.sh or your own server), Pushover, Discord and, by SMS, Free Mobile.
+- Moving in from another box: the settings of these integrations come along too, when that box keeps them.
 - Automations and scenes: an action that takes a text, such as an announcement, has a field to type it.
 
 ### Fixed

@@ -1,0 +1,84 @@
+{
+  "id": "doorbird",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "DoorBird",
+    "es": "DoorBird",
+    "fr": "DoorBird"
+  },
+  "description": {
+    "en": "DoorBird door stations on the local network: ring, motion, picture, live video, door opening",
+    "es": "Los videoporteros DoorBird en la red local: timbre, movimiento, imagen, vídeo en directo, apertura de la puerta",
+    "fr": "Les visiophones DoorBird sur le réseau local : sonnerie, mouvement, image, direct vidéo, ouverture de la porte"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.14"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.1",
+      "button@1.0",
+      "lock@1.0",
+      "generic.button@1.0"
+    ]
+  },
+  "models": [
+    "DoorBird D10x, D11x, D20x, D21x"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "label": {
+        "en": "User name",
+        "es": "Usuario",
+        "fr": "Utilisateur"
+      },
+      "help": {
+        "en": "A user made in the DoorBird app (Administration), with the “Watch always” and “API operator” permissions.",
+        "es": "Un usuario creado en la aplicación DoorBird (Administración), con los permisos «Ver siempre» y «API».",
+        "fr": "Un utilisateur créé dans l'application DoorBird (Administration), avec les droits « Regarder en permanence » et « API »."
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_axis-video._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "listen",
+    "picture",
+    "live_stream"
+  ],
+  "read_every_s": 30
+}

@@ -598,6 +598,41 @@ requête par minute lit tout le compte ; un ordre envoie l'état complet, rédui
 permet dans le mode choisi (la consigne va à la valeur permise la plus proche). Une clé refusée est
 réessayée au bout d'une heure ; 10 minutes d'arrêt si le service refuse.
 
+**Lecteurs et amplis du réseau local** : `kodi` (`{host, username?, password?}` ; référence `player`, `media.tv@1`),
+`jellyfin` (`{host, api_key}`, Jellyfin ou Emby : un appareil `media.tv@1` par lecteur connecté au serveur, gardé éteint
+quand il n'y est plus), `onkyo` (`{host, steps?}` ; `main`, `zone2`, `zone3`, `media.tv@1`), `bluesound`, `linkplay` et
+`devialet` (`{host}` ; un appareil `media.player@1`, ses préréglages et ses entrées en favoris). `huesyncbox` (`{host}`,
+appairé avec le bouton du boîtier) : `sync` (`generic.switch@1`), `mode`, `intensity` et `input` (`generic.select@1`),
+`brightness` (`generic.number@1`).
+
+**Bornes et compteurs du réseau local** : `goecharger` et `keba` (`{host}` ; `ev.charger@1`, `energy.power@1`,
+`energy.meter@1`), `evcc` (`{host, password?}` ; `lp:{n}` par borne, `lp:{n}:mode` (`generic.select@1` : `off`, `pv`,
+`minpv`, `now`), `lp:{n}:limit` (`generic.number@1`, en %), et `solar`, `grid`, `battery` s'il les mesure ; `start` et
+`stop` passent la borne en `now` et `off`), `goodwe` (`{host}` ; `inverter`, `grid`, `battery`, lecture seule),
+`dsmr` (`{host, port?, key?}` ; `meter`, `gas`, `water`, lecture seule).
+
+**Volets, ventilation, serrures, visiophones** : `espsomfy` (`{host}` ; `shade-{id}` (`cover.position@1`, ou
+`generic.switch@1` pour un contact sec), `tilt-{id}` (`generic.number@1`), `group-{id}`), `duco` (`{host}` ;
+`mode-{nœud}` (`generic.select@1`), `flow-{nœud}` (`generic.sensor@1`, en %), `air-{nœud}` (`environment.sensor@1`)),
+`tedee` (`{host, token}` ; `lock-{id}` (`lock@1`), `door-{id}` (`sensor.contact@1`)), `doorbird`
+(`{host, username, password}` ; `door` (`camera@1`, `button@1`), `relay-{r}` (`lock@1`), `light` (`generic.button@1`)).
+
+**Piscine, spa, arrosage, air** : `intex_spa` (`{host}` ; `water` (`climate.zone@1`), `power`, `filter`, `jets`, `bubbles`,
+`sanitizer` (`generic.switch@1`), `error`), `flipr` (`{email, password}` ; `{série}`, `{série}/ph`, `/chlorine`, `/redox` ;
+prise Hub `{série}` (`generic.switch@1`) et `{série}/mode`), `iopool` (`{api_key}` ; `{id}`, `{id}/ph`, `/orp`,
+`/filtration`, `/action`), `hydrawise` (`{api_key, minutes?}` ; `zone-{id}` (`generic.switch@1`, qu'« allumer toutes les
+prises » ne touche pas)), `airthings` (`{client_id, client_secret}` ; `{série}` (`environment.sensor@1`) et
+`{série}/radon`, `/radon_long`, `/voc`, `/pm1`, `/pm25`, `/pm10`, `/noise` (`generic.sensor@1`)).
+
+**Prévisions et prix** : `solcast` (`{api_key, calls?}` ; `solar.forecast@1`, dans la limite de `calls` demandes par
+jour, 10 par défaut), `meteo_france` (`{latitude?, longitude?}`, la maison sinon ; `rain` (`yes` ou `no` : pluie dans
+l'heure), `rain_text`, `warning` et `warning_level` (vigilance du département, 1 verte à 4 rouge)), `tibber` (compte
+`{token}`, pilote et service `tariff.offers@1` ; un appareil `energy.power@1` par logement qui a un Tibber Pulse).
+
+**Messageries** (contrat `notify@1`, comptes) : `ntfy` (`{topic, server?, token?}` ; un serveur à soi est joint à
+l'adresse donnée), `pushover` (`{user, token}`), `discord` (`{webhook}`), `free_mobile` (`{user, key}`, par SMS), en plus de
+`telegram`. La connexion du compte envoie un premier message.
+
 **Google Nest** (`nest`, compte et pilote) : les thermostats Nest, par l'API officielle de Google (Smart
 Device Management). Compte `{project_id, client_id, client_secret, code}` : un projet Device Access (payant une
 fois, 5 $ à Google) et le client OAuth d'un projet Google Cloud ; le code d'une autorisation (l'adresse obtenue
@@ -1107,7 +1142,7 @@ l'historique le dit) | `{kind:"notify", message}` (1 à 200 caractères : écrit
 le journal, `kind: "notification"`, que les applis ouvertes affichent aussitôt ; envoyé aux
 téléphones enregistrés (`/api/push`) des comptes qui reçoivent les notifications, pour un
 utilisateur seulement s'il voit tous les appareils de l'automatisme ; à chaque module actif qui
-envoie des messages (contrat `notify@1`, Telegram) ; et au sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
+envoie des messages (contrat `notify@1` : Telegram, ntfy, Pushover, Discord, Free Mobile) ; et au sujet ntfy réglé, avec le titre « Breezone · nom de la règle » ; `{appareil}`, `{device}` ou
 `{dispositivo}` y est remplacé par le nom de l'appareil qui a déclenché la règle) |
 `{kind:"comfort", profile_id?, room_id?}` (suit un profil de confort, voir « Profils de confort » ;
 sans `profile_id`, celui prévu à cette heure ; sans `room_id`, toute la maison) |
@@ -1241,7 +1276,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, la clé des capteurs Bluetooth, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :

@@ -1,0 +1,69 @@
+{
+  "id": "hydrawise",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Hydrawise",
+    "es": "Hydrawise",
+    "fr": "Hydrawise"
+  },
+  "description": {
+    "en": "Hunter Hydrawise irrigation, through its official API: the zones, watering in progress, start and stop",
+    "es": "El riego Hunter Hydrawise, por su API oficial: las zonas, riego en curso, iniciar y parar",
+    "fr": "L'arrosage Hunter Hydrawise, par son API officielle : les zones, arrosage en cours, lancer et arrêter"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "Hunter HC, HCC, Pro-HC, X2 avec Wi-Fi"
+  ],
+  "config": [
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave API",
+        "fr": "Clé API"
+      },
+      "help": {
+        "en": "On app.hydrawise.com: “My Account”, “Generate API Key”.",
+        "es": "En app.hydrawise.com: «My Account», «Generate API Key».",
+        "fr": "Sur app.hydrawise.com : « My Account », « Generate API Key »."
+      }
+    },
+    {
+      "name": "minutes",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Length of a watering started by hand (minutes)",
+        "es": "Duración de un riego iniciado a mano (minutos)",
+        "fr": "Durée d'un arrosage lancé à la main (minutes)"
+      },
+      "help": {
+        "en": "15 by default.",
+        "es": "15 por defecto.",
+        "fr": "15 par défaut."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.hydrawise.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true
+}

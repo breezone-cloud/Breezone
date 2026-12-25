@@ -1,0 +1,78 @@
+{
+  "id": "dsmr",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Compteur DSMR (port P1)",
+    "es": "Compteur DSMR (port P1)",
+    "fr": "Compteur DSMR (port P1)"
+  },
+  "description": {
+    "en": "Dutch, Belgian and Luxembourg meters (DSMR, ESMR), through a network reader of their P1 port: power, energy, gas and water",
+    "es": "Los contadores neerlandeses, belgas y luxemburgueses (DSMR, ESMR), mediante un lector de red de su puerto P1: potencia, energía, gas y agua",
+    "fr": "Les compteurs néerlandais, belges et luxembourgeois (DSMR, ESMR), par un lecteur réseau de leur port P1 : puissance, énergie, gaz et eau"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.8"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.1",
+      "energy.meter@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Compteurs DSMR 2 à 5, ESMR 5",
+    "SlimmeLezer, ser2net et autres lecteurs P1 en TCP"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "port",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Port",
+        "es": "Puerto",
+        "fr": "Port"
+      },
+      "help": {
+        "en": "23 by default (SlimmeLezer).",
+        "es": "23 por defecto (SlimmeLezer).",
+        "fr": "23 par défaut (SlimmeLezer)."
+      }
+    },
+    {
+      "name": "key",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Decryption key",
+        "es": "Clave de descifrado",
+        "fr": "Clé de déchiffrement"
+      },
+      "help": {
+        "en": "Only in Luxembourg: the key of 32 characters given by the network operator.",
+        "es": "Solo en Luxemburgo: la clave de 32 caracteres que da el gestor de la red.",
+        "fr": "Seulement au Luxembourg : la clé de 32 caractères donnée par le gestionnaire du réseau."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10
+}

@@ -1,0 +1,65 @@
+{
+  "id": "meteo_france",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Météo-France",
+    "es": "Météo-France",
+    "fr": "Météo-France"
+  },
+  "description": {
+    "en": "The rain within the hour and the weather warnings of Météo-France for the home (France only)",
+    "es": "La lluvia en la próxima hora y los avisos de Météo-France para la casa (solo Francia)",
+    "fr": "La pluie dans l'heure et la vigilance de Météo-France pour la maison (France seulement)"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Pluie dans l'heure",
+    "Vigilance météo"
+  ],
+  "config": [
+    {
+      "name": "latitude",
+      "type": "number",
+      "optional": true,
+      "label": {
+        "en": "Latitude (the home's otherwise)",
+        "es": "Latitud (la de la casa si no)",
+        "fr": "Latitude (celle de la maison sinon)"
+      }
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "optional": true,
+      "label": {
+        "en": "Longitude (the home's otherwise)",
+        "es": "Longitud (la de la casa si no)",
+        "fr": "Longitude (celle de la maison sinon)"
+      }
+    }
+  ],
+  "fills": {
+    "latitude": "home.latitude",
+    "longitude": "home.longitude"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "webservice.meteofrance.com"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true
+}
