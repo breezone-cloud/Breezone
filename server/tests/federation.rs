@@ -622,6 +622,18 @@ async fn airzone_schedules_of_a_shared_installation_are_changed_by_the_node_owni
     let opening = r["schedules"].as_array().unwrap().iter().find(|s| s["id"] == "sched-bureau").cloned().expect("office schedule");
     assert!(opening["installation_id"].is_i64(), "linked to the shared installation: {opening}");
 
+    // To copy into automations: at the office only, home does not even show it.
+    let copy = "/api/airzone/schedules/copy";
+    let has_opening = |r: &Value| r["schedules"].as_array().unwrap().iter().any(|s| s["id"] == "sched-bureau");
+    office.call(Method::POST, "/api/airzone/schedules/sync", None).await;
+    let (_, r) = office.call(Method::GET, copy, None).await;
+    assert!(has_opening(&r), "its own: {r}");
+    let (s, r) = home.call(Method::GET, copy, None).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert!(!has_opening(&r), "that of another Breezone: {r}");
+    let (_, r) = home.call(Method::POST, copy, Some(json!({"keys": ["inst-office/sched-bureau"]}))).await;
+    assert_eq!(r["failed"].as_array().unwrap().len(), 1, "{r}");
+
     // Switched off from home: the office applies it with its Airzone account.
     let (s, v) = home.call(Method::PUT, "/api/airzone/schedules/inst-office/sched-bureau/enabled", Some(json!({"enabled": false}))).await;
     assert_eq!(s, StatusCode::OK, "{v}");

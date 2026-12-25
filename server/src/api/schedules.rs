@@ -172,13 +172,14 @@ async fn copy_rows(state: &AppState) -> ApiResult<CopiesView> {
     let schedules = list
         .schedules
         .into_iter()
+        // Those of a home reached through another Breezone are that one's to copy: not shown here.
+        .filter(|s| !s.installation_id.is_some_and(|i| ctx.elsewhere.contains(&i)))
         .map(|s| {
             let key = airzone_schedules::key(&s);
-            let elsewhere = s.installation_id.is_some_and(|i| ctx.elsewhere.contains(&i));
             let ids = copied.get(&key).cloned().unwrap_or_default();
             CopyRow {
                 was_on: s.enabled || paused.contains(&key),
-                blocked: airzone_schedules::not_copyable(&s, elsewhere, &|z| device_of(&ctx, &s, z)),
+                blocked: airzone_schedules::not_copyable(&s, &|z| device_of(&ctx, &s, z)),
                 copies: rules.iter().filter(|r| ids.contains(&r.id)).map(|r| CopyRef { id: r.id, name: r.name.clone(), enabled: r.enabled }).collect(),
                 key,
                 schedule: s,

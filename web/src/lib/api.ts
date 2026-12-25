@@ -3072,6 +3072,13 @@ export const api = {
     request<AirzoneRoutine[]>("GET", "/api/airzone/routines"),
   syncAirzoneSchedules: () =>
     request<void>("POST", "/api/airzone/schedules/sync"),
+  /** Switches one on or off in Airzone. */
+  setAirzoneScheduleEnabled: (cloudId: string, id: string, enabled: boolean) =>
+    request<void>(
+      "PUT",
+      `/api/airzone/schedules/${encodeURIComponent(cloudId)}/${encodeURIComponent(id)}/enabled`,
+      { enabled }
+    ),
   airzoneCopies: () =>
     request<AirzoneCopies>("GET", "/api/airzone/schedules/copy"),
   /** Copies them into automations, and switches them off in Airzone. */

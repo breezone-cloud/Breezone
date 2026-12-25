@@ -532,10 +532,7 @@ pub async fn set_copied(state: &AppState, copied: &HashMap<String, Vec<i64>>) ->
 
 /// Why a schedule cannot be copied into automations (`None`: it can). `device`: the device of a
 /// zone of its installation.
-pub fn not_copyable(s: &ScheduleView, elsewhere: bool, device: &impl Fn(&ZoneRef) -> Option<i64>) -> Option<Text> {
-    if elsewhere {
-        return Some(crate::text!("logement d'un autre Breezone : recopiez-la là-bas", "home of another Breezone: copy it there", "vivienda de otro Breezone: cópiela allí"));
-    }
+pub fn not_copyable(s: &ScheduleView, device: &impl Fn(&ZoneRef) -> Option<i64>) -> Option<Text> {
     if s.note.is_some() {
         return s.note.clone();
     }
@@ -721,9 +718,8 @@ mod tests {
         let zones = vec![ZoneRef { system_id: 1, zone_id: 1 }, ZoneRef { system_id: 1, zone_id: 2 }];
         let s = view("c", "Maison", Some(1), &raw, zones.clone());
         let device = |z: &ZoneRef| Some(10 + z.zone_id);
-        assert_eq!(not_copyable(&s, false, &device), None);
-        assert!(not_copyable(&s, true, &device).is_some(), "the home of another Breezone");
-        assert!(not_copyable(&s, false, &|_: &ZoneRef| None).is_some(), "an unknown zone");
+        assert_eq!(not_copyable(&s, &device), None);
+        assert!(not_copyable(&s, &|_: &ZoneRef| None).is_some(), "an unknown zone");
         let rules = to_automations(&s, true, &device);
         assert_eq!(rules.len(), 2);
         assert_eq!(rules[0]["triggers"], json!([{"kind": "time", "time": "22:00", "days": [5, 7]}]));
@@ -731,7 +727,7 @@ mod tests {
         assert_eq!(rules[0]["actions"][1]["params"], json!({"setpoint": 18.0}), "the mode of the system once");
         assert_eq!(rules[1]["triggers"], json!([{"kind": "time", "time": "06:30", "days": [6, 1]}]), "the day after");
         let cal = view("c", "Maison", Some(1), &json!({ "_id": "c1", "type": "calendar", "start_conf": {} }), zones);
-        assert!(not_copyable(&cal, false, &device).is_some());
+        assert!(not_copyable(&cal, &device).is_some());
         // More zones than a rule has actions.
         let many = ScheduleView { zones: (1..=15).map(|zone_id| ZoneRef { system_id: 1, zone_id }).collect(), end: None, ..s };
         let rules = to_automations(&many, false, &device);

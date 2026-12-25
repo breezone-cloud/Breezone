@@ -1437,7 +1437,7 @@ automatismes.
 | PUT 🔒 | `/api/airzone/schedules/{cloud_id}/{id}/enabled` | `{enabled}` |
 | PUT 🔒 | `/api/airzone/schedules/enabled` | `{enabled}` (administrateur) : `false` désactive chez Airzone toutes celles qui sont actives et retient lesquelles, pour que les automatismes et programmations de Breezone ne leur fassent pas concurrence ; `true` réactive celles-là seulement |
 | DELETE 🔒 | `/api/airzone/schedules/{cloud_id}/{id}` | Supprime chez Airzone |
-| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent |
+| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent. Celles d'une installation reçue d'un autre Breezone n'y sont pas : elles se recopient là-bas |
 | POST 👑 | `/api/airzone/schedules/copy` | `{keys}` : les recopie en automatismes et les désactive chez Airzone → idem avec `failed:[{name, error}]` ; ce qu'Airzone refuse de désactiver n'est pas recopié |
 | POST 👑 | `/api/airzone/schedules/restore` | `{keys}` : l'inverse : désactive les copies (gardées) et réactive chez Airzone → idem |
 

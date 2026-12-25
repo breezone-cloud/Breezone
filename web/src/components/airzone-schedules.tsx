@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 
 export function daysText(days: number[], time: string | null) {
   const d = [...days].sort()
@@ -61,6 +62,35 @@ function scheduleText(s: AirzoneScheduleCopy, inst: Installation | undefined) {
   ].join(" · ")
 }
 
+/** Switches a schedule on or off in Airzone, waiting until it is read back from there. */
+function EnabledSwitch({
+  schedule: s,
+  disabled,
+}: {
+  schedule: AirzoneScheduleCopy
+  disabled: boolean
+}) {
+  const qc = useQueryClient()
+  const change = useMutation({
+    mutationFn: (enabled: boolean) =>
+      api.setAirzoneScheduleEnabled(s.cloud_id, s.id, enabled),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agenda"] })
+      return qc.invalidateQueries({ queryKey: ["airzone-copies"] })
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  return (
+    <Switch
+      aria-label={t("Activer « {name} »", { name: s.name })}
+      checked={change.isPending ? change.variables : s.enabled}
+      loading={change.isPending}
+      disabled={disabled}
+      onCheckedChange={(v) => change.mutate(v)}
+    />
+  )
+}
+
 /** The schedules of the Airzone app: copied into automations, and switched off in Airzone. */
 export function AirzoneCopyCard() {
   const qc = useQueryClient()
@@ -69,7 +99,7 @@ export function AirzoneCopyCard() {
     queryFn: api.airzoneCopies,
   })
   const status = useQuery({ queryKey: ["status"], queryFn: api.status })
-  // Those not to copy: every one that runs is chosen at first.
+  // Those to copy. None at first: ticked for those that run, it looked like an on/off switch.
   const [chosen, setChosen] = useState<Record<string, boolean>>({})
   const done = (r: AirzoneCopies) => {
     qc.setQueryData(["airzone-copies"], r)
@@ -108,8 +138,7 @@ export function AirzoneCopyCard() {
   const view = data.data
   const left = (view?.schedules ?? []).filter((s) => s.copies.length === 0)
   const copied = (view?.schedules ?? []).filter((s) => s.copies.length > 0)
-  const isChosen = (s: AirzoneScheduleCopy) =>
-    !s.blocked && (chosen[s.key] ?? s.was_on)
+  const isChosen = (s: AirzoneScheduleCopy) => !s.blocked && !!chosen[s.key]
   const keys = left.filter(isChosen).map((s) => s.key)
   const several = new Set(view?.schedules.map((s) => s.installation)).size > 1
   const text = (s: AirzoneScheduleCopy) =>
@@ -127,7 +156,7 @@ export function AirzoneCopyCard() {
             </CardTitle>
             <CardDescription>
               {t(
-                "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois."
+                "L'interrupteur active ou désactive une programmation chez Airzone. Cochez celles à recopier en automatismes : elles sont alors désactivées chez Airzone, pour ne pas s'exécuter deux fois."
               )}
             </CardDescription>
           </div>
@@ -167,37 +196,40 @@ export function AirzoneCopyCard() {
             {left.length > 0 && (
               <div className="grid gap-2">
                 {left.map((s) => (
-                  <label
+                  <div
                     key={s.key}
-                    className="flex items-start gap-3 rounded-2xl border p-3"
+                    className="flex items-center gap-3 rounded-2xl border p-3"
                   >
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={isChosen(s)}
-                      disabled={!!s.blocked || busy}
-                      onCheckedChange={(v) =>
-                        setChosen({ ...chosen, [s.key]: v === true })
-                      }
-                    />
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2 font-medium">
-                        {s.name}
-                        {!s.was_on && (
-                          <Badge variant="secondary">{t("désactivée")}</Badge>
+                    <label className="flex min-w-0 flex-1 items-start gap-3">
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={isChosen(s)}
+                        disabled={!!s.blocked || busy}
+                        onCheckedChange={(v) =>
+                          setChosen({ ...chosen, [s.key]: v === true })
+                        }
+                      />
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                          {s.name}
+                          {!s.was_on && (
+                            <Badge variant="secondary">{t("désactivée")}</Badge>
+                          )}
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          {text(s)}
+                        </span>
+                        {s.blocked && (
+                          <span className="block text-xs text-warning">
+                            {t("À recopier à la main : {why}", {
+                              why: s.blocked,
+                            })}
+                          </span>
                         )}
                       </span>
-                      <span className="block text-sm text-muted-foreground">
-                        {text(s)}
-                      </span>
-                      {s.blocked && (
-                        <span className="block text-xs text-warning">
-                          {t("À recopier à la main : {why}", {
-                            why: s.blocked,
-                          })}
-                        </span>
-                      )}
-                    </span>
-                  </label>
+                    </label>
+                    <EnabledSwitch schedule={s} disabled={busy} />
+                  </div>
                 ))}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-muted-foreground">

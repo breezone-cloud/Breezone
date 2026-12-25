@@ -4337,8 +4337,8 @@ const es: Record<string, string> = {
   "Rendue à Airzone": "Devuelta a Airzone",
   "Programmations de l'application Airzone":
     "Programaciones de la aplicación Airzone",
-  "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois.":
-    "Cópielas en automatismos para ajustarlo todo en Breezone. Cada programación copiada se desactiva en Airzone, para que no se ejecute dos veces.",
+  "L'interrupteur active ou désactive une programmation chez Airzone. Cochez celles à recopier en automatismes : elles sont alors désactivées chez Airzone, pour ne pas s'exécuter deux fois.":
+    "El interruptor activa o desactiva una programación en Airzone. Marque las que quiera copiar en automatismos: se desactivan entonces en Airzone, para que no se ejecuten dos veces.",
   "Connectez votre compte Airzone (onglet « Compte Airzone ») pour lire ses programmations.":
     "Conecte su cuenta Airzone (pestaña «Cuenta Airzone») para leer sus programaciones.",
   désactivée: "desactivada",
