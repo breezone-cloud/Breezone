@@ -2839,6 +2839,80 @@ function AdapterNetworks({
   )
 }
 
+/** Where the hardware of a module is reached, with a pencil to change it. */
+function AddressField({
+  host,
+  pending,
+  onSave,
+}: {
+  host: string
+  pending: boolean
+  onSave: (host: string) => Promise<unknown>
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft === null)
+    return (
+      <span className="tabular flex min-w-40 flex-1 items-center justify-between gap-2 rounded-2xl bg-muted/60 px-3 py-2 font-mono text-sm text-primary">
+        <span className="min-w-0 truncate">{host || "–"}</span>
+        <button
+          type="button"
+          onClick={() => setDraft(host)}
+          aria-label={t("Changer l'adresse")}
+          title={t("Changer l'adresse")}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <Pencil className="size-4" />
+        </button>
+      </span>
+    )
+  const next = draft.trim()
+  const save = () => {
+    if (next === host) return setDraft(null)
+    // Refused, it stays to be corrected.
+    onSave(next).then(
+      () => setDraft(null),
+      () => {}
+    )
+  }
+  return (
+    <form
+      className="flex min-w-40 flex-1 items-center gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (next && !pending) save()
+      }}
+    >
+      <Input
+        autoFocus
+        value={draft}
+        disabled={pending}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
+        aria-label={t("Adresse IP ou nom")}
+        className="h-9 flex-1 font-mono text-sm"
+      />
+      <Button
+        type="submit"
+        size="icon"
+        disabled={!next || pending}
+        aria-label={t("Enregistrer")}
+      >
+        {pending ? <Loader2 className="animate-spin" /> : <Check />}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={pending}
+        aria-label={t("Annuler")}
+        onClick={() => setDraft(null)}
+      >
+        <X />
+      </Button>
+    </form>
+  )
+}
+
 function SourceDetail({
   source,
   devices,
@@ -3076,6 +3150,25 @@ function SourceDetail({
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
     onError: (e) => toast.error(errorText(e)),
   })
+  // The server reads the module at its new address before it answers.
+  const move = useMutation({
+    mutationFn: (next: string) =>
+      api.updateSource(source.id, {
+        driver: source.driver,
+        name: source.name,
+        enabled: source.enabled,
+        config: { ...source.config, host: next },
+      }),
+    onSuccess: (s) => {
+      qc.invalidateQueries({ queryKey: ["sources"] })
+      qc.invalidateQueries({ queryKey: ["ui-pages"] })
+      qc.invalidateQueries({ queryKey: ["devices"] })
+      if (s.status.state === "online")
+        toast.success(t("« {name} » répond", { name: s.name }))
+      else toast.error(s.status.last_error ?? t("Injoignable"))
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
   return (
     <>
       <ModuleHead
@@ -3130,9 +3223,12 @@ function SourceDetail({
             <div className="flex flex-wrap gap-2">
               {addressed && (
                 <>
-                  <span className="tabular min-w-40 flex-1 rounded-2xl bg-muted/60 px-3 py-2 font-mono text-sm text-primary">
-                    {host || "–"}
-                  </span>
+                  <AddressField
+                    key={source.id}
+                    host={host}
+                    pending={move.isPending}
+                    onSave={(next) => move.mutateAsync(next)}
+                  />
                   <Button
                     variant="outline"
                     disabled={locate.isPending}

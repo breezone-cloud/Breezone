@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The address of a module can be changed from its page.
+
 ## [0.20.0-beta.15] - 2026-12-25
 
 ### Added
