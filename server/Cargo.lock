@@ -539,7 +539,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-server"
-version = "0.20.0-beta.16"
+version = "0.20.0-beta.17"
 dependencies = [
  "aes 0.9.4",
  "anyhow",

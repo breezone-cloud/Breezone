@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.17] - 2026-12-25
+
 ### Changed
 
 - Internet connection: its speed can be measured every hour.
