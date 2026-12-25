@@ -23,4 +23,4 @@ Dans l'application ntfy, s'abonner à un sujet. Installer le module, puis le con
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

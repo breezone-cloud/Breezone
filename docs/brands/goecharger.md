@@ -19,4 +19,4 @@ In the go-e app, turn on “Local HTTP API v2” (Internet, Advanced settings). 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

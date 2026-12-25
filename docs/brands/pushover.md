@@ -19,4 +19,4 @@ On pushover.net, take the user key and create an application, which gives a toke
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

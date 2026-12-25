@@ -19,4 +19,4 @@ In Discord, open the settings of the channel, Integrations, Webhooks, make a web
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

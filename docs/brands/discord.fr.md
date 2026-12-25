@@ -19,4 +19,4 @@ Dans Discord, ouvrir les paramètres du salon, Intégrations, Webhooks, créer u
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

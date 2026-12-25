@@ -19,4 +19,4 @@ Dans l'application go-e, activer « HTTP API v2 locale » (Internet, Paramètres
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -39,10 +39,27 @@ mod weather;
 pub mod ws;
 mod zigbee;
 
-/// Opens to the modules the ports of the Zigbee networks published on this machine, if
-/// `BREEZONE_ZIGBEE_HOST` says so.
-pub fn zigbee_open_local_ports() {
+/// The port of the Matter server.
+#[cfg(feature = "wasm")]
+const MATTER_PORT: u16 = 5580;
+
+/// Opens to the modules what the radio containers publish on this machine: the Matter server (it
+/// runs on the host network, `MATTER_LISTEN=127.0.0.1` keeps it to this machine), and the Zigbee
+/// networks if `BREEZONE_ZIGBEE_HOST` says so.
+pub fn open_radio_ports() {
+    #[cfg(feature = "wasm")]
+    crate::modules::wasm::own_service(MATTER_PORT, true);
     zigbee::open_local_ports()
+}
+
+#[cfg(all(test, feature = "wasm"))]
+mod tests {
+    #[test]
+    fn the_matter_server_of_this_machine_is_open_to_the_modules() {
+        super::open_radio_ports();
+        assert!(crate::modules::wasm::own_port(super::MATTER_PORT));
+        assert!(!crate::modules::wasm::own_port(8427), "never Breezone's own API");
+    }
 }
 
 mod zwave;

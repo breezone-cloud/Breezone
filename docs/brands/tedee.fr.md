@@ -19,4 +19,4 @@ Dans l'application Tedee, activer l'API locale du pont (Réglages, API locale). 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

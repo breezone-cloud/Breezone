@@ -19,4 +19,4 @@ Dans l'espace abonné Free Mobile, activer l'option « Notifications par SMS » 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

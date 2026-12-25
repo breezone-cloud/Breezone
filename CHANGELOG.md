@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.15] - 2026-12-25
+
 ### Added
 
 - Mitsubishi Electric air conditioners and Ecodan heat pumps, through the account of the MELCloud Home app
@@ -53,6 +55,9 @@ All notable changes are documented here. The format follows
 - Netatmo: a room with radiator valves only can be turned off (closed at 7 °C).
 - Gree air conditioners: the automatic fan speed is shown and can be chosen.
 - Rain Bird: a controller busy or that refuses the password is no longer told as an unknown zone.
+- Matter: a server that listens on this machine only (`127.0.0.1`) is no longer refused.
+- Airzone schedules are switched on or off from the web, and those of another Breezone stay out of the list.
+- App: an automation switched on or off shows it at once.
 
 ## [0.20.0-beta.14] - 2026-12-23
 

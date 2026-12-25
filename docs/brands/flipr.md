@@ -20,4 +20,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -19,4 +19,4 @@ Mettre l'interrupteur DSW1.3 de la borne sur ON. Installer le module depuis **R�
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

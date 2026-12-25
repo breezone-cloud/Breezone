@@ -19,4 +19,4 @@ In Kodi, allow remote control via HTTP (Settings › Services › Control). Inst
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

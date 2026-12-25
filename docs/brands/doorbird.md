@@ -19,4 +19,4 @@ In the DoorBird app, make a user with the “Watch always” and “API operator
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

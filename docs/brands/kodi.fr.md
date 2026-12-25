@@ -19,4 +19,4 @@ Dans Kodi, autoriser le contrôle à distance via HTTP (Paramètres › Services
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

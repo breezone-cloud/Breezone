@@ -23,4 +23,4 @@ In the ntfy app, subscribe to a topic. Install the module, then connect it in **
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

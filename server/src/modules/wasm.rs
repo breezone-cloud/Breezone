@@ -2303,10 +2303,10 @@ impl Driver for WasmSource {
 }
 
 /// Ports of the machine itself that a module of the local network may reach: Breezone's own
-/// services (its MQTT broker, the radio container published on the host), nothing else of it.
+/// services (its MQTT broker, the radio containers published on the host), nothing else of it.
 static OWN_PORTS: std::sync::Mutex<std::collections::BTreeSet<u16>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
 
-fn own_port(port: u16) -> bool {
+pub(crate) fn own_port(port: u16) -> bool {
     OWN_PORTS.lock().unwrap_or_else(|e| e.into_inner()).contains(&port)
 }
 

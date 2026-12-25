@@ -19,4 +19,4 @@ Put switch DSW1.3 of the charger on ON. Install the module from **Settings › M
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

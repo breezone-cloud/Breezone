@@ -19,4 +19,4 @@ In the Free Mobile subscriber area, turn on the option “Notifications par SMS�
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

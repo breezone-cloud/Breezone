@@ -19,4 +19,4 @@ In the Tedee app, turn on the local API of the bridge (Settings, Local API). Ins
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)
