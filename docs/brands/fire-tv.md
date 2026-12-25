@@ -15,9 +15,7 @@
 
 To go further, turn on **ADB debugging** on the Fire TV: **Settings › My Fire TV › Developer options**. If this menu is missing, press seven times on the name of the device in **About**. The TV then asks whether to allow Breezone: tick “Always allow”.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Fire TV Stick, Stick Lite, Stick 4K, Stick 4K Max, Fire TV Cube, Fire TV sets: wake and standby, apps installed, remote keys
 - With ADB debugging: current app, playing or paused, volume keys
@@ -32,4 +30,4 @@ To go further, turn on **ADB debugging** on the Fire TV: **Settings › My Fire 
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

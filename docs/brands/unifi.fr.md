@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Consoles : Cloud Key Gen2 Plus, UDM Pro, UDM SE, UDR, UNVR, UCG Max
 - Caméras G3, G4, G5, AI, sonnettes G4 Doorbell et G4 Doorbell Pro
@@ -21,4 +19,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -49,4 +49,4 @@ An encrypted sensor shows up with its address, used to give its key in the setti
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

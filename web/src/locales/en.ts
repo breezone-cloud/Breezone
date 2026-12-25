@@ -4291,8 +4291,8 @@ const en: Record<string, string> = {
     "{n} schedule(s) copied and switched off in Airzone",
   "Rendue à Airzone": "Given back to Airzone",
   "Programmations de l'application Airzone": "Schedules of the Airzone app",
-  "Recopiez-les en automatismes pour tout régler dans Breezone. Chaque programmation recopiée est désactivée chez Airzone, pour ne pas s'exécuter deux fois.":
-    "Copy them into automations to set everything in Breezone. Each schedule copied is switched off in Airzone, so that it does not run twice.",
+  "L'interrupteur active ou désactive une programmation chez Airzone. Cochez celles à recopier en automatismes : elles sont alors désactivées chez Airzone, pour ne pas s'exécuter deux fois.":
+    "The switch turns a schedule on or off in Airzone. Tick those to copy into automations: they are then switched off in Airzone, so that they do not run twice.",
   "Connectez votre compte Airzone (onglet « Compte Airzone ») pour lire ses programmations.":
     "Connect your Airzone account (“Airzone account” tab) to read its schedules.",
   désactivée: "off",

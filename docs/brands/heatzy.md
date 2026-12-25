@@ -11,9 +11,7 @@
 
 Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Heatzy Pilote (1st and 2nd generation)
 - Heatzy Pilote Pro
@@ -21,4 +19,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

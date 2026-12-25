@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - GW1100, GW1200, GW2000, GW3000 gateways
 - WN1820, WN1900, WN1980, WS3800, WS3900, WS3910, HP2560 consoles
@@ -21,4 +19,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

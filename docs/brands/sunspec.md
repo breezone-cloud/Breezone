@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - SunSpec inverters (models 101 to 103, 160): SMA, SolarEdge, Fronius, Huawei, Kostal…
 - SunSpec meters (models 201 to 204)
@@ -25,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

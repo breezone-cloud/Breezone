@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address. A group of speakers is added like a device, with its own port.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Chromecast, Chromecast Audio, Chromecast with Google TV, Google TV Streamer
 - Google Home, Home Mini, Nest Mini, Nest Audio, Nest Hub
@@ -22,4 +20,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

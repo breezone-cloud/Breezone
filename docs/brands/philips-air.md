@@ -13,9 +13,7 @@ First connect the device to the Wi-Fi with the app of the brand. Install the mod
 
 Give the appliance a fixed address in your router. No account is needed.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Philips air purifiers, humidifiers, fans and heaters of the Air+ app
 
@@ -25,4 +23,4 @@ Give the appliance a fixed address in your router. No account is needed.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

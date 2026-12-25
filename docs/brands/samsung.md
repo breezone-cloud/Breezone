@@ -11,16 +11,9 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## ✅ Validated
+## Supported
 
-*Tested on real hardware.*
-
-- Samsung UE65NU7405 (on the alpha branch): adding, channels, keys, volume
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
+- Samsung UE65NU7405: adding, channels, keys, volume
 - Samsung Smart TV (Tizen): QLED, Neo QLED, Crystal UHD, The Frame
 
 ## Notes
@@ -29,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

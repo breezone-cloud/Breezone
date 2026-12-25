@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis relier le compte dans **Réglages › Comptes et services** : Breezone affiche un code à confirmer sur le site de tado°. Les pièces apparaissent ensuite.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Thermostats et têtes de radiateur tado° V2, V3, V3+ et X
 - Climatiseurs pilotés par un contrôle de climatisation tado°
@@ -27,4 +25,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -49,6 +49,13 @@ All notable changes are documented here. The format follows
 - Moving in from another box: the settings of these integrations come along too, when that box keeps them.
 - Automations and scenes: an action that takes a text, such as an announcement, has a field to type it.
 
+### Changed
+
+- App: a charge asked now says it is waiting to start, in place of 0 W, until the charger draws power.
+- Ecovacs: each Deebot is asked which commands it takes, in place of a list of models: new models work
+  without an update. The four suction powers are offered; a robot refuses the one it lacks.
+- Licence: Breezone is now under the Apache License 2.0, in place of PolyForm Noncommercial 1.0.0.
+
 ### Fixed
 
 - Accounts linked with a code: the code already used is no longer kept in the form.
@@ -269,6 +276,7 @@ All notable changes are documented here. The format follows
 - Restoring a configuration is no longer refused when an automation or a device added since has a
   history: its history goes with it.
 - Web: the page no longer shifts sideways when going from a short page or tab to a long one.
+- Web: the scrollbars take the colours of the theme, in place of a white track in the dark ones.
 
 ## [0.20.0-beta.9] - 2026-12-22
 

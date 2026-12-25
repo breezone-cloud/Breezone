@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address. Use an administrator account without two-step sign-in.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - NAS with DSM 6 or 7: processor, memory, network, volumes, temperatures and state of the disks
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

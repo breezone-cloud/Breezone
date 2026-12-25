@@ -11,17 +11,10 @@
 
 Install the module and add the service in **Settings › Modules**.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - RTE: colour of the Tempo days (France)
 - Linky: consumption through Conso API (France)
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
 - EDF Tarif Bleu offers (France)
 - ENTSO-E: market prices in Europe
 - Nord Pool: market prices
@@ -32,4 +25,4 @@ Install the module and add the service in **Settings › Modules**.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -13,9 +13,7 @@ Connecter d'abord l'appareil au Wi-Fi avec l'appli de la marque. Installer le mo
 
 Donner une adresse fixe à l'unité dans la box. L'appareil retient quatre clients au plus : s'il refuse Breezone, en retirer un dans l'appli Smart M-Air.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Climatiseurs Mitsubishi Heavy Industries au module Wi-Fi WF-RAC (appli Smart M-Air)
 
@@ -26,4 +24,4 @@ Donner une adresse fixe à l'unité dans la box. L'appareil retient quatre clien
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

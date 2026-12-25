@@ -35,4 +35,4 @@ Google asks for a project in your name, and a one-time payment of $5.
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

@@ -49,4 +49,4 @@ Un capteur chiffré apparaît avec son adresse, qui sert à donner sa clé dans 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

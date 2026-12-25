@@ -11,12 +11,10 @@
 
 Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Ecovacs Deebot (Ecovacs Home app): T8 to T30, X1 to X8, N8 to N30, OZMO, Ultra…
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

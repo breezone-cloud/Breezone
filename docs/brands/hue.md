@@ -11,17 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Hue Bridge (BSB002): lights, groups, scenes, sensors
 - Entertainment streaming, used by the « In rhythm » mode of the table of ambience
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Hue Bridge Pro
 
 ## 🔜 Coming
@@ -32,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

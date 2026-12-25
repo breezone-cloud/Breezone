@@ -11,23 +11,11 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## ✅ Validated
-
-*Tested on real hardware.*
+## Supported
 
 - Legrand Home + Control (local)
 - VELUX App Control (KIG 300)
-
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
-
 - Other HomeKit accessories over Wi-Fi or Ethernet (paired with their setup code)
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
 - Radiator valves and thermostats as climate zones, smoke and vibration sensors
 
 ## Notes
@@ -36,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

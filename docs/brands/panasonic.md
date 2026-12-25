@@ -27,4 +27,4 @@ Install the **Panasonic Comfort Cloud** module from **Settings › Modules › A
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

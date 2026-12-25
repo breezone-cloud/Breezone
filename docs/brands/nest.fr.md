@@ -35,4 +35,4 @@ Google demande un projet à votre nom, et un paiement unique de 5 $.
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

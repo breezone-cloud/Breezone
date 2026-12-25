@@ -11,17 +11,10 @@
 
 Installer le module et ajouter le service dans **Réglages › Modules**.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - RTE : couleur des jours Tempo (France)
 - Linky : consommation par Conso API (France)
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
 - Offres Tarif Bleu d'EDF (France)
 - ENTSO-E : prix du marché en Europe
 - Nord Pool : prix du marché
@@ -32,4 +25,4 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

@@ -13,9 +13,7 @@ First connect the device to the Wi-Fi with the app of the brand. Install the mod
 
 Give the unit a fixed address in your router. The unit remembers four clients at most: if it refuses Breezone, remove one in the Smart M-Air app.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Mitsubishi Heavy Industries air conditioners with the WF-RAC Wi-Fi module (Smart M-Air app)
 
@@ -26,4 +24,4 @@ Give the unit a fixed address in your router. The unit remembers four clients at
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

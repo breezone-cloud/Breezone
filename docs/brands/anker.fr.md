@@ -11,17 +11,10 @@
 
 Installer le module et suivre son formulaire : selon l'appareil, il est trouvé sur le réseau local ou vient de votre compte (**Réglages › Modules**).
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Solarbank 2 E1600 AC, par le cloud (batterie, puissances, charge)
 - Smart Meter (1re génération), par le cloud
-
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
-
 - Solarbank 2 E1600 Pro, Plus
 - Solarbank 3 E2700
 - Smart Plug Gen 2 et Smart Meter Gen 2, en local (Modbus TCP)
@@ -32,4 +25,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

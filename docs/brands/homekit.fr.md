@@ -11,23 +11,11 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Legrand Home + Control (en local)
 - VELUX App Control (KIG 300)
-
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
-
 - Autres accessoires HomeKit en Wi-Fi ou Ethernet (appairés avec leur code)
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
 - Têtes thermostatiques et thermostats en zones de chauffage, détecteurs de fumée et de vibration
 
 ## À savoir
@@ -36,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

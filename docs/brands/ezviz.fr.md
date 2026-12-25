@@ -11,13 +11,11 @@
 
 Installer le module, puis ajouter votre compte dans **Réglages › Modules**. Les appareils du compte apparaissent ensuite.
 
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
+## Pris en charge
 
 - EZVIZ DB1C, DB2, EP3x…
 - EZVIZ C3, C6, C8…
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

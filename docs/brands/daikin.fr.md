@@ -17,9 +17,7 @@ Pour les appareils de l'appli Onecta, utiliser le module `daikin_onecta`, qui pa
 2. Créer une application, avec l'adresse de retour `https://192.0.2.1/breezone`. Cette page n'existe pas, exprès : seule son adresse est utile.
 3. Dans **Réglages › Comptes et services**, saisir l'ID client et le secret, ouvrir le lien d'autorisation, donner son accord, puis copier l'adresse de la page qui ne s'affiche pas dans « Code ».
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Adaptateurs Wi-Fi BRP069A et BRP069B (Daikin Online Controller)
 - Unités murales avec Wi-Fi intégré de la même génération (Emura, Stylish, Perfera avant 2021)
@@ -34,4 +32,4 @@ Pour les appareils de l'appli Onecta, utiliser le module `daikin_onecta`, qui pa
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

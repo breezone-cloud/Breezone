@@ -25,10 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.Automation
 import com.breezone.app.data.AutomationRun
+import com.breezone.app.data.CommandStatus
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Installation
 import com.breezone.app.data.Presence
 import com.breezone.app.resources.*
+import com.breezone.app.ui.components.CommandIndicator
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.relativeTime
 import com.breezone.app.ui.theme.Fz
@@ -64,6 +66,8 @@ fun AutomationsSection(serverId: String, inst: Installation) {
     val hub = koinInject<Hub>()
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<List<Automation>?>(null) }
+    // What was asked of a rule, until the server answers.
+    var pending by remember { mutableStateOf<Map<Long, Boolean>>(emptyMap()) }
     var presence by remember { mutableStateOf<Presence?>(null) }
     var paused by remember { mutableStateOf(false) }
     var unreadable by remember { mutableIntStateOf(0) }
@@ -111,11 +115,20 @@ fun AutomationsSection(serverId: String, inst: Installation) {
             rules.isEmpty() -> Muted(stringResource(Res.string.automations_empty))
             else -> rules.forEach { a ->
                 AutomationCard(
-                    automation = a,
+                    automation = pending[a.id]?.let { a.copy(enabled = it) } ?: a,
+                    busy = a.id in pending,
                     onEnabled = { enabled ->
-                        hub.launchAttempt(scope) {
-                            hub.api(serverId)?.enableAutomation(a.id, enabled)
-                            refreshKey++
+                        pending = pending + (a.id to enabled)
+                        scope.launch {
+                            try {
+                                // The answer is shown at once: reading everything again can be slow, or fail.
+                                hub.attempt { hub.api(serverId)?.enableAutomation(a.id, enabled) }?.let { saved ->
+                                    list = list?.map { if (it.id == saved.id) it.copy(enabled = saved.enabled) else it }
+                                }
+                                refreshKey++
+                            } finally {
+                                pending = pending - a.id
+                            }
                         }
                     },
                     onRun = {
@@ -160,13 +173,18 @@ private fun Line(label: String, color: androidx.compose.ui.graphics.Color, lines
 }
 
 @Composable
-private fun AutomationCard(automation: Automation, onEnabled: (Boolean) -> Unit, onRun: () -> Unit, loadRuns: suspend () -> List<AutomationRun>) {
+private fun AutomationCard(automation: Automation, busy: Boolean, onEnabled: (Boolean) -> Unit, onRun: () -> Unit, loadRuns: suspend () -> List<AutomationRun>) {
     val a = automation
     var history by remember { mutableStateOf<List<AutomationRun>?>(null) }
     var showHistory by remember { mutableStateOf(false) }
     LaunchedEffect(showHistory) { if (showHistory) history = loadRuns() }
     SectionCard {
-        ItemCardHeader(FzIcons.Workflow, Fz.colors.fan, a.name) { Switch(checked = a.enabled, onCheckedChange = onEnabled) }
+        ItemCardHeader(FzIcons.Workflow, Fz.colors.fan, a.name) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (busy) CommandIndicator(CommandStatus.Pending)
+                Switch(checked = a.enabled, enabled = !busy, onCheckedChange = onEnabled)
+            }
+        }
         if (a.status.running) Caption(stringResource(Res.string.automations_running), color = MaterialTheme.colorScheme.primary)
         val word = a.summary.joined
         Line(stringResource(Res.string.automations_when), Fz.colors.warning, a.summary.triggers.mapIndexed { i, t -> if (i == 0) t else "${stringResource(Res.string.automations_or)} $t" })

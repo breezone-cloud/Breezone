@@ -30,4 +30,4 @@ Create a key at [home.sensibo.com/me/api](https://home.sensibo.com/me/api), with
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

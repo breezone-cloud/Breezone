@@ -11,9 +11,7 @@
 
 Rien à installer : il est fourni avec Breezone.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Musique sur Sonos avec les lampes Hue, y compris le mode « Au rythme »
 
@@ -23,4 +21,4 @@ Rien à installer : il est fourni avec Breezone.
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

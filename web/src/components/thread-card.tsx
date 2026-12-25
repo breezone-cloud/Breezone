@@ -18,7 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 
-const GUIDE = "https://github.com/EmmanuelVinas/Breezone#matter-alpha"
+const GUIDE = "https://github.com/breezone-cloud/Breezone/blob/main/docs/brands/matter.md#installation-alpha"
 
 /** A network of devices on IP (Wi-Fi, Ethernet, Thread), where Thread devices can be: not a Zigbee nor a Z-Wave one. */
 export function holdsThread(gateway: DeviceView) {

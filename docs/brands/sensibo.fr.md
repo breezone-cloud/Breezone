@@ -30,4 +30,4 @@ Créer une clé sur [home.sensibo.com/me/api](https://home.sensibo.com/me/api), 
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

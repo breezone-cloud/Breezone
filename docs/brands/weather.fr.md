@@ -11,17 +11,10 @@
 
 Installer le module et ajouter le service dans **Réglages › Modules**.
 
-## ✅ Validés
-
-*Essayés sur le vrai matériel.*
+## Pris en charge
 
 - Open-Meteo et MeteoAlarm (intégré)
 - Forecast.Solar : prévision de production solaire
-
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
-
 - Met.no
 - OpenWeather (avec votre clé)
 - Météo-France : pluie dans l'heure et vigilance (France)
@@ -33,4 +26,4 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

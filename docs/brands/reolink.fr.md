@@ -11,11 +11,10 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🟡 Probablement pris en charge
-
-*Couverts par le module publié, pas encore essayés sur le vrai matériel.*
+## Pris en charge
 
 - Caméras, sonnettes et enregistreurs Reolink
+- Direct vidéo (RTSP à activer sur la caméra ; pas sur les modèles à batterie), projecteur, sirène
 
 ## 🔜 À venir
 
@@ -25,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

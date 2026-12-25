@@ -11,9 +11,7 @@
 
 Installer le module de l'appli où sont vos appareils depuis **Réglages › Modules › Ajouter un module**, puis relier le compte dans **Réglages › Comptes et services** avec l'e-mail et le mot de passe de cette appli. Les appareils apparaissent ensuite. Les deux applis ont des comptes séparés : un appareil passé à MELCloud Home n'est plus lu par le module `melcloud`.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Climatiseurs : marche, mode, consigne, vitesse de ventilation, température de la pièce
 - Pompes à chaleur air/eau Ecodan : une ou deux zones, eau chaude (température, consigne, priorité), température extérieure
@@ -27,4 +25,4 @@ Installer le module de l'appli où sont vos appareils depuis **Réglages › Mod
 
 ---
 
-[← Toutes les marques](README.fr.md)
+[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)

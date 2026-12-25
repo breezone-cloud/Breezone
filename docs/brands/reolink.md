@@ -11,11 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🟡 Probably supported
-
-*Covered by the published module, not tested on real hardware yet.*
+## Supported
 
 - Reolink cameras, doorbells and recorders
+- Live video (RTSP switched on in the camera; not on battery models), floodlight, siren
 
 ## 🔜 Coming
 
@@ -25,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)

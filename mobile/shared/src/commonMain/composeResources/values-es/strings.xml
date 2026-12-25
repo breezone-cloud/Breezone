@@ -304,7 +304,7 @@
     <string name="settings_security_text">Este dispositivo sigue conectado sin volver a pedir la contraseña: la sesión se guarda en el llavero seguro del teléfono (Llavero de iOS / Android Keystore). Solo se pierde si ese llavero cambia, o si desconecta el dispositivo desde la interfaz web de Breezone (Ajustes › Dispositivos).</string>
     <string name="settings_version">Breezone %1$s</string>
     <string name="settings_licenses">Licencias</string>
-    <string name="licenses_intro">Breezone está bajo la licencia PolyForm Noncommercial 1.0.0. Está construido con las bibliotecas de código abierto siguientes, cada una con su propia licencia.</string>
+    <string name="licenses_intro">Breezone está bajo la licencia Apache 2.0. Está construido con las bibliotecas de código abierto siguientes, cada una con su propia licencia.</string>
     <string name="cloud_title">Cuenta Airzone</string>
     <string name="cloud_title_server">Cuenta Airzone · %1$s</string>
     <string name="cloud_hint">Opcional. Solo sirve para recuperar sus instalaciones y sus ajustes (nombres, ciudad, grupos de zonas); el control siempre es local.</string>

@@ -685,8 +685,10 @@ cloud d'Ecovacs (les robots n'ont pas d'interface locale). Le compte se connecte
 Ecovacs peut demander de confirmer le nouvel appareil par un code envoyé par e-mail. Seul le jeton
 du compte est gardé, et l'empreinte MD5 du mot de passe : la session du portail (7 jours) en est
 refaite. Un appareil par robot, référence son `did`, avec le même trait `vacuum@1` que Roborock.
-Les commandes et les puissances de chaque modèle viennent d'une table par classe de modèle ; les
-tondeuses et les plus anciens robots (XML) sont listés, pas pilotés. Lecture toutes les 30 s.
+Breezone demande à chaque robot quelles commandes il accepte (`getCleanInfo_V2` et `clean_V2`, ou
+les anciennes) et propose les quatre puissances ; un robot refuse celle qu'il n'a pas. Seuls les
+appareils nommés DEEBOT par Ecovacs sont pilotés : les tondeuses et les plus anciens robots (XML)
+sont listés. Lecture toutes les 30 s.
 
 Pilote `homekit` (accessoires et ponts HomeKit en IP : passerelle Legrand Home + Control, VELUX App
 Control…) : Breezone est un contrôleur HomeKit. Il s'appaire avec le code de l'accessoire (SRP-6a,
@@ -1470,7 +1472,7 @@ automatismes.
 | PUT 🔒 | `/api/airzone/schedules/{cloud_id}/{id}/enabled` | `{enabled}` |
 | PUT 🔒 | `/api/airzone/schedules/enabled` | `{enabled}` (administrateur) : `false` désactive chez Airzone toutes celles qui sont actives et retient lesquelles, pour que les automatismes et programmations de Breezone ne leur fassent pas concurrence ; `true` réactive celles-là seulement |
 | DELETE 🔒 | `/api/airzone/schedules/{cloud_id}/{id}` | Supprime chez Airzone |
-| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent |
+| GET 👑 | `/api/airzone/schedules/copy` | `{last_sync, last_error, account, schedules:[AirzoneSchedule + {key, was_on, blocked, copies:[{id, name, enabled}]}]}` : `blocked` : pourquoi elle ne peut pas être recopiée ; `copies` : les automatismes qui en viennent. Celles d'une installation reçue d'un autre Breezone n'y sont pas : elles se recopient là-bas |
 | POST 👑 | `/api/airzone/schedules/copy` | `{keys}` : les recopie en automatismes et les désactive chez Airzone → idem avec `failed:[{name, error}]` ; ce qu'Airzone refuse de désactiver n'est pas recopié |
 | POST 👑 | `/api/airzone/schedules/restore` | `{keys}` : l'inverse : désactive les copies (gardées) et réactive chez Airzone → idem |
 

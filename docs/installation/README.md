@@ -13,13 +13,14 @@ of memory.
 | --- | --- | --- |
 | **Docker** | The simplest, on any Linux machine or NAS with Docker | [docker.md](docker.md) |
 | **Synology NAS** | Container Manager, step by step (in French) | [synology.md](synology.md) |
+| **Proxmox VE** | An LXC container without Docker, or a virtual machine | [proxmox.md](proxmox.md) |
 | **Without Docker** | A Linux machine (Debian, Ubuntu, Raspberry Pi OS…), as a systemd service | [linux.md](linux.md) |
 | **From the sources** | To develop or try a change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
 Both ways run the same server and keep the same data: you can move from one to the other
 ([Docker → without Docker](linux.md#6-moving-from-docker)).
 
-Which devices work, brand by brand: [docs/brands](../brands/README.md).
+Which devices work: [the list on the website](https://breezone.cloud/integrations.html?lang=en).
 
 ## Contents
 
@@ -41,7 +42,7 @@ Which devices work, brand by brand: [docs/brands](../brands/README.md).
 2. The first page creates the **administrator account**.
 3. Breezone then offers to **search for devices** on the network, and to import an Airzone account
    (optional). Each device found has a button to add it; some ask for a code, a button press on the
-   device, or the account of its app: the [page of its brand](../brands/README.md) says which.
+   device, or the account of its app: the [page of its brand](../brands) says which.
 4. **Already have another home automation box?** The step “Your former box” takes over its rooms, its
    devices, its scenes and its simple automations: see [the guide](../migration.md).
 5. **Mobile app**: install Breezone from [Google Play](https://play.google.com/store/apps/details?id=com.breezone.app)
@@ -68,7 +69,7 @@ network (`network_mode: host`) or [without Docker](linux.md), it finds them by i
 - **Xiaomi** devices answer on their UDP port 54321, and **Roborock** vacuums announce themselves
   on UDP port 58866.
 - Some devices are only reachable through the cloud of their brand: Breezone then uses your account
-  of the brand's app, and needs the internet. Each [brand page](../brands/README.md) says whether
+  of the brand's app, and needs the internet. Each [brand page](../brands) says whether
   it works locally or through the cloud.
 
 ## Remote access without VPN
@@ -158,7 +159,7 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 
 Breezone drives each brand through a **module**. Those of the common brands come with Breezone;
 others are installed from *Settings › Modules › Library*, and load only when a device or an
-account uses them. The list, brand by brand: [docs/brands](../brands/README.md).
+account uses them. The list: [on the website](https://breezone.cloud/integrations.html?lang=en).
 
 - **The library** lists the modules published by Breezone, signed like its updates. Only those
   that work with your version can be installed; an update of a module whose devices then stop

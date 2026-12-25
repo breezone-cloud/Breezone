@@ -11,9 +11,7 @@
 
 Install the module, then add your account in **Settings › Modules**. The devices of the account then appear.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Washing machines, dryers and washer-dryers
 - Dishwashers
@@ -23,4 +21,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](README.md)
+[← All brands](https://breezone.cloud/integrations.html?lang=en)
