@@ -175,12 +175,7 @@ function LivePlayer({
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
-          {t(
-            "Un seul flux par caméra, partagé par tous ceux qui regardent ; il se ferme une minute après le dernier."
-          )}
-        </span>
+      <div className="flex justify-end">
         <Button
           variant="outline"
           size="sm"

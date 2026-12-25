@@ -263,7 +263,6 @@ fun CameraLiveScreen(serverId: String, deviceId: Long, onBack: () -> Unit) {
                     Text(stringResource(Res.string.camera_fullscreen))
                 }
             }
-            Muted(stringResource(Res.string.camera_shared))
         }
     }
 }

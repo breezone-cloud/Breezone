@@ -9,9 +9,16 @@ All notable changes are documented here. The format follows
 ### Changed
 
 - Internet connection: its speed can be measured every hour.
+- Reolink: the form says what to turn on in the Reolink app before adding a camera or a hub, and which account
+  it asks for.
+- Hikvision leaves beta: tried on real cameras.
+- Live view of a camera: the sentence under the video is gone.
+- Modules: 39 more show the logo of their brand (Airthings, Amazon Echo, Blink, Dyson, Hikvision, Ring…).
 
 ### Fixed
 
+- Reolink: a hub or a recorder no longer gives a camera for each of its empty places, and no longer refuses
+  Breezone after a while for too many open connections.
 - The Matter server of the installation is found by itself, by the search and when its module is added:
   no address to type. “Search” on the page of the module corrects an address that does not work.
 - Adding the Matter module no longer asks for a Thread network: it is chosen on the page of the module.

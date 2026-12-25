@@ -1,6 +1,6 @@
 {
   "id": "reolink",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "name": {
     "en": "Reolink",
     "es": "Reolink",
@@ -31,6 +31,11 @@
         "en": "IP address or name",
         "es": "Dirección IP o nombre",
         "fr": "Adresse IP ou nom"
+      },
+      "help": {
+        "en": "First, in the Reolink app, turn on HTTPS and RTSP (for the live video) in the advanced network settings of the camera or of the hub. ONVIF, RTMP and HTTP are not needed. Cameras connected to a hub or a recorder come with it: add only that one.",
+        "es": "Antes, en la aplicación Reolink, active HTTPS y RTSP (para el directo) en los ajustes de red avanzados de la cámara o del hub. ONVIF, RTMP y HTTP no hacen falta. Las cámaras conectadas a un hub o a un grabador vienen con él: añada solo este.",
+        "fr": "Avant, dans l'application Reolink, activez HTTPS et RTSP (pour le direct) dans les réglages réseau avancés de la caméra ou du hub. ONVIF, RTMP et HTTP ne sont pas nécessaires. Les caméras reliées à un hub ou à un enregistreur viennent avec lui : n'ajoutez que lui."
       }
     },
     {
@@ -41,6 +46,11 @@
         "en": "User (admin otherwise)",
         "es": "Usuario (admin si no)",
         "fr": "Utilisateur (admin sinon)"
+      },
+      "help": {
+        "en": "The account of the device itself, not the e-mail and password of the Reolink app: “admin” and the password chosen when it was set up, or a user added in its settings in the app (User Management).",
+        "es": "La cuenta del propio dispositivo, no el correo ni la contraseña de la aplicación Reolink: «admin» y la contraseña elegida al instalarlo, o un usuario añadido en sus ajustes en la aplicación (gestión de usuarios).",
+        "fr": "Le compte de l'appareil lui-même, pas l'e-mail ni le mot de passe de l'application Reolink : « admin » et le mot de passe choisi à son installation, ou un utilisateur ajouté dans ses réglages dans l'application (gestion des utilisateurs)."
       }
     },
     {

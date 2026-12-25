@@ -22,6 +22,11 @@ const FIXED: &[(&str, &str, &str)] = &[
         "Reolink: the web access of the device is off, turn on HTTPS in its advanced network settings in the Reolink app",
         "Reolink: el acceso web del dispositivo está desactivado, active HTTPS en sus ajustes de red avanzados en la aplicación Reolink",
     ),
+    (
+        "Reolink : trop de connexions ouvertes sur l'appareil, nouvel essai dans quelques minutes",
+        "Reolink: too many connections open on the device, trying again in a few minutes",
+        "Reolink: demasiadas conexiones abiertas en el dispositivo, nuevo intento en unos minutos",
+    ),
     ("Reolink : le mot de passe de la caméra est requis", "Reolink: the password of the camera is required", "Reolink: se necesita la contraseña de la cámara"),
     ("la caméra demande un nom d'utilisateur et un mot de passe", "the camera asks for a user name and a password", "la cámara pide un nombre de usuario y una contraseña"),
     ("la caméra refuse le nom d'utilisateur ou le mot de passe", "the camera refuses the user name or the password", "la cámara rechaza el nombre de usuario o la contraseña"),
