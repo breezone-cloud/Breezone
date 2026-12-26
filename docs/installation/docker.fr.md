@@ -128,6 +128,38 @@ Compose :
   [Accès à distance](README.fr.md#accès-à-distance-sans-vpn) ;
 - un faux WebServer Airzone pour essayer Breezone sans matériel (profil `demo`).
 
+### Matter, Thread, Zigbee et Z-Wave (alpha)
+
+Le même fichier lance aussi les radios, sur une machine Linux. À la place du fichier de l'étape 2, en
+remplaçant `192.168.1.0/24` par votre réseau :
+
+```bash
+mkdir breezone && cd breezone
+curl -fsSLO https://raw.githubusercontent.com/breezone-cloud/Breezone/main/docker-compose.yml
+cat > .env <<'EOF'
+COMPOSE_PROFILES=matter
+BREEZONE_SCAN_SUBNET=192.168.1.0/24
+EOF
+docker compose up -d
+```
+
+| Service | Conteneur | Démarre |
+| --- | --- | --- |
+| `zigbee` | `breezone-zigbee` | Toujours, en attente jusqu'à son activation dans Breezone |
+| `radio` (Z-Wave) | `breezone-radio` | Toujours, en attente jusqu'à son activation dans Breezone |
+| `matter` | `breezone-matter` | Avec le profil `matter` |
+| `thread` | `breezone-thread` | Avec le profil `matter` |
+
+- `.env` est propre à chaque machine : créez-le à côté de `docker-compose.yml`, les mises à jour n'y
+  touchent pas. Les autres réglages sont dans [`.env.sample`](../../.env.sample).
+- `docker compose --profile matter up -d` active le même profil sans `.env`, mais l'option est à
+  répéter à chaque commande (`pull`, `up`, `down`).
+- Matter et Thread demandent IPv6 sur le réseau local. Ils ne marchent pas avec Docker Desktop : sur
+  un Mac, utilisez [le script](mac.fr.md#sans-docker-avec-le-script).
+
+Il reste à ajouter les modules dans Breezone : voir [Matter et Thread](../brands/matter.fr.md),
+[Zigbee](../brands/zigbee.fr.md) et [Z-Wave](../brands/zwave.fr.md).
+
 ## 8. Désinstaller
 
 ```bash
