@@ -17,9 +17,9 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 /// Version of the federation envelope spoken by this server.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
 /// Oldest envelope still accepted from a peer. Raised only for security or a fundamental change.
-pub const PROTOCOL_MIN: u32 = 1;
+pub const PROTOCOL_MIN: u32 = 2;
 
 /// Features that matter between nodes (the others only concern the clients of this server).
 const FEDERATION_FEATURES: &[&str] =
@@ -318,10 +318,10 @@ mod tests {
     }
 
     #[test]
-    fn a_legacy_peer_is_limited_but_understood() {
+    fn a_legacy_peer_must_be_updated() {
         let local = Capabilities::local();
         let c = local.compatibility(&Capabilities::legacy());
-        assert_eq!(c.state, "limited");
+        assert_eq!(c.state, "outdated");
         for item in ["federation.hello@1", "energy.power@1", "energy.meter@1", "switch.relay@1"] {
             assert!(c.missing.contains(&item.to_string()), "{item} is missing on a legacy peer: {c:?}");
         }

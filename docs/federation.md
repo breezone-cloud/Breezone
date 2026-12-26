@@ -35,7 +35,7 @@ Ce qu'Atelier reçoit lui-même d'autres serveurs n'est jamais partagé de nouve
 
 ![Nouveau partage](images/web/share-new.webp)
 
-**Créer le jeton** affiche un jeton `bz2.…` et son QR code. Il est **à usage unique**, valable
+**Créer le jeton** affiche un jeton `bz3.…` et son QR code. Il est **à usage unique**, valable
 **15 minutes**, et ne donne aucun accès par lui-même : il permet seulement de demander l'accès.
 
 ![Jeton d'invitation](images/web/share-token.webp)
@@ -145,9 +145,10 @@ n'utilise que ce que l'autre comprend.
 
 ## Sécurité
 
-- Le jeton ne contient aucune clé : une fois utilisé ou expiré, il ne sert plus à rien.
+- Le jeton ne contient aucun secret durable (la clé qu'il porte est publique) : une fois utilisé ou expiré, il ne sert plus à rien.
 - Chaque serveur a sa propre clé Ed25519. Toutes les requêtes entre serveurs sont **signées** ; une
   requête rejouée, modifiée ou trop ancienne (plus de 5 minutes) est refusée.
+  Chaque requête est signée pour un seul serveur : il ne peut pas s'en servir auprès d'un autre.
 - Le serveur qui partage ne voit que les installations cochées, avec le droit choisi. **Révoquer** le
   partage (Réglages › Partages) coupe l'accès immédiatement.
 - Les téléphones ne reçoivent jamais ces clés : l'application parle seulement à son propre serveur.
@@ -160,7 +161,8 @@ n'utilise que ce que l'autre comprend.
 | « certificat HTTPS différent de celui que vous aviez accepté » | Le certificat a changé (renouvellement, ou quelqu'un se fait passer pour le serveur) : examinez-le dans Réglages › Nœuds avant de lui faire confiance. |
 | « nom de domaine introuvable » / « connexion refusée » | Vérifiez l'adresse publique de l'autre serveur, son DNS et la redirection du port 443 sur sa box. |
 | « invitation expirée (15 minutes) » | Supprimez le partage sur Atelier et créez-en un nouveau. |
-| « ancien format » à l'ajout | Le jeton vient d'une version 0.1 : mettez à jour Atelier et recréez l'invitation. |
+| « ancien format » à l'ajout | Le jeton vient d'une version plus ancienne : mettez à jour Atelier et recréez l'invitation. |
+| « la liaison entre serveurs a changé » | Mettez à jour les deux serveurs, supprimez l'ancien partage sur Atelier, créez-en un nouveau, puis ajoutez son jeton sur Maison sans y retirer le nœud : ses installations et leur historique sont gardés. |
 | Le nœud reste « En attente d'acceptation » | Acceptez la demande dans Réglages › Partages sur Atelier. |
 | Le nœud est connecté mais n'affiche aucune installation | Ce serveur joint déjà ce WebServer en direct (même adresse MAC) : l'installation reste pilotée localement. |
 | « Révoqué » ou « Expiré » | Le partage a été supprimé ou est arrivé à échéance : demandez une nouvelle invitation. |

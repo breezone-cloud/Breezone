@@ -15,9 +15,22 @@ All notable changes are documented here. The format follows
 - Solarman: Deye, Sunsynk, Sol-Ark, Sofar and Solis inverters through their Wi-Fi logger, found and recognized by
   themselves.
 
+### Changed
+
+- Linked servers must be shared again: update both servers, create a new share, then add its token on the other
+  server without removing the node there, so that its installations keep their history.
+- Pairing a Zigbee device is for administrators, like Matter and Z-Wave.
+
 ### Fixed
 
 - Deye: the logger of another inverter is no longer proposed as a Deye micro-inverter.
+
+### Security
+
+- A request between linked servers is signed for the one it is sent to, which can no longer pass it on to another.
+- Groups, comfort profiles, timers, routines and automations follow the rights of the user on each device; hidden
+  zones are left out of the histories, trends and schedules.
+- A share limited to some rooms gives the zones of these rooms only.
 
 ## [0.20.0-beta.18] - 2026-12-26
 

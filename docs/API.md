@@ -1443,9 +1443,9 @@ Administration (jeton utilisateur) :
 
 `status` d'un partage : `invited` (jeton pas encore utilisé) → `pending` (demande d'accès reçue) → `active`.
 
-Jeton d'invitation : `bz2.<base64url(JSON {v:2, node_id, name, url, code, reciprocal?})>`. Le code est à usage unique
-et expire après 15 minutes ; il ne donne aucun accès par lui-même. Les jetons `bz1.` (ancienne version)
-sont refusés. HTTP n'est accepté que vers une adresse locale (IP privée, `*.local`, nom sans point) ;
+Jeton d'invitation : `bz3.<base64url(JSON {v:3, node_id, public_key, name, url, code, reciprocal?})>`. Le code est à usage unique
+et expire après 15 minutes ; il ne donne aucun accès par lui-même. Les jetons `bz1.` et `bz2.` (anciennes
+versions) sont refusés. HTTP n'est accepté que vers une adresse locale (IP privée, `*.local`, nom sans point) ;
 sinon `https://`.
 
 Certificat refusé par la vérification HTTPS habituelle : `POST /api/nodes` répond 502 avec, en plus
@@ -1459,13 +1459,17 @@ Chaque serveur possède une clé Ed25519 (stockée chiffrée). Toute requête en
 | `X-Breezone-Node` | `node_id` du serveur appelant |
 | `X-Breezone-Timestamp` | Heure Unix (secondes), tolérance ±300 s |
 | `X-Breezone-Nonce` | Valeur aléatoire, refusée si déjà vue (rejeu) |
-| `X-Breezone-Signature` | Signature Ed25519 (base64url) de `METHODE\nchemin\ntimestamp\nnonce\nsha256hex(corps)` |
+| `X-Breezone-Signature` | Signature Ed25519 (base64url) de `breezone-request-2\nclé publique du destinataire\nMETHODE\nchemin\ntimestamp\nnonce\nsha256hex(corps)` |
+
+Une requête n'est donc valable que pour le serveur à qui elle est adressée : il ne peut pas la
+transmettre à un autre. La clé du destinataire vient de son invitation. Un nœud ajouté avant ce
+format n'en a pas : il passe `error` et demande d'être partagé de nouveau.
 
 Routes entre serveurs — limitées aux installations du partage :
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| POST | `/api/federation/pair` | `{code, node_id, name, public_key, shares_back_from?}` signé avec la clé présentée → `{status:"pending", node_id, name, public_key}` ; le code est consommé. `shares_back_from` (adresse du demandeur) n'est retenu que si l'invitation est réciproque : à l'acceptation, ce nœud ajoute le demandeur comme nœud |
+| POST | `/api/federation/pair` | `{code, node_id, name, public_key, shares_back_from?}` signé avec la clé présentée → `{status:"pending", node_id, name, public_key, proof}` ; le code est consommé. `proof` : signature, par la clé de l'invitation, de `breezone-pairing-2\nnode_id\nclé publique du demandeur\nsha256hex(code)` ; sans elle, le nœud n'est pas ajouté. `shares_back_from` (adresse du demandeur) n'est retenu que si l'invitation est réciproque : à l'acceptation, ce nœud ajoute le demandeur comme nœud |
 | POST | `/api/federation/hello` | Capacités du nœud qui lit (même format que `/api/capabilities`) → capacités de ce nœud. Appelé à l'ouverture du lien et dès que le `caps_rev` de l'un ou de l'autre change. `404` : nœud de 0.10.0 ou avant, traité avec le profil « legacy » |
 | GET | `/api/federation/installations?wait=&since=` | `FedSnapshot` : `{node_id, name, permission, installations:[{id, name, location, mac, connection, zones (format Airzone), meta}], parts:[{part, permission}], devices:[{id, name, kind, traits, room_id, part, control, available, state}], rooms:[{id, name}], revision, caps_rev}` (`parts`, `devices`, `rooms` : absents d'un partage fait avant les parties ; seuls les appareils des modules propres à ce serveur y figurent, jamais ceux qu'il reçoit). Avec `since` (la `revision` déjà reçue) et `wait` (secondes, 45 au plus), la réponse attend qu'une installation partagée change ; sans changement à la fin de l'attente : `304`, sans contenu |
 | PATCH | `/api/federation/installations/{id}/zones/{system_id}/{zone_id}` | `ZoneCommand` (droit `control`), en-tête `X-Breezone-Actor` pour le journal → installation à jour ; un champ inconnu → `422 unsupported` |

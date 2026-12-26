@@ -8,15 +8,17 @@
 //! Pairing (simple for the user, no secret ever sent twice):
 //!
 //! 1. The exposing node creates a share and shows an invitation token (and QR code)
-//!    `bz2.<base64url(JSON {v, node_id, name, url, code})>`. The `code` is **single-use** and
+//!    `bz3.<base64url(JSON {v, node_id, public_key, name, url, code})>`. The `code` is **single-use** and
 //!    valid **15 minutes**; only its SHA-256 is stored.
 //! 2. The consuming node is given the token. It has its own **Ed25519 key pair** (the private
 //!    key never leaves it) and calls `POST /api/federation/pair` with the code and its public key,
-//!    signed with that key. The code is then burnt.
+//!    signed with that key. The code is then burnt. The answer proves that the exposing node
+//!    holds the key its invitation tells (see [`pairing_proof`]).
 //! 3. The exposing node shows the request ("Maison asks for access, from 82.x.x.x") and an
 //!    administrator **accepts** or refuses it.
-//! 4. Every later call is **signed** (method, path, timestamp, nonce, body hash): no bearer
-//!    secret travels; a captured request cannot be replayed (5-minute window, nonces remembered).
+//! 4. Every later call is **signed** (key of the node it is for, method, path, timestamp, nonce,
+//!    body hash): no bearer secret travels; a captured request cannot be replayed (5-minute window,
+//!    nonces remembered), and a node cannot pass on to another one a request it received.
 //!
 //! The exposing node stays the authority for its installations; the consuming node keeps a local
 //! copy of the history, like for its own installations. Only servers talk to each other.
@@ -37,8 +39,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-const TOKEN_PREFIX: &str = "bz2.";
-const LEGACY_TOKEN_PREFIX: &str = "bz1.";
+const TOKEN_PREFIX: &str = "bz3.";
+const LEGACY_TOKEN_PREFIXES: [&str; 2] = ["bz1.", "bz2."];
 /// An invitation code can be used once, within this delay.
 pub const PAIRING_TTL_SECS: i64 = 15 * 60;
 /// Signed requests older (or newer) than this are refused.
@@ -126,6 +128,8 @@ pub fn public_key_text(key: &SigningKey) -> String {
 pub struct Invitation {
     pub v: u8,
     pub node_id: String,
+    /// Key of the inviting node: the requests to it are signed for it.
+    pub public_key: String,
     pub name: String,
     pub url: String,
     /// Single-use pairing code (valid 15 minutes).
@@ -143,16 +147,16 @@ pub fn encode_token(inv: &Invitation) -> String {
 pub fn parse_token(token: &str) -> Result<Invitation, ApiError> {
     let invalid = || ApiError::bad_request("jeton d'invitation invalide : copiez-le en entier depuis Réglages › Serveurs du serveur qui partage");
     let compact: String = token.chars().filter(|c| !c.is_whitespace()).collect();
-    if compact.starts_with(LEGACY_TOKEN_PREFIX) {
+    if LEGACY_TOKEN_PREFIXES.iter().any(|p| compact.starts_with(p)) {
         return Err(ApiError::bad_request("ancien format de jeton : créez un nouveau partage sur l'autre serveur (mis à jour)"));
     }
     let body = compact.strip_prefix(TOKEN_PREFIX).ok_or_else(invalid)?;
     let raw = URL_SAFE_NO_PAD.decode(body.trim_end_matches('=')).map_err(|_| invalid())?;
     let inv: Invitation = serde_json::from_slice(&raw).map_err(|_| invalid())?;
-    if inv.v != 2 {
+    if inv.v != 3 {
         return Err(ApiError::bad_request("version de jeton non prise en charge : mettez Breezone à jour"));
     }
-    if inv.code.len() < 20 || inv.node_id.is_empty() {
+    if inv.code.len() < 20 || inv.node_id.is_empty() || verifying_key(&inv.public_key).is_none() {
         return Err(invalid());
     }
     Ok(Invitation { url: normalize_url(&inv.url)?, ..inv })
@@ -169,23 +173,38 @@ pub fn new_pairing_code() -> (String, String) {
 // Signed requests between nodes
 // ---------------------------------------------------------------------------------------
 
-/// What is signed: method, path with query, timestamp, nonce and the SHA-256 of the body.
-pub fn signing_message(method: &str, path: &str, timestamp: i64, nonce: &str, body: &[u8]) -> Vec<u8> {
-    format!("{}\n{path}\n{timestamp}\n{nonce}\n{}", method.to_ascii_uppercase(), hex::encode(Sha256::digest(body))).into_bytes()
+/// What is signed: key of the node the request is for, method, path with query, timestamp, nonce
+/// and the SHA-256 of the body.
+pub fn signing_message(recipient: &str, method: &str, path: &str, timestamp: i64, nonce: &str, body: &[u8]) -> Vec<u8> {
+    format!("breezone-request-2\n{recipient}\n{}\n{path}\n{timestamp}\n{nonce}\n{}", method.to_ascii_uppercase(), hex::encode(Sha256::digest(body))).into_bytes()
 }
 
-/// Headers to add to a request from node `node_id`.
-pub fn signed_headers(key: &SigningKey, node_id: &str, method: &str, path: &str, body: &[u8]) -> Vec<(&'static str, String)> {
+/// Headers to add to a request from node `node_id` to the node whose public key is `recipient`.
+pub fn signed_headers(key: &SigningKey, node_id: &str, recipient: &str, method: &str, path: &str, body: &[u8]) -> Vec<(&'static str, String)> {
     let timestamp = db::now();
     let nonce = URL_SAFE_NO_PAD.encode(random_bytes::<16>());
-    let signature = key.sign(&signing_message(method, path, timestamp, &nonce, body));
+    let signature = key.sign(&signing_message(recipient, method, path, timestamp, &nonce, body));
     vec![(HEADER_NODE, node_id.to_string()), (HEADER_TIMESTAMP, timestamp.to_string()), (HEADER_NONCE, nonce), (HEADER_SIGNATURE, URL_SAFE_NO_PAD.encode(signature.to_bytes()))]
+}
+
+fn pairing_message(node_id: &str, requester_key: &str, code: &str) -> Vec<u8> {
+    format!("breezone-pairing-2\n{node_id}\n{requester_key}\n{}", hash_token(code)).into_bytes()
+}
+
+/// What the exposing node signs in its answer to a pairing: without it, a node could invite with
+/// the public key of another one, and pass on to it the requests signed for that key.
+pub fn pairing_proof(key: &SigningKey, node_id: &str, requester_key: &str, code: &str) -> String {
+    URL_SAFE_NO_PAD.encode(key.sign(&pairing_message(node_id, requester_key, code)).to_bytes())
+}
+
+fn verifying_key(public_key: &str) -> Option<VerifyingKey> {
+    let bytes = URL_SAFE_NO_PAD.decode(public_key).ok().and_then(|b| <[u8; 32]>::try_from(b).ok())?;
+    VerifyingKey::from_bytes(&bytes).ok()
 }
 
 /// Checks a signature made with the public key `public_key` (base64url).
 pub fn verify_signature(public_key: &str, message: &[u8], signature: &str) -> bool {
-    let Some(key) = URL_SAFE_NO_PAD.decode(public_key).ok().and_then(|b| <[u8; 32]>::try_from(b).ok()) else { return false };
-    let Ok(key) = VerifyingKey::from_bytes(&key) else { return false };
+    let Some(key) = verifying_key(public_key) else { return false };
     let Some(sig) = URL_SAFE_NO_PAD.decode(signature).ok().and_then(|b| Signature::from_slice(&b).ok()) else { return false };
     key.verify_strict(message, &sig).is_ok()
 }
@@ -339,9 +358,17 @@ pub struct PairResponse {
     pub status: String,
     pub node_id: String,
     pub name: String,
-    /// Public key of the exposing node (to bind a reciprocal share to it).
-    #[serde(default)]
-    pub public_key: Option<String>,
+    /// Public key of the exposing node (the one of its invitation).
+    pub public_key: String,
+    /// It holds that key (see [`pairing_proof`]).
+    pub proof: String,
+}
+
+impl PairResponse {
+    /// The answer comes from the node of the invitation, which holds the key it told.
+    pub fn is_from(&self, inv: &Invitation, requester_key: &str) -> bool {
+        self.node_id == inv.node_id && self.public_key == inv.public_key && verify_signature(&inv.public_key, &pairing_message(&inv.node_id, requester_key, &inv.code), &self.proof)
+    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -406,6 +433,8 @@ pub struct NodeClient {
     /// Id of this (consuming) node and its signing key.
     node_id: String,
     key: SigningKey,
+    /// Key of the node called, which every request is signed for (`None`: it must be shared again).
+    recipient: Option<String>,
     /// The node runs a call sent again with the same `Idempotency-Key` once
     /// (`federation.idempotency`): an action whose answer was lost can be sent again. Shared by
     /// the clones.
@@ -421,9 +450,10 @@ impl std::fmt::Debug for NodeClient {
 
 impl NodeClient {
     /// `pinned`: certificate trusted by an administrator (only that one is then accepted).
-    pub fn new(url: &str, node_id: &str, key: SigningKey, pinned: Option<&str>) -> Self {
+    /// `recipient`: public key of the node called.
+    pub fn new(url: &str, node_id: &str, key: SigningKey, pinned: Option<&str>, recipient: Option<&str>) -> Self {
         let http = crate::tls::node_http_client(pinned);
-        Self { http, url: url.trim_end_matches('/').to_string(), node_id: node_id.to_string(), key, runs_copies_once: Arc::default() }
+        Self { http, url: url.trim_end_matches('/').to_string(), node_id: node_id.to_string(), key, recipient: recipient.map(str::to_string), runs_copies_once: Arc::default() }
     }
 
     /// What the node said it knows, for the actions sent to it again.
@@ -490,6 +520,16 @@ impl NodeClient {
         timeout: Option<std::time::Duration>,
         key: Option<&str>,
     ) -> Result<reqwest::Response, NodeError> {
+        let Some(recipient) = &self.recipient else {
+            return Err(NodeError::Rejected {
+                status: 426,
+                message: crate::text!(
+                    "la liaison entre serveurs a changé : créez un nouveau partage sur ce serveur, puis ajoutez-le de nouveau avec son jeton",
+                    "the link between servers changed: create a new share on that server, then add it again with its token",
+                    "el enlace entre servidores ha cambiado: cree un nuevo uso compartido en ese servidor y añádalo de nuevo con su token"
+                ),
+            });
+        };
         let body = body.unwrap_or_default();
         let mut req = self.http.request(method.clone(), format!("{}{path}", self.url));
         // Its errors in the language of the person waiting for them (English in the background).
@@ -497,7 +537,7 @@ impl NodeClient {
         if let Some(timeout) = timeout {
             req = req.timeout(timeout);
         }
-        for (name, value) in signed_headers(&self.key, &self.node_id, method.as_str(), path, &body) {
+        for (name, value) in signed_headers(&self.key, &self.node_id, recipient, method.as_str(), path, &body) {
             req = req.header(name, value);
         }
         if let Some(key) = key {
@@ -721,13 +761,23 @@ mod tests {
 
     #[test]
     fn token_round_trip() {
-        let inv = Invitation { v: 2, node_id: "abc".into(), name: "Bureau".into(), url: "https://fz.example.org".into(), code: new_pairing_code().0, reciprocal: false };
+        let inv = Invitation {
+            v: 3,
+            node_id: "abc".into(),
+            public_key: public_key_text(&SigningKey::from_bytes(&[7u8; 32])),
+            name: "Bureau".into(),
+            url: "https://fz.example.org".into(),
+            code: new_pairing_code().0,
+            reciprocal: false,
+        };
         let token = encode_token(&inv);
-        assert!(token.starts_with("bz2."));
+        assert!(token.starts_with("bz3."));
         // Pasted with line breaks.
         let wrapped = format!("{}\n{}", &token[..10], &token[10..]);
         assert_eq!(parse_token(&wrapped).unwrap(), inv);
-        assert!(parse_token("bz2.garbage").is_err());
+        assert!(parse_token("bz3.garbage").is_err());
+        assert!(parse_token(&encode_token(&Invitation { public_key: "abc".into(), ..inv })).is_err());
+        assert!(parse_token("bz2.eyJ2IjoyfQ").unwrap_err().message.fr.contains("ancien format"));
         assert!(parse_token("bz1.eyJ2IjoxfQ").unwrap_err().message.fr.contains("ancien format"));
         assert!(parse_token("hello").is_err());
     }
@@ -746,19 +796,20 @@ mod tests {
     }
 
     #[test]
-    fn signatures_cover_method_path_time_nonce_and_body() {
+    fn signatures_cover_recipient_method_path_time_nonce_and_body() {
         let key = SigningKey::from_bytes(&[7u8; 32]);
         let public = public_key_text(&key);
-        let headers = signed_headers(&key, "home", "PATCH", "/api/x", b"{\"on\":true}");
+        let headers = signed_headers(&key, "home", "office-key", "PATCH", "/api/x", b"{\"on\":true}");
         let get = |n: &str| headers.iter().find(|(h, _)| *h == n).unwrap().1.clone();
         let ts: i64 = get(HEADER_TIMESTAMP).parse().unwrap();
         let (nonce, sig) = (get(HEADER_NONCE), get(HEADER_SIGNATURE));
-        assert!(verify_signature(&public, &signing_message("PATCH", "/api/x", ts, &nonce, b"{\"on\":true}"), &sig));
-        assert!(!verify_signature(&public, &signing_message("PATCH", "/api/x", ts, &nonce, b"{\"on\":false}"), &sig), "body");
-        assert!(!verify_signature(&public, &signing_message("PATCH", "/api/y", ts, &nonce, b"{\"on\":true}"), &sig), "path");
-        assert!(!verify_signature(&public, &signing_message("PATCH", "/api/x", ts + 1, &nonce, b"{\"on\":true}"), &sig), "time");
+        assert!(verify_signature(&public, &signing_message("office-key", "PATCH", "/api/x", ts, &nonce, b"{\"on\":true}"), &sig));
+        assert!(!verify_signature(&public, &signing_message("office-key", "PATCH", "/api/x", ts, &nonce, b"{\"on\":false}"), &sig), "body");
+        assert!(!verify_signature(&public, &signing_message("office-key", "PATCH", "/api/y", ts, &nonce, b"{\"on\":true}"), &sig), "path");
+        assert!(!verify_signature(&public, &signing_message("office-key", "PATCH", "/api/x", ts + 1, &nonce, b"{\"on\":true}"), &sig), "time");
+        assert!(!verify_signature(&public, &signing_message("cabin-key", "PATCH", "/api/x", ts, &nonce, b"{\"on\":true}"), &sig), "recipient");
         let other = public_key_text(&SigningKey::from_bytes(&[8u8; 32]));
-        assert!(!verify_signature(&other, &signing_message("PATCH", "/api/x", ts, &nonce, b"{\"on\":true}"), &sig), "key");
+        assert!(!verify_signature(&other, &signing_message("office-key", "PATCH", "/api/x", ts, &nonce, b"{\"on\":true}"), &sig), "key");
     }
 
     #[test]

@@ -85,14 +85,14 @@ async fn a_node_drives_the_installations_another_node_shares() {
     let (s, created) = office.call(Method::POST, "/api/shares", Some(json!({"label":"Maison","installation_ids":[office_inst],"permission":"control"}))).await;
     assert_eq!(s, StatusCode::CREATED, "{created}");
     let token = created["token"].as_str().unwrap().to_string();
-    assert!(token.starts_with("bz2."));
+    assert!(token.starts_with("bz3."));
     assert_eq!(created["share"]["connected"], false);
     assert_eq!(created["share"]["status"], "invited");
 
     // A node cannot add its own token; a garbled or old-format token is refused.
     let (s, _) = office.call(Method::POST, "/api/nodes", Some(json!({"token": token}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
-    let (s, _) = home.call(Method::POST, "/api/nodes", Some(json!({"token":"bz2.nope"}))).await;
+    let (s, _) = home.call(Method::POST, "/api/nodes", Some(json!({"token":"bz3.nope"}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
     let (s, v) = home.call(Method::POST, "/api/nodes", Some(json!({"token":"bz1.eyJ2IjoxfQ"}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
@@ -207,16 +207,23 @@ async fn a_node_drives_the_installations_another_node_shares() {
 struct FakeNode {
     id: String,
     key: ed25519_dalek::SigningKey,
+    /// Public key of the server its calls are signed for.
+    to: String,
+}
+
+async fn public_key_of(node: &Node) -> String {
+    use breezone_server::federation::{public_key_text, signing_key};
+    public_key_text(&signing_key(&node.state.db, &node.state.data_key).await.unwrap())
 }
 
 impl FakeNode {
-    fn new(id: &str, seed: u8) -> Self {
-        Self { id: id.into(), key: ed25519_dalek::SigningKey::from_bytes(&[seed; 32]) }
+    fn new(id: &str, seed: u8, to: &str) -> Self {
+        Self { id: id.into(), key: ed25519_dalek::SigningKey::from_bytes(&[seed; 32]), to: to.into() }
     }
 
     fn request(&self, http: &reqwest::Client, base: &str, method: Method, path: &str, body: &[u8]) -> reqwest::RequestBuilder {
         let mut req = http.request(method.clone(), format!("{base}{path}"));
-        for (name, value) in breezone_server::federation::signed_headers(&self.key, &self.id, method.as_str(), path, body) {
+        for (name, value) in breezone_server::federation::signed_headers(&self.key, &self.id, &self.to, method.as_str(), path, body) {
             req = req.header(name, value);
         }
         if !body.is_empty() {
@@ -227,7 +234,7 @@ impl FakeNode {
 
     async fn pair(&self, http: &reqwest::Client, base: &str, token: &str) -> reqwest::Response {
         use base64::Engine;
-        let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(token.trim_start_matches("bz2.")).unwrap();
+        let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(token.trim_start_matches("bz3.")).unwrap();
         let inv: Value = serde_json::from_slice(&raw).unwrap();
         let body = serde_json::to_vec(&json!({
             "code": inv["code"], "node_id": self.id, "name": "Voisin",
@@ -249,7 +256,8 @@ async fn pairing_and_signed_requests_are_enforced() {
     let (_, b) = office.call(Method::POST, "/api/installations", Some(json!({"name":"B","host":"127.0.0.1","port":b_ws}))).await;
     let share = |label: &str| json!({"label": label, "installation_ids": [a["id"]], "permission": "control", "url": office.base});
     let http = reqwest::Client::new();
-    let neighbour = FakeNode::new("neighbour", 1);
+    let office_key = public_key_of(&office).await;
+    let neighbour = FakeNode::new("neighbour", 1, &office_key);
     let list = "/api/federation/installations";
 
     // An expired invitation is refused.
@@ -263,10 +271,10 @@ async fn pairing_and_signed_requests_are_enforced() {
     let (_, created) = office.call(Method::POST, "/api/shares", Some(share("Voisin"))).await;
     let token = created["token"].as_str().unwrap();
     // The request must be signed with the key it presents.
-    let impostor = FakeNode { id: "neighbour".into(), key: ed25519_dalek::SigningKey::from_bytes(&[9; 32]) };
+    let impostor = FakeNode { id: "neighbour".into(), key: ed25519_dalek::SigningKey::from_bytes(&[9; 32]), to: office_key.clone() };
     {
         use base64::Engine;
-        let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(token.trim_start_matches("bz2.")).unwrap();
+        let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(token.trim_start_matches("bz3.")).unwrap();
         let inv: Value = serde_json::from_slice(&raw).unwrap();
         // Presents the neighbour's public key but signs with another key.
         let body = serde_json::to_vec(&json!({"code": inv["code"], "node_id": "neighbour", "name": "x",
@@ -292,7 +300,7 @@ async fn pairing_and_signed_requests_are_enforced() {
 
     // A captured request cannot be replayed.
     let path_a = format!("/api/federation/installations/{}/zones/1/1", a["id"]);
-    let headers = breezone_server::federation::signed_headers(&neighbour.key, &neighbour.id, "PATCH", &path_a, br#"{"on":true}"#);
+    let headers = breezone_server::federation::signed_headers(&neighbour.key, &neighbour.id, &neighbour.to, "PATCH", &path_a, br#"{"on":true}"#);
     let send = |body: &'static [u8]| {
         let mut req = http.patch(format!("{}{path_a}", office.base)).header("content-type", "application/json").body(body);
         for (n, v) in &headers {
@@ -303,7 +311,7 @@ async fn pairing_and_signed_requests_are_enforced() {
     assert_eq!(send(br#"{"on":true}"#).await.unwrap().status(), StatusCode::OK);
     assert_eq!(send(br#"{"on":true}"#).await.unwrap().status(), StatusCode::UNAUTHORIZED, "replay");
     // A modified body breaks the signature (fresh nonce, same signed body).
-    let headers2 = breezone_server::federation::signed_headers(&neighbour.key, &neighbour.id, "PATCH", &path_a, br#"{"on":true}"#);
+    let headers2 = breezone_server::federation::signed_headers(&neighbour.key, &neighbour.id, &neighbour.to, "PATCH", &path_a, br#"{"on":true}"#);
     let mut req = http.patch(format!("{}{path_a}", office.base)).header("content-type", "application/json").body(br#"{"on":false}"#.to_vec());
     for (n, v) in &headers2 {
         req = req.header(*n, v);
@@ -317,12 +325,16 @@ async fn pairing_and_signed_requests_are_enforced() {
     assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
     let r = impostor.request(&http, &office.base, Method::GET, list, b"").send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+    // Signed for another server, which passes it on here: refused.
+    let elsewhere = FakeNode::new("neighbour", 1, &breezone_server::federation::public_key_text(&impostor.key));
+    let r = elsewhere.request(&http, &office.base, Method::GET, list, b"").send().await.unwrap();
+    assert_eq!(r.status(), StatusCode::UNAUTHORIZED, "signed for another server");
     let r = neighbour.request(&http, &office.base, Method::GET, "/api/status", b"").send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
 
     // Capabilities (ADR 0012): the node tells what it knows and learns this server's; the
     // snapshot carries the fingerprint to notice a change.
-    let mine = json!({"breezone": "0.12.0-beta.1", "channel": "beta", "protocol": {"current": 1, "min": 1},
+    let mine = json!({"breezone": "0.12.0-beta.1", "channel": "beta", "protocol": {"current": 2, "min": 2},
         "traits": {"climate.zone": [1], "pool.filtration": [1]}, "features": {"federation.watch": 1, "federation.hello": 1}, "caps_rev": "x"});
     let r = neighbour.request(&http, &office.base, Method::POST, "/api/federation/hello", &serde_json::to_vec(&mine).unwrap()).send().await.unwrap();
     assert_eq!(r.status(), StatusCode::OK);
@@ -350,13 +362,66 @@ async fn pairing_and_signed_requests_are_enforced() {
     assert_eq!(v["unsupported"], json!(["eco"]));
 
     // The invitation cannot be used twice.
-    let r = FakeNode::new("other", 3).pair(&http, &office.base, token).await;
+    let r = FakeNode::new("other", 3, &office_key).pair(&http, &office.base, token).await;
     assert_eq!(r.status(), StatusCode::BAD_REQUEST);
 
     // Revoked: access stops.
     office.call(Method::DELETE, &format!("/api/shares/{share_id}"), None).await;
     let r = neighbour.request(&http, &office.base, Method::GET, list, b"").send().await.unwrap();
     assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_node_is_added_with_the_key_it_proves() {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+    let ws = serve(mock::router(Arc::new(Mutex::new(mock::preset("maison"))))).await;
+    let office = Node::start("proof-office", |_| {}).await;
+    let home = Node::start("proof-home", |_| {}).await;
+    let (_, inst) = office.call(Method::POST, "/api/installations", Some(json!({"name":"A","host":"127.0.0.1","port":ws}))).await;
+    let share = json!({"label": "Maison", "installation_ids": [inst["id"]], "permission": "control", "url": office.base});
+
+    // A server invites with the identity and the key of the office, which it does not hold: what
+    // home would sign for the office could be passed on to it.
+    let (_, created) = office.call(Method::POST, "/api/shares", Some(share.clone())).await;
+    let raw = URL_SAFE_NO_PAD.decode(created["token"].as_str().unwrap().trim_start_matches("bz3.")).unwrap();
+    let mut inv: Value = serde_json::from_slice(&raw).unwrap();
+    let answer = json!({"status": "pending", "node_id": inv["node_id"], "name": "Bureau", "public_key": inv["public_key"], "proof": URL_SAFE_NO_PAD.encode([1u8; 64])});
+    let liar = serve(axum::Router::new().route("/api/federation/pair", axum::routing::post(move || async move { axum::Json(answer) }))).await;
+    inv["url"] = json!(format!("http://127.0.0.1:{liar}"));
+    let lie = format!("bz3.{}", URL_SAFE_NO_PAD.encode(serde_json::to_vec(&inv).unwrap()));
+    let (s, v) = home.call(Method::POST, "/api/nodes", Some(json!({"token": lie}))).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    assert!(v["error"].as_str().unwrap().contains("is not the server"), "{v}");
+    let (_, nodes) = home.call(Method::GET, "/api/nodes", None).await;
+    assert_eq!(nodes, json!([]));
+
+    // The office itself, with the same invitation.
+    let (s, node) = home.call(Method::POST, "/api/nodes", Some(json!({"token": created["token"]}))).await;
+    assert_eq!(s, StatusCode::CREATED, "{node}");
+    office.call(Method::POST, &format!("/api/shares/{}/approve", created["share"]["id"]), None).await;
+    let refresh = format!("/api/nodes/{}/refresh", node["id"]);
+    let (_, v) = home.call(Method::POST, &refresh, None).await;
+    assert_eq!(v["status"]["state"], "online", "{v}");
+
+    // A node added by an earlier version has no key: it says to share again…
+    sqlx::query("UPDATE nodes SET public_key = NULL").execute(&home.state.db).await.unwrap();
+    home.state.hub.reload_installations().await.unwrap();
+    let (_, v) = home.call(Method::POST, &refresh, None).await;
+    assert_eq!(v["status"]["state"], "error", "{v}");
+    assert!(v["status"]["last_error"].as_str().unwrap().contains("create a new share"), "{v}");
+    let before = v["installations"].clone();
+
+    // …and finds its installations again once done, the same ones (their history is kept).
+    let (_, created) = office.call(Method::POST, "/api/shares", Some(share)).await;
+    let (s, again) = home.call(Method::POST, "/api/nodes", Some(json!({"token": created["token"]}))).await;
+    assert_eq!(s, StatusCode::CREATED, "{again}");
+    assert_eq!(again["id"], node["id"]);
+    office.call(Method::POST, &format!("/api/shares/{}/approve", created["share"]["id"]), None).await;
+    let (_, v) = home.call(Method::POST, &refresh, None).await;
+    assert_eq!(v["status"]["state"], "online", "{v}");
+    assert_eq!(v["installations"], before);
+    assert_eq!(before.as_array().unwrap().len(), 1, "{before}");
 }
 
 #[tokio::test]

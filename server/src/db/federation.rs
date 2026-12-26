@@ -216,6 +216,9 @@ pub struct Node {
     pub received: Option<String>,
     /// The source holding the devices the node shares.
     pub source_id: Option<i64>,
+    /// Key of the node: the requests sent to it are signed for it. `None`: added before 0.20.0,
+    /// it must be shared again.
+    pub public_key: Option<String>,
 }
 
 pub async fn set_node_received(db: &Db, id: i64, received: &str) -> sqlx::Result<()> {
@@ -253,11 +256,12 @@ pub async fn node_by_id(db: &Db, id: i64) -> sqlx::Result<Option<Node>> {
 }
 
 /// Adds a node, or replaces the URL and key of a node added before (same remote id).
-pub async fn upsert_node(db: &Db, remote_node_id: &str, name: &str, url: &str, key_enc: &str, permission: &str) -> sqlx::Result<Node> {
+pub async fn upsert_node(db: &Db, remote_node_id: &str, name: &str, url: &str, key_enc: &str, permission: &str, public_key: &str) -> sqlx::Result<Node> {
     sqlx::query_as(
-        "INSERT INTO nodes (remote_node_id, name, url, key_enc, permission, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)
+        "INSERT INTO nodes (remote_node_id, name, url, key_enc, permission, created_at, last_seen, public_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (remote_node_id) DO UPDATE SET name = excluded.name, url = excluded.url, key_enc = excluded.key_enc,
-           permission = excluded.permission, last_seen = excluded.last_seen, last_error = NULL
+           permission = excluded.permission, last_seen = excluded.last_seen, last_error = NULL,
+           public_key = excluded.public_key
          RETURNING *",
     )
     .bind(remote_node_id)
@@ -267,6 +271,7 @@ pub async fn upsert_node(db: &Db, remote_node_id: &str, name: &str, url: &str, k
     .bind(permission)
     .bind(now())
     .bind(now())
+    .bind(public_key)
     .fetch_one(db)
     .await
 }

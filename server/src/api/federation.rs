@@ -283,7 +283,8 @@ pub(super) async fn create_share(State(state): State<AppState>, AdminUser(admin)
         db::set_share_scope(&state.db, share.id, parts, rooms.as_deref()).await?;
         share = db::share_by_id(&state.db, share.id).await?.ok_or_else(|| ApiError::internal("share not stored"))?;
     }
-    let token = federation::encode_token(&Invitation { v: 2, node_id: me.node_id, name: me.name, url, code, reciprocal: req.reciprocal });
+    let public_key = federation::public_key_text(&federation::signing_key(&state.db, &state.data_key).await?);
+    let token = federation::encode_token(&Invitation { v: 3, node_id: me.node_id, public_key, name: me.name, url, code, reciprocal: req.reciprocal });
     state.hub.log("system", "info", None, Some(&admin.username), share_created(false, &label, asked.count, asked.parts.is_some(), &asked.permission), None).await;
     Ok((StatusCode::CREATED, Json(CreatedShare { share: share_view(&state, share).await?, token })))
 }
@@ -332,8 +333,10 @@ pub(super) async fn approve_share(State(state): State<AppState>, AdminUser(admin
         )
         .await;
     // Reciprocal invitation accepted by the other node: consume what it shares back.
-    if let (true, true, Some(url), Some(node_id)) = (share.reciprocal, share.remote_shares_back, share.remote_url.as_deref(), share.remote_node_id.as_deref()) {
-        let node = db::upsert_node(&state.db, node_id, &who, url, "", "read").await?;
+    if let (true, true, Some(url), Some(node_id), Some(public_key)) =
+        (share.reciprocal, share.remote_shares_back, share.remote_url.as_deref(), share.remote_node_id.as_deref(), share.remote_public_key.as_deref())
+    {
+        let node = db::upsert_node(&state.db, node_id, &who, url, "", "read", public_key).await?;
         state.hub.reload_installations().await?;
         state.hub.poll_node(node.id).await;
         state
@@ -536,7 +539,7 @@ pub(super) async fn list_nodes(State(state): State<AppState>, user: AuthUser) ->
 
 #[derive(Deserialize)]
 pub(super) struct AddNodeInput {
-    /// Invitation token (`bz2.…`) from the node that shares.
+    /// Invitation token (`bz3.…`) from the node that shares.
     pub token: String,
     /// Address to use instead of the one in the token (e.g. its local address).
     #[serde(default)]
@@ -619,7 +622,8 @@ pub(super) async fn add_node(State(state): State<AppState>, AdminUser(admin): Ad
         None => None,
     };
     let key = federation::signing_key(&state.db, &state.data_key).await?;
-    let client = NodeClient::new(&url, &me.node_id, key, pinned.as_deref());
+    let my_key = federation::public_key_text(&key);
+    let client = NodeClient::new(&url, &me.node_id, key, pinned.as_deref(), Some(&inv.public_key));
     let back_url = share_back.as_ref().map(|(_, _, u)| u.as_str());
     let paired = match client.pair(&inv.code, &me.name, back_url).await {
         Ok(p) => p,
@@ -636,7 +640,7 @@ pub(super) async fn add_node(State(state): State<AppState>, AdminUser(admin): Ad
         }
         Err(other) => return Err(other.into()),
     };
-    if paired.node_id != inv.node_id {
+    if !paired.is_from(&inv, &my_key) {
         return Err(ApiError::bad_request(crate::text!(
             "{0} n'est pas le serveur « {1} » du jeton",
             "{0} is not the server “{1}” of the token",
@@ -646,14 +650,14 @@ pub(super) async fn add_node(State(state): State<AppState>, AdminUser(admin): Ad
         )));
     }
     if let Some((label, asked, _)) = &share_back {
-        let public_key = paired.public_key.as_deref().ok_or_else(|| ApiError::bad_gateway("l'autre serveur n'a pas envoyé sa clé publique : mettez-le à jour"))?;
-        let share = db::insert_reverse_share(&state.db, label, &asked.permission, &admin.username, &asked.installation_ids, &paired.node_id, &paired.name, public_key).await?;
+        let share =
+            db::insert_reverse_share(&state.db, label, &asked.permission, &admin.username, &asked.installation_ids, &paired.node_id, &paired.name, &paired.public_key).await?;
         if let Some((parts, rooms)) = &asked.parts {
             db::set_share_scope(&state.db, share.id, parts, rooms.as_deref()).await?;
         }
         state.hub.log("system", "info", None, Some(&admin.username), share_created(true, label, asked.count, asked.parts.is_some(), &asked.permission), None).await;
     }
-    let node = db::upsert_node(&state.db, &paired.node_id, &paired.name, &url, "", "read").await?;
+    let node = db::upsert_node(&state.db, &paired.node_id, &paired.name, &url, "", "read", &paired.public_key).await?;
     db::set_node_fingerprint(&state.db, node.id, pinned.as_deref()).await?;
     state.hub.reload_installations().await?;
     state.hub.poll_node(node.id).await;
@@ -927,7 +931,7 @@ impl Signed {
 impl FromRequest<AppState> for Signed {
     type Rejection = ApiError;
 
-    async fn from_request(req: Request, _state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request(req: Request, state: &AppState) -> Result<Self, Self::Rejection> {
         let (parts, body) = req.into_parts();
         let body = axum::body::to_bytes(body, 64 * 1024).await.map_err(|_| ApiError::bad_request("body too large"))?;
         let header = |name: &str| parts.headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -952,7 +956,9 @@ impl FromRequest<AppState> for Signed {
             }
         }
         let path = parts.uri.path_and_query().map(|p| p.as_str()).unwrap_or_else(|| parts.uri.path()).to_string();
-        let message = federation::signing_message(parts.method.as_str(), &path, timestamp, &nonce, &body);
+        // Signed for this server: a request meant for another one is worth nothing here.
+        let me = federation::public_key_text(&federation::signing_key(&state.db, &state.data_key).await?);
+        let message = federation::signing_message(&me, parts.method.as_str(), &path, timestamp, &nonce, &body);
         let connect = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_string());
         let address = client_address(&parts.headers).or(connect);
         Ok(Self { node_id, message, signature, body, headers: parts.headers, address })
@@ -1086,7 +1092,8 @@ pub(super) async fn pair(State(state): State<AppState>, signed: Signed) -> ApiRe
         )
         .await;
     let key = federation::signing_key(&state.db, &state.data_key).await?;
-    Ok(Json(PairResponse { status: "pending".into(), node_id: me.node_id, name: me.name, public_key: Some(federation::public_key_text(&key)) }))
+    let proof = federation::pairing_proof(&key, &me.node_id, &req.public_key, req.code.trim());
+    Ok(Json(PairResponse { status: "pending".into(), node_id: me.node_id, name: me.name, public_key: federation::public_key_text(&key), proof }))
 }
 
 /// Exchange of capabilities (ADR 0012): the reading node sends its own, this one answers with its.

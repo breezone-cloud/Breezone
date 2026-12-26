@@ -760,12 +760,12 @@ export function ServersTab() {
 // Nodes (other servers whose installations this server shows)
 // ---------------------------------------------------------------------------------------
 
-/** Reads the invitation (`bz2.` + base64url JSON) to adapt the dialog; the server checks it. */
+/** Reads the invitation (`bz3.` + base64url JSON) to adapt the dialog; the server checks it. */
 function readInvitation(
   token: string
 ): { name: string; url: string; reciprocal: boolean } | null {
   const clean = token.replace(/\s+/g, "")
-  if (!clean.startsWith("bz2.")) return null
+  if (!clean.startsWith("bz3.")) return null
   try {
     const b64 = clean.slice(4).replace(/-/g, "+").replace(/_/g, "/")
     const json = new TextDecoder().decode(
@@ -871,7 +871,7 @@ export function AddNodeDialog({ onClose }: { onClose: () => void }) {
               id="node-token"
               className="min-h-24 rounded-xl border bg-transparent px-3 py-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={token}
-              placeholder="bz2.…"
+              placeholder="bz3.…"
               onChange={(e) => {
                 setToken(e.target.value)
                 setReview(null)
