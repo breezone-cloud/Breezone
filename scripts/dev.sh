@@ -79,7 +79,7 @@ if [ "${RADIO}" = "true" ]; then
   command -v docker > /dev/null || { echo "--radio needs Docker" >&2; exit 1; }
   # The image of the radio containers: the published one of radio/VERSION, or a local build
   # (RADIO_IMAGE=breezone-radio RADIO_VERSION=local after `docker build -t breezone-radio:local radio`).
-  RADIO_REF="${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-$(cat radio/VERSION)}"
+  RADIO_REF="${RADIO_IMAGE:-ghcr.io/breezone-cloud/breezone-radio}:${RADIO_VERSION:-$(cat radio/VERSION)}"
   # radio/VERSION raised: the image is published once pushed.
   if ! docker image inspect "${RADIO_REF}" > /dev/null 2>&1 && ! docker pull -q "${RADIO_REF}" > /dev/null 2>&1; then
     echo "No image ${RADIO_REF} (not published yet?): RADIO_VERSION=<a published one>, or" >&2

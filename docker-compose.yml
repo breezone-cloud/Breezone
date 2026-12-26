@@ -54,7 +54,7 @@ services:
   # nothing more; a USB stick needs `devices`. Breezone reaches its web interface as zigbee:8080, and
   # that of the networks it adds on other coordinators (up to four) on the next ports.
   zigbee:
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
+    image: ${RADIO_IMAGE:-ghcr.io/breezone-cloud/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-zigbee
     restart: unless-stopped
     command: ["zigbee"]
@@ -80,7 +80,7 @@ services:
   # to no memory, until Breezone turns it on (Modules) or it has a configuration (see radio/README.md). A controller on the
   # network needs nothing more; a USB stick needs `devices`.
   radio:
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
+    image: ${RADIO_IMAGE:-ghcr.io/breezone-cloud/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-radio
     restart: unless-stopped
     command: ["zwave"]
@@ -104,7 +104,7 @@ services:
   # listens for them and adds the routes itself. Linux only, next to no memory.
   thread:
     profiles: ["matter"]
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
+    image: ${RADIO_IMAGE:-ghcr.io/breezone-cloud/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-thread
     restart: unless-stopped
     network_mode: host
@@ -124,7 +124,7 @@ services:
   # host.docker.internal (MATTER_LISTEN to change that).
   matter:
     profiles: ["matter"]
-    image: ${RADIO_IMAGE:-ghcr.io/emmanuelvinas/breezone-radio}:${RADIO_VERSION:-0.4.2}
+    image: ${RADIO_IMAGE:-ghcr.io/breezone-cloud/breezone-radio}:${RADIO_VERSION:-0.4.2}
     container_name: breezone-matter
     restart: unless-stopped
     command: ["matter"]

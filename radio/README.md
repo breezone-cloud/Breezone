@@ -1,6 +1,6 @@
 # Radio image (alpha)
 
-The one image beside Breezone, published as `ghcr.io/emmanuelvinas/breezone-radio` (version in
+The one image beside Breezone, published as `ghcr.io/breezone-cloud/breezone-radio` (version in
 `VERSION`, to raise with any change of the image). Each stack comes from a pinned version (build
 arguments of the `Dockerfile`):
 
