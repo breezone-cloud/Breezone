@@ -124,9 +124,9 @@ pub async fn own_lan_base(state: &AppState) -> Option<String> {
 }
 
 /// The address at which a device of the local network reaches what this server serves at `path`
-/// (`/media/…`), for the modules (`host::lan_url`): the reason in English when it cannot be told.
+/// (`/media/…`, or `/link/…` for a device that connects to it), for the modules (`host::lan_url`): the reason in English when it cannot be told.
 pub async fn lan_address(state: &AppState, path: &str) -> Result<String, String> {
-    if !path.starts_with("/media/") || path.contains(char::is_whitespace) {
+    if !(path.starts_with("/media/") || path.starts_with("/link/")) || path.contains(char::is_whitespace) {
         return Err(format!("{path}: not a path of what Breezone serves (/media/…)"));
     }
     match lan_url(state).await {

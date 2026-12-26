@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-renault"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Your Renault, Dacia or Alpine through the My Renault or MyDacia account: battery, range, plug, charge to start, climate control, mileage, doors"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-car = { path = "../car" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

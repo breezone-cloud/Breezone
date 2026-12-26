@@ -1,0 +1,70 @@
+{
+  "id": "automower",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Husqvarna Automower",
+    "es": "Husqvarna Automower",
+    "fr": "Husqvarna Automower"
+  },
+  "description": {
+    "en": "The Husqvarna Automower robotic mowers: start, park, pause, cutting height, battery, activity and problems, live",
+    "es": "Los robots cortacésped Husqvarna Automower: inicio, regreso, pausa, altura de corte, batería, actividad y problemas, en directo",
+    "fr": "Les tondeuses robots Husqvarna Automower : départ, retour, pause, hauteur de coupe, batterie, activité et problèmes, en direct"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.switch@1.0",
+      "generic.button@1.0",
+      "generic.number@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Husqvarna Automower avec Automower Connect"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Application key",
+        "es": "Clave de la aplicación (Application key)",
+        "fr": "Clé de l'application (Application key)"
+      },
+      "help": {
+        "en": "Create a free application on developer.husqvarnagroup.cloud, then connect « Authentication API » and « Automower Connect API » to it.",
+        "es": "Cree una aplicación gratuita en developer.husqvarnagroup.cloud y conéctele « Authentication API » y « Automower Connect API ».",
+        "fr": "Créez une application gratuite sur developer.husqvarnagroup.cloud, puis reliez-lui « Authentication API » et « Automower Connect API »."
+      }
+    },
+    {
+      "name": "client_secret",
+      "type": "password",
+      "label": {
+        "en": "Application secret",
+        "es": "Secreto de la aplicación (Application secret)",
+        "fr": "Secret de l'application (Application secret)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.authentication.husqvarnagroup.dev",
+        "api.amc.husqvarna.dev",
+        "ws.openapi.husqvarna.dev"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": []
+}

@@ -1,0 +1,77 @@
+{
+  "id": "marstek",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Marstek",
+    "es": "Marstek",
+    "fr": "Marstek"
+  },
+  "description": {
+    "en": "Marstek Venus batteries on the local network, without an account: charge, power, grid meter, mode and forced power",
+    "es": "Baterías Marstek Venus en la red local, sin cuenta: carga, potencia, contador de la red, modo y potencia impuesta",
+    "fr": "Batteries Marstek Venus sur le réseau local, sans compte : charge, puissance, compteur du réseau, mode et puissance imposée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Venus E (2.0, 3.0, mini)",
+    "Venus C, Venus D, Venus A"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the battery",
+        "es": "Dirección IP de la batería",
+        "fr": "Adresse IP de la batterie"
+      },
+      "help": {
+        "en": "First turn on the local API (“Open API”) in the Marstek app.",
+        "es": "Active primero la API local («Open API») en la aplicación Marstek.",
+        "fr": "Activez d'abord l'API locale (« Open API ») dans l'application Marstek."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (30000 otherwise)",
+        "es": "Puerto (30000 si no)",
+        "fr": "Port (30000 sinon)"
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 30000,
+        "hello": "7b226964223a312c226d6574686f64223a224d61727374656b2e476574446576696365222c22706172616d73223a7b22626c655f6d6163223a2230227d7d"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "udp_broadcast": true
+    }
+  },
+  "read_every_s": 60,
+  "optional_calls": [
+    "identify"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "ondilo",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Ondilo ICO",
+    "es": "Ondilo ICO",
+    "fr": "Ondilo ICO"
+  },
+  "description": {
+    "en": "The Ondilo ICO pool and spa analyser: temperature, pH, redox, salt, battery, and what it advises",
+    "es": "El analizador de piscina o spa Ondilo ICO: temperatura, pH, redox, sal, batería y sus consejos",
+    "fr": "L'analyseur de piscine ou de spa Ondilo ICO : température, pH, redox, sel, batterie, et les conseils à suivre"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Ondilo ICO Pool, ICO Spa"
+  ],
+  "config": [
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code (the address reached after the authorisation)",
+        "es": "Código (la dirección obtenida tras la autorización)",
+        "fr": "Code (l'adresse obtenue après l'autorisation)"
+      },
+      "help": {
+        "en": "Leave empty and save: Breezone gives you the link to open.",
+        "es": "Déjelo vacío y guarde: Breezone le da el enlace que abrir.",
+        "fr": "Laissez vide et enregistrez : Breezone vous donne le lien à ouvrir."
+      }
+    }
+  ],
+  "oauth": {
+    "token_url": "https://interop.ondilo.com/oauth2/token"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "interop.ondilo.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true
+}

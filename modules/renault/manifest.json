@@ -1,0 +1,92 @@
+{
+  "id": "renault",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Renault, Dacia, Alpine",
+    "es": "Renault, Dacia, Alpine",
+    "fr": "Renault, Dacia, Alpine"
+  },
+  "description": {
+    "en": "Your Renault, Dacia or Alpine through the My Renault or MyDacia account: battery, range, plug, charge to start, climate control, mileage, doors",
+    "es": "Su Renault, Dacia o Alpine con la cuenta My Renault o MyDacia: batería, autonomía, conexión, carga que iniciar, climatización, kilometraje, puertas",
+    "fr": "Votre Renault, Dacia ou Alpine par le compte My Renault ou MyDacia : batterie, autonomie, branchement, charge à lancer, climatisation, kilométrage, portes"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.button@1.0",
+      "lock@1.0"
+    ]
+  },
+  "models": [
+    "Renault Zoe, Twingo, R5, R4, Mégane et Scénic E-Tech, Kangoo, Master",
+    "Dacia Spring",
+    "Alpine A290, A390",
+    "Hybrides et thermiques : kilométrage, autonomie, portes"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the My Renault / MyDacia account",
+        "es": "Correo de la cuenta My Renault / MyDacia",
+        "fr": "E-mail du compte My Renault / MyDacia"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code received by e-mail (leave empty the first time)",
+        "es": "Código recibido por correo (vacío la primera vez)",
+        "fr": "Code reçu par e-mail (laissez vide la première fois)"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (two-letter code, FR by default)",
+        "es": "País de la cuenta (código de dos letras, FR por defecto)",
+        "fr": "Pays du compte (code à deux lettres, FR par défaut)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "accounts.eu1.gigya.com",
+        "api-wired-prod-1-euw1.wrd-aws.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

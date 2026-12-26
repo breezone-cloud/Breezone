@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-knx"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Your KNX installation through its IP interface or router, on the local network: lights, sockets, shutters, thermostats, sensors, scenes and wall buttons, live"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-home-box = { path = "../home_box" }
+
+[lints]
+workspace = true

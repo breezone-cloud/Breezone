@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-tesla"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Your Tesla and your Powerwall through a Teslemetry or Tessie subscription: battery, range, charge and its limit, climate control, lock, production and grid of the home"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-car = { path = "../car" }
+
+[lints]
+workspace = true

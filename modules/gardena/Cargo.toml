@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-gardena"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The connected garden of Gardena: watering, Sileno mower, sockets and soil sensors"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

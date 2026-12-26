@@ -1,0 +1,122 @@
+{
+  "id": "enocean",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "EnOcean",
+    "es": "EnOcean",
+    "fr": "EnOcean"
+  },
+  "description": {
+    "en": "The EnOcean switches and sensors without battery, and the modules and shutters they command, through a USB 300 stick put on the network",
+    "es": "Los interruptores y sensores sin pila EnOcean, y los módulos y persianas que mandan, por una llave USB 300 puesta en la red",
+    "fr": "Les interrupteurs et capteurs sans pile EnOcean, et les modules et volets qu'ils commandent, par une clé USB 300 placée sur le réseau"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "button@1.1",
+      "environment.sensor@1.0",
+      "generic.sensor@1.1",
+      "sensor.contact@1.0",
+      "sensor.motion@1.0",
+      "sensor.leak@1.0",
+      "sensor.smoke@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "switch.relay@1.0",
+      "light@1.1",
+      "cover.position@1.0",
+      "climate.heater@1.0",
+      "generic.button@1.0"
+    ]
+  },
+  "models": [
+    "Clés EnOcean USB 300, TCM 310",
+    "NodOn : interrupteurs, sondes, contacts, modules, fil pilote",
+    "Eltako : interrupteurs, sondes, contacts, récepteurs",
+    "Hoppe SecuSignal, Permundo, Afriso, Thermokon"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the serial bridge",
+        "es": "Dirección IP de la pasarela serie",
+        "fr": "Adresse IP de la passerelle série"
+      },
+      "help": {
+        "en": "The device the EnOcean stick is plugged into and which puts its serial port on the network (ser2net, 57600 baud).",
+        "es": "El aparato donde está conectada la llave EnOcean y que pone su puerto serie en la red (ser2net, 57600 baudios).",
+        "fr": "L'appareil où la clé EnOcean est branchée et qui met son port série sur le réseau (ser2net, 57600 bauds)."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (10001 otherwise)",
+        "es": "Puerto (10001 si no)",
+        "fr": "Port (10001 sinon)"
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Sensors to declare (optional)",
+        "es": "Sensores que declarar (opcional)",
+        "fr": "Capteurs à déclarer (facultatif)"
+      },
+      "help": {
+        "en": "A line for each device without a learning button: its number (under the device), its profile, its name. Example: « 05A1B2C3, A5-04-01, Bedroom ».",
+        "es": "Una línea por aparato sin aprendizaje: su número (bajo el aparato), su perfil, su nombre. Ejemplo: « 05A1B2C3, A5-04-01, Dormitorio ».",
+        "fr": "Une ligne par appareil sans apprentissage : son numéro (sous l'appareil), son profil, son nom. Exemple : « 05A1B2C3, A5-04-01, Chambre »."
+      },
+      "lines": true
+    },
+    {
+      "name": "switches",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Receivers to command: lights, plugs",
+        "es": "Receptores que mandar: luces, enchufes",
+        "fr": "Récepteurs à commander : lumières, prises"
+      },
+      "help": {
+        "en": "Their names, separated by commas. Each then has an « associer » button: put the receiver in learning mode, then press it.",
+        "es": "Sus nombres, separados por comas. Cada uno tiene luego un botón « associer »: ponga el receptor en aprendizaje y púlselo.",
+        "fr": "Leurs noms, séparés par des virgules. Chacun a ensuite un bouton « associer » : mettez le récepteur en apprentissage, puis pressez-le."
+      }
+    },
+    {
+      "name": "shutters",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Receivers to command: shutters",
+        "es": "Receptores que mandar: persianas",
+        "fr": "Récepteurs à commander : volets"
+      },
+      "help": {
+        "en": "Their names, separated by commas. Each then has an « associer » button: put the receiver in learning mode, then press it.",
+        "es": "Sus nombres, separados por comas. Cada uno tiene luego un botón « associer »: ponga el receptor en aprendizaje y púlselo.",
+        "fr": "Leurs noms, séparés par des virgules. Chacun a ensuite un bouton « associer » : mettez le récepteur en apprentissage, puis pressez-le."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 60
+}

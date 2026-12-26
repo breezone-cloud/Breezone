@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-easee"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Easee charging stations through their account: state, current, power, energy, start, pause and lock"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

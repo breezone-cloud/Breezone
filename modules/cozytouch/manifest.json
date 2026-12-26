@@ -1,0 +1,73 @@
+{
+  "id": "cozytouch",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Atlantic, Thermor and Sauter (Cozytouch)",
+    "es": "Atlantic, Thermor y Sauter (Cozytouch)",
+    "fr": "Atlantic, Thermor et Sauter (Cozytouch)"
+  },
+  "description": {
+    "en": "Radiators, towel dryers, water heaters, heat pumps, air conditioners and ventilation of the Cozytouch account",
+    "es": "Radiadores, secatoallas, calentadores de agua, bombas de calor, aires acondicionados y ventilación de la cuenta Cozytouch",
+    "fr": "Radiateurs, sèche-serviettes, chauffe-eau, pompes à chaleur, climatiseurs et VMC du compte Cozytouch"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "climate.heater@1.0",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "environment.sensor@1.0",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "Radiateurs et sèche-serviettes connectés Atlantic, Thermor et Sauter",
+    "Chauffe-eau et ballons thermodynamiques Cozytouch",
+    "Pompes à chaleur Alféa, climatisation Navizone et Zoni",
+    "VMC double flux avec le bridge Cozytouch"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Cozytouch account",
+        "es": "Correo de la cuenta Cozytouch",
+        "fr": "E-mail du compte Cozytouch"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "apis.groupe-atlantic.com",
+        "ha110-1.overkiz.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

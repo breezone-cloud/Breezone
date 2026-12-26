@@ -1,0 +1,77 @@
+{
+  "id": "zehnder",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Zehnder ComfoAir",
+    "es": "Zehnder ComfoAir",
+    "fr": "Zehnder ComfoAir"
+  },
+  "description": {
+    "en": "The Zehnder ComfoAir Q and Flex heat recovery ventilation units: speed, boost, bypass, temperature and humidity of the air, filters",
+    "es": "Las ventilaciones de doble flujo Zehnder ComfoAir Q y Flex: velocidad, boost, bypass, temperatura y humedad del aire, filtros",
+    "fr": "Les VMC double flux Zehnder ComfoAir Q et Flex : vitesse, boost, bypass, températures et humidité de l'air, filtres"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "ventilation.unit@1.0",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "environment.sensor@1.0",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "Zehnder ComfoAir Q350, Q450, Q600",
+    "Zehnder ComfoAir Flex",
+    "Passerelles ComfoConnect LAN C et ComfoConnect Pro"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "pin",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "PIN of the gateway (0000 otherwise)",
+        "es": "Código PIN de la pasarela (0000 si no)",
+        "fr": "Code PIN de la passerelle (0000 sinon)"
+      },
+      "help": {
+        "en": "The one chosen in the Zehnder ComfoControl application; 0000 when it was not changed.",
+        "es": "El elegido en la aplicación Zehnder ComfoControl; 0000 si no se ha cambiado.",
+        "fr": "Celui choisi dans l'application Zehnder ComfoControl ; 0000 s'il n'a pas été changé."
+      }
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 56747,
+        "hello": "0a00"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify"
+  ]
+}

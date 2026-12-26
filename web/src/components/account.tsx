@@ -6,6 +6,9 @@ import {
   CalendarDays,
   Cctv,
   CloudSun,
+  Waves,
+  Sprout,
+  Car,
   ExternalLink,
   FileUp,
   Flame,
@@ -34,6 +37,7 @@ import { DAIKIN_REDIRECT, daikinAuthorizeUrl } from "@/lib/daikin-onecta"
 import { nestAuthorizeUrl } from "@/lib/nest"
 import { cn } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/confirm"
+import { ChoiceField } from "@/components/module-config"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -48,6 +52,10 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 
+/** Ondilo knows one client for all, and the address the module gives back with the code. */
+const ONDILO_AUTHORIZE =
+  "https://interop.ondilo.com/oauth2/authorize?client_id=customer_api&response_type=code&redirect_uri=https%3A%2F%2F192.0.2.1%2Fbreezone&scope=api&state=breezone"
+
 /** A field to fill to connect an account. */
 type Field = {
   name: string
@@ -58,6 +66,8 @@ type Field = {
   optional?: boolean
   /** Where to find what it asks. */
   help?: string
+  /** The values offered; the first when none is chosen. */
+  choices?: { value: string | number; label: string }[]
 }
 
 /** What each kind of account is for, and how to get what it asks. */
@@ -68,6 +78,7 @@ type Kind = {
   steps: string[]
   /** Where to get what it asks (none for a module's own account). */
   link?: { url: string; label: string }
+  /** Empty: those of the manifest of its module. */
   fields: Field[]
   /** Where to give Breezone the right to reach it, once enough is typed. */
   authorize?: (values: Record<string, string>) => string | null
@@ -805,6 +816,141 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     authorize: nestAuthorizeUrl,
     off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
   },
+  renault: {
+    title: "Renault, Dacia, Alpine",
+    icon: Car,
+    description: t(
+      "Le compte My Renault, MyDacia ou Alpine, pour la batterie, l'autonomie et la charge de votre voiture."
+    ),
+    steps: [
+      t("Saisissez l'e-mail et le mot de passe du compte, puis connectez."),
+      t(
+        "Si Renault envoie un code par e-mail, saisissez-le dans « Code », puis connectez à nouveau."
+      ),
+    ],
+    fields: [],
+    off: t(
+      "Désactivé : le module Renault s'arrête, la voiture garde son dernier état."
+    ),
+  },
+  hyundai_kia: {
+    title: "Hyundai, Kia",
+    icon: Car,
+    description: t(
+      "Le compte Bluelink ou Kia Connect (Europe), pour la batterie, la charge et les commandes de votre voiture."
+    ),
+    steps: [
+      t(
+        "Choisissez la marque, puis saisissez l'e-mail et le mot de passe de son application."
+      ),
+    ],
+    fields: [],
+    off: t(
+      "Désactivé : le module Hyundai, Kia s'arrête, la voiture garde son dernier état."
+    ),
+  },
+  tesla: {
+    title: "Tesla",
+    icon: Car,
+    description: t(
+      "Votre Tesla et votre Powerwall par Teslemetry ou Tessie. Tesla n'ouvre ses voitures qu'à des serveurs publics : ces services payants font le lien."
+    ),
+    steps: [
+      t(
+        "Créez un compte chez l'un des deux services et reliez-y votre compte Tesla."
+      ),
+      t(
+        "Créez-y un jeton d'accès, avec les droits sur la voiture et sur l'énergie, puis copiez-le ici."
+      ),
+    ],
+    link: { url: "https://teslemetry.com/console", label: "teslemetry.com" },
+    fields: [],
+    off: t(
+      "Désactivé : le module Tesla s'arrête, la voiture garde son dernier état."
+    ),
+  },
+  ecoflow: {
+    title: "EcoFlow",
+    icon: BatteryMedium,
+    description: t(
+      "L'API officielle d'EcoFlow, pour vos stations, batteries et prises."
+    ),
+    steps: [
+      t(
+        "Sur le site développeur d'EcoFlow, demandez un accès avec le compte de l'application. EcoFlow répond par e-mail en quelques jours."
+      ),
+      t("Créez-y une clé, puis copiez ici ses deux parties."),
+    ],
+    link: {
+      url: "https://developer-eu.ecoflow.com",
+      label: "developer-eu.ecoflow.com",
+    },
+    fields: [],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  viessmann: {
+    title: "Viessmann ViCare",
+    icon: Flame,
+    description: t(
+      "L'API officielle de Viessmann, pour les chaudières et pompes à chaleur de l'appli ViCare."
+    ),
+    steps: [
+      t(
+        "Sur le portail développeur de Viessmann, avec le compte ViCare, créez un client gratuit (« My Dashboard » › « Add ») : adresse de redirection https://192.0.2.1/breezone, Google reCAPTCHA désactivé."
+      ),
+      t(
+        "Copiez ici son ID client et connectez : Breezone donne le lien d'autorisation à ouvrir."
+      ),
+      t(
+        "Donnez votre accord : le navigateur va ensuite sur une page qui ne s'affiche pas. Copiez son adresse dans « Code » et connectez à nouveau."
+      ),
+    ],
+    link: {
+      url: "https://app.developer.viessmann-climatesolutions.com",
+      label: "app.developer.viessmann-climatesolutions.com",
+    },
+    fields: [],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  gardena: {
+    title: "Gardena smart system",
+    icon: Sprout,
+    description: t(
+      "L'API officielle de Gardena, pour l'arrosage, la tondeuse, les prises et les sondes du jardin."
+    ),
+    steps: [
+      t(
+        "Sur developer.husqvarnagroup.cloud, avec le compte de l'appli Gardena, créez une application gratuite."
+      ),
+      t(
+        "Reliez-lui « Authentication API » et « GARDENA smart system API », puis copiez ici sa clé et son secret."
+      ),
+    ],
+    link: {
+      url: "https://developer.husqvarnagroup.cloud",
+      label: "developer.husqvarnagroup.cloud",
+    },
+    fields: [],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
+  ondilo: {
+    title: "Ondilo ICO",
+    icon: Waves,
+    description: t(
+      "Le compte Ondilo, par l'API officielle, pour l'analyseur de votre piscine ou de votre spa."
+    ),
+    steps: [
+      t(
+        "Ouvrez le lien d'autorisation ci-dessous et connectez-vous avec le compte de l'appli ICO."
+      ),
+      t(
+        "Le navigateur va ensuite sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez."
+      ),
+    ],
+    authorize: () => ONDILO_AUTHORIZE,
+    fields: [],
+    off: t("Désactivé : Breezone ne lit et ne pilote plus ces appareils."),
+  },
   xiaomi_cloud: {
     title: "Xiaomi",
     icon: Plug,
@@ -934,8 +1080,20 @@ export function kindOf(
   modules: ModuleView[] | undefined
 ): Kind {
   const known = KINDS[a.kind]
-  if (known) return known
+  if (known?.fields.length) return known
   const m = modules?.find((x) => x.id === a.kind)?.manifest
+  const fields = (m?.config ?? []).map((f) => ({
+    name: f.name,
+    label: f.label[lang()],
+    secret: f.type === "password",
+    optional: f.optional,
+    help: f.help?.[lang()],
+    choices: f.choices?.map((c) => ({
+      value: c.value,
+      label: c.label[lang()],
+    })),
+  }))
+  if (known) return { ...known, fields }
   const title = m?.name[lang()] ?? a.kind
   return {
     title,
@@ -948,15 +1106,14 @@ export function kindOf(
       m?.description?.[lang()] ??
       t("Le compte que demande le module {name}.", { name: title }),
     steps: [],
-    fields: (m?.config ?? []).map((f) => ({
-      name: f.name,
-      label: f.label[lang()],
-      secret: f.type === "password",
-      optional: f.optional,
-      help: f.help?.[lang()],
-    })),
+    fields,
     off: t("Désactivé : le module ne s'en sert plus."),
   }
+}
+
+/** The page a module asks to open, in what it says. */
+function linkIn(text: string): string | null {
+  return /https:\/\/\S+/.exec(text)?.[0] ?? null
 }
 
 /** The modules of this server (for the accounts their manifests describe). */
@@ -1017,6 +1174,13 @@ function summary(a: AccountView): string | null {
     (a.kind === "homeconnect" ||
       a.kind === "miele" ||
       a.kind === "vesync" ||
+      a.kind === "ondilo" ||
+      a.kind === "gardena" ||
+      a.kind === "viessmann" ||
+      a.kind === "ecoflow" ||
+      a.kind === "tesla" ||
+      a.kind === "hyundai_kia" ||
+      a.kind === "renault" ||
       a.kind === "roomba" ||
       a.kind === "dreame" ||
       a.kind === "daikin_onecta" ||
@@ -1065,6 +1229,8 @@ function summary(a: AccountView): string | null {
       dec: c.declination ?? 30,
       az: c.azimuth ?? 0,
     })
+  // An account a module describes by its manifest.
+  if (c.devices) return t("{n} appareil(s)", { n: c.devices.length })
   if (c.name) return c.name
   return c.client_id ? t("Application {id}", { id: c.client_id }) : null
 }
@@ -1178,7 +1344,15 @@ export function AccountDetail({
   const [removing, setRemoving] = useState(false)
   const done = useDone()
   const connect = useMutation({
-    mutationFn: () => api.connectAccount(a.kind, values),
+    mutationFn: () => {
+      const first = kind.fields.flatMap((f) =>
+        f.choices?.length ? [[f.name, String(f.choices[0].value)]] : []
+      )
+      return api.connectAccount(a.kind, {
+        ...Object.fromEntries(first),
+        ...values,
+      })
+    },
     onSuccess: (v) => {
       // Still to link on the service's site: its code is shown instead.
       const linked = v.state !== "pending"
@@ -1189,8 +1363,13 @@ export function AccountDetail({
       done(v)
       if (linked) onConnected?.()
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: (e) => {
+      // A link to open stays in the form: a message that goes away cannot be followed.
+      if (!linkIn(errorText(e))) toast.error(errorText(e))
+    },
   })
+  const asked = connect.error ? errorText(connect.error) : null
+  const toOpen = asked ? linkIn(asked) : null
   const test = useMutation({
     mutationFn: () => api.testAccount(a.kind),
     onSuccess: (v) => {
@@ -1209,7 +1388,9 @@ export function AccountDetail({
     },
     onError: (e) => toast.error(errorText(e)),
   })
-  const filled = kind.fields.every((f) => f.optional || values[f.name]?.trim())
+  const filled = kind.fields.every(
+    (f) => f.optional || f.choices?.length || values[f.name]?.trim()
+  )
   const what = summary(a)
   const authorize = kind.authorize?.(values)
   const link = a.state === "pending" ? a.config.link : null
@@ -1282,16 +1463,25 @@ export function AccountDetail({
             {kind.fields.map((f) => (
               <div key={f.name} className="grid gap-1.5">
                 <Label htmlFor={`${a.kind}-${f.name}`}>{f.label}</Label>
-                <Input
-                  id={`${a.kind}-${f.name}`}
-                  type={f.secret ? "password" : "text"}
-                  autoComplete="off"
-                  placeholder={f.placeholder}
-                  value={values[f.name] ?? ""}
-                  onChange={(e) =>
-                    setValues({ ...values, [f.name]: e.target.value })
-                  }
-                />
+                {f.choices?.length ? (
+                  <ChoiceField
+                    id={`${a.kind}-${f.name}`}
+                    choices={f.choices}
+                    value={values[f.name] ?? ""}
+                    onChange={(v) => setValues({ ...values, [f.name]: v })}
+                  />
+                ) : (
+                  <Input
+                    id={`${a.kind}-${f.name}`}
+                    type={f.secret ? "password" : "text"}
+                    autoComplete="off"
+                    placeholder={f.placeholder}
+                    value={values[f.name] ?? ""}
+                    onChange={(e) =>
+                      setValues({ ...values, [f.name]: e.target.value })
+                    }
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -1302,6 +1492,20 @@ export function AccountDetail({
                 {f.help}
               </p>
             ))}
+          {asked && toOpen && (
+            <p className="text-sm">
+              {asked.slice(0, asked.indexOf(toOpen))}
+              <a
+                href={toOpen}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                {t("ce lien")} <ExternalLink className="size-3.5" />
+              </a>
+              {asked.slice(asked.indexOf(toOpen) + toOpen.length)}
+            </p>
+          )}
           {authorize && (
             <a
               href={authorize}

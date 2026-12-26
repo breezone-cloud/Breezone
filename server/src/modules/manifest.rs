@@ -266,6 +266,9 @@ pub struct ConfigField {
     /// The values offered, instead of a free one; the first is the one it has when not given.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<Choice>,
+    /// A text of several lines (a list, a file pasted).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lines: bool,
 }
 
 /// A value offered for a field.
@@ -427,11 +430,15 @@ pub struct Network {
     /// the local network.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mdns: Vec<String>,
+    /// The protocols of the devices that connect to Breezone (`accept://ocpp/<name>`, interface
+    /// 1.17): each at `/link/<protocol>/<name>`, while a source awaits it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accept: Vec<String>,
 }
 
 impl Default for Network {
     fn default() -> Self {
-        Self { lan: true, hosts: vec![], typed_hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![] }
+        Self { lan: true, hosts: vec![], typed_hosts: vec![], udp_broadcast: false, udp_listen: vec![], mdns: vec![], accept: vec![] }
     }
 }
 
@@ -616,6 +623,11 @@ impl Manifest {
         for port in &self.permissions.network.udp_listen {
             if *port < 1024 || !self.permissions.network.lan {
                 fail(format!("permissions.network.udp_listen: {port} (from 1024, and with lan)"));
+            }
+        }
+        for a in &self.permissions.network.accept {
+            if a.is_empty() || a.len() > 32 || !a.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) || !self.permissions.network.lan {
+                fail(format!("permissions.network.accept: {a:?} (lowercase letters and digits, and with lan)"));
             }
         }
         for s in self.permissions.network.mdns.iter().chain(self.discovery.mdns.iter().map(|m| &m.service)) {

@@ -1,0 +1,90 @@
+{
+  "id": "stellantis",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Peugeot, Citroën, DS, Opel, Vauxhall",
+    "es": "Peugeot, Citroën, DS, Opel",
+    "fr": "Peugeot, Citroën, DS, Opel"
+  },
+  "description": {
+    "en": "Your Peugeot, Citroën, DS, Opel or Vauxhall through the account of its application: battery, range, charge, fuel, mileage, doors and locks",
+    "es": "Su Peugeot, Citroën, DS u Opel con la cuenta de su aplicación: batería, autonomía, carga, combustible, kilometraje, puertas y cierre",
+    "fr": "Votre Peugeot, Citroën, DS ou Opel par le compte de son application : batterie, autonomie, charge, carburant, kilométrage, portes et verrouillage"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Voitures des applications MyPeugeot, MyCitroën, MyDS, MyOpel et MyVauxhall",
+    "Électriques, hybrides rechargeables et thermiques connectées"
+  ],
+  "config": [
+    {
+      "name": "brand",
+      "type": "string",
+      "label": {
+        "en": "Brand",
+        "es": "Marca",
+        "fr": "Marque"
+      },
+      "help": {
+        "en": "Peugeot, Citroën, DS, Opel or Vauxhall.",
+        "es": "Peugeot, Citroën, DS, Opel o Vauxhall.",
+        "fr": "Peugeot, Citroën, DS, Opel ou Vauxhall."
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (France otherwise)",
+        "es": "País de la cuenta (Francia si no)",
+        "fr": "Pays du compte (la France sinon)"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code (the address reached after the sign-in)",
+        "es": "Código (la dirección obtenida tras el acceso)",
+        "fr": "Code (l'adresse obtenue après la connexion)"
+      },
+      "help": {
+        "en": "Leave empty and save: Breezone gives you the link to open on a computer, and what to copy here.",
+        "es": "Déjelo vacío y guarde: Breezone le da el enlace que abrir en un ordenador y lo que copiar aquí.",
+        "fr": "Laissez vide et enregistrez : Breezone vous donne le lien à ouvrir sur un ordinateur, et ce qu'il faut copier ici."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.groupe-psa.com",
+        "idpcvs.peugeot.com",
+        "idpcvs.citroen.com",
+        "idpcvs.driveds.com",
+        "idpcvs.opel.com",
+        "idpcvs.vauxhall.co.uk"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

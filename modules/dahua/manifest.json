@@ -1,0 +1,88 @@
+{
+  "id": "dahua",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Dahua, Imou",
+    "es": "Dahua, Imou",
+    "fr": "Dahua, Imou"
+  },
+  "description": {
+    "en": "Dahua cameras, recorders and video doorbells, and Imou cameras with local access: pictures, live video, motion, bell, door and siren",
+    "es": "Cámaras, grabadores y videoporteros Dahua, y cámaras Imou con acceso local: imágenes, vídeo en directo, movimiento, timbre, puerta y sirena",
+    "fr": "Caméras, enregistreurs et visiophones Dahua, et caméras Imou avec accès local : images, vidéo en direct, mouvement, sonnette, porte et sirène"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.14"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.1",
+      "button@1.1",
+      "generic.button@1.0",
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "Caméras IP Dahua (IPC-HDW, IPC-HFW, SD…)",
+    "Enregistreurs Dahua (NVR, XVR) : une caméra par voie",
+    "Visiophones Dahua (VTO, DB)",
+    "Caméras Imou avec accès local",
+    "Lorex, Amcrest"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "User (admin otherwise)",
+        "es": "Usuario (admin si no)",
+        "fr": "Utilisateur (admin sinon)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      },
+      "help": {
+        "en": "The one of the camera. For an Imou: the safety code written under the camera.",
+        "es": "La de la cámara. Para una Imou: el código de seguridad escrito bajo la cámara.",
+        "fr": "Celui de la caméra. Pour une Imou : le code de sécurité écrit sous la caméra."
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      80
+    ]
+  },
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify",
+    "picture",
+    "diagnostic",
+    "live_stream"
+  ]
+}

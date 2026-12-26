@@ -1,0 +1,69 @@
+{
+  "id": "ariston",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Ariston NET",
+    "es": "Ariston NET",
+    "fr": "Ariston NET"
+  },
+  "description": {
+    "en": "The Ariston, Chaffoteaux and Elco boilers, heat pumps and water heaters: zones, modes, hot water and temperatures",
+    "es": "Las calderas, bombas de calor y termos Ariston, Chaffoteaux y Elco: zonas, modos, agua caliente y temperaturas",
+    "fr": "Les chaudières, pompes à chaleur et chauffe-eau Ariston, Chaffoteaux et Elco : zones, modes, eau chaude et températures"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Chaudières et pompes à chaleur Ariston Alteas One, Genus One, Nimbus",
+    "Chaudières Chaffoteaux Inoa, Talia, Pigma, Mira, Urbia, Arianext",
+    "Chauffe-eau Velis Evo, Velis Tech, Lydos, Lydos Hybrid, Nuos Split, Lux, Andris"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Ariston NET account",
+        "es": "Correo de la cuenta Ariston NET",
+        "fr": "E-mail du compte Ariston NET"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "www.ariston-net.remotethermo.com"
+      ]
+    }
+  },
+  "read_every_s": 180,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

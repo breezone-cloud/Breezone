@@ -1,0 +1,82 @@
+{
+  "id": "vaillant",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Vaillant and Saunier Duval",
+    "es": "Vaillant y Saunier Duval",
+    "fr": "Vaillant et Saunier Duval"
+  },
+  "description": {
+    "en": "The Vaillant, Saunier Duval and Bulex boilers and heat pumps through their account: zones, thermostats, radiator valves, hot water, pressure and faults",
+    "es": "Las calderas y bombas de calor Vaillant, Saunier Duval y Bulex mediante su cuenta: zonas, termostatos, válvulas de radiador, agua caliente, presión y fallos",
+    "fr": "Les chaudières et pompes à chaleur Vaillant, Saunier Duval et Bulex par leur compte : zones, thermostats, têtes de radiateurs, eau chaude, pression et défauts"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "environment.sensor@1.0",
+      "sensor.contact@1.0"
+    ]
+  },
+  "models": [
+    "Vaillant avec myVAILLANT connect ou sensoNET (VR 920, VR 921, VR 940)",
+    "Saunier Duval avec MiGo Link",
+    "Têtes de radiateurs ambiSENSE",
+    "Bulex, Glow-worm"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the myVAILLANT, MiGo Link account",
+        "es": "Correo de la cuenta myVAILLANT, MiGo Link",
+        "fr": "E-mail du compte myVAILLANT, MiGo Link"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (France otherwise)",
+        "es": "País de la cuenta (Francia si no)",
+        "fr": "Pays du compte (la France sinon)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "identity.vaillant-group.com",
+        "api.vaillant-group.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

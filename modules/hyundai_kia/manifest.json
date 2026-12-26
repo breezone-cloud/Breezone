@@ -1,0 +1,116 @@
+{
+  "id": "hyundai_kia",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Hyundai, Kia",
+    "es": "Hyundai, Kia",
+    "fr": "Hyundai, Kia"
+  },
+  "description": {
+    "en": "Your Hyundai or Kia through the Bluelink or Kia Connect account (Europe): battery, range, charge and its limit, climate control, lock, doors and windows, mileage",
+    "es": "Su Hyundai o Kia con la cuenta Bluelink o Kia Connect (Europa): batería, autonomía, carga y su límite, climatización, cierre, puertas y ventanillas, kilometraje",
+    "fr": "Votre Hyundai ou votre Kia par le compte Bluelink ou Kia Connect (Europe) : batterie, autonomie, charge et sa limite, climatisation, verrouillage, portes et vitres, kilométrage"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.button@1.0",
+      "lock@1.0"
+    ]
+  },
+  "models": [
+    "Hyundai avec Bluelink (Ioniq 5, Ioniq 6, Kona, Inster, Tucson…)",
+    "Kia avec Kia Connect (EV3, EV6, EV9, e-Niro, Sportage…)"
+  ],
+  "config": [
+    {
+      "name": "brand",
+      "type": "string",
+      "label": {
+        "en": "Brand",
+        "es": "Marca",
+        "fr": "Marque"
+      },
+      "choices": [
+        {
+          "value": "hyundai",
+          "label": {
+            "en": "Hyundai",
+            "es": "Hyundai",
+            "fr": "Hyundai"
+          }
+        },
+        {
+          "value": "kia",
+          "label": {
+            "en": "Kia",
+            "es": "Kia",
+            "fr": "Kia"
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Bluelink / Kia Connect account",
+        "es": "Correo de la cuenta Bluelink / Kia Connect",
+        "fr": "E-mail du compte Bluelink / Kia Connect"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "pin",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "PIN of the app",
+        "es": "Código PIN de la aplicación",
+        "fr": "Code PIN de l'application"
+      },
+      "help": {
+        "en": "The one of the remote commands. Recent cars ask for it.",
+        "es": "El de los mandos a distancia. Los coches recientes lo piden.",
+        "fr": "Celui des commandes à distance. Les voitures récentes le demandent."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "prd.eu-ccapi.hyundai.com",
+        "idpconnect-eu.hyundai.com",
+        "cci-api-eu.hyundai.com",
+        "prd.eu-ccapi.kia.com",
+        "idpconnect-eu.kia.com",
+        "cci-api-eu.kia.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

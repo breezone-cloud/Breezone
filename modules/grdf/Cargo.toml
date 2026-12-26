@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-grdf"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The gas consumption read each day by the French Gazpar meter, through the GRDF customer area"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

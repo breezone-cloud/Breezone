@@ -1,0 +1,66 @@
+{
+  "id": "zendure",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Zendure",
+    "es": "Zendure",
+    "fr": "Zendure"
+  },
+  "description": {
+    "en": "Zendure SolarFlow batteries on the local network, without an account: charge, powers, direction and adjustable limits",
+    "es": "Baterías Zendure SolarFlow en la red local, sin cuenta: carga, potencias, sentido y límites ajustables",
+    "fr": "Batteries Zendure SolarFlow sur le réseau local, sans compte : charge, puissances, sens et limites réglables"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "SolarFlow 800, 800 Plus, 800 Pro",
+    "SolarFlow 1600 AC+",
+    "SolarFlow 2400 AC, 2400 AC+, 2400 Pro"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the battery",
+        "es": "Dirección IP de la batería",
+        "fr": "Adresse IP de la batterie"
+      },
+      "help": {
+        "en": "If it does not answer: in the Zendure app, add it to an energy manager (HEMS), then leave it. Its local access is then on.",
+        "es": "Si no responde: en la aplicación Zendure, añádala a un gestor de energía (HEMS) y salga de él. Su acceso local queda entonces activado.",
+        "fr": "Si elle ne répond pas : dans l'application Zendure, ajoutez-lui un gestionnaire d'énergie (HEMS), puis quittez-le. Son accès local s'active alors."
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_zendure._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

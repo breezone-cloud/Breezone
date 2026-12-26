@@ -1,0 +1,19 @@
+[package]
+name = "breezone-module-vaillant"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Vaillant, Saunier Duval and Bulex boilers and heat pumps through their account: zones, thermostats, radiator valves, hot water, pressure and faults"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+base64 = "0.23.1"
+getrandom = "0.4.3"
+sha2 = "0.11.1"
+hmac = "0.13.0"
+
+[lints]
+workspace = true

@@ -211,6 +211,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-apsystems"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
+]
+
+[[package]]
+name = "breezone-module-ariston"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-atmo_france"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-automower"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-bbox"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-blink"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -248,6 +290,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-bosch_shc"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-broadlink"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -258,10 +308,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-car"
+version = "1.0.0"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-cloud-account"
+version = "1.0.0"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-contract-1-0"
 version = "0.0.0"
 dependencies = [
  "wit-bindgen",
+]
+
+[[package]]
+name = "breezone-module-cozytouch"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-dahua"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "md-5",
 ]
 
 [[package]]
@@ -380,6 +462,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-easee"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-ecoflow"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-ecovacs"
 version = "1.0.0-beta.3"
 dependencies = [
@@ -418,9 +518,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-electrolux"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-elgato"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-enki"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-enocean"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
  "breezone-module-sdk",
 ]
 
@@ -462,6 +586,23 @@ name = "breezone-module-espsomfy"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-eufy"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "base64",
+ "breezone-module-cloud-account",
+ "breezone-module-fcm",
+ "breezone-module-sdk",
+ "cbc",
+ "getrandom 0.4.3",
+ "md-5",
+ "p256",
+ "rsa",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -546,6 +687,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-frisquet"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-fritzbox"
 version = "1.0.0-beta.2"
 dependencies = [
@@ -561,6 +710,14 @@ dependencies = [
 name = "breezone-module-fronius"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-gardena"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
  "breezone-module-sdk",
 ]
 
@@ -603,12 +760,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-grdf"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-gree"
 version = "1.0.0-beta.2"
 dependencies = [
  "aes 0.9.4",
  "base64",
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-growatt"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+ "md-5",
 ]
 
 [[package]]
@@ -687,6 +861,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-hon"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-hoymiles"
 version = "1.2.0"
 dependencies = [
@@ -726,6 +911,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-hyundai_kia"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-car",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "rand_core 0.6.4",
+ "rsa",
+ "sha2 0.11.1",
+]
+
+[[package]]
+name = "breezone-module-ikea"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-internet"
 version = "1.0.0-beta.3"
 dependencies = [
@@ -757,6 +968,22 @@ dependencies = [
 name = "breezone-module-keba"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-klf200"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-knx"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
  "breezone-module-sdk",
 ]
 
@@ -799,6 +1026,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-linky_tic"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-livebox"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -810,6 +1045,14 @@ dependencies = [
 name = "breezone-module-magichome"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-marstek"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
  "breezone-module-sdk",
 ]
 
@@ -918,6 +1161,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-modbus_registers"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-mqtt"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -992,11 +1243,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-ocpp"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "chrono",
+]
+
+[[package]]
 name = "breezone-module-octopus"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
  "chrono",
+]
+
+[[package]]
+name = "breezone-module-ondilo"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -1064,6 +1330,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-powerwall"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-pushover"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -1090,6 +1364,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-renault"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-car",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-renson"
 version = "1.1.0"
 dependencies = [
@@ -1100,6 +1383,14 @@ dependencies = [
 name = "breezone-module-reolink"
 version = "1.2.2"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-rfxcom"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
  "breezone-module-sdk",
 ]
 
@@ -1178,9 +1469,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-sfr_box"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+ "hmac 0.13.0",
+ "roxmltree",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-shelly"
 version = "1.1.0"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-sma"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
  "breezone-module-sdk",
 ]
 
@@ -1257,6 +1567,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-stellantis"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-car",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-sunspec"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -1310,6 +1630,14 @@ dependencies = [
 name = "breezone-module-telegram"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-tesla"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-car",
  "breezone-module-sdk",
 ]
 
@@ -1394,11 +1722,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-vaillant"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-vesync"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-sdk",
  "md-5",
+]
+
+[[package]]
+name = "breezone-module-viessmann"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "sha2 0.11.1",
+]
+
+[[package]]
+name = "breezone-module-wallbox"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-cloud-account",
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -1429,6 +1788,14 @@ dependencies = [
 name = "breezone-module-wemo"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-withings"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-cloud-account",
  "breezone-module-sdk",
 ]
 
@@ -1472,6 +1839,21 @@ dependencies = [
 name = "breezone-module-yeelight"
 version = "1.0.0-beta.1"
 dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-zehnder"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-zendure"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
  "breezone-module-sdk",
 ]
 

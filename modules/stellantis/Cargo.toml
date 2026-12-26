@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-stellantis"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Your Peugeot, Citroën, DS, Opel or Vauxhall through the account of its application: battery, range, charge, fuel, mileage, doors and locks"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+breezone-module-car = { path = "../car" }
+base64 = "0.23.1"
+
+[lints]
+workspace = true

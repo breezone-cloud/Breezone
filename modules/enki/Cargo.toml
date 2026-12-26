@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-enki"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Enki smart home of Leroy Merlin through its account: lights, fans, plugs, shutters, radiators and pilot wire, Equation air conditioners, detectors and scenarios"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

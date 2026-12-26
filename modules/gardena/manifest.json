@@ -1,0 +1,73 @@
+{
+  "id": "gardena",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Gardena smart system",
+    "es": "Gardena smart system",
+    "fr": "Gardena smart system"
+  },
+  "description": {
+    "en": "The connected garden of Gardena: watering, Sileno mower, sockets and soil sensors",
+    "es": "El jardín conectado de Gardena: riego, cortacésped Sileno, enchufes y sensores del suelo",
+    "fr": "Le jardin connecté Gardena : arrosage, tondeuse Sileno, prises et sondes du sol"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.button@1.0",
+      "generic.sensor@1.1",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "smart Water Control, smart Irrigation Control",
+    "Tondeuses smart Sileno",
+    "smart Power, smart Sensor"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Application key",
+        "es": "Clave de la aplicación (Application key)",
+        "fr": "Clé de l'application (Application key)"
+      },
+      "help": {
+        "en": "Create a free application on developer.husqvarnagroup.cloud, then connect « Authentication API » and « GARDENA smart system API » to it.",
+        "es": "Cree una aplicación gratuita en developer.husqvarnagroup.cloud y conéctele « Authentication API » y « GARDENA smart system API ».",
+        "fr": "Créez une application gratuite sur developer.husqvarnagroup.cloud, puis reliez-lui « Authentication API » et « GARDENA smart system API »."
+      }
+    },
+    {
+      "name": "client_secret",
+      "type": "password",
+      "label": {
+        "en": "Application secret",
+        "es": "Secreto de la aplicación (Application secret)",
+        "fr": "Secret de l'application (Application secret)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.authentication.husqvarnagroup.dev",
+        "api.smart.gardena.dev",
+        "*.gardena.dev",
+        "*.amazonaws.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true
+}

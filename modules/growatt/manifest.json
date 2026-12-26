@@ -1,0 +1,67 @@
+{
+  "id": "growatt",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Growatt",
+    "es": "Growatt",
+    "fr": "Growatt"
+  },
+  "description": {
+    "en": "The Growatt inverters and batteries through the ShinePhone account: production, battery, grid",
+    "es": "Los inversores y baterías Growatt con la cuenta ShinePhone: producción, batería, red",
+    "fr": "Les onduleurs et batteries Growatt par le compte ShinePhone : production, batterie, réseau"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "solar.inverter@1.0",
+      "energy.power@1.0",
+      "energy.battery@1.0",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "Growatt MIN, MIC, MOD, MAX",
+    "Growatt SPH (hybrides)",
+    "Growatt NEO 600 à 2000 (micro-onduleurs)"
+  ],
+  "config": [
+    {
+      "name": "username",
+      "type": "string",
+      "label": {
+        "en": "ShinePhone user name",
+        "es": "Usuario de ShinePhone",
+        "fr": "Identifiant ShinePhone"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "openapi.growatt.com",
+        "openapi-us.growatt.com",
+        "openapi-au.growatt.com"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true,
+  "optional_calls": []
+}

@@ -76,6 +76,9 @@ use serde_json::json;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health))
+        // A device that connects to Breezone (a charger), awaited by a module.
+        .route("/link/{protocol}", get(crate::modules::doors::enter_unnamed))
+        .route("/link/{protocol}/{*name}", get(crate::modules::doors::enter))
         // Files dropped on a deck of the table of ambience: for the speakers (signed links) and to send them.
         .route("/media/{sig}/{file}", get(media::serve))
         .route("/media/{sig}/{file}/{name}", get(media::serve_named))

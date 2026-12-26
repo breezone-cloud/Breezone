@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-klf200"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The VELUX windows, shutters and blinds and the io-homecontrol products paired with a KLF 200 gateway, on the local network: opening, slats, rain, programs"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-home-box = { path = "../home_box" }
+
+[lints]
+workspace = true

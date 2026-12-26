@@ -1,0 +1,121 @@
+{
+  "id": "rfxcom",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "RFXCOM (433 MHz)",
+    "es": "RFXCOM (433 MHz)",
+    "fr": "RFXCOM (433 MHz)"
+  },
+  "description": {
+    "en": "An RFXtrx433: the 433 MHz sensors, detectors and remotes it hears, the Somfy RTS shutters and the Chacon DiO plugs it drives",
+    "es": "Un RFXtrx433: los sensores, detectores y mandos de 433 MHz que oye, las persianas Somfy RTS y los enchufes Chacon DiO que controla",
+    "fr": "Un RFXtrx433 : les sondes, détecteurs et télécommandes 433 MHz qu'il entend, les volets Somfy RTS et les prises Chacon DiO qu'il pilote"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "environment.sensor@1.0",
+      "generic.sensor@1.1",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "sensor.contact@1.0",
+      "sensor.motion@1.0",
+      "sensor.smoke@1.0",
+      "button@1.1",
+      "cover.position@1.0",
+      "switch.relay@1.0",
+      "light@1.1",
+      "generic.button@1.0"
+    ]
+  },
+  "models": [
+    "RFXCOM RFXtrx433E, RFXtrx433XL",
+    "Volets et stores Somfy RTS",
+    "Prises, modules et télécommandes Chacon DiO",
+    "Sondes Oregon Scientific, La Crosse, Alecto, TFA",
+    "Compteurs OWL",
+    "Détecteurs X10 et Visonic"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the serial bridge",
+        "es": "Dirección IP de la pasarela serie",
+        "fr": "Adresse IP de la passerelle série"
+      },
+      "help": {
+        "en": "The device the RFXtrx is plugged into by USB and which puts its serial port on the network (ser2net, 38400 baud).",
+        "es": "El aparato donde el RFXtrx está conectado por USB y que pone su puerto serie en la red (ser2net, 38400 baudios).",
+        "fr": "L'appareil où le RFXtrx est branché en USB et qui met son port série sur le réseau (ser2net, 38400 bauds)."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (10001 otherwise)",
+        "es": "Puerto (10001 si no)",
+        "fr": "Port (10001 sinon)"
+      }
+    },
+    {
+      "name": "shutters",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Somfy RTS shutters to drive",
+        "es": "Persianas Somfy RTS que controlar",
+        "fr": "Volets Somfy RTS à piloter"
+      },
+      "help": {
+        "en": "Their names, separated by commas: Living room shutter, Bedroom shutter. Each then has an « associer » button. A renamed one has to be paired again.",
+        "es": "Sus nombres, separados por comas: Persiana salón, Persiana dormitorio. Cada una tiene luego un botón « associer ». Si cambia un nombre, hay que asociarla de nuevo.",
+        "fr": "Leurs noms, séparés par des virgules : Volet salon, Volet chambre. Chacun a ensuite un bouton « associer ». Changer un nom demande de l'associer à nouveau."
+      }
+    },
+    {
+      "name": "plugs",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Chacon DiO plugs to drive",
+        "es": "Enchufes Chacon DiO que controlar",
+        "fr": "Prises Chacon DiO à piloter"
+      },
+      "help": {
+        "en": "Their names, separated by commas.",
+        "es": "Sus nombres, separados por comas.",
+        "fr": "Leurs noms, séparés par des virgules."
+      }
+    },
+    {
+      "name": "lights",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Chacon DiO lights to drive",
+        "es": "Luces Chacon DiO que controlar",
+        "fr": "Lumières Chacon DiO à piloter"
+      },
+      "help": {
+        "en": "Their names, separated by commas.",
+        "es": "Sus nombres, separados por comas.",
+        "fr": "Leurs noms, séparés par des virgules."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30
+}

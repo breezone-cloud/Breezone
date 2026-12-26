@@ -421,7 +421,7 @@ Une **source** est un matériel lu par un **pilote** (ADR 0013) : par exemple un
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| GET 👑 | `/api/drivers` | Pilotes disponibles, tirés des manifestes des modules : `[{id, label, provides, models, config:[{name, type, optional, label, choices?:[{value, label}]}]}]` ; `type` : `string`, `integer`, `number`, `bool` ou `password` ; `choices` : les valeurs proposées, la première vaut quand rien n'est donné |
+| GET 👑 | `/api/drivers` | Pilotes disponibles, tirés des manifestes des modules : `[{id, label, provides, models, config:[{name, type, optional, label, choices?:[{value, label}], lines?}]}]` (`lines` : texte de plusieurs lignes) ; `type` : `string`, `integer`, `number`, `bool` ou `password` ; `choices` : les valeurs proposées, la première vaut quand rien n'est donné |
 | GET 👑 | `/api/modules` | Modules de ce serveur : `[{id, version, origin (builtin : livré avec Breezone · library · file · dev), enabled, state, last_error, sources, loaded, manifest}]` ; `loaded` : il tourne (une source active, ou son compte ou service connecté et activé) ; `manifest` : voir `server/contracts/module.schema.json` |
 | GET 👑 | `/api/modules/library?refresh=&repository=` | Bibliothèque de toutes les sources activées (ou d'une seule avec `repository`), triée pour ce serveur : `{modules:[{id, repository:{id, name, official}, manifest (de sa version la plus récente), installed, fits (la plus récente qui fonctionne ici), reasons:[{kind (api·breezone·trait·service·account), …}]}], unreadable:[{repository, error}]}`. L'index de chaque source (`index.json` + `.sig`) est vérifié avec la clé de cette source et relu une fois par jour ; un index plus ancien que le dernier vu, ou mal signé, met la source dans `unreadable` |
 | GET 👑 | `/api/modules/repositories` | Sources de modules : `[{id, name, url (null : la bibliothèque de Breezone), official, enabled, modules (installés depuis elle)}]` |
@@ -708,6 +708,49 @@ robots se trouvent sur le port UDP 5678 ; `address` sert quand ils ne répondent
 appareil par robot, référence son `blid` (`vacuum@1`, sans `set`). L'état arrive en direct (MQTT sur
 TLS, port 8883). Un robot n'accepte qu'une connexion locale : l'appli iRobot passe alors par son cloud.
 
+**Voitures** (`renault`, `hyundai_kia`, `tesla`, comptes et pilotes) : mêmes appareils pour toutes. La voiture
+a pour référence son identifiant (`energy.battery@1`), et `{id}/{partie}` selon ce qu'elle donne ou
+accepte : `range`, `fuel_range`, `mileage`, `plugged`, `power`, `remaining`, `outside`, `inside`, `doors`,
+`windows`, `locked` ou `lock`, `charge` ou `start_charge`, `climate` ou `start_climate`, `limit`,
+`temperature`, `horn`, `lights`.
+**Renault, Dacia, Alpine** : compte `{email, password, code?, country?}`. **Hyundai, Kia** (Europe) :
+`{brand, email, password, pin?}`, `brand` valant `hyundai` ou `kia`. **Tesla** : `{service, token}`, `service`
+valant `teslemetry` ou `tessie` ; un site d'énergie donne `site-{id}/{battery,mode,reserve,grid,home,solar}`.
+Une voiture n'est pas réveillée pour être lue.
+
+**EcoFlow** (`ecoflow`, compte et pilote) : l'API officielle. Compte `{access_key, secret_key, region?}`
+(`eu` sinon `us`). Un appareil par numéro de série, et `{série}/{partie}` : `solar`, `grid`, `home`,
+`inverter`, `ac`, `ac2`, `dc`, `usb`, `limit`, `reserve`, `output`. Lecture toutes les 30 s.
+
+**Viessmann** (`viessmann`, compte et pilote) : compte `{client_id, code?}`, avec un client créé sur le
+portail développeur ; sans `code`, l'erreur donne le lien d'autorisation à ouvrir. Un circuit de chauffage
+est une `climate.zone@1`. Lecture toutes les 2 minutes par passerelle.
+
+**Ondilo** (`ondilo`, compte et pilote) : compte `{code?}`, même principe. Lecture seule, toutes les 20 minutes.
+
+**Gardena** (`gardena`, compte et pilote) : compte `{client_id, client_secret}`. Vannes, tondeuse, prises et
+sondes, en direct ; `{id}/minutes` est la durée d'un arrosage.
+
+**Cozytouch** (`cozytouch`, compte et pilote ; de même `vaillant`, `frisquet`, `ariston`, `hon`, `enki`, `easee`,
+`wallbox`, `grdf`) : compte `{email, password}`, `vaillant` prenant aussi `country?`. Un appareil par appareil
+du compte, `{id}/{partie}` pour ses autres valeurs. `growatt` : `{username, password}`. `grdf` et `growatt` sont
+en lecture seule.
+
+**Stellantis** (`stellantis`) : compte `{brand, country?, code?}`, `brand` valant `Peugeot`, `Citroën`, `DS`, `Opel` ou
+`Vauxhall`. Sans `code`, l'erreur donne le lien à ouvrir. Lecture seule, mêmes parties que les autres voitures.
+
+**Withings** (`withings`) : compte `{client_id, client_secret, code?}`, même principe. Lecture seule.
+
+**Husqvarna Automower** (`automower`) : compte `{client_id, client_secret}`. En direct.
+
+**Electrolux, AEG** (`electrolux`) : compte `{api_key, token}`.
+
+**Atmo France** (`atmo_france`) : compte `{place, username, password}`, `place` étant un code postal, suivi ou non du
+nom de la commune.
+
+**eufy Security** (`eufy`, compte et pilote) : compte `{email, password, country?, code?}`. Une caméra ou une sonnette
+est une `camera@1`, le mode d'une base un `generic.select@1` (`{série}/mode`), changé sur le réseau local.
+
 **Miele** (`miele`, compte et pilote) : les appareils Miele par l'API officielle. Compte
 `{client_id, client_secret, code?}`, l'application créée sur `developer.miele.com` ; le code d'une
 autorisation est échangé contre un refresh token. Chaque appareil est un `generic.sensor@1` (son état),
@@ -818,6 +861,66 @@ est demandé en UDP (48899), puis à sa page web ; le modèle est trouvé (`mode
 `deye_three_phase`, `deye_high_voltage`, `deye_string`, `sofar`, `sofar_hybrid`, `solis`,
 `solis_hybrid`). Appareils : `inverter`, `pv:{n}`, `meter`, `battery`. Lecture seule, toutes les 30 s.
 Les micro-onduleurs Deye restent au pilote `deye`.
+
+Pilote `apsystems` : `config: {host}`. Un EZ1 (HTTP 8050) donne `inverter`, `pv:1`, `pv:2`, `on`
+(`generic.switch@1`) et `max_power` (`generic.number@1`), toutes les 30 s ; une passerelle ECU (TCP
+8899) donne `inverter` et un `pv:{uid}:{n}` par panneau, toutes les 5 minutes, sans commande.
+
+Pilote `marstek` (batteries Venus, JSON-RPC en UDP, 30000 sinon) : `config: {host, port?}`. Appareils :
+`battery`, `mode` (`generic.select@1` : « Autoconsommation », « IA », « Manuel », « Puissance
+imposée »), `forced` (`generic.number@1`, en W, positif en charge) et `meter`. Lecture chaque minute.
+
+Pilote `zendure` (SolarFlow, API locale zenSDK) : `config: {host}`. Appareils : `battery`, `mode`
+(« Charge », « Décharge »), `charge`, `output`, `min_soc` et `max_soc` (`generic.number@1`). Lecture
+toutes les 10 s.
+
+Pilote `linky_tic` (sortie client du Linky, lecteur TCP) : `config: {host, port?}` (2000 sinon). Le mode
+historique ou standard est reconnu. Appareils : `meter`, `tariff`, `today`, `tomorrow`, `subscribed`,
+selon ce que dit la trame. Lecture seule, en direct.
+
+Pilote `sma` : `config: {host, password?}` ; avec le mot de passe, la page web de l'onduleur, sinon
+Modbus TCP (502). Appareils : `inverter`, `meter`, `battery`. Lecture seule, toutes les 30 s.
+
+Pilote `modbus_registers` : `config: {host, port?, unit?, model?, registers?}`. `model` : `sdm120`,
+`sdm630` (appareil `meter`), ou vide avec `registers`, un registre par valeur séparés par `;` : `nom,
+adresse[, type][, facteur][, unité][, min..max][, écriture][, swap]`. L'appareil a pour référence son
+adresse (`h100`, `i7`, `c12`, `h40.3`) : renommer une ligne ne change pas l'appareil. En lecture
+`generic.sensor@1`, en écriture `generic.number@1` ou `generic.switch@1`.
+
+Pilotes `bbox` (`config: {host?, password, devices?, away_after?}`) et `sfr_box` (`config: {host?,
+password?, devices?, away_after?}`) : une `sensor.presence@1` par téléphone suivi et la connexion,
+comme `livebox` ; la Bbox ajoute `wifi` et `wifi_guest` (`generic.switch@1`).
+
+Pilote `powerwall` (Powerwall 2 et Powerwall+, page locale du Gateway) : `config: {host, password}`.
+Appareils : `battery`, `grid`, `home`, `solar`, `on_grid`. Lecture seule, toutes les 15 s.
+
+Pilote `ikea` (hub DIRIGERA, appairage par son bouton) : `config: {host}`. Un appareil par appareil du
+hub, `{id}/{partie}` pour ses autres valeurs. Scènes du hub. En direct.
+
+Pilote `dahua` (caméras, enregistreurs, visiophones Dahua et Imou) : `config: {host, username?, password}`.
+Une `camera@1` par voie, avec l'image et la vidéo en direct.
+
+Pilote `klf200` (VELUX KLF 200) : `config: {host, password}`. Une `cover.position@1` par fenêtre, volet ou
+store, `light@1` ou `switch.relay@1` pour les autres produits io. Les programmes sont des scènes.
+
+Pilote `rfxcom` (RFXtrx433 derrière une passerelle série TCP) : `config: {host, port?, shutters?, plugs?,
+lights?}` (10001 sinon), des noms séparés par des virgules pour ce qu'il pilote. L'adresse radio vient du nom.
+
+Pilote `knx` (interface ou routeur KNX IP) : `config: {host, devices}`, `devices` valant une ligne par
+appareil (`nom, sorte, adresses de groupe`) ou l'export CSV des adresses de groupe d'ETS.
+
+Pilote `ocpp` (bornes OCPP 1.6) : `config: {id?, password?, badges?}`. La borne ouvre un WebSocket sur
+`GET /link/ocpp/{identifiant}` : sans mot de passe, depuis le réseau local seulement ; avec, en `Authorization:
+Basic`. 404 tant qu'aucune source ne l'attend. Appareils : `charger`, `charger-2`… (`ev.charger@1`).
+
+Pilote `enocean` (clé USB 300 derrière une passerelle série TCP) : `config: {host, port?, devices?, switches?,
+shutters?}` (10001 sinon), `devices` valant une ligne par capteur (`numéro, profil, nom`), les deux autres des
+noms séparés par des virgules.
+
+Pilote `zehnder` (ComfoAir Q et Flex par leur passerelle ComfoConnect) : `config: {host, pin?}` (`0000` sinon).
+
+Pilote `bosch_shc` (Bosch Smart Home Controller) : `config: {host, password}`, son bouton maintenu juste avant.
+Les scénarios sont des scènes. En direct.
 
 Pilote `hoben` (poêles à granulés Hoben d'Inovalp, et ceux qui en sont issus comme le Fondis Modbox
 Granulés, par le service MyHoben : le poêle n'a pas d'accès local) : `config: {identifier, code?,

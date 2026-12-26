@@ -1,0 +1,80 @@
+{
+  "id": "enki",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Enki (Leroy Merlin)",
+    "es": "Enki (Leroy Merlin)",
+    "fr": "Enki (Leroy Merlin)"
+  },
+  "description": {
+    "en": "The Enki smart home of Leroy Merlin through its account: lights, fans, plugs, shutters, radiators and pilot wire, Equation air conditioners, detectors and scenarios",
+    "es": "La casa conectada Enki de Leroy Merlin mediante su cuenta: lámparas, ventiladores, enchufes, persianas, radiadores e hilo piloto, aires acondicionados Equation, detectores y escenarios",
+    "fr": "La maison connectée Enki de Leroy Merlin par son compte : lampes, ventilateurs, prises, volets, radiateurs et fil pilote, climatiseurs Equation, détecteurs et scénarios"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "light@1.1",
+      "fan@1.0",
+      "switch.relay@1.0",
+      "cover.position@1.0",
+      "climate.zone@1.1",
+      "climate.heater@1.0",
+      "sensor.contact@1.0",
+      "sensor.vibration@1.0",
+      "sensor.motion@1.0",
+      "sensor.presence@1.0",
+      "sensor.leak@1.0",
+      "sensor.smoke@1.0",
+      "environment.sensor@1.0",
+      "energy.power@1.0"
+    ]
+  },
+  "models": [
+    "Appareils Lexman, Inspire, Equation, Evology et Artens de l'application Enki",
+    "Radiateurs et modules fil pilote",
+    "Ventilateurs de plafond Inspire",
+    "Appareils d'autres marques ajoutés à la box Enki"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Enki account",
+        "es": "Correo de la cuenta Enki",
+        "fr": "E-mail du compte Enki"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "keycloak-prod.iot.leroymerlin.fr",
+        "enki.api.devportal.adeo.cloud"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "scenes",
+    "diagnostic"
+  ]
+}

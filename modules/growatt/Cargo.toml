@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-growatt"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Growatt inverters and batteries through the ShinePhone account: production, battery, grid"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+md-5 = "0.11.0"
+
+[lints]
+workspace = true

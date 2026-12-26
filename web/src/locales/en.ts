@@ -5026,15 +5026,360 @@ const en: Record<string, string> = {
   "Désactivé : le module Dreame s'arrête, les aspirateurs gardent leur dernier état.":
     "Off: the Dreame module stops, the vacuums keep their last state.",
   "E-mail du compte Dreame": "E-mail of the Dreame account",
-  "Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte": "Modbus TCP on the local network (port 1502 or 502): no account",
-  "production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie": "production and energy of the inverter, power and energies of the meter, charge and power of the battery",
-  "Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.": "Modbus TCP is off at first. Your installer turns it on with SetApp (Commissioning › Site Communication › Modbus TCP); on an inverter with a screen, in its menu Communication › LAN Conf. The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
-  "Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte": "Modbus TCP on the local network, through the SDongle or the Wi-Fi of the inverter: no account",
-  "mode de la batterie : autoconsommation, heures creuses, tout au réseau": "battery mode: self-consumption, off-peak hours, all to the grid",
-  "Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.": "Turn on Modbus TCP “without restriction” with the FusionSolar app, connected to the Wi-Fi of the inverter with the installer account (Settings › Communication configuration › Dongle parameter settings › Modbus TCP). The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
-  "Protocole local du boîtier Solarman (port 8899) : sans compte": "Local protocol of the Solarman logger (port 8899): no account",
-  "production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie": "production and energy of the inverter, each panel input, grid, charge and power of the battery",
-  "L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye.": "The inverter and its logger are found and recognized by themselves. If yours is not, choose it in the list. Without a battery, the logger goes off at night with the inverter. For a Deye micro-inverter, take the Deye module.",
+  "Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte":
+    "Modbus TCP on the local network (port 1502 or 502): no account",
+  "production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie":
+    "production and energy of the inverter, power and energies of the meter, charge and power of the battery",
+  "Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.":
+    "Modbus TCP is off at first. Your installer turns it on with SetApp (Commissioning › Site Communication › Modbus TCP); on an inverter with a screen, in its menu Communication › LAN Conf. The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
+  "Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte":
+    "Modbus TCP on the local network, through the SDongle or the Wi-Fi of the inverter: no account",
+  "mode de la batterie : autoconsommation, heures creuses, tout au réseau":
+    "battery mode: self-consumption, off-peak hours, all to the grid",
+  "Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.":
+    "Turn on Modbus TCP “without restriction” with the FusionSolar app, connected to the Wi-Fi of the inverter with the installer account (Settings › Communication configuration › Dongle parameter settings › Modbus TCP). The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
+  "Protocole local du boîtier Solarman (port 8899) : sans compte":
+    "Local protocol of the Solarman logger (port 8899): no account",
+  "production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie":
+    "production and energy of the inverter, each panel input, grid, charge and power of the battery",
+  "L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye.":
+    "The inverter and its logger are found and recognized by themselves. If yours is not, choose it in the list. Without a battery, the logger goes off at night with the inverter. For a Deye micro-inverter, take the Deye module.",
+  "API locale de l'EZ1, ou protocole local de la passerelle ECU : sans compte":
+    "Local API of the EZ1, or local protocol of the ECU gateway: no account",
+  "production et énergie de l'onduleur, chaque panneau":
+    "production and energy of the inverter, each panel",
+  "marche et puissance maximale d'un EZ1":
+    "on and off, and maximum power of an EZ1",
+  "EZ1 : activez le « mode local » en continu dans l'application AP EasyPower. ECU : aucune préparation. L'onduleur s'éteint la nuit. Une passerelle ECU se lit toutes les 5 minutes : elle ne se met pas à jour plus souvent.":
+    "EZ1: turn on the continuous “local mode” in the AP EasyPower app. ECU: nothing to prepare. The inverter goes off at night. An ECU gateway is read every 5 minutes: it does not update more often.",
+  "API locale de la batterie (UDP, port 30000) : sans compte":
+    "Local API of the battery (UDP, port 30000): no account",
+  "toutes les 60 s": "every 60 s",
+  "charge et puissance de la batterie, compteur du réseau":
+    "charge and power of the battery, grid meter",
+  "mode de la batterie, puissance de charge ou de décharge imposée":
+    "battery mode, imposed charge or discharge power",
+  "Activez d'abord l'API locale (« Open API ») dans l'application Marstek, port 30000. Le mode « Puissance imposée » dure tant que Breezone tourne : s'il s'arrête, la batterie revient à l'arrêt au bout de quelques minutes. Le mode manuel à horaires se règle dans l'application Marstek.":
+    "First turn on the local API (“Open API”) in the Marstek app, port 30000. The mode “Imposed power” lasts as long as Breezone runs: if it stops, the battery stops after some minutes. The manual mode with hours is set in the Marstek app.",
+  "API locale de la batterie : sans compte":
+    "Local API of the battery: no account",
+  "charge et puissance de la batterie, panneaux, sortie vers la maison":
+    "charge and power of the battery, panels, output to the home",
+  "sens (charge ou décharge), puissances, charge minimale et maximale":
+    "direction (charge or discharge), powers, minimum and maximum charge",
+  "Si la batterie ne répond pas : dans l'application Zendure, ajoutez-lui un gestionnaire d'énergie (HEMS), puis quittez-le ; son accès local s'active. Les anciens Hub, Hyper et Ace n'ont pas d'accès local.":
+    "If the battery does not answer: in the Zendure app, add it to an energy manager (HEMS), then leave it; its local access turns on. The older Hub, Hyper and Ace have no local access.",
+  "Sortie client (TIC) du compteur, par un lecteur du réseau local : sans compte":
+    "Customer output (TIC) of the meter, through a reader on the local network: no account",
+  "en direct, à chaque trame du compteur": "live, at each frame of the meter",
+  "puissance, énergie par tarif, tarif en cours, couleurs Tempo du jour et du lendemain":
+    "power, energy by tariff, current tariff, Tempo colors of today and tomorrow",
+  "Il faut un lecteur branché sur les bornes I1 et I2 du compteur, qui envoie ses trames en TCP. Le mode du compteur, historique ou standard, est reconnu tout seul. Le mode standard, plus complet (tension, injection solaire), se demande gratuitement à votre fournisseur.":
+    "It takes a reader wired to the terminals I1 and I2 of the meter, which sends its frames over TCP. The mode of the meter, historical or standard, is recognized by itself. The standard mode, which tells more (voltage, solar feed-in), is free to ask your supplier.",
+  "Page web de l'onduleur avec son mot de passe, ou Modbus TCP, sur le réseau local":
+    "Web page of the inverter with its password, or Modbus TCP, on the local network",
+  "production et énergie de l'onduleur, puissance et énergies du réseau, charge et puissance de la batterie":
+    "production and energy of the inverter, power and energies of the grid, charge and power of the battery",
+  "Avec le mot de passe « Utilisateur » de la page web de l'onduleur, il n'y a rien à activer. Sans lui, l'installateur doit activer Modbus TCP. Le Sunny Home Manager et l'Energy Meter sont lus à travers l'onduleur.":
+    "With the “User” password of the web page of the inverter, there is nothing to turn on. Without it, the installer has to turn on Modbus TCP. The Sunny Home Manager and the Energy Meter are read through the inverter.",
+  "Modbus TCP sur le réseau local": "Modbus TCP on the local network",
+  "les registres de votre liste ; puissance et énergies d'un compteur Eastron":
+    "the registers of your list; power and energies of an Eastron meter",
+  "les registres marqués « écriture »": "the registers marked “write”",
+  "Pour qui connaît la table Modbus de son appareil. Seuls les registres marqués « écriture » peuvent changer. Un appareil RS-485 passe par une passerelle vers Modbus TCP.":
+    "For those who know the Modbus table of their device. Only the registers marked “write” can change. An RS-485 device goes through a gateway to Modbus TCP.",
+  "API locale de la Bbox, avec le mot de passe administrateur de sa page web":
+    "Local API of the Bbox, with the administrator password of its web page",
+  "API locale de la SFR Box, avec le mot de passe administrateur de sa page web":
+    "Local API of the SFR Box, with the administrator password of its web page",
+  "téléphones présents, connexion Internet et débits de la ligne":
+    "phones present, Internet connection and rates of the line",
+  "Le compte My Renault, MyDacia ou Alpine, pour la batterie, l'autonomie et la charge de votre voiture.":
+    "The My Renault, MyDacia or Alpine account, for the battery, the range and the charge of your car.",
+  "Saisissez l'e-mail et le mot de passe du compte, puis connectez.":
+    "Type the e-mail and the password of the account, then connect.",
+  "Si Renault envoie un code par e-mail, saisissez-le dans « Code », puis connectez à nouveau.":
+    "If Renault sends a code by e-mail, type it in “Code”, then connect again.",
+  "Désactivé : le module Renault s'arrête, la voiture garde son dernier état.":
+    "Off: the Renault module stops, the car keeps its last state.",
+  "Le compte Bluelink ou Kia Connect (Europe), pour la batterie, la charge et les commandes de votre voiture.":
+    "The Bluelink or Kia Connect account (Europe), for the battery, the charge and the commands of your car.",
+  "Choisissez la marque, puis saisissez l'e-mail et le mot de passe de son application.":
+    "Choose the brand, then type the e-mail and the password of its app.",
+  "Désactivé : le module Hyundai, Kia s'arrête, la voiture garde son dernier état.":
+    "Off: the Hyundai, Kia module stops, the car keeps its last state.",
+  "Votre Tesla et votre Powerwall par Teslemetry ou Tessie. Tesla n'ouvre ses voitures qu'à des serveurs publics : ces services payants font le lien.":
+    "Your Tesla and your Powerwall through Teslemetry or Tessie. Tesla only opens its cars to public servers: these paid services make the link.",
+  "Créez un compte chez l'un des deux services et reliez-y votre compte Tesla.":
+    "Create an account with one of the two services and link your Tesla account to it.",
+  "Créez-y un jeton d'accès, avec les droits sur la voiture et sur l'énergie, puis copiez-le ici.":
+    "Create an access token there, with the rights on the car and on the energy, then copy it here.",
+  "Désactivé : le module Tesla s'arrête, la voiture garde son dernier état.":
+    "Off: the Tesla module stops, the car keeps its last state.",
+  "L'API officielle d'EcoFlow, pour vos stations, batteries et prises.":
+    "The official API of EcoFlow, for your power stations, batteries and plugs.",
+  "Sur le site développeur d'EcoFlow, demandez un accès avec le compte de l'application. EcoFlow répond par e-mail en quelques jours.":
+    "On the developer site of EcoFlow, ask for an access with the account of the app. EcoFlow answers by e-mail within a few days.",
+  "Créez-y une clé, puis copiez ici ses deux parties.":
+    "Create a key there, then copy its two parts here.",
+  "L'API officielle de Viessmann, pour les chaudières et pompes à chaleur de l'appli ViCare.":
+    "The official API of Viessmann, for the boilers and heat pumps of the ViCare app.",
+  "Sur le portail développeur de Viessmann, avec le compte ViCare, créez un client gratuit (« My Dashboard » › « Add ») : adresse de redirection https://192.0.2.1/breezone, Google reCAPTCHA désactivé.":
+    "On the developer portal of Viessmann, with the ViCare account, create a free client (“My Dashboard” › “Add”): redirect address https://192.0.2.1/breezone, Google reCAPTCHA off.",
+  "Copiez ici son ID client et connectez : Breezone donne le lien d'autorisation à ouvrir.":
+    "Copy its client id here and connect: Breezone gives the authorisation link to open.",
+  "Donnez votre accord : le navigateur va ensuite sur une page qui ne s'affiche pas. Copiez son adresse dans « Code » et connectez à nouveau.":
+    "Give your agreement: the browser then goes to a page that does not show. Copy its address in “Code” and connect again.",
+  "L'API officielle de Gardena, pour l'arrosage, la tondeuse, les prises et les sondes du jardin.":
+    "The official API of Gardena, for the watering, the mower, the sockets and the sensors of the garden.",
+  "Sur developer.husqvarnagroup.cloud, avec le compte de l'appli Gardena, créez une application gratuite.":
+    "On developer.husqvarnagroup.cloud, with the account of the Gardena app, create a free application.",
+  "Reliez-lui « Authentication API » et « GARDENA smart system API », puis copiez ici sa clé et son secret.":
+    "Connect “Authentication API” and “GARDENA smart system API” to it, then copy its key and its secret here.",
+  "Le compte Ondilo, par l'API officielle, pour l'analyseur de votre piscine ou de votre spa.":
+    "The Ondilo account, through the official API, for the analyser of your pool or spa.",
+  "Ouvrez le lien d'autorisation ci-dessous et connectez-vous avec le compte de l'appli ICO.":
+    "Open the authorisation link below and sign in with the account of the ICO app.",
+  "Le navigateur va ensuite sur une page qui ne s'affiche pas : copiez son adresse dans « Code », puis connectez.":
+    "The browser then goes to a page that does not show: copy its address in “Code”, then connect.",
+  "ce lien": "this link",
+  "Compte My Renault, MyDacia ou Alpine (cloud)":
+    "My Renault, MyDacia or Alpine account (cloud)",
+  "toutes les 10 min, plus souvent après une commande":
+    "every 10 min, more often after a command",
+  "batterie, autonomie, branchement, puissance de charge, kilométrage, portes":
+    "battery, range, plug, charge power, mileage, doors",
+  "lancer la charge et la climatisation ; limite de charge des modèles récents":
+    "start the charge and the climate control; charge limit of the recent models",
+  "Europe seulement. La plupart des modèles acceptent de lancer la charge, pas de l'arrêter : Breezone n'affiche que ce que la voiture accepte. Une voiture donne ses valeurs quand elle veut : elles peuvent dater de quelques minutes.":
+    "Europe only. Most models accept to start the charge, not to stop it: Breezone only shows what the car accepts. A car gives its values when it wants: they can be some minutes old.",
+  "Compte Bluelink ou Kia Connect (cloud)":
+    "Bluelink or Kia Connect account (cloud)",
+  "toutes les 15 min, plus souvent après une commande":
+    "every 15 min, more often after a command",
+  "batterie, autonomie, charge, climatisation, portes et vitres, kilométrage":
+    "battery, range, charge, climate control, doors and windows, mileage",
+  "verrouillage, charge et sa limite, climatisation":
+    "lock, charge and its limit, climate control",
+  "Europe seulement. Breezone lit le dernier état envoyé par la voiture et ne la réveille pas, pour ménager sa batterie. Les commandes demandent souvent le code PIN de l'application.":
+    "Europe only. Breezone reads the last state the car sent and does not wake it up, to spare its battery. The commands often ask for the PIN of the app.",
+  "API officielle de Viessmann, avec le compte ViCare":
+    "Official API of Viessmann, with the ViCare account",
+  "toutes les 2 min": "every 2 min",
+  "circuits de chauffage, eau chaude, températures, compresseur et brûleur, énergies, batterie et panneaux":
+    "heating circuits, hot water, temperatures, compressor and burner, energies, battery and panels",
+  "mode et consigne de chaque circuit, eau chaude, ventilation":
+    "mode and setpoint of each circuit, hot water, ventilation",
+  "Viessmann accepte 1 450 lectures par jour : Breezone lit toutes les 2 minutes, plus rarement avec plusieurs passerelles. Certaines mesures ne sont données qu'avec une offre payante de Viessmann.":
+    "Viessmann accepts 1,450 readings a day: Breezone reads every 2 minutes, less often with several gateways. Some measures are only given with a paid plan of Viessmann.",
+  "API officielle d'Ondilo, avec le compte de l'appli ICO":
+    "Official API of Ondilo, with the account of the ICO app",
+  "température, pH, redox, sel, batterie, conseil en cours":
+    "temperature, pH, redox, salt, battery, current advice",
+  "L'analyseur mesure une fois par heure environ. Breezone ne règle rien : il montre les mesures et les conseils.":
+    "The analyser measures about once an hour. Breezone sets nothing: it shows the measures and the advice.",
+  "API officielle de Gardena, avec le compte de l'appli":
+    "Official API of Gardena, with the account of the app",
+  "vannes, tondeuse, prises, humidité et température du sol, batteries":
+    "valves, mower, sockets, humidity and temperature of the soil, batteries",
+  "arrosage et sa durée, tondeuse, prises":
+    "watering and its duration, mower, sockets",
+  "Gardena accepte 700 appels par semaine : les changements arrivent en direct, sans être redemandés. L'arrosage lancé d'ici dure ce que vous avez réglé, 30 minutes au départ, puis s'arrête seul.":
+    "Gardena accepts 700 calls a week: the changes come live, without being asked again. A watering started from here lasts what you have set, 30 minutes at first, then stops by itself.",
+  "API officielle d'EcoFlow, avec une clé gratuite":
+    "Official API of EcoFlow, with a free key",
+  "charge et puissance de la batterie, panneaux, réseau, consommation":
+    "charge and power of the battery, panels, grid, consumption",
+  "sorties, limites de charge et de décharge, puissance envoyée à la maison":
+    "outputs, charge and discharge limits, power sent to the home",
+  "EcoFlow n'ouvre pas ses appareils sur le réseau local. Seuls les appareils allumés et connectés apparaissent. Chaque famille donne ce qu'elle sait : certaines ne se lisent qu'en partie.":
+    "EcoFlow does not open its devices on the local network. Only the devices that are on and connected appear. Each family gives what it knows: some are read only in part.",
+  "Compte Teslemetry ou Tessie (cloud, payant)":
+    "Teslemetry or Tessie account (cloud, paid)",
+  "voiture : 15 min, 5 min en charge ; maison : 2 min":
+    "car: 15 min, 5 min while charging; home: 2 min",
+  "batterie, autonomie, charge, températures, portes ; Powerwall, panneaux, réseau":
+    "battery, range, charge, temperatures, doors; Powerwall, panels, grid",
+  "charge et sa limite, climatisation, verrouillage, klaxon, phares ; mode et réserve du Powerwall":
+    "charge and its limit, climate control, lock, horn, lights; mode and reserve of the Powerwall",
+  "Breezone ne réveille jamais la voiture pour la lire : endormie, elle garde son dernier état. Une commande, elle, la réveille. Teslemetry et Tessie sont payants et comptent les lectures. Un Powerwall 2 se lit sans abonnement avec le module Tesla Powerwall.":
+    "Breezone never wakes the car up to read it: asleep, it keeps its last state. A command does wake it up. Teslemetry and Tessie are paid and count the readings. A Powerwall 2 is read without a subscription with the Tesla Powerwall module.",
+  "Page web locale du Gateway, avec son mot de passe":
+    "Local web page of the Gateway, with its password",
+  "charge et puissance de la batterie, réseau, panneaux, maison, présence du réseau électrique":
+    "charge and power of the battery, grid, panels, home, whether the grid is there",
+  "Powerwall 2 et Powerwall+ seulement : le Powerwall 3 n'a pas d'accès local, il passe par le module Tesla. Donnez une adresse fixe au Gateway dans la box.":
+    "Powerwall 2 and Powerwall+ only: the Powerwall 3 has no local access, it goes through the Tesla module. Give the Gateway a fixed address in the router.",
+  "toutes les 20 min": "every 20 min",
+  "Réseau local, avec le bouton du hub":
+    "Local network, with the button of the hub",
+  "lumières, prises et leur consommation, stores, purificateurs, capteurs, télécommandes":
+    "lights, plugs and their consumption, blinds, purifiers, sensors, remotes",
+  "lumières, prises, stores, purificateurs, scènes du hub":
+    "lights, plugs, blinds, purifiers, scenes of the hub",
+  "L'ancienne passerelle TRÅDFRI (blanche, ronde) n'est pas prise en charge : ses appareils s'associent à une DIRIGERA, ou directement en Zigbee.":
+    "The old TRÅDFRI gateway (white, round) is not supported: its devices are paired with a DIRIGERA, or directly in Zigbee.",
+  "Réseau local": "Local network",
+  "image, vidéo en direct, mouvement, personne, véhicule, sonnette":
+    "picture, live video, motion, person, vehicle, doorbell",
+  "détection de mouvement, projecteur et sirène selon le modèle, ouverture de la porte d'un visiophone":
+    "motion detection, spotlight and siren depending on the model, door opening of an intercom",
+  "Une caméra Dahua bloque le compte un moment après plusieurs mots de passe refusés. Une Imou doit avoir l'accès local activé dans son application ; les modèles sur batterie n'en ont pas.":
+    "A Dahua camera locks the account for a while after several refused passwords. An Imou must have its local access turned on in its app; the battery models have none.",
+  "position des fenêtres, volets et stores, lames, pluie":
+    "position of the windows, shutters and blinds, slats, rain",
+  "ouverture, fermeture, position, lames, lumières et prises io, programmes de la passerelle":
+    "opening, closing, position, slats, io lights and sockets, programs of the gateway",
+  "La passerelle doit être reliée à la box par un câble réseau et ne garde que deux connexions. Il lui arrive de ne plus répondre : la débrancher un instant suffit. L'autre passerelle VELUX (KIX 300) s'ajoute avec le module HomeKit.":
+    "The gateway must be linked to the router by a network cable and only keeps two connections. It stops answering at times: unplugging it for a moment is enough. The other VELUX gateway (KIX 300) is added with the HomeKit module.",
+  "Réseau local, par une passerelle série":
+    "Local network, through a serial bridge",
+  "sondes de température, d'humidité, de pluie et de vent, compteurs, détecteurs, télécommandes":
+    "temperature, humidity, rain and wind sensors, meters, detectors, remotes",
+  "volets Somfy RTS, prises et lumières Chacon DiO":
+    "Somfy RTS shutters, Chacon DiO plugs and lights",
+  "Le RFXtrx est une clé USB : il faut un appareil qui mette son port série sur le réseau, comme un Raspberry Pi avec ser2net. Une sonde apparaît dès son deuxième message. Un volet Somfy RTS ne dit pas sa position : Breezone montre la dernière commande.":
+    "The RFXtrx is a USB stick: it takes a device that puts its serial port on the network, such as a Raspberry Pi with ser2net. A sensor appears from its second message. A Somfy RTS shutter does not tell its position: Breezone shows the last command.",
+  "lumières, prises, volets, thermostats, sondes, détecteurs, boutons muraux":
+    "lights, sockets, shutters, thermostats, sensors, detectors, wall buttons",
+  "lumières, prises, volets, consignes, scènes":
+    "lights, sockets, shutters, setpoints, scenes",
+  "Breezone lit la valeur de chaque adresse au démarrage, puis suit le bus. L'interface prête l'une de ses connexions : fermez ETS si elle n'en a qu'une. KNX IP Secure n'est pas pris en charge.":
+    "Breezone reads the value of each address when it starts, then follows the bus. The interface lends one of its connections: close ETS if it only has one. KNX IP Secure is not supported.",
+  "Réseau local : la borne se connecte à Breezone":
+    "Local network: the station connects to Breezone",
+  "état, puissance, intensité, énergie de la charge et du compteur":
+    "status, power, current, energy of the charge and of the meter",
+  "lancer et arrêter la charge, intensité, énergie à ajouter":
+    "start and stop the charge, current, energy to add",
+  "Ajoutez le module, puis donnez à la borne, dans son application, l'adresse du serveur OCPP affichée par Breezone. Une borne n'a qu'un seul serveur OCPP : elle quitte celui d'avant. OCPP 1.6 seulement.":
+    "Add the module, then give the station, in its app, the address of the OCPP server shown by Breezone. A station has only one OCPP server: it leaves the one before. OCPP 1.6 only.",
+  "Compte Cozytouch (cloud)": "Cozytouch account (cloud)",
+  "températures, modes, eau chaude, consommation":
+    "temperatures, modes, hot water, consumption",
+  "marche, mode et consigne des radiateurs, pompes à chaleur, climatiseurs et chauffe-eau":
+    "on and off, mode and setpoint of the radiators, heat pumps, air conditioners and water heaters",
+  "Les absences, les programmes de la semaine et l'oscillation des climatiseurs se règlent dans l'application Cozytouch.":
+    "The absences, the weekly programs and the swing of the air conditioners are set in the Cozytouch app.",
+  "Compte myVAILLANT, MiGo Link (cloud)":
+    "myVAILLANT, MiGo Link account (cloud)",
+  "zones, thermostats, têtes de radiateurs, eau chaude, pression, défauts":
+    "zones, thermostats, radiator valves, hot water, pressure, faults",
+  "mode et consigne de chaque zone, eau chaude":
+    "mode and setpoint of each zone, hot water",
+  "Une consigne changée depuis Breezone tient trois heures, puis le programme reprend. Le refroidissement, les vacances et la ventilation ne sont pas pris en charge.":
+    "A setpoint changed from Breezone holds for three hours, then the program resumes. Cooling, holidays and ventilation are not supported.",
+  "Compte ShinePhone (cloud)": "ShinePhone account (cloud)",
+  "production, batterie, réseau, énergie du jour":
+    "production, battery, grid, energy of the day",
+  "Growatt met ses valeurs à jour toutes les 5 minutes environ et bloque un compte qui les demande trop souvent.":
+    "Growatt updates its values about every 5 minutes and locks an account that asks for them too often.",
+  "Compte Easee (cloud)": "Easee account (cloud)",
+  "état, intensité, puissance, énergie de la charge et du compteur":
+    "status, current, power, energy of the charge and of the meter",
+  "lancer et arrêter la charge, intensité, verrouillage":
+    "start and stop the charge, current, lock",
+  "Une borne Easee n'a pas d'accès local. Pour piloter sa charge sans le cloud, il faut une borne OCPP.":
+    "An Easee station has no local access. To drive a charge without the cloud, it takes an OCPP station.",
+  "Compte myWallbox (cloud)": "myWallbox account (cloud)",
+  "état, intensité, puissance, énergie de la charge, batterie de la voiture sur Quasar":
+    "status, current, power, energy of the charge, battery of the car on Quasar",
+  "lancer et arrêter la charge, intensité, verrouillage, charge solaire":
+    "start and stop the charge, current, lock, solar charge",
+  "Le compte doit être administrateur de la borne pour la commander. La plupart des bornes Wallbox acceptent aussi OCPP, sans cloud.":
+    "The account must be an administrator of the station to command it. Most Wallbox stations also accept OCPP, without a cloud.",
+  "Compte MyPeugeot, MyCitroën, MyDS ou MyOpel (cloud)":
+    "MyPeugeot, MyCitroën, MyDS, MyOpel or MyVauxhall account (cloud)",
+  "batterie, autonomie, charge, carburant, kilométrage, portes, verrouillage":
+    "battery, range, charge, fuel, mileage, doors, lock",
+  "Lecture seule. La première connexion se fait sur un ordinateur, en copiant une adresse du navigateur. Les Fiat, Jeep et Alfa Romeo ont un autre service, non pris en charge.":
+    "Read only. The first sign-in is done on a computer, by copying an address of the browser. Fiat, Jeep and Alfa Romeo have another service, not supported.",
+  "Compte hOn (cloud)": "hOn account (cloud)",
+  "état, temps restant, températures, portes, énergie et eau":
+    "status, time left, temperatures, doors, energy and water",
+  "climatiseurs, réfrigérateurs, hottes ; lancer, suspendre et arrêter un lave-linge":
+    "air conditioners, fridges, hoods; start, pause and stop a washing machine",
+  "Par sécurité, Breezone ne lance ni four, ni plaque, ni sèche-linge. Pour lancer un lave-linge, activez d'abord la commande à distance sur l'appareil.":
+    "For safety, Breezone starts no oven, no hob and no dryer. To start a washing machine, first turn on the remote control on the appliance.",
+  "interrupteurs, contacts, détecteurs, sondes, compteurs":
+    "switches, contacts, detectors, sensors, meters",
+  "lumières, prises, volets, fil pilote": "lights, plugs, shutters, pilot wire",
+  "La clé EnOcean se branche en USB : il faut un appareil qui mette son port série sur le réseau, comme un Raspberry Pi avec ser2net. Les têtes de radiateur et les messages chiffrés ne sont pas pris en charge.":
+    "The EnOcean stick is plugged in USB: it takes a device that puts its serial port on the network, such as a Raspberry Pi with ser2net. Radiator valves and encrypted messages are not supported.",
+  "Compte eufy (cloud) ; mode de la base par le réseau local":
+    "eufy account (cloud); mode of the base through the local network",
+  "mouvement, sonnerie, dernière image, ouvertures, batteries, serrures":
+    "motion, ring, last picture, openings, batteries, locks",
+  "mode de la base : absent, maison, désarmé, programmation":
+    "mode of the base: away, home, disarmed, schedule",
+  "eufy n'admet qu'une connexion par compte : créez-en un pour Breezone et invitez-le dans votre maison comme administrateur. Pas de vidéo en direct, ni de commande des serrures. Les images des bases HomeBase 3 sont chiffrées pour l'application seule.":
+    "eufy allows one connection per account: create one for Breezone and invite it to your home as an administrator. No live video, and the locks are not commanded. The pictures of the HomeBase 3 are encrypted for the app only.",
+  "Compte Frisquet Connect (cloud)": "Frisquet Connect account (cloud)",
+  "zones, températures, eau chaude, consommation de gaz, alarmes":
+    "zones, temperatures, hot water, gas consumption, alarms",
+  "mode et consigne de chaque zone, eau chaude, dérogation et boost":
+    "mode and setpoint of each zone, hot water, override and boost",
+  "Il faut le boîtier Frisquet Connect, relié à la chaudière. Un changement met une minute ou deux à l'atteindre.":
+    "It takes the Frisquet Connect box, linked to the boiler. A change takes a minute or two to reach it.",
+  "API officielle de Withings, avec une application gratuite":
+    "Official API of Withings, with a free application",
+  "poids, masse grasse, tension, température, pas, sommeil":
+    "weight, fat mass, blood pressure, temperature, steps, sleep",
+  "Ce sont des données de santé : elles restent sur votre Breezone, et toute personne qui voit ses appareils peut les lire.":
+    "These are health data: they stay on your Breezone, and anyone who sees its devices can read them.",
+  "Espace client GRDF": "GRDF customer area (France)",
+  "consommation de gaz de chaque jour, du mois et de l'année":
+    "gas consumption of each day, of the month and of the year",
+  "GRDF publie ses relevés avec un à trois jours de retard.":
+    "GRDF publishes its readings one to three days late.",
+  "Compte Enki (cloud)": "Enki account (cloud)",
+  "lampes, prises et leur puissance, volets, radiateurs, détecteurs":
+    "lights, plugs and their power, shutters, radiators, detectors",
+  "lampes, ventilateurs, prises, volets, radiateurs, climatiseurs, scénarios":
+    "lights, fans, plugs, shutters, radiators, air conditioners, scenarios",
+  "Un compte ouvert avec Google ou Apple n'a pas de mot de passe : ajoutez-en un dans l'application Enki. Les caméras, sirènes, portails et chauffe-eau ne sont pas pris en charge.":
+    "An account opened with Google or Apple has no password: add one in the Enki app. Cameras, sirens, gates and water heaters are not supported.",
+  "vitesse, débits, températures et humidité de l'air, bypass, filtres, consommation":
+    "speed, airflows, temperature and humidity of the air, bypass, filters, consumption",
+  "vitesse, mode automatique, boost, bypass, profil de température":
+    "speed, automatic mode, boost, bypass, temperature profile",
+  "La passerelle ComfoConnect n'accepte qu'une application à la fois : fermez celle de Zehnder. Le module ComfoClime n'est pas pris en charge.":
+    "The ComfoConnect gateway accepts one application at a time: close the Zehnder one. The ComfoClime module is not supported.",
+  "API officielle de Husqvarna, avec une application gratuite":
+    "Official API of Husqvarna, with a free application",
+  "activité, batterie, prochain départ, problème, heures de coupe":
+    "activity, battery, next start, problem, cutting hours",
+  "tonte, pause, retour à la station, hauteur de coupe":
+    "mowing, pause, return to the station, cutting height",
+  "Husqvarna limite le nombre d'appels : les changements arrivent en direct, sans être redemandés.":
+    "Husqvarna limits the number of calls: the changes come live, without being asked again.",
+  "Compte Ariston NET (cloud)": "Ariston NET account (cloud)",
+  "zones, températures, eau chaude, état":
+    "zones, temperatures, hot water, status",
+  "mode et consigne de chaque zone, eau chaude, chauffe-eau":
+    "mode and setpoint of each zone, hot water, water heaters",
+  "Ariston limite le nombre de lectures : fermez l'application si Breezone n'obtient plus de réponse.":
+    "Ariston limits the number of readings: close the app if Breezone no longer gets an answer.",
+  "API officielle d'Electrolux, avec une clé gratuite":
+    "Official API of Electrolux, with a free key",
+  "état, temps restant, portes, températures, qualité de l'air":
+    "status, time left, doors, temperatures, air quality",
+  "climatiseurs, purificateurs, aspirateurs, réfrigérateurs ; suspendre et arrêter un programme":
+    "air conditioners, purifiers, vacuums, fridges; pause and stop a program",
+  "Par sécurité, Breezone ne lance rien qui chauffe. Electrolux accepte 5 000 appels par jour : avec beaucoup d'appareils, les lectures s'espacent.":
+    "For safety, Breezone starts nothing that heats. Electrolux accepts 5,000 calls a day: with many appliances, the readings are less frequent.",
+  "Atmo Data, avec un compte gratuit": "Atmo Data, with a free account",
+  "quelques fois par jour": "a few times a day",
+  "indice de l'air, pollens et épisodes de pollution, aujourd'hui et demain":
+    "air quality index, pollen and pollution episodes, today and tomorrow",
+  "Des prévisions par commune, publiées une fois par jour : ce n'est pas une mesure chez vous.":
+    "Forecasts for each commune, published once a day: it is not a measure at your home.",
+  "températures, ouvertures, mouvement, fumée, fuites, consommation, alarme":
+    "temperatures, openings, motion, smoke, leaks, consumption, alarm",
+  "chauffage par pièce, volets, prises, lumières, alarme, scénarios":
+    "heating by room, shutters, plugs, lights, alarm, scenarios",
+  "L'image des caméras Eyes et 360° ne sort pas de l'application Bosch : seuls leur éclairage et leur mode privé se commandent d'ici.":
+    "The picture of the Eyes and 360° cameras does not leave the Bosch app: only their light and their privacy mode are commanded from here.",
 }
 
 export default en

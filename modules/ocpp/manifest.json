@@ -1,0 +1,97 @@
+{
+  "id": "ocpp",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "OCPP charger",
+    "es": "Cargador OCPP",
+    "fr": "Borne OCPP"
+  },
+  "description": {
+    "en": "The charging stations that speak OCPP 1.6, of any brand: the station connects to Breezone, on the local network and without a cloud",
+    "es": "Las estaciones de carga que hablan OCPP 1.6, de cualquier marca: la estación se conecta a Breezone, en la red local y sin nube",
+    "fr": "Les bornes de recharge qui parlent OCPP 1.6, de toutes marques : la borne se connecte à Breezone, sur le réseau local et sans cloud"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.17"
+  },
+  "provides": {
+    "traits": [
+      "ev.charger@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "ABB Terra AC",
+    "Alfen Eve",
+    "Autel MaxiCharger",
+    "EVBox",
+    "EV Expert",
+    "Grizzl-E",
+    "Schneider EVlink",
+    "Wallbox Pulsar (OCPP)",
+    "Toute borne OCPP 1.6 dont l'adresse du serveur se règle"
+  ],
+  "config": [
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password (optional)",
+        "es": "Contraseña (opcional)",
+        "fr": "Mot de passe (facultatif)"
+      },
+      "help": {
+        "en": "To give in the app of the station too, when it asks for one. Empty: the station must be on the local network.",
+        "es": "Indíquela también en la aplicación de la estación, si la pide. Vacía: la estación debe estar en la red local.",
+        "fr": "À donner aussi dans l'application de la borne, si elle en demande un. Vide : la borne doit être sur le réseau local."
+      }
+    },
+    {
+      "name": "badges",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Accepted badges",
+        "es": "Tarjetas aceptadas",
+        "fr": "Badges acceptés"
+      },
+      "help": {
+        "en": "Their numbers, separated by commas. Empty: any badge starts a charge.",
+        "es": "Sus números, separados por comas. Vacío: cualquier tarjeta inicia una carga.",
+        "fr": "Leurs numéros, séparés par des virgules. Vide : tout badge lance la charge."
+      }
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Identifier of the station",
+        "es": "Identificador de la estación",
+        "fr": "Identifiant de la borne"
+      },
+      "help": {
+        "en": "Only needed with several stations. Empty: the first one that connects.",
+        "es": "Solo necesario con varias estaciones. Vacío: la primera que se conecte.",
+        "fr": "À remplir seulement avec plusieurs bornes. Vide : la première qui se connecte."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "accept": [
+        "ocpp"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

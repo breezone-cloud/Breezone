@@ -2,7 +2,7 @@
 //! a source or an account uses it.
 
 /// The version of the module interface this server is built against.
-pub const INTERFACE: &str = "1.16";
+pub const INTERFACE: &str = "1.17";
 
 /// Versions of the module interface (`contracts/wit/breezone-module.wit`) this server hosts: none
 /// while the WebAssembly host is not built in (only Airzone then, which is part of the core).
@@ -13,6 +13,7 @@ pub const HOST_API: &[&str] = &[];
 
 pub mod compat;
 pub mod conditions;
+pub mod doors;
 pub mod install;
 pub mod library;
 pub mod manifest;

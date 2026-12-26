@@ -1,0 +1,66 @@
+{
+  "id": "frisquet",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Frisquet Connect",
+    "es": "Frisquet Connect",
+    "fr": "Frisquet Connect"
+  },
+  "description": {
+    "en": "The Frisquet boilers through their Frisquet Connect box: zones, modes, hot water, gas consumption and alarms",
+    "es": "Las calderas Frisquet con su caja Frisquet Connect: zonas, modos, agua caliente, consumo de gas y alarmas",
+    "fr": "Les chaudières Frisquet par leur boîtier Frisquet Connect : zones, modes, eau chaude, consommation de gaz et alarmes"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Chaudières Frisquet Eco Radio System et Eco Radio System Visio, avec le boîtier Frisquet Connect"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Frisquet Connect account",
+        "es": "Correo de la cuenta Frisquet Connect",
+        "fr": "E-mail du compte Frisquet Connect"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "fcutappli.frisquet.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

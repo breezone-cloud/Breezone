@@ -14,6 +14,35 @@ All notable changes are documented here. The format follows
   its mode.
 - Solarman: Deye, Sunsynk, Sol-Ark, Sofar and Solis inverters through their Wi-Fi logger, found and recognized by
   themselves.
+- APsystems micro-inverters over the local network: EZ1, or the others through their ECU gateway, with each panel.
+- SMA inverters over the local network: production, grid (Sunny Home Manager, Energy Meter) and battery.
+- Marstek Venus and Zendure SolarFlow batteries over the local network: charge, power, mode and imposed power.
+- Linky by its customer output (TIC), without an account: live power, energy by tariff, current tariff, Tempo colors.
+- Modbus TCP: any device by the registers you list, read or written, and ready-made Eastron meters.
+- Bbox and SFR Box: who is home by the phones on their network, the Internet connection, and the Wi-Fi of the Bbox.
+- Renault, Dacia and Alpine, Hyundai and Kia cars through the account of their app: battery, range, charge, climate
+  control and lock, as each car allows.
+- Tesla cars and Powerwalls through a Teslemetry or Tessie subscription, and the Powerwall 2 over the local network.
+- EcoFlow power stations, batteries and plugs through the official API.
+- Viessmann boilers and heat pumps (ViCare), Gardena smart system and the Ondilo ICO pool analyser.
+- A link to open to link an account stays in the form, and can be clicked.
+- IKEA DIRIGERA: lights, plugs, blinds, purifiers, sensors, remotes and scenes of the hub, live.
+- Dahua and Imou cameras, recorders and intercoms: picture, live video, motion, person, vehicle and doorbell.
+- VELUX KLF 200: windows, shutters and blinds, and the other io-homecontrol products paired with it.
+- RFXCOM: the 433 MHz sensors, detectors and remotes it hears, Somfy RTS shutters and Chacon DiO plugs.
+- KNX through an IP interface or router: a line for each device, or the export of ETS pasted as it is.
+- OCPP: a charging station of any brand connects to Breezone, without its cloud: start, stop, current, energy, badges.
+- Atlantic, Thermor and Sauter (Cozytouch), Vaillant and Saunier Duval, Frisquet Connect, Ariston and Chaffoteaux:
+  boilers, heat pumps, radiators and water heaters through the account of their app.
+- Zehnder ComfoAir ventilation over the local network: speed, boost, bypass, air temperatures and humidity, filters.
+- Growatt inverters and batteries, Easee and Wallbox charging stations through their account.
+- Peugeot, Citroën, DS, Opel and Vauxhall cars through the account of their app, read only.
+- Haier, Candy and Hoover (hOn), Electrolux and AEG appliances. Nothing that heats is started from Breezone.
+- EnOcean switches, sensors, modules and shutters, through a USB stick put on the network.
+- eufy Security cameras, doorbells, detectors and locks: motion and rings live, last picture, mode of the base.
+- Bosch Smart Home controller over the local network, and the Enki devices and scenarios of Leroy Merlin.
+- Husqvarna Automower mowers, live; Withings scales, blood pressure monitors and watches.
+- Gas consumption of the French Gazpar meters (GRDF), pollen and air quality of French towns (Atmo France).
 
 ### Changed
 

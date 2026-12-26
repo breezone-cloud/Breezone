@@ -543,6 +543,42 @@ pub mod host {
         subscribe(&format!("udp://0.0.0.0:{port}"))
     }
 
+    /// One UDP socket for several devices of the local network, or for one that answers from a port
+    /// of its choice: send with [`send_to`], read what comes with [`from`]. With
+    /// `permissions.network.udp_broadcast`. Interface 1.17.
+    pub fn udp_open() -> Result<u32> {
+        subscribe("udp://0.0.0.0:0")
+    }
+
+    /// A datagram to an address of the local network, or its broadcast, on a [`udp_open`] socket.
+    pub fn send_to(subscription: u32, to: std::net::SocketAddrV4, data: &[u8]) -> Result<()> {
+        send(subscription, &[&to.ip().octets()[..], &to.port().to_be_bytes(), data].concat())
+    }
+
+    /// The address a datagram of a [`udp_open`] socket comes from, and the datagram.
+    pub fn from(data: &[u8]) -> Option<(std::net::SocketAddrV4, &[u8])> {
+        let (a, rest) = data.split_first_chunk::<6>()?;
+        Some((std::net::SocketAddrV4::new([a[0], a[1], a[2], a[3]].into(), u16::from_be_bytes([a[4], a[5]])), rest))
+    }
+
+    /// The first byte of what [`accept`] hands over when the device arrives (its name follows),
+    /// and when it leaves (alone).
+    pub const ARRIVED: u8 = 1;
+    pub const LEFT: u8 = 0;
+
+    /// Awaits a device that connects to Breezone (a charging station): it opens a WebSocket of the
+    /// `subprotocol` at `/link/<protocol>/<name>` ([`lan_url`] gives the address to type in it),
+    /// with `password` when there is one, only from the local network otherwise. [`ARRIVED`] and
+    /// [`LEFT`] come to [`super::Driver::on_message`] (or [`receive`] during a call) with its
+    /// frames between them; [`send`] writes to it, and is lost while it is away. The protocol is one
+    /// of `permissions.network.accept` in the manifest; one source at a time for a name, `*` being the
+    /// first device to come that no other source awaits. Interface 1.17.
+    pub fn accept(protocol: &str, name: &str, subprotocol: &str, password: Option<&str>) -> Result<u32> {
+        let mut headers = vec![("subprotocol", subprotocol)];
+        headers.extend(password.map(|p| ("password", p)));
+        subscribe_with(&format!("accept://{protocol}/{name}"), &headers, false)
+    }
+
     /// Hears the instances of an mDNS service (`_ewelink._tcp`, one of `permissions.network.mdns`
     /// in the manifest) on the local network: each, as it announces itself (its TXT changed) or
     /// answers the question Breezone asks every minute, comes to [`super::Driver::on_message`]:
@@ -713,7 +749,7 @@ pub mod host {
     }
 
     /// The address at which a device of the local network (a speaker) reaches a file Breezone
-    /// serves, from its path (`/media/…`, as the server lists its songs): `http://<address>:<port>`
+    /// serves, from its path (`/media/…`, as the server lists its songs; `/link/…` since 1.17, see [`accept`]): `http://<address>:<port>`
     /// and the path. Refused while Breezone does not know its address on the local network.
     /// Interface 1.8: `"requires": {"api": "^1.8"}`.
     pub fn lan_url(path: &str) -> Result<String> {
@@ -937,6 +973,8 @@ pub mod testing {
         /// what is sent (`answer_sent`).
         incoming: std::collections::VecDeque<(u32, Vec<u8>)>,
         on_sent: Option<Device>,
+        /// The connections are lost: `host::send` fails.
+        sends_fail: bool,
         /// The devices of other modules the module sees (`host::devices`), and what it did to them.
         devices: Option<Vec<Value>>,
         acted: Vec<(i64, String, String, Value)>,
@@ -1057,6 +1095,11 @@ pub mod testing {
     /// after it (a fake device on a TCP stream).
     pub fn answer_sent(f: impl Fn(u32, &[u8]) -> Vec<Vec<u8>> + 'static) {
         with(|b| b.on_sent = Some(std::rc::Rc::new(f)));
+    }
+
+    /// Whether what is sent on a subscription fails, as on a connection that was lost.
+    pub fn fail_sends(fail: bool) {
+        with(|b| b.sends_fail = fail);
     }
 
     /// The devices of other modules `host::devices` gives (none: the module may drive none).
@@ -1224,7 +1267,7 @@ pub mod testing {
         }
 
         pub fn lan_url(path: &str) -> Result<String, String> {
-            if !path.starts_with("/media/") {
+            if !path.starts_with("/media/") && !path.starts_with("/link/") {
                 return Err(format!("{path}: not a path of what Breezone serves (/media/…)"));
             }
             with(|b| b.lan_base.clone()).map(|base| format!("{base}{path}")).ok_or_else(|| "the address of Breezone on the local network is unknown".to_string())
@@ -1321,6 +1364,9 @@ pub mod testing {
         }
 
         pub fn send(s: u32, data: &[u8]) -> Result<(), String> {
+            if with(|b| b.sends_fail) {
+                return Err("connection lost".into());
+            }
             let answer = with(|b| {
                 b.sent.push((s, data.to_vec()));
                 b.on_sent.clone()

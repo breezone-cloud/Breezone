@@ -1,0 +1,80 @@
+{
+  "id": "atmo_france",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Pollen and air quality in France (Atmo France)",
+    "es": "Polen y calidad del aire en Francia (Atmo France)",
+    "fr": "Pollens et qualité de l'air (Atmo France)"
+  },
+  "description": {
+    "en": "The air quality index, the pollen and the pollution episodes of a French commune, today and tomorrow, published by the regional observatories",
+    "es": "El índice de calidad del aire, el polen y los episodios de contaminación de un municipio francés, hoy y mañana, publicados por los observatorios regionales",
+    "fr": "L'indice de qualité de l'air, les pollens et les épisodes de pollution de votre commune, aujourd'hui et demain, publiés par les observatoires régionaux"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Toutes les communes de France"
+  ],
+  "config": [
+    {
+      "name": "place",
+      "type": "string",
+      "label": {
+        "en": "Postcode",
+        "es": "Código postal",
+        "fr": "Code postal"
+      },
+      "help": {
+        "en": "Alone, or followed by the name of the commune when several share it: « 71000 Mâcon ».",
+        "es": "Solo, o seguido del nombre del municipio cuando varios lo comparten: « 71000 Mâcon ».",
+        "fr": "Seul, ou suivi du nom de la commune quand plusieurs le partagent : « 71000 Mâcon »."
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "label": {
+        "en": "Atmo Data user name",
+        "es": "Usuario de Atmo Data",
+        "fr": "Identifiant Atmo Data"
+      },
+      "help": {
+        "en": "A free account, to ask for at admindata.atmo-france.org/inscription-api.",
+        "es": "Una cuenta gratuita, que se pide en admindata.atmo-france.org/inscription-api.",
+        "fr": "Un compte gratuit, à demander sur admindata.atmo-france.org/inscription-api."
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "admindata.atmo-france.org",
+        "geo.api.gouv.fr"
+      ]
+    }
+  },
+  "read_every_s": 600,
+  "cloud": true,
+  "optional_calls": []
+}

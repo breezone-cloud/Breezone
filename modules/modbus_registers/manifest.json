@@ -1,0 +1,126 @@
+{
+  "id": "modbus_registers",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Modbus TCP",
+    "es": "Modbus TCP",
+    "fr": "Modbus TCP"
+  },
+  "description": {
+    "en": "Any Modbus TCP device, or RS-485 one behind a gateway: the registers you choose, read or written, and ready-made Eastron meters",
+    "es": "Cualquier aparato Modbus TCP, o RS-485 tras una pasarela: los registros que elija, leídos o escritos, y contadores Eastron listos",
+    "fr": "Tout appareil Modbus TCP, ou RS-485 derrière une passerelle : les registres de votre choix, lus ou écrits, et des compteurs Eastron tout prêts"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1",
+      "generic.number@1.0",
+      "generic.switch@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0"
+    ]
+  },
+  "models": [
+    "Tout appareil Modbus TCP",
+    "Passerelles RS-485 vers Modbus TCP",
+    "Eastron SDM120, SDM630"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the device or of the gateway",
+        "es": "Dirección IP del aparato o de la pasarela",
+        "fr": "Adresse IP de l'appareil ou de la passerelle"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (502 otherwise)",
+        "es": "Puerto (502 si no)",
+        "fr": "Port (502 sinon)"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus number (1 otherwise)",
+        "es": "Número Modbus (1 si no)",
+        "fr": "Numéro Modbus (1 sinon)"
+      }
+    },
+    {
+      "name": "model",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Device",
+        "es": "Aparato",
+        "fr": "Appareil"
+      },
+      "choices": [
+        {
+          "value": "",
+          "label": {
+            "en": "Other: registers below",
+            "es": "Otro: registros de abajo",
+            "fr": "Autre : registres ci-dessous"
+          }
+        },
+        {
+          "value": "sdm120",
+          "label": {
+            "en": "Eastron SDM120",
+            "es": "Eastron SDM120",
+            "fr": "Eastron SDM120"
+          }
+        },
+        {
+          "value": "sdm630",
+          "label": {
+            "en": "Eastron SDM630",
+            "es": "Eastron SDM630",
+            "fr": "Eastron SDM630"
+          }
+        }
+      ]
+    },
+    {
+      "name": "registers",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Registers",
+        "es": "Registros",
+        "fr": "Registres"
+      },
+      "help": {
+        "en": "One for each value, separated by semicolons: name, address, then type, factor, unit. Example: “Tank, 100, int16, 0.1, °C; Setpoint, 210, uint16, 0.1, °C, 5..30, write; Pump, c12, write”. Address: 100 or h100 (holding), i100 (input), c12 (coil), d7 (discrete input), h40.3 (one bit). “swap”: low word first.",
+        "es": "Uno por valor, separados por puntos y coma: nombre, dirección, luego tipo, factor, unidad. Ejemplo: «Depósito, 100, int16, 0.1, °C; Consigna, 210, uint16, 0.1, °C, 5..30, escritura; Bomba, c12, escritura». Dirección: 100 o h100 (holding), i100 (input), c12 (coil), d7 (entrada), h40.3 (un bit). «swap»: palabra baja primero.",
+        "fr": "Un par valeur, séparés par des points-virgules : nom, adresse, puis type, facteur, unité. Exemple : « Ballon, 100, int16, 0.1, °C ; Consigne, 210, uint16, 0.1, °C, 5..30, écriture ; Pompe, c12, écriture ». Adresse : 100 ou h100 (holding), i100 (input), c12 (coil), d7 (entrée), h40.3 (un bit). « swap » : mot faible en premier."
+      },
+      "lines": true
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

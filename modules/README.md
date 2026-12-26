@@ -126,6 +126,7 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
 - Devices whose entities come one by one (a bridge announcing each value the first time it
   reports): `"describe_each_read": true` in the manifest makes Breezone describe the source again
   after each read, so a device gains the traits of its late entities. `modules/mqtt/` uses it.
+- A long text in `config` (a list, an export pasted): `"lines": true` gives it several lines.
 - A field of `config` with a few sensible values: `"choices": [{"value": 0, "label": {…}}, …]` offers
   them in a list, the first being the one it has when not given. `modules/internet/` uses it.
 - A module that looks for a phone on the home network: `"finds_phones": true` lets Breezone add a source
@@ -181,6 +182,9 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   of the device's network and to the device itself. A broadcast reaches the local network only from
   the host's network (`network_mode: host`): from Docker's own network, only what is sent to an
   address gets through. The bench keeps the addresses opened (`testing::subscribed`).
+- A device that answers from a port of its choice, or several devices on one socket (interface
+  1.17, with `udp_broadcast`): `host::udp_open()`, `host::send_to(sub, address, data)` and
+  `host::from(data)`, which gives the address and the port a datagram comes from (`modules/eufy/`).
 - Announces broadcast by the devices on a fixed port (interface 1.13: `"api": "^1.13"`):
   `host::listen_udp(port)` listens on that port of the server, declared in
   `"permissions": {"network": {"udp_listen": [6667]}}` (1024 and up). Each datagram from the local
@@ -193,6 +197,13 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   as the device announces it (at each change of its TXT) or answers the question Breezone asks
   every minute: `host::announced(data)` gives its name, address, port and TXT. One watch per
   service, shared by the sources. Heard from the host's network only (`modules/sonoff/`).
+- A device that connects to Breezone, instead of the other way round (interface 1.17: `"api":
+  "^1.17"`): `host::accept(protocol, name, subprotocol, password)`, the protocol declared in
+  `"permissions": {"network": {"accept": ["ocpp"]}}`. It opens a WebSocket at
+  `/link/<protocol>/<name>` of Breezone (`host::lan_url("/link/ocpp")` gives the address to show):
+  `host::ARRIVED` with its name, then its frames, then `host::LEFT` come to `on_message`. The name
+  `*` takes the first device to come that no other source awaits: nothing to type. Nothing is open while no
+  source awaits that name; without a password, only from the local network (`modules/ocpp/`).
 - Hardware that answers only a UDP hello (Broadlink): `discovery.udp` of the manifest,
   `[{"port": 80, "hello": "<hex>"}]`. During a search Breezone sends the hello to the whole network
   and to each address of it (the way that works from a container), then asks `identify` of each

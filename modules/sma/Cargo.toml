@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-sma"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "SMA inverters on the local network: production, grid measured by a Sunny Home Manager or an Energy Meter, battery"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-modbus = { path = "../modbus" }
+
+[lints]
+workspace = true

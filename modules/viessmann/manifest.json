@@ -1,0 +1,86 @@
+{
+  "id": "viessmann",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Viessmann ViCare",
+    "es": "Viessmann ViCare",
+    "fr": "Viessmann ViCare"
+  },
+  "description": {
+    "en": "Viessmann boilers and heat pumps of the ViCare app: heating circuits, hot water, ventilation, radiator valves, sensors, Vitocharge battery",
+    "es": "Calderas y bombas de calor Viessmann de la app ViCare: circuitos de calefacción, agua caliente, ventilación, válvulas de radiador, sondas, batería Vitocharge",
+    "fr": "Chaudières et pompes à chaleur Viessmann de l'appli ViCare : circuits de chauffage, eau chaude, ventilation, têtes de radiateur, sondes, batterie Vitocharge"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.0",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "environment.sensor@1.0",
+      "energy.power@1.0",
+      "energy.battery@1.0",
+      "energy.meter@1.0",
+      "solar.inverter@1.0"
+    ]
+  },
+  "models": [
+    "Chaudières Vitodens, Vitoladens, Vitocrossal",
+    "Pompes à chaleur Vitocal",
+    "Ventilation Vitoair, Vitovent",
+    "Vitocharge, têtes de radiateur et sondes ViCare"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id",
+        "es": "ID de cliente",
+        "fr": "ID client"
+      },
+      "help": {
+        "en": "Create it for free on app.developer.viessmann-climatesolutions.com (« My Dashboard » › « Add »), with the redirect address https://192.0.2.1/breezone and Google reCAPTCHA switched off.",
+        "es": "Créelo gratis en app.developer.viessmann-climatesolutions.com (« My Dashboard » › « Add »), con la dirección de redirección https://192.0.2.1/breezone y Google reCAPTCHA desactivado.",
+        "fr": "Créez-le gratuitement sur app.developer.viessmann-climatesolutions.com (« My Dashboard » › « Add »), avec l'adresse de redirection https://192.0.2.1/breezone et Google reCAPTCHA désactivé."
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code (the address reached after the authorisation)",
+        "es": "Código (la dirección obtenida tras la autorización)",
+        "fr": "Code (l'adresse obtenue après l'autorisation)"
+      },
+      "help": {
+        "en": "Leave empty and save: Breezone gives you the link to open.",
+        "es": "Déjelo vacío y guarde: Breezone le da el enlace que abrir.",
+        "fr": "Laissez vide et enregistrez : Breezone vous donne le lien à ouvrir."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "iam.viessmann-climatesolutions.com",
+        "api.viessmann-climatesolutions.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

@@ -64,7 +64,7 @@ function missing(fields: Field[], values: Record<string, string>) {
 }
 
 /** A field with a few values: a list. One set otherwise before stays offered. */
-function ChoiceField({
+export function ChoiceField({
   id,
   choices,
   value,
@@ -113,7 +113,13 @@ function Fields({
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((f) => (
           // Bottom-aligned: a label on two lines does not push its field below its neighbour's.
-          <div key={f.name} className="grid content-end gap-1.5">
+          <div
+            key={f.name}
+            className={cn(
+              "grid content-end gap-1.5",
+              f.lines && "sm:col-span-full"
+            )}
+          >
             <Label htmlFor={`${id}-${f.name}`}>{f.label}</Label>
             {f.choices?.length ? (
               <ChoiceField
@@ -121,6 +127,15 @@ function Fields({
                 choices={f.choices}
                 value={values[f.name] ?? ""}
                 onChange={(v) => onChange(f.name, v)}
+              />
+            ) : f.lines ? (
+              <textarea
+                id={`${id}-${f.name}`}
+                className="min-h-28 rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                spellCheck={false}
+                value={values[f.name] ?? ""}
+                placeholder={f.optional ? t("facultatif") : undefined}
+                onChange={(e) => onChange(f.name, e.target.value)}
               />
             ) : (
               <Input

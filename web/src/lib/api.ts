@@ -1106,6 +1106,8 @@ export type DriverInfo = {
     help?: string
     /** The values offered; the first is the one it has when not given. */
     choices?: { value: string | number; label: string }[]
+    /** A text of several lines. */
+    lines?: boolean
   }[]
 }
 
@@ -1438,6 +1440,10 @@ export type ModuleManifest = {
     label: TraitLabel
     /** Where to find what it asks, shown under the form. */
     help?: TraitLabel
+    /** The values offered; the first is the one it has when not given. */
+    choices?: { value: string | number; label: TraitLabel }[]
+    /** A text of several lines. */
+    lines?: boolean
   }[]
   /** How a source is added: its form, then a button to press or a code to type. */
   pairing?: "form" | "button" | "code" | "oauth"
@@ -2002,6 +2008,13 @@ export type AccountKind =
   | "dreame"
   | "roomba"
   | "vesync"
+  | "ondilo"
+  | "gardena"
+  | "viessmann"
+  | "ecoflow"
+  | "tesla"
+  | "hyundai_kia"
+  | "renault"
   | "miele"
   | "weather"
   | "forecast_solar"

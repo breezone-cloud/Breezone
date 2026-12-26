@@ -1,0 +1,99 @@
+{
+  "id": "tesla",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Tesla",
+    "es": "Tesla",
+    "fr": "Tesla"
+  },
+  "description": {
+    "en": "Your Tesla and your Powerwall through a Teslemetry or Tessie subscription: battery, range, charge and its limit, climate control, lock, production and grid of the home",
+    "es": "Su Tesla y su Powerwall con una suscripción a Teslemetry o Tessie: batería, autonomía, carga y su límite, climatización, cierre, producción y red de la casa",
+    "fr": "Votre Tesla et votre Powerwall par un abonnement Teslemetry ou Tessie : batterie, autonomie, charge et sa limite, climatisation, verrouillage, production et réseau de la maison"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.button@1.0",
+      "lock@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Tesla Model 3, Model Y, Model S, Model X, Cybertruck",
+    "Tesla Powerwall, Tesla Solar"
+  ],
+  "config": [
+    {
+      "name": "service",
+      "type": "string",
+      "label": {
+        "en": "Service",
+        "es": "Servicio",
+        "fr": "Service"
+      },
+      "help": {
+        "en": "Tesla only opens its cars to public servers: these services make the link, for a subscription.",
+        "es": "Tesla solo abre sus coches a servidores públicos: estos servicios hacen de enlace, con una suscripción.",
+        "fr": "Tesla n'ouvre ses voitures qu'à des serveurs publics : ces services font le lien, contre un abonnement."
+      },
+      "choices": [
+        {
+          "value": "teslemetry",
+          "label": {
+            "en": "Teslemetry",
+            "es": "Teslemetry",
+            "fr": "Teslemetry"
+          }
+        },
+        {
+          "value": "tessie",
+          "label": {
+            "en": "Tessie",
+            "es": "Tessie",
+            "fr": "Tessie"
+          }
+        }
+      ]
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Access token",
+        "es": "Token de acceso",
+        "fr": "Jeton d'accès"
+      },
+      "help": {
+        "en": "On teslemetry.com/console or dash.tessie.com/settings/api.",
+        "es": "En teslemetry.com/console o dash.tessie.com/settings/api.",
+        "fr": "Sur teslemetry.com/console ou dash.tessie.com/settings/api."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.teslemetry.com",
+        "api.tessie.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "hon",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Haier, Candy and Hoover (hOn)",
+    "es": "Haier, Candy y Hoover (hOn)",
+    "fr": "Haier, Candy et Hoover (hOn)"
+  },
+  "description": {
+    "en": "The Haier, Candy and Hoover appliances of the hOn account: washing machines, dryers, dishwashers, ovens, fridges, air conditioners and hoods",
+    "es": "Los aparatos Haier, Candy y Hoover de la cuenta hOn: lavadoras, secadoras, lavavajillas, hornos, frigoríficos, aires acondicionados y campanas",
+    "fr": "Les appareils Haier, Candy et Hoover du compte hOn : lave-linge, sèche-linge, lave-vaisselle, fours, réfrigérateurs, climatiseurs et hottes"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.button@1.0",
+      "generic.number@1.0",
+      "environment.sensor@1.0",
+      "sensor.contact@1.0",
+      "energy.meter@1.0",
+      "fan@1.0",
+      "light@1.1"
+    ]
+  },
+  "models": [
+    "Appareils connectés Haier, Candy et Hoover de l'application hOn",
+    "Lave-linge, sèche-linge et lave-vaisselle",
+    "Réfrigérateurs, congélateurs et caves à vin",
+    "Climatiseurs Haier avec hOn"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the hOn account",
+        "es": "Correo de la cuenta hOn",
+        "fr": "E-mail du compte hOn"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api-iot.he.services"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

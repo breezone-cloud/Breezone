@@ -1,0 +1,109 @@
+{
+  "id": "eufy",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Eufy Security",
+    "es": "Eufy Security",
+    "fr": "Eufy Security"
+  },
+  "description": {
+    "en": "The eufy Security cameras, doorbells, detectors and locks: motion and rings live, last picture, battery, and the mode of the base, changed on the local network",
+    "es": "Las cámaras, timbres, detectores y cerraduras eufy Security: movimiento y timbre en directo, última imagen, batería, y el modo de la base, que se cambia en la red local",
+    "fr": "Les caméras, sonnettes, détecteurs et serrures eufy Security : mouvement et sonnerie en direct, dernière image, batterie, et le mode de la base, changé sur le réseau local"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.17"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.0",
+      "button@1.0",
+      "sensor.contact@1.0",
+      "sensor.motion@1.0",
+      "generic.select@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "eufyCam, SoloCam, caméras intérieures et projecteurs eufy",
+    "Sonnettes vidéo eufy",
+    "HomeBase 1, 2, 3 et Mini",
+    "Détecteurs d'ouverture et de mouvement eufy",
+    "Serrures eufy (état seulement)"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the eufy account",
+        "es": "Correo de la cuenta eufy",
+        "fr": "E-mail du compte eufy"
+      },
+      "help": {
+        "en": "Preferably create an account for Breezone, and invite it to your home as an administrator: eufy allows one connection per account, that of your phone would be cut.",
+        "es": "Cree preferiblemente una cuenta para Breezone e invítela a su casa como administradora: eufy solo admite una conexión por cuenta, la de su teléfono se cortaría.",
+        "fr": "Créez de préférence un compte pour Breezone, et invitez-le dans votre maison comme administrateur : eufy n'admet qu'une connexion par compte, celle de votre téléphone serait coupée."
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (FR otherwise)",
+        "es": "País de la cuenta (FR si no)",
+        "fr": "Pays du compte (FR sinon)"
+      },
+      "help": {
+        "en": "Its code in two letters: FR, BE, CH…",
+        "es": "Su código de dos letras: ES, FR, BE…",
+        "fr": "Son code en deux lettres : FR, BE, CH…"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code received by e-mail (when asked)",
+        "es": "Código recibido por correo (si se pide)",
+        "fr": "Code reçu par e-mail (s'il est demandé)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "udp_broadcast": true,
+      "hosts": [
+        "*.eufylife.com",
+        "*.amazonaws.com",
+        "android.clients.google.com",
+        "firebaseinstallations.googleapis.com",
+        "fcmregistrations.googleapis.com",
+        "mtalk.google.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "listen",
+    "picture",
+    "diagnostic"
+  ]
+}

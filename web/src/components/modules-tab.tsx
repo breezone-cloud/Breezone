@@ -49,6 +49,10 @@ import {
   Sparkles,
   Gauge,
   Router,
+  Car,
+  Waves,
+  Radio,
+  Network,
   Wifi,
   WashingMachine,
   HardDrive,
@@ -2180,29 +2184,584 @@ const DRIVER: Record<
   solaredge: {
     icon: Sun,
     tone: "bg-warning/15 text-warning",
-    connection: t("Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte"),
+    connection: t(
+      "Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte"
+    ),
     every: t("toutes les 15 s"),
-    reads: t("production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie"),
+    reads: t(
+      "production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie"
+    ),
     writes: t("réserve de la batterie"),
-    note: t("Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."),
+    note: t(
+      "Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."
+    ),
   },
   huawei_solar: {
     icon: Sun,
     tone: "bg-warning/15 text-warning",
-    connection: t("Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte"),
+    connection: t(
+      "Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte"
+    ),
     every: t("toutes les 30 s"),
-    reads: t("production et énergie de l'onduleur, chaque entrée de panneaux, puissance et énergies du compteur, charge et puissance de la batterie"),
-    writes: t("mode de la batterie : autoconsommation, heures creuses, tout au réseau"),
-    note: t("Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."),
+    reads: t(
+      "production et énergie de l'onduleur, chaque entrée de panneaux, puissance et énergies du compteur, charge et puissance de la batterie"
+    ),
+    writes: t(
+      "mode de la batterie : autoconsommation, heures creuses, tout au réseau"
+    ),
+    note: t(
+      "Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."
+    ),
   },
   solarman: {
     icon: Sun,
     tone: "bg-warning/15 text-warning",
-    connection: t("Protocole local du boîtier Solarman (port 8899) : sans compte"),
+    connection: t(
+      "Protocole local du boîtier Solarman (port 8899) : sans compte"
+    ),
     every: t("toutes les 30 s"),
-    reads: t("production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie"),
+    reads: t(
+      "production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie"
+    ),
     writes: t("rien : lecture seule"),
-    note: t("L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye."),
+    note: t(
+      "L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye."
+    ),
+  },
+  apsystems: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t(
+      "API locale de l'EZ1, ou protocole local de la passerelle ECU : sans compte"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t("production et énergie de l'onduleur, chaque panneau"),
+    writes: t("marche et puissance maximale d'un EZ1"),
+    note: t(
+      "EZ1 : activez le « mode local » en continu dans l'application AP EasyPower. ECU : aucune préparation. L'onduleur s'éteint la nuit. Une passerelle ECU se lit toutes les 5 minutes : elle ne se met pas à jour plus souvent."
+    ),
+  },
+  marstek: {
+    icon: BatteryMedium,
+    tone: "bg-success/15 text-success",
+    connection: t("API locale de la batterie (UDP, port 30000) : sans compte"),
+    every: t("toutes les 60 s"),
+    reads: t("charge et puissance de la batterie, compteur du réseau"),
+    writes: t(
+      "mode de la batterie, puissance de charge ou de décharge imposée"
+    ),
+    note: t(
+      "Activez d'abord l'API locale (« Open API ») dans l'application Marstek, port 30000. Le mode « Puissance imposée » dure tant que Breezone tourne : s'il s'arrête, la batterie revient à l'arrêt au bout de quelques minutes. Le mode manuel à horaires se règle dans l'application Marstek."
+    ),
+  },
+  zendure: {
+    icon: BatteryMedium,
+    tone: "bg-success/15 text-success",
+    connection: t("API locale de la batterie : sans compte"),
+    every: t("toutes les 10 s"),
+    reads: t(
+      "charge et puissance de la batterie, panneaux, sortie vers la maison"
+    ),
+    writes: t(
+      "sens (charge ou décharge), puissances, charge minimale et maximale"
+    ),
+    note: t(
+      "Si la batterie ne répond pas : dans l'application Zendure, ajoutez-lui un gestionnaire d'énergie (HEMS), puis quittez-le ; son accès local s'active. Les anciens Hub, Hyper et Ace n'ont pas d'accès local."
+    ),
+  },
+  linky_tic: {
+    icon: Gauge,
+    tone: "bg-success/15 text-success",
+    connection: t(
+      "Sortie client (TIC) du compteur, par un lecteur du réseau local : sans compte"
+    ),
+    every: t("en direct, à chaque trame du compteur"),
+    reads: t(
+      "puissance, énergie par tarif, tarif en cours, couleurs Tempo du jour et du lendemain"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Il faut un lecteur branché sur les bornes I1 et I2 du compteur, qui envoie ses trames en TCP. Le mode du compteur, historique ou standard, est reconnu tout seul. Le mode standard, plus complet (tension, injection solaire), se demande gratuitement à votre fournisseur."
+    ),
+  },
+  sma: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t(
+      "Page web de l'onduleur avec son mot de passe, ou Modbus TCP, sur le réseau local"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "production et énergie de l'onduleur, puissance et énergies du réseau, charge et puissance de la batterie"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Avec le mot de passe « Utilisateur » de la page web de l'onduleur, il n'y a rien à activer. Sans lui, l'installateur doit activer Modbus TCP. Le Sunny Home Manager et l'Energy Meter sont lus à travers l'onduleur."
+    ),
+  },
+  modbus_registers: {
+    icon: Cpu,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Modbus TCP sur le réseau local"),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "les registres de votre liste ; puissance et énergies d'un compteur Eastron"
+    ),
+    writes: t("les registres marqués « écriture »"),
+    note: t(
+      "Pour qui connaît la table Modbus de son appareil. Seuls les registres marqués « écriture » peuvent changer. Un appareil RS-485 passe par une passerelle vers Modbus TCP."
+    ),
+  },
+  bbox: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale de la Bbox, avec le mot de passe administrateur de sa page web"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "téléphones présents, connexion Internet, Wi-Fi et Wi-Fi des invités"
+    ),
+    writes: t("Wi-Fi et Wi-Fi des invités"),
+    note: t(
+      "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone."
+    ),
+  },
+  sfr_box: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale de la SFR Box, avec le mot de passe administrateur de sa page web"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t("téléphones présents, connexion Internet et débits de la ligne"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone."
+    ),
+  },
+  renault: {
+    icon: Car,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte My Renault, MyDacia ou Alpine (cloud)"),
+    every: t("toutes les 10 min, plus souvent après une commande"),
+    reads: t(
+      "batterie, autonomie, branchement, puissance de charge, kilométrage, portes"
+    ),
+    writes: t(
+      "lancer la charge et la climatisation ; limite de charge des modèles récents"
+    ),
+    note: t(
+      "Europe seulement. La plupart des modèles acceptent de lancer la charge, pas de l'arrêter : Breezone n'affiche que ce que la voiture accepte. Une voiture donne ses valeurs quand elle veut : elles peuvent dater de quelques minutes."
+    ),
+  },
+  hyundai_kia: {
+    icon: Car,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte Bluelink ou Kia Connect (cloud)"),
+    every: t("toutes les 15 min, plus souvent après une commande"),
+    reads: t(
+      "batterie, autonomie, charge, climatisation, portes et vitres, kilométrage"
+    ),
+    writes: t("verrouillage, charge et sa limite, climatisation"),
+    note: t(
+      "Europe seulement. Breezone lit le dernier état envoyé par la voiture et ne la réveille pas, pour ménager sa batterie. Les commandes demandent souvent le code PIN de l'application."
+    ),
+  },
+  viessmann: {
+    icon: Flame,
+    tone: "bg-warning/15 text-warning",
+    connection: t("API officielle de Viessmann, avec le compte ViCare"),
+    every: t("toutes les 2 min"),
+    reads: t(
+      "circuits de chauffage, eau chaude, températures, compresseur et brûleur, énergies, batterie et panneaux"
+    ),
+    writes: t("mode et consigne de chaque circuit, eau chaude, ventilation"),
+    note: t(
+      "Viessmann accepte 1 450 lectures par jour : Breezone lit toutes les 2 minutes, plus rarement avec plusieurs passerelles. Certaines mesures ne sont données qu'avec une offre payante de Viessmann."
+    ),
+  },
+  ondilo: {
+    icon: Waves,
+    tone: "bg-cool/15 text-cool",
+    connection: t("API officielle d'Ondilo, avec le compte de l'appli ICO"),
+    every: t("toutes les 20 min"),
+    reads: t("température, pH, redox, sel, batterie, conseil en cours"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "L'analyseur mesure une fois par heure environ. Breezone ne règle rien : il montre les mesures et les conseils."
+    ),
+  },
+  gardena: {
+    icon: Sprout,
+    tone: "bg-success/15 text-success",
+    connection: t("API officielle de Gardena, avec le compte de l'appli"),
+    every: t("en direct"),
+    reads: t(
+      "vannes, tondeuse, prises, humidité et température du sol, batteries"
+    ),
+    writes: t("arrosage et sa durée, tondeuse, prises"),
+    note: t(
+      "Gardena accepte 700 appels par semaine : les changements arrivent en direct, sans être redemandés. L'arrosage lancé d'ici dure ce que vous avez réglé, 30 minutes au départ, puis s'arrête seul."
+    ),
+  },
+  ecoflow: {
+    icon: BatteryMedium,
+    tone: "bg-success/15 text-success",
+    connection: t("API officielle d'EcoFlow, avec une clé gratuite"),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "charge et puissance de la batterie, panneaux, réseau, consommation"
+    ),
+    writes: t(
+      "sorties, limites de charge et de décharge, puissance envoyée à la maison"
+    ),
+    note: t(
+      "EcoFlow n'ouvre pas ses appareils sur le réseau local. Seuls les appareils allumés et connectés apparaissent. Chaque famille donne ce qu'elle sait : certaines ne se lisent qu'en partie."
+    ),
+  },
+  tesla: {
+    icon: Car,
+    tone: "bg-destructive/15 text-destructive",
+    connection: t("Compte Teslemetry ou Tessie (cloud, payant)"),
+    every: t("voiture : 15 min, 5 min en charge ; maison : 2 min"),
+    reads: t(
+      "batterie, autonomie, charge, températures, portes ; Powerwall, panneaux, réseau"
+    ),
+    writes: t(
+      "charge et sa limite, climatisation, verrouillage, klaxon, phares ; mode et réserve du Powerwall"
+    ),
+    note: t(
+      "Breezone ne réveille jamais la voiture pour la lire : endormie, elle garde son dernier état. Une commande, elle, la réveille. Teslemetry et Tessie sont payants et comptent les lectures. Un Powerwall 2 se lit sans abonnement avec le module Tesla Powerwall."
+    ),
+  },
+  powerwall: {
+    icon: BatteryMedium,
+    tone: "bg-success/15 text-success",
+    connection: t("Page web locale du Gateway, avec son mot de passe"),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "charge et puissance de la batterie, réseau, panneaux, maison, présence du réseau électrique"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Powerwall 2 et Powerwall+ seulement : le Powerwall 3 n'a pas d'accès local, il passe par le module Tesla. Donnez une adresse fixe au Gateway dans la box."
+    ),
+  },
+  ikea: {
+    icon: House,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Réseau local, avec le bouton du hub"),
+    every: t("en direct"),
+    reads: t(
+      "lumières, prises et leur consommation, stores, purificateurs, capteurs, télécommandes"
+    ),
+    writes: t("lumières, prises, stores, purificateurs, scènes du hub"),
+    note: t(
+      "L'ancienne passerelle TRÅDFRI (blanche, ronde) n'est pas prise en charge : ses appareils s'associent à une DIRIGERA, ou directement en Zigbee."
+    ),
+  },
+  dahua: {
+    icon: Cctv,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Réseau local"),
+    every: t("en direct"),
+    reads: t("image, vidéo en direct, mouvement, personne, véhicule, sonnette"),
+    writes: t(
+      "détection de mouvement, projecteur et sirène selon le modèle, ouverture de la porte d'un visiophone"
+    ),
+    note: t(
+      "Une caméra Dahua bloque le compte un moment après plusieurs mots de passe refusés. Une Imou doit avoir l'accès local activé dans son application ; les modèles sur batterie n'en ont pas."
+    ),
+  },
+  klf200: {
+    icon: Blinds,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Réseau local"),
+    every: t("en direct"),
+    reads: t("position des fenêtres, volets et stores, lames, pluie"),
+    writes: t(
+      "ouverture, fermeture, position, lames, lumières et prises io, programmes de la passerelle"
+    ),
+    note: t(
+      "La passerelle doit être reliée à la box par un câble réseau et ne garde que deux connexions. Il lui arrive de ne plus répondre : la débrancher un instant suffit. L'autre passerelle VELUX (KIX 300) s'ajoute avec le module HomeKit."
+    ),
+  },
+  rfxcom: {
+    icon: Radio,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Réseau local, par une passerelle série"),
+    every: t("en direct"),
+    reads: t(
+      "sondes de température, d'humidité, de pluie et de vent, compteurs, détecteurs, télécommandes"
+    ),
+    writes: t("volets Somfy RTS, prises et lumières Chacon DiO"),
+    note: t(
+      "Le RFXtrx est une clé USB : il faut un appareil qui mette son port série sur le réseau, comme un Raspberry Pi avec ser2net. Une sonde apparaît dès son deuxième message. Un volet Somfy RTS ne dit pas sa position : Breezone montre la dernière commande."
+    ),
+  },
+  knx: {
+    icon: Network,
+    tone: "bg-success/15 text-success",
+    connection: t("Réseau local"),
+    every: t("en direct"),
+    reads: t(
+      "lumières, prises, volets, thermostats, sondes, détecteurs, boutons muraux"
+    ),
+    writes: t("lumières, prises, volets, consignes, scènes"),
+    note: t(
+      "Breezone lit la valeur de chaque adresse au démarrage, puis suit le bus. L'interface prête l'une de ses connexions : fermez ETS si elle n'en a qu'une. KNX IP Secure n'est pas pris en charge."
+    ),
+  },
+  ocpp: {
+    icon: PlugZap,
+    tone: "bg-success/15 text-success",
+    connection: t("Réseau local : la borne se connecte à Breezone"),
+    every: t("en direct"),
+    reads: t("état, puissance, intensité, énergie de la charge et du compteur"),
+    writes: t("lancer et arrêter la charge, intensité, énergie à ajouter"),
+    note: t(
+      "Ajoutez le module, puis donnez à la borne, dans son application, l'adresse du serveur OCPP affichée par Breezone. Une borne n'a qu'un seul serveur OCPP : elle quitte celui d'avant. OCPP 1.6 seulement."
+    ),
+  },
+  cozytouch: {
+    icon: Flame,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Compte Cozytouch (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t("températures, modes, eau chaude, consommation"),
+    writes: t(
+      "marche, mode et consigne des radiateurs, pompes à chaleur, climatiseurs et chauffe-eau"
+    ),
+    note: t(
+      "Les absences, les programmes de la semaine et l'oscillation des climatiseurs se règlent dans l'application Cozytouch."
+    ),
+  },
+  vaillant: {
+    icon: Flame,
+    tone: "bg-success/15 text-success",
+    connection: t("Compte myVAILLANT, MiGo Link (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "zones, thermostats, têtes de radiateurs, eau chaude, pression, défauts"
+    ),
+    writes: t("mode et consigne de chaque zone, eau chaude"),
+    note: t(
+      "Une consigne changée depuis Breezone tient trois heures, puis le programme reprend. Le refroidissement, les vacances et la ventilation ne sont pas pris en charge."
+    ),
+  },
+  growatt: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Compte ShinePhone (cloud)"),
+    every: t("toutes les 5 min"),
+    reads: t("production, batterie, réseau, énergie du jour"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Growatt met ses valeurs à jour toutes les 5 minutes environ et bloque un compte qui les demande trop souvent."
+    ),
+  },
+  easee: {
+    icon: PlugZap,
+    tone: "bg-success/15 text-success",
+    connection: t("Compte Easee (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t("état, intensité, puissance, énergie de la charge et du compteur"),
+    writes: t("lancer et arrêter la charge, intensité, verrouillage"),
+    note: t(
+      "Une borne Easee n'a pas d'accès local. Pour piloter sa charge sans le cloud, il faut une borne OCPP."
+    ),
+  },
+  wallbox: {
+    icon: PlugZap,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte myWallbox (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "état, intensité, puissance, énergie de la charge, batterie de la voiture sur Quasar"
+    ),
+    writes: t(
+      "lancer et arrêter la charge, intensité, verrouillage, charge solaire"
+    ),
+    note: t(
+      "Le compte doit être administrateur de la borne pour la commander. La plupart des bornes Wallbox acceptent aussi OCPP, sans cloud."
+    ),
+  },
+  stellantis: {
+    icon: Car,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte MyPeugeot, MyCitroën, MyDS ou MyOpel (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "batterie, autonomie, charge, carburant, kilométrage, portes, verrouillage"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Lecture seule. La première connexion se fait sur un ordinateur, en copiant une adresse du navigateur. Les Fiat, Jeep et Alfa Romeo ont un autre service, non pris en charge."
+    ),
+  },
+  hon: {
+    icon: WashingMachine,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte hOn (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t("état, temps restant, températures, portes, énergie et eau"),
+    writes: t(
+      "climatiseurs, réfrigérateurs, hottes ; lancer, suspendre et arrêter un lave-linge"
+    ),
+    note: t(
+      "Par sécurité, Breezone ne lance ni four, ni plaque, ni sèche-linge. Pour lancer un lave-linge, activez d'abord la commande à distance sur l'appareil."
+    ),
+  },
+  enocean: {
+    icon: Radio,
+    tone: "bg-success/15 text-success",
+    connection: t("Réseau local, par une passerelle série"),
+    every: t("en direct"),
+    reads: t("interrupteurs, contacts, détecteurs, sondes, compteurs"),
+    writes: t("lumières, prises, volets, fil pilote"),
+    note: t(
+      "La clé EnOcean se branche en USB : il faut un appareil qui mette son port série sur le réseau, comme un Raspberry Pi avec ser2net. Les têtes de radiateur et les messages chiffrés ne sont pas pris en charge."
+    ),
+  },
+  eufy: {
+    icon: Cctv,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Compte eufy (cloud) ; mode de la base par le réseau local"),
+    every: t("en direct"),
+    reads: t(
+      "mouvement, sonnerie, dernière image, ouvertures, batteries, serrures"
+    ),
+    writes: t("mode de la base : absent, maison, désarmé, programmation"),
+    note: t(
+      "eufy n'admet qu'une connexion par compte : créez-en un pour Breezone et invitez-le dans votre maison comme administrateur. Pas de vidéo en direct, ni de commande des serrures. Les images des bases HomeBase 3 sont chiffrées pour l'application seule."
+    ),
+  },
+  frisquet: {
+    icon: Flame,
+    tone: "bg-destructive/15 text-destructive",
+    connection: t("Compte Frisquet Connect (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t("zones, températures, eau chaude, consommation de gaz, alarmes"),
+    writes: t(
+      "mode et consigne de chaque zone, eau chaude, dérogation et boost"
+    ),
+    note: t(
+      "Il faut le boîtier Frisquet Connect, relié à la chaudière. Un changement met une minute ou deux à l'atteindre."
+    ),
+  },
+  withings: {
+    icon: Gauge,
+    tone: "bg-success/15 text-success",
+    connection: t("API officielle de Withings, avec une application gratuite"),
+    every: t("toutes les 5 min"),
+    reads: t("poids, masse grasse, tension, température, pas, sommeil"),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Ce sont des données de santé : elles restent sur votre Breezone, et toute personne qui voit ses appareils peut les lire."
+    ),
+  },
+  grdf: {
+    icon: Flame,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Espace client GRDF"),
+    every: t("toutes les 15 min"),
+    reads: t("consommation de gaz de chaque jour, du mois et de l'année"),
+    writes: t("rien : lecture seule"),
+    note: t("GRDF publie ses relevés avec un à trois jours de retard."),
+  },
+  enki: {
+    icon: House,
+    tone: "bg-success/15 text-success",
+    connection: t("Compte Enki (cloud)"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "lampes, prises et leur puissance, volets, radiateurs, détecteurs"
+    ),
+    writes: t(
+      "lampes, ventilateurs, prises, volets, radiateurs, climatiseurs, scénarios"
+    ),
+    note: t(
+      "Un compte ouvert avec Google ou Apple n'a pas de mot de passe : ajoutez-en un dans l'application Enki. Les caméras, sirènes, portails et chauffe-eau ne sont pas pris en charge."
+    ),
+  },
+  zehnder: {
+    icon: Fan,
+    tone: "bg-destructive/15 text-destructive",
+    connection: t("Réseau local"),
+    every: t("en direct"),
+    reads: t(
+      "vitesse, débits, températures et humidité de l'air, bypass, filtres, consommation"
+    ),
+    writes: t(
+      "vitesse, mode automatique, boost, bypass, profil de température"
+    ),
+    note: t(
+      "La passerelle ComfoConnect n'accepte qu'une application à la fois : fermez celle de Zehnder. Le module ComfoClime n'est pas pris en charge."
+    ),
+  },
+  automower: {
+    icon: Sprout,
+    tone: "bg-cool/15 text-cool",
+    connection: t("API officielle de Husqvarna, avec une application gratuite"),
+    every: t("en direct"),
+    reads: t("activité, batterie, prochain départ, problème, heures de coupe"),
+    writes: t("tonte, pause, retour à la station, hauteur de coupe"),
+    note: t(
+      "Husqvarna limite le nombre d'appels : les changements arrivent en direct, sans être redemandés."
+    ),
+  },
+  ariston: {
+    icon: Flame,
+    tone: "bg-destructive/15 text-destructive",
+    connection: t("Compte Ariston NET (cloud)"),
+    every: t("toutes les 3 min"),
+    reads: t("zones, températures, eau chaude, état"),
+    writes: t("mode et consigne de chaque zone, eau chaude, chauffe-eau"),
+    note: t(
+      "Ariston limite le nombre de lectures : fermez l'application si Breezone n'obtient plus de réponse."
+    ),
+  },
+  electrolux: {
+    icon: WashingMachine,
+    tone: "bg-success/15 text-success",
+    connection: t("API officielle d'Electrolux, avec une clé gratuite"),
+    every: t("toutes les minutes"),
+    reads: t("état, temps restant, portes, températures, qualité de l'air"),
+    writes: t(
+      "climatiseurs, purificateurs, aspirateurs, réfrigérateurs ; suspendre et arrêter un programme"
+    ),
+    note: t(
+      "Par sécurité, Breezone ne lance rien qui chauffe. Electrolux accepte 5 000 appels par jour : avec beaucoup d'appareils, les lectures s'espacent."
+    ),
+  },
+  atmo_france: {
+    icon: Sprout,
+    tone: "bg-success/15 text-success",
+    connection: t("Atmo Data, avec un compte gratuit"),
+    every: t("quelques fois par jour"),
+    reads: t(
+      "indice de l'air, pollens et épisodes de pollution, aujourd'hui et demain"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Des prévisions par commune, publiées une fois par jour : ce n'est pas une mesure chez vous."
+    ),
+  },
+  bosch_shc: {
+    icon: House,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Réseau local"),
+    every: t("en direct"),
+    reads: t(
+      "températures, ouvertures, mouvement, fumée, fuites, consommation, alarme"
+    ),
+    writes: t(
+      "chauffage par pièce, volets, prises, lumières, alarme, scénarios"
+    ),
+    note: t(
+      "L'image des caméras Eyes et 360° ne sort pas de l'application Bosch : seuls leur éclairage et leur mode privé se commandent d'ici."
+    ),
   },
   frigate: {
     icon: Cctv,

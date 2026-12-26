@@ -1,0 +1,101 @@
+{
+  "id": "ecoflow",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "EcoFlow",
+    "es": "EcoFlow",
+    "fr": "EcoFlow"
+  },
+  "description": {
+    "en": "EcoFlow power stations and batteries (Delta, River, Stream, PowerStream, PowerOcean) through the official API: charge, powers, outputs to switch, charge limits",
+    "es": "Estaciones y baterías EcoFlow (Delta, River, Stream, PowerStream, PowerOcean) por la API oficial: carga, potencias, salidas que encender, límites de carga",
+    "fr": "Stations et batteries EcoFlow (Delta, River, Stream, PowerStream, PowerOcean) par l'API officielle : charge, puissances, sorties à allumer, limites de charge"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "energy.battery@1.0",
+      "energy.power@1.0",
+      "generic.switch@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Delta 2, Delta 2 Max, Delta Pro, Delta Pro 3, Delta 3",
+    "River 2, River 2 Max, River 2 Pro",
+    "Stream, PowerStream, PowerOcean",
+    "Smart Plug, Smart Meter"
+  ],
+  "config": [
+    {
+      "name": "access_key",
+      "type": "string",
+      "label": {
+        "en": "Access Key",
+        "es": "Clave de acceso (Access Key)",
+        "fr": "Clé d'accès (Access Key)"
+      },
+      "help": {
+        "en": "Ask for it for free on developer-eu.ecoflow.com, with the account of the app. EcoFlow answers within a few days.",
+        "es": "Pídala gratis en developer-eu.ecoflow.com, con la cuenta de la aplicación. EcoFlow responde en unos días.",
+        "fr": "Demandez-la gratuitement sur developer-eu.ecoflow.com, avec le compte de l'application. EcoFlow répond en quelques jours."
+      }
+    },
+    {
+      "name": "secret_key",
+      "type": "password",
+      "label": {
+        "en": "Secret Key",
+        "es": "Clave secreta (Secret Key)",
+        "fr": "Clé secrète (Secret Key)"
+      }
+    },
+    {
+      "name": "region",
+      "type": "string",
+      "label": {
+        "en": "Region of the account",
+        "es": "Región de la cuenta",
+        "fr": "Région du compte"
+      },
+      "choices": [
+        {
+          "value": "eu",
+          "label": {
+            "en": "Europe",
+            "es": "Europa",
+            "fr": "Europe"
+          }
+        },
+        {
+          "value": "us",
+          "label": {
+            "en": "America, Asia, Oceania",
+            "es": "América, Asia, Oceanía",
+            "fr": "Amérique, Asie, Océanie"
+          }
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api-e.ecoflow.com",
+        "api-a.ecoflow.com"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

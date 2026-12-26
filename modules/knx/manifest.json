@@ -1,0 +1,87 @@
+{
+  "id": "knx",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "KNX",
+    "es": "KNX",
+    "fr": "KNX"
+  },
+  "description": {
+    "en": "Your KNX installation through its IP interface or router, on the local network: lights, sockets, shutters, thermostats, sensors, scenes and wall buttons, live",
+    "es": "Su instalación KNX por su interfaz o su router IP, en la red local: luces, enchufes, persianas, termostatos, sondas, escenas y pulsadores, en directo",
+    "fr": "Votre installation KNX par son interface ou son routeur IP, sur le réseau local : lumières, prises, volets, thermostats, sondes, scènes et boutons muraux, en direct"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "light@1.1",
+      "switch.relay@1.0",
+      "cover.position@1.0",
+      "climate.zone@1.0",
+      "generic.number@1.0",
+      "energy.power@1.0",
+      "generic.sensor@1.1",
+      "environment.sensor@1.0",
+      "sensor.motion@1.0",
+      "sensor.smoke@1.0",
+      "sensor.leak@1.0",
+      "sensor.contact@1.0",
+      "generic.button@1.0",
+      "button@1.1"
+    ]
+  },
+  "models": [
+    "Interfaces et routeurs KNX IP (ABB, Gira, Hager, Jung, MDT, Schneider, Siemens, Weinzierl…)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "label": {
+        "en": "Devices",
+        "es": "Aparatos",
+        "fr": "Appareils"
+      },
+      "help": {
+        "en": "One line for each device: name, kind, group addresses (command, then state). Examples: « Living room lamp, light, 1/1/1, 1/1/2 », « Kitchen shutter, shutter, 2/1/1, 2/1/2 », « Living room, temperature, 3/1/1 ». Or paste the CSV export of the group addresses of ETS, with their types.",
+        "es": "Una línea por aparato: nombre, clase, direcciones de grupo (mando y luego estado). Ejemplos: « Lámpara salón, luz, 1/1/1, 1/1/2 », « Persiana cocina, persiana, 2/1/1, 2/1/2 », « Salón, temperatura, 3/1/1 ». O pegue la exportación CSV de las direcciones de grupo de ETS, con sus tipos.",
+        "fr": "Une ligne par appareil : nom, sorte, adresses de groupe (commande, puis état). Exemples : « Lampe salon, lumière, 1/1/1, 1/1/2 », « Volet cuisine, volet, 2/1/1, 2/1/2 », « Séjour, température, 3/1/1 ». Ou collez l'export CSV des adresses de groupe d'ETS, avec leurs types."
+      },
+      "lines": true
+    }
+  ],
+  "discovery": {
+    "udp": [
+      {
+        "port": 3671,
+        "hello": "06100203000e0801000000000000"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true,
+      "udp_broadcast": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "scenes",
+    "diagnostic"
+  ]
+}

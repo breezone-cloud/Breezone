@@ -104,6 +104,17 @@ const FIXED: &[(&str, &str, &str)] = &[
     ),
     ("mot de passe administrateur de la Livebox", "administrator password of the Livebox", "contraseña de administrador de la Livebox"),
     ("utilisateur et mot de passe de UniFi Network", "user and password of UniFi Network", "usuario y contraseña de UniFi Network"),
+    ("mot de passe de la page web de l'onduleur", "password of the web page of the inverter", "contraseña de la página web del inversor"),
+    ("mot de passe administrateur de la Bbox", "administrator password of the Bbox", "contraseña de administrador de la Bbox"),
+    ("mot de passe administrateur de la SFR Box", "administrator password of the SFR Box", "contraseña de administrador de la SFR Box"),
+    ("mot de passe du Gateway", "password of the Gateway", "contraseña del Gateway"),
+    ("appairage : appuyer sur le bouton sous le hub", "pairing: press the button under the hub", "asociación: pulsar el botón bajo el hub"),
+    ("mot de passe : celui de son Wi-Fi, écrit sous le boîtier", "password: the one of its Wi-Fi, written under the box", "contraseña: la de su Wi-Fi, escrita bajo la caja"),
+    (
+        "maintenez son bouton jusqu'à ce que son voyant clignote pour l'ajouter",
+        "hold its button until its light flashes to add it",
+        "mantenga pulsado su botón hasta que parpadee su luz para añadirlo",
+    ),
     ("utilisateur et mot de passe de Frigate", "user and password of Frigate", "usuario y contraseña de Frigate"),
 ];
 

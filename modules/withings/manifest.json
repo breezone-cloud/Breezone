@@ -1,0 +1,82 @@
+{
+  "id": "withings",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Withings",
+    "es": "Withings",
+    "fr": "Withings"
+  },
+  "description": {
+    "en": "What the Withings scales, blood pressure monitors, thermometers, watches and sleep mats measure: weight, blood pressure, steps, sleep",
+    "es": "Lo que miden las básculas, tensiómetros, termómetros, relojes y sensores de sueño Withings: peso, tensión, pasos, sueño",
+    "fr": "Ce que mesurent les balances, tensiomètres, thermomètres, montres et capteurs de sommeil Withings : poids, tension, pas, sommeil"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Balances Withings Body, Body+, Body Smart, Body Comp, Body Cardio, Body Scan",
+    "Tensiomètres BPM Connect, BPM Core",
+    "Thermo, ScanWatch, Steel HR, Sleep Analyzer"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id",
+        "es": "ID de cliente",
+        "fr": "ID client"
+      },
+      "help": {
+        "en": "Create a free « Public API integration » application on developer.withings.com, with the callback URL https://localhost/.",
+        "es": "Cree una aplicación gratuita « Public API integration » en developer.withings.com, con la dirección de retorno (callback URL) https://localhost/.",
+        "fr": "Créez une application gratuite « Public API integration » sur developer.withings.com, avec l'adresse de retour (callback URL) https://localhost/."
+      }
+    },
+    {
+      "name": "client_secret",
+      "type": "password",
+      "label": {
+        "en": "Client secret",
+        "es": "Secreto de cliente",
+        "fr": "Secret client"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code (the address reached after the authorisation)",
+        "es": "Código (la dirección obtenida tras la autorización)",
+        "fr": "Code (l'adresse obtenue après l'autorisation)"
+      },
+      "help": {
+        "en": "Leave empty and save: Breezone gives you the link to open.",
+        "es": "Déjelo vacío y guarde: Breezone le da el enlace que abrir.",
+        "fr": "Laissez vide et enregistrez : Breezone vous donne le lien à ouvrir."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "wbsapi.withings.net"
+      ]
+    }
+  },
+  "read_every_s": 300,
+  "cloud": true,
+  "optional_calls": []
+}

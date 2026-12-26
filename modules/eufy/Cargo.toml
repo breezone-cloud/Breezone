@@ -1,0 +1,24 @@
+[package]
+name = "breezone-module-eufy"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The eufy Security cameras, doorbells, detectors and locks: motion and rings live, last picture, battery, and the mode of the base, changed on the local network"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+base64 = "0.23.1"
+aes = "0.9.4"
+cbc = "0.2.1"
+getrandom = "0.4.3"
+md-5 = "0.11.0"
+sha2 = "0.11.1"
+p256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdh"] }
+rsa = { version = "0.9", default-features = false, features = ["std"] }
+breezone-module-fcm = { path = "../fcm" }
+
+[lints]
+workspace = true

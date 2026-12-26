@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-powerwall"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Powerwall 2 or Powerwall+ battery on your network: charge, power, grid, solar production and home, without going through Tesla"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-home-box = { path = "../home_box" }
+
+[lints]
+workspace = true

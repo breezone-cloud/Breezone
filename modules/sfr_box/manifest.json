@@ -1,0 +1,101 @@
+{
+  "id": "sfr_box",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "SFR Box",
+    "es": "SFR Box",
+    "fr": "SFR Box"
+  },
+  "description": {
+    "en": "Who is home by the phones on the network of an SFR Box or a RED Box, and its Internet connection",
+    "es": "Quién está en casa por los teléfonos en la red de una SFR Box o una RED Box, y su conexión a Internet",
+    "fr": "Qui est à la maison d'après les téléphones sur le réseau d'une SFR Box ou d'une RED Box, et sa connexion Internet"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "sensor.presence@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "SFR Box 7, 8, 8X, 10+",
+    "NB6, NB6V, NB6VAC (SFR, RED)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Address of the box (192.168.1.1 otherwise)",
+        "es": "Dirección del router (192.168.1.1 si no)",
+        "fr": "Adresse de la box (192.168.1.1 sinon)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Administrator password",
+        "es": "Contraseña de administrador",
+        "fr": "Mot de passe administrateur"
+      },
+      "help": {
+        "en": "The one of its web page, http://192.168.1.1; at first, the Wi-Fi key on its label.",
+        "es": "La de su página web, http://192.168.1.1; al principio, la clave wifi de su etiqueta.",
+        "fr": "Celui de sa page web, http://192.168.1.1 ; à l'origine, la clé Wi-Fi de son étiquette."
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Devices that tell who is home",
+        "es": "Aparatos que dicen quién está en casa",
+        "fr": "Appareils qui disent qui est là"
+      },
+      "help": {
+        "en": "Their names in the box, or their IP addresses, separated by commas. Empty: the phones connected when it is added.",
+        "es": "Sus nombres en el router, o sus direcciones IP, separados por comas. Vacío: los teléfonos conectados al añadirlo.",
+        "fr": "Leurs noms dans la box, ou leurs adresses IP, séparés par des virgules. Vide : les téléphones connectés au moment de l'ajout."
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without the device (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin el aparato (5 si no)",
+        "fr": "Absent après combien de minutes sans l'appareil (5 sinon)"
+      }
+    }
+  ],
+  "discovery": {
+    "http": [
+      {
+        "port": 80,
+        "path": "/api/1.0/?method=system.getInfo",
+        "contains": "<rsp"
+      }
+    ]
+  },
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify"
+  ]
+}

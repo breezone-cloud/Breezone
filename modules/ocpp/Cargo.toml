@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-ocpp"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The charging stations that speak OCPP 1.6, of any brand: the station connects to Breezone, on the local network and without a cloud"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

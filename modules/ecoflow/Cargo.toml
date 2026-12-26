@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-ecoflow"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "EcoFlow power stations and batteries (Delta, River, Stream, PowerStream, PowerOcean) through the official API: charge, powers, outputs to switch, charge limits"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+getrandom = "0.4.3"
+hmac = "0.13.0"
+sha2 = "0.11.1"
+
+[lints]
+workspace = true

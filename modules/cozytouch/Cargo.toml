@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-cozytouch"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Radiators, towel dryers, water heaters, heat pumps, air conditioners and ventilation of the Cozytouch account"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+
+[lints]
+workspace = true

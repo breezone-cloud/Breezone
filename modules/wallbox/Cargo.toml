@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-wallbox"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "The Wallbox charging stations through the myWallbox account: state, current, power, start, pause, lock and solar charge"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-cloud-account = { path = "../cloud_account" }
+base64 = "0.23.1"
+
+[lints]
+workspace = true

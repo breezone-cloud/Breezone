@@ -1,0 +1,88 @@
+{
+  "id": "bosch_shc",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Bosch Smart Home",
+    "es": "Bosch Smart Home",
+    "fr": "Bosch Smart Home"
+  },
+  "description": {
+    "en": "The Bosch Smart Home controller and its devices: heating, shutters, plugs, lights, detectors, alarm and scenarios, on the local network",
+    "es": "El controlador Bosch Smart Home y sus aparatos: calefacción, persianas, enchufes, luces, detectores, alarma y escenarios, en la red local",
+    "fr": "Le boîtier Bosch Smart Home et ses appareils : chauffage, volets, prises, lumières, détecteurs, alarme et scénarios, sur le réseau local"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.12"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.switch@1.0",
+      "generic.sensor@1.1",
+      "generic.number@1.0",
+      "generic.select@1.0",
+      "environment.sensor@1.0",
+      "sensor.contact@1.0",
+      "sensor.vibration@1.0",
+      "sensor.leak@1.0",
+      "sensor.smoke@1.0",
+      "sensor.motion@1.0",
+      "light@1.1",
+      "switch.relay@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "cover.position@1.0",
+      "button@1.1"
+    ]
+  },
+  "models": [
+    "Bosch Smart Home Controller I et II",
+    "Thermostats, contacts, détecteurs de mouvement, de fumée et de fuite Bosch",
+    "Modules volets, lumières et relais, prises Bosch",
+    "Twinguard, télécommandes, caméras Eyes et 360° (éclairage et mode privé)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "System password",
+        "es": "Contraseña del sistema",
+        "fr": "Mot de passe système"
+      },
+      "help": {
+        "en": "The one chosen when the Bosch controller was set up. Just before adding, hold the button on the front of the controller until its light flashes.",
+        "es": "La elegida al instalar el controlador Bosch. Justo antes de añadir, mantenga pulsado el botón frontal del controlador hasta que parpadee su luz.",
+        "fr": "Celui choisi à l'installation du boîtier Bosch. Juste avant d'ajouter, maintenez le bouton en façade du boîtier jusqu'à ce que son voyant clignote."
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      8446
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 60,
+  "optional_calls": [
+    "identify",
+    "rooms",
+    "scenes"
+  ]
+}

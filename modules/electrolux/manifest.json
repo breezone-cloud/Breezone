@@ -1,0 +1,83 @@
+{
+  "id": "electrolux",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Electrolux and AEG",
+    "es": "Electrolux y AEG",
+    "fr": "Electrolux et AEG"
+  },
+  "description": {
+    "en": "The connected Electrolux and AEG appliances: washing machines, dryers, dishwashers, ovens, fridges, air conditioners, purifiers and vacuums",
+    "es": "Los aparatos Electrolux y AEG conectados: lavadoras, secadoras, lavavajillas, hornos, frigoríficos, aires acondicionados, purificadores y aspiradoras",
+    "fr": "Les appareils Electrolux et AEG connectés : lave-linge, sèche-linge, lave-vaisselle, fours, réfrigérateurs, climatiseurs, purificateurs et aspirateurs"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "climate.zone@1.1",
+      "generic.select@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "generic.button@1.0",
+      "generic.number@1.0",
+      "environment.sensor@1.0",
+      "sensor.contact@1.0",
+      "fan@1.0",
+      "vacuum@1.0"
+    ]
+  },
+  "models": [
+    "Appareils de l'application Electrolux et de l'application AEG",
+    "Purificateurs Pure A9, Well A5 et A7",
+    "Aspirateurs Pure i9, 700, 800 et 900"
+  ],
+  "config": [
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave de API",
+        "fr": "Clé d'API"
+      },
+      "help": {
+        "en": "Free, on developer.electrolux.one: sign in with the account of the application, then « API key ».",
+        "es": "Gratuita, en developer.electrolux.one: inicie sesión con la cuenta de la aplicación y luego « API key ».",
+        "fr": "Gratuite, sur developer.electrolux.one : connectez-vous avec le compte de l'application, puis « API key »."
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Refresh token",
+        "es": "Token de renovación (Refresh token)",
+        "fr": "Jeton de renouvellement (Refresh token)"
+      },
+      "help": {
+        "en": "On the same page, « Generate token », then copy « Refresh token ».",
+        "es": "En la misma página, « Generate token », y copie « Refresh token ».",
+        "fr": "Sur la même page, « Generate token », puis copiez « Refresh token »."
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.developer.electrolux.one"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

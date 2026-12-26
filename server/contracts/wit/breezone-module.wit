@@ -37,7 +37,9 @@
 // `extras.live-stream` (where the live video of a camera is, for a camera whose address comes from its
 // service). Version 1.15: `extras.browse` (a page of the music of a service: its playlists, albums,
 // tracks and a search). Version 1.16: `host.ping` (which devices of the local network, or hosts of
-// the Internet, are there) and `host.throughput` (how fast a line is).
+// the Internet, are there) and `host.throughput` (how fast a line is). Version 1.17:
+// `accept://<protocol>/<name>` subscriptions (a device that connects to Breezone) and
+// `udp://0.0.0.0:0` (one socket for devices that answer from a port of their choice).
 package breezone:module@1.0.0;
 
 interface types {
@@ -222,9 +224,18 @@ interface host {
     /// as `http`, and a broadcast address only with `permissions.network.udp_broadcast`.
     /// `udp://0.0.0.0:<port>` (1.13) listens on a port of the server (`permissions.network.udp_listen`):
     /// each datagram from the local network, after the 4 bytes of the IPv4 address that sent it.
+    /// `udp://0.0.0.0:0` (1.17, with `permissions.network.udp_broadcast`) is one socket for several
+    /// devices: each datagram, both ways, after the 4 bytes of the IPv4 address and the 2 of the
+    /// port (big-endian) it goes to or comes from.
     /// `mdns://<service>` (1.13, `_ewelink._tcp`) hears a service of `permissions.network.mdns`:
     /// each instance as it announces itself (its TXT changed) or answers the question asked every
     /// minute, `{"name", "ip", "port", "txt": {…}}` (TXT keys lowercase; port 0 when not given).
+    /// `accept://<protocol>/<name>` (1.17, a protocol of `permissions.network.accept`) awaits a
+    /// device which opens a WebSocket at `/link/<protocol>/<name>` of Breezone (name `*`: the first
+    /// to come that no other source awaits): a message of the byte 1 then its name when it
+    /// arrives, of the byte 0 when it leaves, its frames between them. With
+    /// `subscribe-with`, the header `password` is the one it has to give (`Authorization: Basic`;
+    /// without one, only from the local network), and `subprotocol` the one of the WebSocket.
     subscribe: func(url: string) -> result<u32, string>;
 
     /// The same, for a WebSocket (`ws://`, `wss://`) that wants headers when it opens (an

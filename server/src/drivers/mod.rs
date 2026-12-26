@@ -274,6 +274,9 @@ pub struct ConfigField {
     /// The values offered, instead of a free one; the first is the one it has when not given.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<Choice>,
+    /// A text of several lines.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub lines: bool,
 }
 
 /// A value offered for a field.
@@ -316,6 +319,7 @@ impl DriverInfo {
                         .iter()
                         .map(|c| Choice { value: &c.value, label: crate::i18n::Text { fr: c.label.fr.clone(), en: c.label.en.clone(), es: c.label.es.clone() } })
                         .collect(),
+                    lines: f.lines,
                 })
                 .collect(),
         }

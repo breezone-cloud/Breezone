@@ -199,12 +199,17 @@ impl Link {
     /// Holding registers, in several requests when they are many; `Err(code)` when the device
     /// refuses them (a block it does not have).
     pub fn try_read(&self, unit: u8, address: u16, count: u16) -> Result<Answer<Block>> {
+        self.try_read_of(Registers::Holding, unit, address, count)
+    }
+
+    /// The same, for either kind of registers.
+    pub fn try_read_of(&self, kind: Registers, unit: u8, address: u16, count: u16) -> Result<Answer<Block>> {
         let mut regs: Vec<u16> = Vec::with_capacity(count.into());
         while regs.len() < usize::from(count) {
             let done = regs.len() as u16;
             let n = (count - done).min(MAX_READ);
-            let pdu = self.ask(unit, &read_pdu(Registers::Holding, address + done, n))?;
-            match registers_of(&pdu, Registers::Holding, n)? {
+            let pdu = self.ask(unit, &read_pdu(kind, address + done, n))?;
+            match registers_of(&pdu, kind, n)? {
                 Ok(more) => regs.extend(more),
                 Err(code) => return Ok(Err(code)),
             }
@@ -235,6 +240,29 @@ impl Link {
             [f, code, ..] if *f == pdu[0] | 0x80 => Err(exception(*code)),
             // The address, then the value or the count.
             a if a.get(..5) == pdu.get(..5) => Ok(()),
+            _ => Err(Error::Invalid("the device did not take the value".into())),
+        }
+    }
+
+    /// One bit: a coil (`input` false) or a discrete input.
+    pub fn bit(&self, unit: u8, input: bool, address: u16) -> Result<bool> {
+        let mut pdu = vec![if input { 2 } else { 1 }];
+        pdu.extend(address.to_be_bytes());
+        pdu.extend([0, 1]);
+        match self.ask(unit, &pdu)?.as_slice() {
+            [f, code, ..] if *f == pdu[0] | 0x80 => Err(exception(*code)),
+            [f, 1, bits, ..] if *f == pdu[0] => Ok(bits & 1 == 1),
+            _ => Err(Error::Invalid("unexpected Modbus answer".into())),
+        }
+    }
+
+    pub fn write_coil(&self, unit: u8, address: u16, on: bool) -> Result<()> {
+        let mut pdu = vec![5];
+        pdu.extend(address.to_be_bytes());
+        pdu.extend([if on { 0xff } else { 0 }, 0]);
+        match self.ask(unit, &pdu)?.as_slice() {
+            [0x85, code, ..] => Err(exception(*code)),
+            a if a.get(..5) == Some(&pdu[..]) => Ok(()),
             _ => Err(Error::Invalid("the device did not take the value".into())),
         }
     }
@@ -289,6 +317,11 @@ impl Block {
 
     pub fn i32(&self, address: u16) -> Option<i32> {
         self.u32(address).map(|v| v as i32)
+    }
+
+    /// 64 bits, high word first.
+    pub fn u64(&self, address: u16) -> Option<u64> {
+        Some(u64::from(self.u32(address)?) << 32 | u64::from(self.u32(address.checked_add(2)?)?))
     }
 
     /// 32 bits, low word first.
@@ -470,6 +503,15 @@ pub mod bench {
             let word = |i: usize| u16::from_be_bytes([request[i], request[i + 1]]);
             let (function, address) = (request[0], word(1));
             Some(match function {
+                // Coils and discrete inputs are kept with the registers.
+                1 | 2 => match self.regs.get(&(unit, address)) {
+                    Some(v) => vec![function, 1, u8::from(*v != 0)],
+                    None => vec![function | 0x80, 2],
+                },
+                5 => {
+                    self.regs.insert((unit, address), u16::from(word(3) != 0));
+                    request.to_vec()
+                }
                 3 | 4 => {
                     let regs: Option<Vec<u16>> = (0..word(3)).map(|i| self.regs.get(&(unit, address + i)).copied()).collect();
                     match regs {
@@ -583,6 +625,16 @@ mod tests {
         assert_eq!((d.regs[&(1, 110)], d.regs[&(1, 120)], d.regs[&(1, 121)]), (5, 7, 8));
         let functions: Vec<u8> = testing::sent().iter().map(|(_, f)| f[7]).collect();
         assert_eq!(functions, [6, 16]);
+    }
+
+    #[test]
+    fn bits_are_read_and_written() {
+        serve(device());
+        let link = Link::new("192.168.1.10:502", 0, 1000);
+        assert!(!link.bit(1, false, 100).unwrap() && link.bit(1, true, 101).unwrap());
+        link.write_coil(1, 100, true).unwrap();
+        assert!(link.bit(1, false, 100).unwrap());
+        assert!(matches!(link.bit(1, false, 9), Err(Error::Invalid(_))));
     }
 
     #[test]

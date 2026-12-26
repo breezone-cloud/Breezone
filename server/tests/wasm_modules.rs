@@ -1217,6 +1217,47 @@ async fn the_shipped_modules_load() {
         ("solaredge", json!({"host": "192.168.1.112"})),
         ("huawei_solar", json!({"host": "192.168.1.113"})),
         ("solarman", json!({"host": "192.168.1.114", "serial": "2712345678"})),
+        ("apsystems", json!({"host": "192.168.1.115"})),
+        ("marstek", json!({"host": "192.168.1.116"})),
+        ("zendure", json!({"host": "192.168.1.117"})),
+        ("linky_tic", json!({"host": "192.168.1.118", "port": "2000"})),
+        ("sma", json!({"host": "192.168.1.119", "password": "x"})),
+        ("modbus_registers", json!({"host": "192.168.1.120", "registers": "Ballon, 100, int16, 0.1, °C"})),
+        ("bbox", json!({"password": "x"})),
+        ("sfr_box", json!({"password": "x"})),
+        ("renault", json!({})),
+        ("hyundai_kia", json!({})),
+        ("viessmann", json!({})),
+        ("ondilo", json!({})),
+        ("gardena", json!({})),
+        ("ecoflow", json!({})),
+        ("tesla", json!({})),
+        ("powerwall", json!({"host": "192.168.1.121", "password": "x"})),
+        ("ikea", json!({"host": "192.168.1.122"})),
+        ("dahua", json!({"host": "192.168.1.123"})),
+        ("klf200", json!({"host": "192.168.1.124"})),
+        ("rfxcom", json!({"host": "192.168.1.125"})),
+        ("knx", json!({"host": "192.168.1.126", "devices": "Lampe, lumière, 1/1/1"})),
+        ("ocpp", json!({})),
+        ("cozytouch", json!({})),
+        ("vaillant", json!({})),
+        ("growatt", json!({})),
+        ("easee", json!({})),
+        ("wallbox", json!({})),
+        ("stellantis", json!({})),
+        ("hon", json!({})),
+        ("eufy", json!({})),
+        ("frisquet", json!({})),
+        ("withings", json!({})),
+        ("grdf", json!({})),
+        ("enki", json!({})),
+        ("automower", json!({})),
+        ("ariston", json!({})),
+        ("electrolux", json!({})),
+        ("atmo_france", json!({})),
+        ("enocean", json!({"host": "192.168.1.127"})),
+        ("zehnder", json!({"host": "192.168.1.128"})),
+        ("bosch_shc", json!({"host": "192.168.1.129"})),
         ("frigate", json!({"host": "192.168.1.54"})),
         ("soundtouch", json!({"host": "192.168.1.91"})),
         ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
@@ -1288,10 +1329,11 @@ async fn the_shipped_modules_load() {
         // A Hue or Nuki bridge is opened with the key it gave (a plain string).
         let pairing = json!({"accessory_id": "AA:BB:CC:DD:EE:FF", "accessory_ltpk": "00".repeat(32), "controller_id": "C", "controller_ltsk": "11".repeat(32)}).to_string();
         let secret = match id {
-            "hue" | "nuki" | "freebox" => Some("key-1"),
+            "hue" | "nuki" | "freebox" | "ikea" => Some("key-1"),
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
-            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" | "livebox" | "unifi" | "fritzbox" => Some(r#"{"password": "secret"}"#),
+            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" | "livebox" | "unifi" | "fritzbox" | "bbox" | "sfr_box" | "sma" | "powerwall" | "klf200" | "dahua"
+            | "bosch_shc" => Some(r#"{"password": "secret"}"#),
             "overkiz" | "tedee" => Some(r#"{"token": "secret"}"#),
             "solcast" => Some(r#"{"api_key": "secret"}"#),
             _ => None,
@@ -1455,4 +1497,53 @@ async fn a_module_of_the_first_interface_still_works() {
     assert_eq!(states["plug"]["on"], true);
     // Added in 1.1, not exported by this module: nothing to forget.
     source.forget().await.expect("no `extras.forget`: nothing done");
+}
+
+/// A station connects to Breezone (`accept://`), is heard by the module, and answers its orders.
+#[tokio::test]
+async fn a_charging_station_connects_by_itself() {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
+    let _serial = SERIAL.lock().await;
+    let app = Router::new().route("/link/{protocol}/{*name}", get(breezone_server::modules::doors::enter));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await });
+    let refused = Arc::new(WasmModule::load("ocpp", &wasm("ocpp"), local(), None).unwrap());
+    let source = refused.open(None, &json!({}), None).await.unwrap();
+    assert!(source.describe().await.unwrap_err().to_string().contains("permissions.network.accept"));
+
+    let module = Arc::new(WasmModule::load("ocpp", &wasm("ocpp"), Permissions { accept: vec!["ocpp".into()], ..local() }, None).unwrap());
+    let source = module.open(None, &json!({}), None).await.unwrap();
+    assert!(source.describe().await.unwrap().devices.is_empty());
+    assert!(source.read().await.is_err(), "not connected yet");
+    let mut request = format!("ws://{addr}/link/ocpp/CP-1").into_client_request().unwrap();
+    request.headers_mut().insert("sec-websocket-protocol", "ocpp1.6".parse().unwrap());
+    let (ws, _) = tokio_tungstenite::connect_async(request).await.unwrap();
+    let (mut say, mut hear) = ws.split();
+    let status = json!([2, "1", "StatusNotification", {"connectorId": 1, "status": "Preparing", "errorCode": "NoError"}]);
+    say.send(Message::Text(status.to_string().into())).await.unwrap();
+    let orders = Arc::new(Mutex::new(vec![]));
+    let kept = Arc::clone(&orders);
+    tokio::spawn(async move {
+        while let Some(Ok(Message::Text(t))) = hear.next().await {
+            let f: serde_json::Value = serde_json::from_str(&t).unwrap();
+            if f[0] == 2 {
+                kept.lock().unwrap().push(f[2].as_str().unwrap().to_string());
+                let _ = say.send(Message::Text(json!([3, f[1], {"status": "Accepted"}]).to_string().into())).await;
+            }
+        }
+    });
+    let mut states = source.read().await;
+    for _ in 0..50 {
+        if states.as_ref().is_ok_and(|s| !s.is_empty()) {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        states = source.read().await;
+    }
+    assert_eq!(states.unwrap()["charger"]["status"], "plugged");
+    source.act("charger", "ev.charger", "start", &Default::default()).await.unwrap();
+    let orders = orders.lock().unwrap().clone();
+    assert!(orders.contains(&"RemoteStartTransaction".to_string()) && orders.contains(&"ChangeConfiguration".to_string()), "{orders:?}");
 }

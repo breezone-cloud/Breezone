@@ -1,0 +1,61 @@
+{
+  "id": "grdf",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Gas in France (GRDF)",
+    "es": "Gas en Francia (GRDF)",
+    "fr": "Gaz (GRDF)"
+  },
+  "description": {
+    "en": "The gas consumption read each day by the French Gazpar meter, through the GRDF customer area",
+    "es": "El consumo de gas que lee cada día el contador francés Gazpar, con el área de cliente de GRDF",
+    "fr": "La consommation de gaz relevée chaque jour par le compteur Gazpar, par l'espace client GRDF"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "Compteurs Gazpar"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the GRDF account",
+        "es": "Correo de la cuenta GRDF",
+        "fr": "E-mail du compte GRDF"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "monespace.grdf.fr",
+        "connexion.grdf.fr"
+      ]
+    }
+  },
+  "read_every_s": 900,
+  "cloud": true,
+  "optional_calls": []
+}

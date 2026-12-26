@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-modbus_registers"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Any Modbus TCP device, or RS-485 one behind a gateway: the registers you choose, read or written, and ready-made Eastron meters"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-modbus = { path = "../modbus" }
+
+[lints]
+workspace = true

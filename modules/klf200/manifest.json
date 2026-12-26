@@ -1,0 +1,75 @@
+{
+  "id": "klf200",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "VELUX KLF 200",
+    "es": "VELUX KLF 200",
+    "fr": "VELUX KLF 200"
+  },
+  "description": {
+    "en": "The VELUX windows, shutters and blinds and the io-homecontrol products paired with a KLF 200 gateway, on the local network: opening, slats, rain, programs",
+    "es": "Las ventanas, persianas y estores VELUX y los productos io-homecontrol asociados a una pasarela KLF 200, en la red local: apertura, lamas, lluvia, programas",
+    "fr": "Les fenêtres, volets et stores VELUX et les produits io-homecontrol associés à une passerelle KLF 200, sur le réseau local : ouverture, orientation des lames, pluie, programmes"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "cover.position@1.0",
+      "generic.number@1.0",
+      "light@1.1",
+      "switch.relay@1.0",
+      "generic.sensor@1.1"
+    ]
+  },
+  "models": [
+    "VELUX KLF 200",
+    "VELUX INTEGRA : fenêtres, volets et stores",
+    "Somfy io : volets, stores, portails, lumières (associés à la KLF 200)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address or name",
+        "es": "Dirección IP o nombre",
+        "fr": "Adresse IP ou nom"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Wi-Fi password of the gateway",
+        "es": "Contraseña del Wi-Fi de la pasarela",
+        "fr": "Mot de passe du Wi-Fi de la passerelle"
+      },
+      "help": {
+        "en": "It is written under the box. The gateway must be linked to the router by a network cable.",
+        "es": "Está escrita bajo la caja. La pasarela debe estar conectada al router por cable de red.",
+        "fr": "Il est écrit sous le boîtier. La passerelle doit être reliée à la box par un câble réseau."
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      51200
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "scenes",
+    "diagnostic"
+  ]
+}

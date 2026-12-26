@@ -1,0 +1,63 @@
+{
+  "id": "linky_tic",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Linky, local (TIC)",
+    "es": "Linky en local (TIC)",
+    "fr": "Linky en local (TIC)"
+  },
+  "description": {
+    "en": "The Linky meter by its customer output (TIC), without an Enedis account: live power, energy, current tariff, Tempo color",
+    "es": "El contador Linky por su salida de cliente (TIC), sin cuenta Enedis: potencia en directo, energía, tarifa en curso, color Tempo",
+    "fr": "Le compteur Linky par sa sortie client (TIC), sans compte Enedis : puissance en direct, énergie, tarif en cours, couleur Tempo"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.8"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "generic.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Linky, modes historique et standard",
+    "Lecteurs TIC en TCP : ser2net, ESP8266 ou ESP32 en pont série"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the reader",
+        "es": "Dirección IP del lector",
+        "fr": "Adresse IP du lecteur"
+      },
+      "help": {
+        "en": "A reader wired to the terminals I1 and I2 of the meter, which sends its frames on the network (TCP). The mode of the meter is recognized by itself.",
+        "es": "Un lector conectado a los bornes I1 e I2 del contador, que envía sus tramas a la red (TCP). El modo del contador se reconoce solo.",
+        "fr": "Un lecteur branché sur les bornes I1 et I2 du compteur, qui envoie ses trames sur le réseau (TCP). Le mode du compteur est reconnu tout seul."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (2000 otherwise)",
+        "es": "Puerto (2000 si no)",
+        "fr": "Port (2000 sinon)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10
+}
