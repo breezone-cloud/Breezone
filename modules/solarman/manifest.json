@@ -1,0 +1,170 @@
+{
+  "id": "solarman",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Solarman (Deye, Sofar, Solis…)",
+    "es": "Solarman (Deye, Sofar, Solis…)",
+    "fr": "Solarman (Deye, Sofar, Solis…)"
+  },
+  "description": {
+    "en": "Inverters connected by a Solarman logger (Deye, Sunsynk, Sol-Ark, Sofar, Solis), without going through the Internet: production, panel inputs, grid, battery charge and power",
+    "es": "Inversores conectados con un registrador Solarman (Deye, Sunsynk, Sol-Ark, Sofar, Solis), sin pasar por Internet: producción, entradas de los paneles, red, carga y potencia de la batería",
+    "fr": "Onduleurs reliés par un boîtier Solarman (Deye, Sunsynk, Sol-Ark, Sofar, Solis), sans passer par Internet : production, entrées des panneaux, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.11"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "solar.panel@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "Deye, Sunsynk, Sol-Ark : hybrides et onduleurs de chaîne",
+    "Sofar G3 et HYD",
+    "Solis hybrides et onduleurs de chaîne"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the logger",
+        "es": "Dirección IP del registrador",
+        "fr": "Adresse IP du boîtier"
+      }
+    },
+    {
+      "name": "serial",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Serial number of the logger (found otherwise)",
+        "es": "Número de serie del registrador (encontrado si no)",
+        "fr": "Numéro de série du boîtier (trouvé sinon)"
+      }
+    },
+    {
+      "name": "model",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Inverter",
+        "es": "Inversor",
+        "fr": "Onduleur"
+      },
+      "choices": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Found by itself",
+            "es": "Encontrado solo",
+            "fr": "Trouvé tout seul"
+          }
+        },
+        {
+          "value": "deye_hybrid",
+          "label": {
+            "en": "Deye, Sunsynk, Sol-Ark: single-phase hybrid",
+            "es": "Deye, Sunsynk, Sol-Ark: híbrido monofásico",
+            "fr": "Deye, Sunsynk, Sol-Ark : hybride monophasé"
+          }
+        },
+        {
+          "value": "deye_three_phase",
+          "label": {
+            "en": "Deye, Sunsynk: three-phase hybrid, 48 V battery",
+            "es": "Deye, Sunsynk: híbrido trifásico, batería de 48 V",
+            "fr": "Deye, Sunsynk : hybride triphasé, batterie 48 V"
+          }
+        },
+        {
+          "value": "deye_high_voltage",
+          "label": {
+            "en": "Deye, Sunsynk: three-phase hybrid, high-voltage battery",
+            "es": "Deye, Sunsynk: híbrido trifásico, batería de alta tensión",
+            "fr": "Deye, Sunsynk : hybride triphasé, batterie haute tension"
+          }
+        },
+        {
+          "value": "deye_string",
+          "label": {
+            "en": "Deye: without a battery",
+            "es": "Deye: sin batería",
+            "fr": "Deye : sans batterie"
+          }
+        },
+        {
+          "value": "sofar",
+          "label": {
+            "en": "Sofar G3: without a battery",
+            "es": "Sofar G3: sin batería",
+            "fr": "Sofar G3 : sans batterie"
+          }
+        },
+        {
+          "value": "sofar_hybrid",
+          "label": {
+            "en": "Sofar HYD: with a battery",
+            "es": "Sofar HYD: con batería",
+            "fr": "Sofar HYD : avec batterie"
+          }
+        },
+        {
+          "value": "solis",
+          "label": {
+            "en": "Solis: without a battery",
+            "es": "Solis: sin batería",
+            "fr": "Solis : sans batterie"
+          }
+        },
+        {
+          "value": "solis_hybrid",
+          "label": {
+            "en": "Solis: hybrid",
+            "es": "Solis: híbrido",
+            "fr": "Solis : hybride"
+          }
+        }
+      ]
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password of its web page (admin by default)",
+        "es": "Contraseña de su página web (admin por defecto)",
+        "fr": "Mot de passe de sa page web (admin par défaut)"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      8899
+    ],
+    "udp": [
+      {
+        "port": 48899,
+        "hello": "574946494b49542d3231343032382d52454144"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

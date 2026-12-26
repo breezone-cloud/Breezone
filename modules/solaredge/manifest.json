@@ -1,0 +1,85 @@
+{
+  "id": "solaredge",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "SolarEdge",
+    "es": "SolarEdge",
+    "fr": "SolarEdge"
+  },
+  "description": {
+    "en": "SolarEdge inverters over their local network (Modbus TCP): production, grid meter, battery charge and power, adjustable reserve",
+    "es": "Inversores SolarEdge por su red local (Modbus TCP): producción, contador de la red, carga y potencia de la batería, reserva ajustable",
+    "fr": "Onduleurs SolarEdge par leur réseau local (Modbus TCP) : production, compteur du réseau, charge et puissance de la batterie, réserve réglable"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "solar.panel@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Onduleurs monophasés et triphasés (SetApp ou écran)",
+    "Compteurs Modbus SolarEdge, WattNode",
+    "Batteries SolarEdge Home, LG RESU"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the inverter",
+        "es": "Dirección IP del inversor",
+        "fr": "Adresse IP de l'onduleur"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (1502 or 502, found otherwise)",
+        "es": "Puerto Modbus TCP (1502 o 502, encontrado si no)",
+        "fr": "Port Modbus TCP (1502 ou 502, trouvé sinon)"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus number of the inverter (1 otherwise; “1, 2” for two chained inverters)",
+        "es": "Número Modbus del inversor (1 si no; «1, 2» para dos inversores en serie)",
+        "fr": "Numéro Modbus de l'onduleur (1 sinon ; « 1, 2 » pour deux onduleurs en série)"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      1502,
+      502
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

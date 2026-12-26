@@ -2177,6 +2177,33 @@ const DRIVER: Record<
       "Un robot relié à l'appli Mi Home n'est pas dans le compte Dreame : reliez-le d'abord à l'appli Dreamehome. Le lavage du sol et le nettoyage pièce par pièce se règlent dans l'appli."
     ),
   },
+  solaredge: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte"),
+    every: t("toutes les 15 s"),
+    reads: t("production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie"),
+    writes: t("réserve de la batterie"),
+    note: t("Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."),
+  },
+  huawei_solar: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte"),
+    every: t("toutes les 30 s"),
+    reads: t("production et énergie de l'onduleur, chaque entrée de panneaux, puissance et énergies du compteur, charge et puissance de la batterie"),
+    writes: t("mode de la batterie : autoconsommation, heures creuses, tout au réseau"),
+    note: t("Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le."),
+  },
+  solarman: {
+    icon: Sun,
+    tone: "bg-warning/15 text-warning",
+    connection: t("Protocole local du boîtier Solarman (port 8899) : sans compte"),
+    every: t("toutes les 30 s"),
+    reads: t("production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie"),
+    writes: t("rien : lecture seule"),
+    note: t("L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye."),
+  },
   frigate: {
     icon: Cctv,
     tone: "bg-primary/15 text-primary",

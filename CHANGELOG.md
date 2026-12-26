@@ -6,6 +6,19 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- SolarEdge inverters over the local network: production, grid meter, battery and its adjustable reserve, several
+  chained inverters.
+- Huawei SUN2000 inverters over the local network: production, each panel input, grid meter, LUNA2000 battery and
+  its mode.
+- Solarman: Deye, Sunsynk, Sol-Ark, Sofar and Solis inverters through their Wi-Fi logger, found and recognized by
+  themselves.
+
+### Fixed
+
+- Deye: the logger of another inverter is no longer proposed as a Deye micro-inverter.
+
 ## [0.20.0-beta.18] - 2026-12-26
 
 ### Added

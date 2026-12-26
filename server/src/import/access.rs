@@ -284,6 +284,7 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         }
         "xiaomi_miio" => plain(form(&[("host", Some(host()?)), ("token", Some(t("token")?))])),
         "meross_lan" => plain(form(&[("host", Some(host()?)), ("key", t("key"))])),
+        "huawei_solar" | "solaredge_modbus" | "solaredge_modbus_multi" => plain(form(&[("host", Some(host()?)), ("port", k.port().map(|p| p.to_string()))])),
         "solarman" => plain(form(&[("host", Some(host()?)), ("serial", t("serial"))])),
         "enphase_envoy" => plain(form(&[("host", Some(host()?)), ("email", t("username")), ("password", t("password")), ("token", t("token"))])),
         // The box itself with the token of its local API; through the cloud, its address is not kept.
@@ -460,6 +461,7 @@ mod tests {
             fields("fritz", json!({"host": "192.0.2.1", "port": 49000, "username": "u", "password": "p"})),
             fields("fritzbox", json!({"host": "192.0.2.1", "username": "u", "password": "p"}))
         );
+        assert_eq!(fields("solaredge_modbus_multi", json!({"host": "192.0.2.1", "port": 1502})), Some(json!({"host": "192.0.2.1", "port": "1502"})));
         assert!(fields("frigate", json!({"url": "http://ccab4aaf-frigate:5000"})).is_none(), "inside the other box");
         assert_eq!(fields("met", json!({})), Some(json!({})));
         assert_eq!(read("ping", json!({}), json!({"host": "192.0.2.4", "count": 5}), json!([])).unwrap().0, json!({"host": "192.0.2.4"}));

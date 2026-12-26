@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-deye"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "base64",
  "breezone-module-sdk",
@@ -697,6 +697,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-huawei-solar"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-hue"
 version = "1.7.1"
 dependencies = [
@@ -899,6 +907,13 @@ name = "breezone-module-mitsubishi_heavy"
 version = "1.0.0-beta.1"
 dependencies = [
  "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-modbus"
+version = "1.0.0"
+dependencies = [
  "breezone-module-sdk",
 ]
 
@@ -1174,6 +1189,25 @@ name = "breezone-module-smlight"
 version = "1.0.0-beta.1"
 dependencies = [
  "base64",
+ "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-solaredge"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-modbus",
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
+]
+
+[[package]]
+name = "breezone-module-solarman"
+version = "1.0.0-beta.1"
+dependencies = [
+ "base64",
+ "breezone-module-modbus",
  "breezone-module-sdk",
 ]
 

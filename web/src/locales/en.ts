@@ -5026,6 +5026,15 @@ const en: Record<string, string> = {
   "Désactivé : le module Dreame s'arrête, les aspirateurs gardent leur dernier état.":
     "Off: the Dreame module stops, the vacuums keep their last state.",
   "E-mail du compte Dreame": "E-mail of the Dreame account",
+  "Modbus TCP sur le réseau local (port 1502 ou 502) : sans compte": "Modbus TCP on the local network (port 1502 or 502): no account",
+  "production et énergie de l'onduleur, puissance et énergies du compteur, charge et puissance de la batterie": "production and energy of the inverter, power and energies of the meter, charge and power of the battery",
+  "Modbus TCP est désactivé d'origine. Votre installateur l'active avec SetApp (Communication › Modbus TCP) ; sur un onduleur à écran, dans son menu Communication › LAN. L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.": "Modbus TCP is off at first. Your installer turns it on with SetApp (Commissioning › Site Communication › Modbus TCP); on an inverter with a screen, in its menu Communication › LAN Conf. The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
+  "Modbus TCP sur le réseau local, par le module SDongle ou le Wi-Fi de l'onduleur : sans compte": "Modbus TCP on the local network, through the SDongle or the Wi-Fi of the inverter: no account",
+  "mode de la batterie : autoconsommation, heures creuses, tout au réseau": "battery mode: self-consumption, off-peak hours, all to the grid",
+  "Activez Modbus TCP « sans restriction » avec l'application FusionSolar, connectée au Wi-Fi de l'onduleur avec le compte installateur (Paramètres › Paramètres de communication › Modbus TCP). L'onduleur n'accepte qu'une connexion à la fois : si un autre logiciel le lit déjà en Modbus TCP, arrêtez-le.": "Turn on Modbus TCP “without restriction” with the FusionSolar app, connected to the Wi-Fi of the inverter with the installer account (Settings › Communication configuration › Dongle parameter settings › Modbus TCP). The inverter accepts one connection at a time: if another program already reads it over Modbus TCP, stop it.",
+  "Protocole local du boîtier Solarman (port 8899) : sans compte": "Local protocol of the Solarman logger (port 8899): no account",
+  "production et énergie de l'onduleur, chaque entrée de panneaux, réseau, charge et puissance de la batterie": "production and energy of the inverter, each panel input, grid, charge and power of the battery",
+  "L'onduleur et son boîtier sont trouvés et reconnus tout seuls. S'il ne l'est pas, choisissez-le dans la liste. Sans batterie, le boîtier s'éteint la nuit avec l'onduleur. Pour un micro-onduleur Deye, prenez le module Deye.": "The inverter and its logger are found and recognized by themselves. If yours is not, choose it in the list. Without a battery, the logger goes off at night with the inverter. For a Deye micro-inverter, take the Deye module.",
 }
 
 export default en

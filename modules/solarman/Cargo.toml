@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-solarman"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Inverters behind a Solarman logger (Deye, Sunsynk, Sol-Ark, Sofar, Solis), over its local protocol V5"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-modbus = { path = "../modbus" }
+base64 = "0.23.1"
+
+[lints]
+workspace = true

@@ -14,7 +14,7 @@ const MODULES = join(SITE, "..", "modules")
 const CATEGORIES = {
   bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "bluetooth", "tasmota", "smlight", "overkiz", "energeasy_connect", "espsomfy"],
   climate: ["airzone", "daikin", "daikin_onecta", "gree", "midea", "mitsubishi_heavy", "melcloud", "melcloud_home", "panasonic", "sensibo", "nest", "dyson", "philips_air", "tado", "heatzy", "hoben", "renson", "lg_thinq", "duco", "vesync"],
-  energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps", "goodwe", "solcast", "dsmr", "goecharger", "keba", "evcc"],
+  energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps", "goodwe", "solcast", "dsmr", "goecharger", "keba", "evcc", "solaredge", "huawei_solar", "solarman"],
   prices: ["edf", "rte", "linky", "entsoe", "nordpool", "octopus", "pvpc", "weather", "met", "openweathermap", "tibber", "meteo_france"],
   lights: ["hue", "lifx", "elgato", "govee", "nanoleaf", "twinkly", "wled", "wiz", "yeelight", "magichome"],
   home: ["shelly", "tplink", "meross", "wemo", "sonoff", "tuya", "switchbot", "bond", "broadlink", "fritzbox", "xiaomi", "homekit", "tydom", "netatmo", "nuki", "rainbird", "ecowitt", "tedee", "airthings", "hydrawise", "flipr", "iopool", "intex_spa"],
@@ -56,6 +56,9 @@ const NAMES = {
 const SPLIT = { overkiz: { id: "energeasy_connect", models: /Energeasy/ } }
 // The drawing of the integrations without a brand (Lucide, ISC), as in the web interface.
 const ICONS = {
+  solarman: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  huawei_solar: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  solaredge: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   dreame: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8.5" r="2"/><path d="M5.5 15.5h13"/>',
   vesync: '<path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/>',
   miele: '<path d="M3 6h3"/><path d="M17 6h.01"/><rect width="18" height="20" x="3" y="2" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"/>',

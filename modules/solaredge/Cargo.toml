@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-solaredge"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "SolarEdge inverters, with their meters and batteries, over Modbus TCP"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-modbus = { path = "../modbus" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

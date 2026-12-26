@@ -343,6 +343,15 @@ impl Deye {
     }
 }
 
+/// The page of the logger at `host_`, unless the inverter behind it says it is not a
+/// micro-inverter: the same loggers are sold with many others (the `solarman` module).
+fn page_of_a_micro(host_: &str) -> Option<Page> {
+    let page = fetch_page(host_, "admin", 2000).ok()?;
+    let me = Deye::open(json!({"host": host_, "serial": page.logger}), None).ok()?;
+    let other = page.logger.is_some() && matches!(me.info(), Err(Error::Unsupported(_)));
+    (!other).then_some(page)
+}
+
 fn page_state(page: &Page) -> State {
     let mut s = State::new();
     s.insert("power".into(), json!(page.power.unwrap_or(0.0)));
@@ -434,12 +443,12 @@ impl Driver for Deye {
         if announced.is_some() || !valid_host(host_) {
             return None;
         }
-        let page = fetch_page(host_, "admin", 2000).ok()?;
+        let page = page_of_a_micro(host_)?;
         Some(Found { model: "Deye micro-onduleur".into(), note: page.logger.map(|l| format!("boîtier Wi-Fi {l}")), device_id: page.serial, ..Found::default() })
     }
 
     fn probe(host_: &str) -> Option<String> {
-        valid_host(host_).then(|| fetch_page(host_, "admin", 2000).ok()).flatten().map(|_| "Deye micro-onduleur".into())
+        valid_host(host_).then(|| page_of_a_micro(host_)).flatten().map(|_| "Deye micro-onduleur".into())
     }
 }
 
@@ -612,6 +621,17 @@ var cover_mid = "4123456789";</script>"#;
         let s = testing::check(&d, MANIFEST);
         assert_eq!(s.len(), 1);
         assert_eq!(s["inv:2403123456"]["power"], 812.0);
+    }
+
+    #[test]
+    fn the_logger_of_another_inverter_is_not_claimed() {
+        testing::reset();
+        testing::answer("GET", "/status.html", 200, PAGE);
+        let mut hybrid = info_regs();
+        hybrid[0] = 0x0003;
+        testing::queue_exchanges(vec![v5(LOGGER, 1, &rtu(&hybrid)), v5(LOGGER, 1, &rtu(&info_regs()))]);
+        assert_eq!(Deye::identify("192.168.1.95", None), None);
+        assert_eq!(Deye::identify("192.168.1.95", None).and_then(|f| f.device_id).as_deref(), Some("2403123456"));
     }
 
     #[test]

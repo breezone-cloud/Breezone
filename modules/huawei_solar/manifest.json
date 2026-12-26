@@ -1,0 +1,82 @@
+{
+  "id": "huawei_solar",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Huawei Solar",
+    "es": "Huawei Solar",
+    "fr": "Huawei Solar"
+  },
+  "description": {
+    "en": "Huawei SUN2000 inverters over their local network (Modbus TCP): production, panel inputs, grid meter, charge, power and mode of the LUNA2000 battery",
+    "es": "Inversores Huawei SUN2000 por su red local (Modbus TCP): producción, entradas de los paneles, contador de la red, carga, potencia y modo de la batería LUNA2000",
+    "fr": "Onduleurs Huawei SUN2000 par leur réseau local (Modbus TCP) : production, entrées des panneaux, compteur du réseau, charge, puissance et mode de la batterie LUNA2000"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "solar.panel@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Onduleurs SUN2000 (SDongleA ou Wi-Fi intégré)",
+    "Compteurs DTSU666-H, DDSU666-H",
+    "Batteries LUNA2000, LG RESU"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the SDongle or of the inverter",
+        "es": "Dirección IP del módulo SDongle o del inversor",
+        "fr": "Adresse IP du module SDongle ou de l'onduleur"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (502 or 6607, found otherwise)",
+        "es": "Puerto Modbus TCP (502 o 6607, encontrado si no)",
+        "fr": "Port Modbus TCP (502 ou 6607, trouvé sinon)"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus number of the inverter (found otherwise; “1, 2” for two inverters)",
+        "es": "Número Modbus del inversor (encontrado si no; «1, 2» para dos inversores)",
+        "fr": "Numéro Modbus de l'onduleur (trouvé sinon ; « 1, 2 » pour deux onduleurs)"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      502,
+      6607
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

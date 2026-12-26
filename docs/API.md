@@ -793,6 +793,27 @@ entrées d'une batterie (« StCha », « StDisCha » du GEN24) qui donnent sa pu
 production du jour est l'énergie totale moins celle du début du jour (ou du premier relevé du jour),
 gardée dans la réserve de la source. Lecture toutes les 15 s.
 
+Pilote `solaredge` (onduleurs SolarEdge en Modbus TCP, connexion gardée ouverte : l'onduleur n'en
+accepte qu'une) : `config: {host, port?, unit?}` (1502 puis 502 sinon ; `unit` accepte « 1, 2 » pour
+des onduleurs en série, dont les appareils ont alors le préfixe `u{n}.`). Appareils : `inverter`
+(`energy.power@1` + `solar.inverter@1` ; avec une batterie, la puissance est celle des panneaux),
+`pv:{n}` (`solar.panel@1`, avec le modèle 160), `meter`, `meter:2`, `meter:3` (`energy.power@1`,
+positive quand on prend au réseau, + `energy.meter@1`), `battery`… (`energy.battery@1` +
+`energy.power@1`, positive en charge) et `battery/reserve` (`generic.number@1`, `set {value}` de 0 à
+100). Lecture toutes les 15 s.
+
+Pilote `huawei_solar` (onduleurs Huawei SUN2000 en Modbus TCP, connexion gardée ouverte) : `config:
+{host, port?, unit?}` (502 puis 6607, et les numéros habituels, sinon). Appareils : `inverter`,
+`pv:{n}`, `meter`, `battery`, comme `solaredge`, et `battery/mode` (`generic.select@1` :
+« Autoconsommation », « Heures creuses », « Tout au réseau »). Lecture toutes les 30 s.
+
+Pilote `solarman` (onduleurs Deye, Sunsynk, Sol-Ark, Sofar et Solis derrière un boîtier Solarman,
+protocole V5 sur le port 8899) : `config: {host, serial?, model?, password?}`. Le numéro du boîtier
+est demandé en UDP (48899), puis à sa page web ; le modèle est trouvé (`model` le force : `deye_hybrid`,
+`deye_three_phase`, `deye_high_voltage`, `deye_string`, `sofar`, `sofar_hybrid`, `solis`,
+`solis_hybrid`). Appareils : `inverter`, `pv:{n}`, `meter`, `battery`. Lecture seule, toutes les 30 s.
+Les micro-onduleurs Deye restent au pilote `deye`.
+
 Pilote `hoben` (poêles à granulés Hoben d'Inovalp, et ceux qui en sont issus comme le Fondis Modbox
 Granulés, par le service MyHoben : le poêle n'a pas d'accès local) : `config: {identifier, code?,
 override_minutes?}`. `identifier` est l'identifiant MyHoben du poêle (son menu Wi-Fi, avec ou sans
