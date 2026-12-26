@@ -8,7 +8,7 @@ async fn role_of(db: &db::Db, source_ref: &str) -> Option<String> {
 
 #[tokio::test]
 async fn a_new_line_of_a_meter_is_a_consumption_once_the_home_has_its_grid() {
-    let dir = std::env::temp_dir().join(format!("breezone-energy-lines-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-energy-lines-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let db = db::connect(&dir.join("breezone.db")).await.unwrap();
     let meter = db::insert_source(&db, "shelly", "Compteur", "{}").await.unwrap();

@@ -7,7 +7,7 @@ use chrono::TimeZone;
 use chrono_tz::Europe::Paris;
 
 async fn database() -> db::Db {
-    let dir = std::env::temp_dir().join(format!("breezone-history-{}-{}", std::process::id(), rand_suffix()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-history-{}-{}", std::process::id(), rand_suffix()));
     let _ = std::fs::remove_dir_all(&dir);
     db::connect(&dir.join("breezone.db")).await.unwrap()
 }
@@ -111,7 +111,7 @@ async fn the_days_of_a_zone_are_kept_once_its_readings_go() {
 async fn the_retention_set_from_the_web_wins_over_the_environment() {
     use breezone_server::retention::{self, Retention};
     let db = database().await;
-    let cfg = breezone_server::config::Config::for_tests(std::env::temp_dir());
+    let cfg = breezone_server::config::Config::for_tests(breezone_server::scratch::dir());
     let env = Retention { history_days: cfg.history_retention_days, events_days: cfg.events_retention_days };
     assert_eq!(retention::get(&db, &cfg).await.unwrap(), env, "nothing set: the environment");
 

@@ -31,7 +31,7 @@ async fn serve(router: axum::Router) -> u16 {
 async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
     let maison: MockState = Arc::new(Mutex::new(mock::preset("maison")));
     let ws = serve(mock::router(Arc::clone(&maison))).await;
-    let dir = std::env::temp_dir().join(format!("breezone-automations-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-automations-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let port = serve(breezone_server::app(state.clone())).await;
@@ -292,7 +292,7 @@ async fn a_rule_drives_a_zone_when_its_measure_crosses_the_threshold() {
 async fn while_a_trigger_holds_then_as_before() {
     let maison: MockState = Arc::new(Mutex::new(mock::preset("maison")));
     let ws = serve(mock::router(Arc::clone(&maison))).await;
-    let dir = std::env::temp_dir().join(format!("breezone-automations-over-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-automations-over-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let port = serve(breezone_server::app(state.clone())).await;
@@ -414,7 +414,7 @@ async fn while_a_trigger_holds_then_as_before() {
 
 #[tokio::test]
 async fn a_rule_written_by_a_newer_version_is_shown_apart_and_can_be_removed() {
-    let dir = std::env::temp_dir().join(format!("breezone-automations-newer-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-automations-newer-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let port = serve(breezone_server::app(state.clone())).await;

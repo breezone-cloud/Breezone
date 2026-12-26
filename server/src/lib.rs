@@ -54,6 +54,8 @@ pub mod push;
 pub mod retention;
 pub mod rollup;
 pub mod routines;
+#[doc(hidden)]
+pub mod scratch;
 pub mod services;
 pub mod shedding;
 pub mod stats;

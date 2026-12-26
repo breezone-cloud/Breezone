@@ -44,7 +44,7 @@ fn layout(blocks: Value) -> Value {
 
 #[tokio::test]
 async fn each_user_may_have_an_overview_over_the_installations_one() {
-    let dir = std::env::temp_dir().join(format!("breezone-dashboard-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-dashboard-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -120,7 +120,7 @@ async fn each_user_may_have_an_overview_over_the_installations_one() {
 
 #[tokio::test]
 async fn a_zone_has_a_history_a_chart_can_show() {
-    let dir = std::env::temp_dir().join(format!("breezone-dashboard-charts-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-dashboard-charts-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

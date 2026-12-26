@@ -233,7 +233,7 @@ fn resident_kb() -> Option<u64> {
 }
 
 fn tempfile_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("breezone-wasm-{}-{name}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-wasm-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }

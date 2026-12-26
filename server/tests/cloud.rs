@@ -44,7 +44,7 @@ async fn cloud_sync_creates_installations_and_groups() {
     let office_port = serve(mock::router_with_mac(Arc::new(Mutex::new(mock::preset("bureau"))), "AA:BB:CC:DD:EE:FF")).await;
     let cloud_port = serve(mock::cloud_router(mock::cloud_account("A8:03:2A:00:FE:ED"))).await;
 
-    let dir = std::env::temp_dir().join(format!("breezone-cloud-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-cloud-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.airzone_cloud_url = format!("http://127.0.0.1:{cloud_port}");
@@ -143,7 +143,7 @@ async fn cloud_sync_creates_installations_and_groups() {
 async fn airzone_schedules_are_mirrored_and_edited_on_airzone_cloud() {
     let airzone_port = serve(mock::router(Arc::new(Mutex::new(mock::preset("maison"))))).await;
     let cloud_port = serve(mock::cloud_router(mock::cloud_account("A8:03:2A:00:FE:ED"))).await;
-    let dir = std::env::temp_dir().join(format!("breezone-sched-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-sched-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.airzone_cloud_url = format!("http://127.0.0.1:{cloud_port}");

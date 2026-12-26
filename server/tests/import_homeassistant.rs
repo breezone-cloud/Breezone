@@ -198,7 +198,7 @@ async fn token(http: &reqwest::Client, base: &str, path: &str, user: &str) -> St
 #[tokio::test]
 async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing() {
     let _one = ONE_SERVER.lock().await;
-    let dir = std::env::temp_dir().join(format!("breezone-import-ha-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-import-ha-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state)).await);
@@ -403,7 +403,7 @@ fn reachable_home(shelly: u16, hue: u16, airzone: u16) -> Vec<u8> {
 async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_room() {
     let _one = ONE_SERVER.lock().await;
     use std::time::Duration;
-    let dir = std::env::temp_dir().join(format!("breezone-import-run-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-import-run-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state.clone())).await);
@@ -598,7 +598,7 @@ async fn an_import_adds_the_rooms_the_integrations_and_puts_each_device_in_its_r
 #[tokio::test]
 async fn the_report_and_the_import_tell_which_radio_container_is_missing() {
     let _one = ONE_SERVER.lock().await;
-    let dir = std::env::temp_dir().join(format!("breezone-import-radio-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-import-radio-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let shared = dir.join("radio-setup");
     // Read by this server alone: the others run before or after it.

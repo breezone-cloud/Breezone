@@ -211,7 +211,7 @@ async fn the_server_answers_as_the_contract_says() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mock_port = listener.local_addr().unwrap().port();
     tokio::spawn(async move { axum::serve(listener, mock::router(airzone)).await.unwrap() });
-    let dir = std::env::temp_dir().join(format!("breezone-views-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-views-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

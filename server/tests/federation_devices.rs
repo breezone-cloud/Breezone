@@ -59,7 +59,7 @@ impl Server {
     async fn start(name: &str) -> Self {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("breezone-fed-devices-{name}-{}-{n}", std::process::id()));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-fed-devices-{name}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
         cfg.scan_port = 9;

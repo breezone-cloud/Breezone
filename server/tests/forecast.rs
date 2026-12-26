@@ -59,7 +59,7 @@ impl Client {
 
 #[tokio::test]
 async fn a_solar_forecast_gives_its_curve_of_the_day() {
-    let dir = std::env::temp_dir().join(format!("breezone-forecast-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-forecast-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     // The module as connecting the service adds it (that needs a city found by Open-Meteo).

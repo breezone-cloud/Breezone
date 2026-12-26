@@ -74,7 +74,7 @@ async fn read(c: &Client, id: i64) -> Value {
 
 #[tokio::test]
 async fn a_plug_kept_on_stays_on_through_scenes_and_its_settings_stay_with_who_may_see_it() {
-    let dir = std::env::temp_dir().join(format!("breezone-plug-settings-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-plug-settings-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

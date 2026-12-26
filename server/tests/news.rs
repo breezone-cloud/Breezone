@@ -14,7 +14,7 @@ async fn serve(router: axum::Router) -> u16 {
 
 #[tokio::test]
 async fn each_user_sees_the_news_once_and_hides_their_own_first_steps() {
-    let dir = std::env::temp_dir().join(format!("breezone-news-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-news-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let db = state.db.clone();

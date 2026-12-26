@@ -4,7 +4,7 @@ use breezone_server::db;
 
 #[tokio::test]
 async fn the_last_name_of_a_source_device_is_kept_and_follows_its_source() {
-    let dir = std::env::temp_dir().join(format!("breezone-device-names-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-device-names-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let db = db::connect(&dir.join("breezone.db")).await.unwrap();
     let source = db::insert_source(&db, "hue", "Pont", "{}").await.unwrap();

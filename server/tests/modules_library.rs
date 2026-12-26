@@ -100,7 +100,7 @@ struct Server {
 
 impl Server {
     async fn start(library: String) -> Self {
-        let dir = std::env::temp_dir().join(format!("breezone-library-{}-{}", std::process::id(), library.rsplit(':').next().unwrap()));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-library-{}-{}", std::process::id(), library.rsplit(':').next().unwrap()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
         cfg.modules_library = Some((library, STANDARD.encode(key().verifying_key().to_bytes())));

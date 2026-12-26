@@ -39,7 +39,7 @@ async fn tool(http: &reqwest::Client, base: &str, token: &str, name: &str, argum
 
 #[tokio::test]
 async fn an_assistant_drives_breezone_with_an_access_token() {
-    let dir = std::env::temp_dir().join(format!("breezone-mcp-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-mcp-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

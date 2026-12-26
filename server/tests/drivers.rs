@@ -72,7 +72,7 @@ impl Server {
 
     /// `read`: the sources are read and their history written in the background.
     async fn start_with(tune: impl FnOnce(&mut Config), read: bool) -> (Self, String) {
-        let dir = std::env::temp_dir().join(format!("breezone-drivers-{}-{}", std::process::id(), rand_suffix()));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-drivers-{}-{}", std::process::id(), rand_suffix()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
         cfg.scan_port = 9;

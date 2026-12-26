@@ -49,7 +49,7 @@ async fn fake_pro3emm() -> u16 {
 #[tokio::test]
 async fn a_gap_in_the_history_is_filled_with_what_the_meter_kept() {
     let shelly = fake_pro3emm().await;
-    let dir = std::env::temp_dir().join(format!("breezone-backfill-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-backfill-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

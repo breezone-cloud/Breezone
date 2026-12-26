@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn a_song_gives_ten_values_a_second_quiet_then_loud() {
-        let dir = std::env::temp_dir().join(format!("breezone-profile-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-profile-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let song = dir.join("song.wav");
         wav(&song, 4);
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn the_kicks_are_where_the_lows_hit() {
-        let dir = std::env::temp_dir().join(format!("breezone-kicks-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-kicks-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let song = dir.join("kicks.wav");
         // A hi-hat that never stops, and from the second second a kick every half second: a low

@@ -30,7 +30,7 @@ async fn call(http: &reqwest::Client, base: &str, token: &str, method: Method, p
 
 #[tokio::test]
 async fn the_coordinator_moves_through_the_shared_folder_and_only_for_an_admin() {
-    let dir = std::env::temp_dir().join(format!("breezone-zigbee-setup-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-zigbee-setup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let shared = dir.join("radio-setup");
     std::fs::create_dir_all(&shared).unwrap();

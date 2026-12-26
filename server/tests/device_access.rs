@@ -78,7 +78,7 @@ async fn modules(c: &Client) -> Vec<(String, bool)> {
 
 #[tokio::test]
 async fn the_devices_of_the_modules_are_given_by_type_room_or_device() {
-    let dir = std::env::temp_dir().join(format!("breezone-device-access-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-device-access-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -183,7 +183,7 @@ async fn user_id(admin: &Client, name: &str) -> i64 {
 /// "Every relay of the home": one action for all the devices of a type, those added later too.
 #[tokio::test]
 async fn a_group_drives_every_device_of_a_type() {
-    let dir = std::env::temp_dir().join(format!("breezone-device-groups-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-device-groups-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -240,7 +240,7 @@ async fn a_group_drives_every_device_of_a_type() {
 /// What a rule, a group or a timer drives is judged as the device driven by hand.
 #[tokio::test]
 async fn no_other_way_drives_what_is_not_given() {
-    let dir = std::env::temp_dir().join(format!("breezone-device-ways-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-device-ways-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

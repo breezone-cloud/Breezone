@@ -14,7 +14,7 @@ async fn serve(router: axum::Router) -> u16 {
 
 #[tokio::test]
 async fn messages_follow_the_request_language() {
-    let dir = std::env::temp_dir().join(format!("breezone-i18n-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-i18n-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state)).await);
@@ -67,7 +67,7 @@ async fn messages_follow_the_request_language() {
 /// The theme of the web UI is a choice of each user, kept in their profile.
 #[tokio::test]
 async fn each_user_keeps_their_own_web_theme() {
-    let dir = std::env::temp_dir().join(format!("breezone-theme-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state)).await);

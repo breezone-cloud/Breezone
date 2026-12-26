@@ -53,7 +53,7 @@ impl Home {
             }),
         ))
         .await;
-        let dir = std::env::temp_dir().join(format!("breezone-push-{name}-{}", std::process::id()));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-push-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = config(dir);
         cfg.push_relay = Some(format!("http://127.0.0.1:{relay}"));

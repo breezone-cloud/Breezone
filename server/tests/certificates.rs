@@ -46,7 +46,7 @@ async fn tls_proxy(backend: u16, name: &str) -> (u16, String) {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("breezone-tls-{name}-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-tls-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
