@@ -160,7 +160,7 @@ async fn an_ezviz_doorbell_rings_and_shows_its_picture() {
     let fake = Arc::new(Fake::default());
     let port = serve(ezviz(Arc::clone(&fake))).await;
     *fake.base.lock().unwrap() = format!("http://127.0.0.1:{port}");
-    let dir = std::env::temp_dir().join(format!("breezone-ezviz-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-ezviz-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = support::config(&dir);
     breezone_server::modules::wasm::redirect_for_tests("apiieu.ezvizlife.com", &format!("127.0.0.1:{port}"));

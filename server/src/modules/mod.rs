@@ -532,7 +532,7 @@ mod tests {
     }
 
     async fn db(name: &str) -> crate::db::Db {
-        let dir = std::env::temp_dir().join(format!("breezone-{name}-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         crate::db::connect(&dir.join("breezone.db")).await.unwrap()
@@ -545,7 +545,7 @@ mod tests {
     async fn a_main_module_and_modules_in_relief() {
         let ids = ["zz_rank_a", "zz_rank_b", "zz_rank_c"];
         for id in ids {
-            super::register(service(id), std::env::temp_dir());
+            super::register(service(id), crate::scratch::dir());
         }
         let ranked = |db: crate::db::Db| async move {
             super::ranked_providers(&db, "tariff.day_color@1").await.into_iter().map(|m| m.id.as_str()).filter(|id| id.starts_with("zz_rank_")).collect::<Vec<_>>()

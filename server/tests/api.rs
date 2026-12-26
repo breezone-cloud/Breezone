@@ -37,7 +37,7 @@ async fn start() -> Env {
     tokio::spawn(async move { axum::serve(mock_listener, router).await.unwrap() });
 
     // Breezone server with a throw-away data directory.
-    let dir = std::env::temp_dir().join(format!("breezone-test-{}-{}", std::process::id(), rand_suffix()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-test-{}-{}", std::process::id(), rand_suffix()));
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();

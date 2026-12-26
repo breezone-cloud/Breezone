@@ -318,7 +318,7 @@ mod tests {
 
     #[tokio::test]
     async fn installed_updated_rolled_back_and_removed() {
-        let dir = std::env::temp_dir().join(format!("breezone-install-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-install-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("t.db")).await.unwrap();
@@ -372,7 +372,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_newer_breezone_takes_over_a_module_of_its_library_not_one_of_another_source() {
-        let dir = std::env::temp_dir().join(format!("breezone-builtin-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-builtin-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("t.db")).await.unwrap();
@@ -418,7 +418,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_module_that_comes_before_its_account_is_installed_at_the_first_start() {
-        let dir = std::env::temp_dir().join(format!("breezone-order-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-order-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let shipped = dir.join("shipped");
         std::fs::create_dir_all(&shipped).unwrap();

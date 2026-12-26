@@ -6,7 +6,7 @@ use serde_json::json;
 
 #[tokio::test]
 async fn responses_carry_the_security_headers_and_sign_in_is_throttled() {
-    let dir = std::env::temp_dir().join(format!("breezone-security-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-security-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

@@ -113,6 +113,7 @@ Pas à pas : [Docker](docs/installation/docker.fr.md) ·
 [Synology](docs/installation/synology.md) ·
 [Proxmox](docs/installation/proxmox.fr.md) ·
 [Linux sans Docker](docs/installation/linux.fr.md) ·
+[Mac](docs/installation/mac.fr.md) ·
 [accès depuis l'extérieur, mises à jour, sauvegarde, réglages](docs/installation/README.fr.md)
 
 ## Appareils pris en charge

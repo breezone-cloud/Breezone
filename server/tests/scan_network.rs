@@ -5,7 +5,7 @@ mod support;
 
 /// A server with the shipped modules installed (the scan asks them).
 async fn server(name: &str) -> breezone_server::AppState {
-    let dir = std::env::temp_dir().join(format!("breezone-real-{name}-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-real-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     breezone_server::init_state(support::config(&dir)).await.unwrap()
 }

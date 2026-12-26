@@ -27,7 +27,7 @@ async fn a_poll_in_flight_does_not_undo_a_command() {
     let ws = listener.local_addr().unwrap().port();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 
-    let dir = std::env::temp_dir().join(format!("breezone-race-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-race-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let app_state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

@@ -100,7 +100,7 @@ echo "…"
 
 # ── Step 5: Stop the Breezone already running ──────────────────────────────────────────────
 # Containers of this project (any profile), a container named "breezone" started another way,
-# and local development servers (scripts/dev.sh, cargo run) holding the port.
+# and local development servers (scripts/run.sh, cargo run) holding the port.
 docker compose -f docker-compose.yml -f docker-compose.build.yml --profile demo --profile tunnel down --remove-orphans > /dev/null 2>&1 || true
 docker rm -f freezone > /dev/null 2>&1 || true   # former name
 if docker container inspect breezone > /dev/null 2>&1; then

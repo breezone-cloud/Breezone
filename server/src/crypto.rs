@@ -133,7 +133,7 @@ mod tests {
     }
 
     fn tempdir() -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("breezone-crypto-{}", hex::encode(random_bytes::<6>())));
+        let dir = crate::scratch::dir().join(format!("breezone-crypto-{}", hex::encode(random_bytes::<6>())));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

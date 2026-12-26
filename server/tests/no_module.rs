@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 
 #[tokio::test]
 async fn without_the_module_no_phone_tells_who_is_home() {
-    let dir = std::env::temp_dir().join(format!("breezone-no-module-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-no-module-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(breezone_server::config::Config::for_tests(dir)).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

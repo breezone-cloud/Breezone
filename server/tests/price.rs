@@ -56,7 +56,7 @@ fn flat(price: f64) -> Value {
 
 #[tokio::test]
 async fn administrators_set_the_prices_everyone_reads() {
-    let dir = std::env::temp_dir().join(format!("breezone-price-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-price-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -146,7 +146,7 @@ fn cre() -> axum::Router {
 async fn an_offer_of_a_module_takes_its_prices() {
     let redirect = breezone_server::modules::wasm::redirect_for_tests;
     redirect("www.cre.fr", &format!("127.0.0.1:{}", serve(cre()).await));
-    let dir = std::env::temp_dir().join(format!("breezone-cre-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-cre-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -226,7 +226,7 @@ fn nordpool() -> axum::Router {
 #[tokio::test]
 async fn an_offer_of_daily_prices_gives_a_tariff_each_day() {
     breezone_server::modules::wasm::redirect_for_tests("dataportal-api.nordpoolgroup.com", &format!("127.0.0.1:{}", serve(nordpool()).await));
-    let dir = std::env::temp_dir().join(format!("breezone-spot-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-spot-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

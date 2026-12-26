@@ -6,10 +6,10 @@ import {
   type Page,
 } from "@playwright/test"
 
-/* The ambience page of the demonstration home (scripts/dev.sh --modules): its two decks, its
+/* The ambience page of the demonstration home (scripts/run.sh --modules): its two decks, its
  * table, the speakers and the Hue lights with an entertainment area of a long name. */
 const PAGE = "/m/ambiance/ambiance"
-// The administrator scripts/dev.sh creates on a new database.
+// The administrator scripts/run.sh creates on a new database.
 const USER = process.env.BREEZONE_E2E_USER ?? "admin"
 const PASSWORD = process.env.BREEZONE_E2E_PASSWORD ?? "motdepasse1"
 

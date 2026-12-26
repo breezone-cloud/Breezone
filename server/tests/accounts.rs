@@ -204,7 +204,7 @@ async fn accounts_are_linked_used_and_removed() {
     let _serial = SERIAL.lock().await;
     let used = Arc::new(Mutex::new(vec![]));
     let set = Arc::new(Mutex::new(vec![]));
-    let dir = std::env::temp_dir().join(format!("breezone-accounts-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-accounts-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = support::config(&dir);
     let redirect = breezone_server::modules::wasm::redirect_for_tests;
@@ -570,7 +570,7 @@ fn deltadore() -> Router {
 #[tokio::test]
 async fn the_delta_dore_account_learns_the_passwords_of_its_gateways() {
     let _serial = SERIAL.lock().await;
-    let dir = std::env::temp_dir().join(format!("breezone-deltadore-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-deltadore-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = support::config(&dir);
     let port = serve(deltadore()).await;
@@ -618,7 +618,7 @@ fn plex_tv(typed: Arc<Mutex<bool>>) -> Router {
 #[tokio::test]
 async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
     let _serial = SERIAL.lock().await;
-    let dir = std::env::temp_dir().join(format!("breezone-plex-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-plex-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = support::config(&dir);
     let typed = Arc::new(Mutex::new(false));
@@ -652,7 +652,7 @@ async fn the_plex_account_waits_for_its_code_then_brings_its_source() {
 
 /// The server alone, its administrator signed in.
 async fn started(name: &str) -> Client {
-    let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-{name}-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
     let port = serve(breezone_server::app(state)).await;
@@ -856,7 +856,7 @@ async fn notifications_go_by_telegram_for_the_home_that_has_it() {
     let mut homes = vec![];
     // The modules read the accounts of the last server started in a process: the one with the bot.
     for name in ["telegram-other", "telegram"] {
-        let dir = std::env::temp_dir().join(format!("breezone-{name}-test-{}", std::process::id()));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-{name}-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
         let port = serve(breezone_server::app(state)).await;

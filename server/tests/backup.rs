@@ -17,7 +17,7 @@ struct Server {
 impl Server {
     async fn start() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = std::env::temp_dir().join(format!("breezone-backup-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        let dir = breezone_server::scratch::dir().join(format!("breezone-backup-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = support::config(&dir);
         cfg.scan_port = 9;

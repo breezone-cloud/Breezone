@@ -191,7 +191,7 @@ pub(crate) mod tests {
         assert!(p.wasm.is_some() && p.icon.is_some());
         assert_eq!(p.i18n.keys().collect::<Vec<_>>(), ["fr"]);
 
-        let dir = std::env::temp_dir().join(format!("breezone-package-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-package-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let at = p.unpack(&dir).unwrap();
         assert!(at.join("module.wasm").is_file() && at.join("i18n/fr.json").is_file());

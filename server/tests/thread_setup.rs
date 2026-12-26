@@ -31,7 +31,7 @@ async fn call(http: &reqwest::Client, base: &str, token: &str, method: Method, p
 
 #[tokio::test]
 async fn the_thread_routes_are_read_from_the_shared_folder_by_an_admin_only() {
-    let dir = std::env::temp_dir().join(format!("breezone-thread-setup-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-thread-setup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let shared = dir.join("thread");
     std::fs::create_dir_all(&shared).unwrap();
@@ -89,7 +89,7 @@ async fn border_router() -> u16 {
 
 #[tokio::test]
 async fn the_thread_network_of_the_border_router_chosen_for_matter_goes_to_an_admin_only() {
-    let dir = std::env::temp_dir().join(format!("breezone-thread-credentials-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-thread-credentials-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let state = breezone_server::init_state(support::config(&dir.join("data"))).await.unwrap();
     let db = state.db.clone();

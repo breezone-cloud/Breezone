@@ -15,7 +15,8 @@ HomeKit et les autres appareils mDNS marchent sans aucun réglage réseau.
 - `curl`, `tar`, `openssl`, et les paquets habituels `ca-certificates` et `tzdata` (déjà là sur la
   plupart des systèmes).
 
-macOS et Windows n'ont pas d'archive : utilisez [Docker Desktop](docker.fr.md), ou construisez
+Sur un Mac, suivez [Installer Breezone sur Mac](mac.fr.md). Windows n'a pas d'archive : utilisez
+[Docker Desktop](docker.fr.md), ou construisez
 Breezone depuis ses sources ([CONTRIBUTING.md](../../CONTRIBUTING.md), en anglais).
 
 ## 2. Télécharger et vérifier l'archive

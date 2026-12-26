@@ -66,7 +66,7 @@ fn ids(v: &Value) -> Vec<i64> {
 
 #[tokio::test]
 async fn users_only_see_and_drive_the_installations_given_to_them() {
-    let dir = std::env::temp_dir().join(format!("breezone-access-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-access-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -216,7 +216,7 @@ async fn users_only_see_and_drive_the_installations_given_to_them() {
 
 #[tokio::test]
 async fn driving_the_climate_gives_its_schedules_and_zone_names_and_routines_are_given_apart() {
-    let dir = std::env::temp_dir().join(format!("breezone-rights-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-rights-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

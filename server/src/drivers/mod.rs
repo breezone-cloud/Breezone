@@ -1710,7 +1710,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_cloud_twin_of_a_local_shutter_stops_it_and_is_not_repeated() {
-        let dir = std::env::temp_dir().join(format!("breezone-twins-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-twins-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("breezone.db")).await.unwrap();
@@ -1816,7 +1816,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_sources_are_read_together_so_that_a_slow_one_holds_up_no_other() {
-        let dir = std::env::temp_dir().join(format!("breezone-slow-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-slow-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("breezone.db")).await.unwrap();
@@ -1866,7 +1866,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_device_that_missed_a_setting_is_asked_again_once() {
-        let dir = std::env::temp_dir().join(format!("breezone-flaky-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-flaky-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("breezone.db")).await.unwrap();
@@ -1924,7 +1924,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_device_read_but_not_described_has_the_source_described_again() {
-        let dir = std::env::temp_dir().join(format!("breezone-redescribe-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-redescribe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("breezone.db")).await.unwrap();
@@ -2000,7 +2000,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_history_of_a_late_meter_is_written_at_the_time_it_measured() {
-        let dir = std::env::temp_dir().join(format!("breezone-dated-{}", std::process::id()));
+        let dir = crate::scratch::dir().join(format!("breezone-dated-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let db = db::connect(&dir.join("breezone.db")).await.unwrap();

@@ -43,7 +43,7 @@ pub fn shipped() -> Vec<String> {
 pub fn app_web() -> PathBuf {
     static APP: OnceLock<PathBuf> = OnceLock::new();
     APP.get_or_init(|| {
-        let app = std::env::temp_dir().join(format!("breezone-test-app-{}", std::process::id()));
+        let app = breezone_server::scratch::dir().join(format!("breezone-test-app-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&app);
         std::fs::create_dir_all(app.join("modules")).unwrap();
         std::fs::create_dir_all(app.join("web")).unwrap();

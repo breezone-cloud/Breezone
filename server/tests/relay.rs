@@ -38,7 +38,7 @@ fn music_server() -> Router {
 
 #[tokio::test]
 async fn the_relay_streams_what_breezone_signed_only() {
-    let dir = std::env::temp_dir().join(format!("breezone-relay-test-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-relay-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let cfg = support::config(&dir);
     let state = breezone_server::init_state(cfg).await.unwrap();

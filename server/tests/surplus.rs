@@ -91,7 +91,7 @@ async fn a_charger_and_a_heater_follow_the_surplus() {
         "ChargeEnergy":0.0,"ChargeTime":0,"Paused":1,"Locked":0,"Intensity":6,"IntensityMeasure_L1":0.0,"Dynamic":1,"MinIntensity":6,"MaxIntensity":32})));
     let trydan = fake_trydan(Arc::clone(&charger)).await;
 
-    let dir = std::env::temp_dir().join(format!("breezone-surplus-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-surplus-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -262,7 +262,7 @@ async fn a_charger_follows_its_profile_and_charges_now() {
     let charger = Arc::new(Mutex::new(json!({"ID":"PLAN1","FirmwareVersion":"2.5.1","ChargeState":2,"ChargeMode":0,"ChargePower":0.0,"VoltageInstallation":230,
         "ChargeEnergy":0.0,"ChargeTime":0,"Paused":0,"Locked":0,"Intensity":10,"IntensityMeasure_L1":0.0,"Dynamic":0,"MinIntensity":6,"MaxIntensity":32})));
     let trydan = fake_trydan(Arc::clone(&charger)).await;
-    let dir = std::env::temp_dir().join(format!("breezone-charging-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-charging-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

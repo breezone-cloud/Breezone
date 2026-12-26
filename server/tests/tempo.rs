@@ -33,7 +33,7 @@ async fn a_red_day_is_priced_as_red() {
         .route("/api/joursTempo", get(|| async { Json(json!([])) }));
     let relay_port = serve(relay).await;
 
-    let dir = std::env::temp_dir().join(format!("breezone-tempo-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-tempo-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;

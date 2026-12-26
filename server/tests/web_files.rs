@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::io::Read;
 
 async fn serve(web: &std::path::Path) -> String {
-    let dir = std::env::temp_dir().join(format!("breezone-web-files-{}", std::process::id()));
+    let dir = breezone_server::scratch::dir().join(format!("breezone-web-files-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.web_dir = web.to_path_buf();
@@ -22,7 +22,7 @@ async fn serve(web: &std::path::Path) -> String {
 
 #[tokio::test]
 async fn the_web_ui_is_sent_compressed_once_and_kept_by_the_browser() {
-    let web = std::env::temp_dir().join(format!("breezone-web-dist-{}", std::process::id()));
+    let web = breezone_server::scratch::dir().join(format!("breezone-web-dist-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&web);
     std::fs::create_dir_all(web.join("assets")).unwrap();
     std::fs::write(web.join("index.html"), "<html><head></head><body></body></html>").unwrap();
