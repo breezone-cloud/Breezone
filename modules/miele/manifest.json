@@ -1,0 +1,87 @@
+{
+  "id": "miele",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Miele",
+    "es": "Miele",
+    "fr": "Miele"
+  },
+  "description": {
+    "en": "The household appliances of Miele, through its official API: state and time left, door, energy and water of the program, temperatures of the fridges, start and stop of the washing machines and dishwashers, robot vacuums, end of program for automations",
+    "es": "Los electrodomésticos Miele, por su API oficial: estado y tiempo restante, puerta, energía y agua del programa, temperaturas de los frigoríficos, inicio y parada de lavadoras y lavavajillas, robots aspiradores, fin de programa para las automatizaciones",
+    "fr": "L'électroménager Miele, par son API officielle : état et temps restant, porte, énergie et eau du programme, températures des réfrigérateurs, départ et arrêt des lave-linge et lave-vaisselle, aspirateurs robots, fin de programme pour les automatismes"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.9"
+  },
+  "provides": {
+    "traits": [
+      "generic.sensor@1.0",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.button@1.0",
+      "sensor.contact@1.0",
+      "light@1.0",
+      "button@1.0",
+      "vacuum@1.0"
+    ]
+  },
+  "models": [
+    "Lave-linge, sèche-linge et lave-linge séchants",
+    "Lave-vaisselle",
+    "Réfrigérateurs, congélateurs et caves à vin",
+    "Fours, tables de cuisson et hottes (lecture, lumière)",
+    "Machines à café",
+    "Aspirateurs robots Scout"
+  ],
+  "config": [
+    {
+      "name": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id of the application",
+        "es": "ID de cliente de la aplicación",
+        "fr": "ID client de l'application"
+      }
+    },
+    {
+      "name": "client_secret",
+      "type": "password",
+      "label": {
+        "en": "Client secret",
+        "es": "Secreto de cliente",
+        "fr": "Secret client"
+      }
+    },
+    {
+      "name": "code",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Code (the address reached after the authorisation)",
+        "es": "Código (la dirección obtenida tras la autorización)",
+        "fr": "Code (l'adresse obtenue après l'autorisation)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api.mcs3.miele.com"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ],
+  "oauth": {
+    "token_url": "https://api.mcs3.miele.com/thirdparty/token"
+  }
+}

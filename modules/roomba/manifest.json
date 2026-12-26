@@ -1,0 +1,88 @@
+{
+  "id": "roomba",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "iRobot Roomba",
+    "es": "iRobot Roomba",
+    "fr": "iRobot Roomba"
+  },
+  "description": {
+    "en": "The Roomba robot vacuums and Braava mops of iRobot, driven on the local network with the password the iRobot account gives once: state, battery, area, errors, start, pause, send back to the dock, locate",
+    "es": "Los robots aspiradores Roomba y las mopas Braava de iRobot, controlados en la red local con la contraseña que da una vez la cuenta iRobot: estado, batería, superficie, errores, iniciar, pausar, enviar a la base, localizar",
+    "fr": "Les aspirateurs robots Roomba et les laveurs Braava d'iRobot, pilotés sur le réseau local avec le mot de passe que le compte iRobot donne une fois : état, batterie, surface, erreurs, lancer, mettre en pause, renvoyer à la base, localiser"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.13"
+  },
+  "provides": {
+    "traits": [
+      "vacuum@1.0"
+    ]
+  },
+  "models": [
+    "Roomba avec Wi-Fi : séries 600, 800, 900, e, i, j, s, Combo",
+    "Braava jet m6"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the iRobot account",
+        "es": "Correo de la cuenta iRobot",
+        "fr": "E-mail du compte iRobot"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (two-letter code, FR by default)",
+        "es": "País de la cuenta (código de dos letras, FR por defecto)",
+        "fr": "Pays du compte (code à deux lettres, FR par défaut)"
+      }
+    },
+    {
+      "name": "address",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "IP address of the robot, only when it is not found",
+        "es": "Dirección IP del robot, solo si no se encuentra",
+        "fr": "Adresse IP du robot, seulement s'il n'est pas trouvé"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true,
+      "udp_broadcast": true,
+      "mdns": [
+        "_amzn-alexa._tcp"
+      ],
+      "hosts": [
+        "disc-prod.iot.irobotapi.com",
+        "*.iot.irobotapi.com",
+        "*.gigya.com"
+      ]
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

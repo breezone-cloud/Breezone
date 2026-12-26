@@ -48,6 +48,7 @@ import {
   Hexagon,
   Sparkles,
   Gauge,
+  Router,
   Wifi,
   WashingMachine,
   HardDrive,
@@ -1144,23 +1145,6 @@ const DRIVER: Record<
       "Sur electricitymaps.com, créez un compte gratuit et copiez votre clé d'API. Laissez la zone vide pour celle de la maison, ou donnez-la (FR, BE, DE…). Les mesures servent dans les automatismes : lancer un appareil quand le réseau est peu carboné."
     ),
   },
-  fritzbox: {
-    icon: Plug,
-    tone: "bg-cool/15 text-cool",
-    connection: t(
-      "Interface locale de la FRITZ!Box, avec un utilisateur de la box qui a le droit Smart Home"
-    ),
-    every: t("toutes les 15 s"),
-    reads: t(
-      "prises FRITZ!DECT avec leur puissance et leur consommation, têtes thermostatiques, volets, ampoules, contacts de porte et de fenêtre, température et humidité"
-    ),
-    writes: t(
-      "marche et arrêt des prises, consigne et arrêt des thermostats, position des volets, ampoules (intensité, blanc, couleur)"
-    ),
-    note: t(
-      "Dans la FRITZ!Box (Système › Utilisateurs FRITZ!Box), donnez à un utilisateur le droit « Smart Home » et utilisez son nom et son mot de passe. Les groupes et les modèles de la box ne sont pas repris : chaque appareil apparaît seul."
-    ),
-  },
   smlight: {
     icon: Cpu,
     tone: "bg-primary/15 text-primary",
@@ -2069,6 +2053,128 @@ const DRIVER: Record<
     writes: t("rien : lecture seule"),
     note: t(
       "Créez la clé dans UniFi OS › Paramètres › Control Plane › Intégrations (Protect 5.3 ou plus). Le direct vidéo viendra plus tard ; un coup de sonnette sert dans les automatismes comme l'appui d'un bouton."
+    ),
+  },
+  freebox: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale de Freebox OS, acceptée une fois sur l'écran de la box, sans compte"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "téléphones présents, connexion Internet et débits en cours, Wi-Fi ; sur une Freebox Delta, contacts de porte, détecteurs de mouvement, volets et alarme"
+    ),
+    writes: t("Wi-Fi ; volets et alarme d'une Freebox Delta"),
+    note: t(
+      "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone. Pour couper le Wi-Fi et commander la maison, cochez « Modification des réglages de la Freebox » et « Gestion de l'alarme et maison connectée » pour Breezone dans Freebox OS › Paramètres › Gestion des accès › Applications."
+    ),
+  },
+  livebox: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Interface locale de la Livebox, avec le mot de passe administrateur de sa page web"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "téléphones présents, connexion Internet, Wi-Fi et Wi-Fi des invités"
+    ),
+    writes: t("Wi-Fi et Wi-Fi des invités"),
+    note: t(
+      "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone."
+    ),
+  },
+  unifi: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "API locale de UniFi Network, avec une clé d'API de la console ou un utilisateur local"
+    ),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "appareils présents, connexion Internet et débits en cours (avec une passerelle UniFi), état de chaque réseau Wi-Fi"
+    ),
+    writes: t("chaque réseau Wi-Fi, à activer ou couper"),
+    note: t(
+      "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone. L'utilisateur local doit être administrateur de Network, sans double authentification."
+    ),
+  },
+  fritzbox: {
+    icon: Router,
+    tone: "bg-cool/15 text-cool",
+    connection: t(
+      "Interfaces locales de la FRITZ!Box, avec un utilisateur de la box"
+    ),
+    every: t("toutes les 15 s"),
+    reads: t(
+      "téléphones présents, connexion Internet et débits en cours, Wi-Fi invité ; prises FRITZ!DECT avec leur puissance et leur consommation, têtes thermostatiques, volets, ampoules, contacts de porte et de fenêtre, température et humidité"
+    ),
+    writes: t(
+      "Wi-Fi invité, marche et arrêt des prises, consigne et arrêt des thermostats, position des volets, ampoules (intensité, blanc, couleur)"
+    ),
+    note: t(
+      "Dans la FRITZ!Box (Système › Utilisateurs FRITZ!Box), donnez à l'utilisateur le droit « Paramètres FRITZ!Box » pour le réseau, et le droit « Smart Home » pour les appareils FRITZ!DECT : avec un seul des deux, vous n'aurez que cette partie. Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone."
+    ),
+  },
+  miele: {
+    icon: WashingMachine,
+    tone: "bg-cool/15 text-cool",
+    connection: t("API officielle de Miele, avec le compte de l'appli Miele"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "état et temps restant du programme, porte, énergie et eau du programme, températures des réfrigérateurs et des fours, fin de programme"
+    ),
+    writes: t(
+      "départ, pause et arrêt des lave-linge, sèche-linge et lave-vaisselle, consigne des réfrigérateurs, lumière, aspirateurs robots"
+    ),
+    note: t(
+      "Pour lancer un appareil, activez le démarrage à distance sur l'appareil et préparez-y le programme. Ce qui chauffe (four, table de cuisson) n'est jamais mis en marche par Breezone."
+    ),
+  },
+  vesync: {
+    icon: Fan,
+    tone: "bg-cool/15 text-cool",
+    connection: t("Cloud de VeSync, avec le compte de l'appli"),
+    every: t("toutes les minutes"),
+    reads: t(
+      "marche et arrêt, vitesse, mode, particules fines, filtre, humidité, réservoir d'eau, puissance et consommation des prises"
+    ),
+    writes: t(
+      "marche et arrêt, vitesse, mode, humidité voulue, écran, sécurité enfants"
+    ),
+    note: t(
+      "Purificateurs, humidificateurs et ventilateur colonne Levoit, prises Etekcity. VeSync limite le nombre d'appels par jour : un changement fait dans l'appli arrive en une minute."
+    ),
+  },
+  roomba: {
+    icon: Plug,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Réseau local, avec le mot de passe de chaque robot que le compte iRobot donne une fois"
+    ),
+    every: t("en direct"),
+    reads: t("état, batterie, erreur, surface et durée du nettoyage"),
+    writes: t(
+      "lancer, mettre en pause, arrêter, renvoyer à la base, localiser"
+    ),
+    note: t(
+      "Un robot n'accepte qu'une connexion locale : fermez les autres applications domotiques qui l'utilisent. L'appli iRobot continue de fonctionner. Les Roomba sans Wi-Fi ne sont pas pris en charge."
+    ),
+  },
+  dreame: {
+    icon: Plug,
+    tone: "bg-primary/15 text-primary",
+    connection: t("Cloud de Dreame, avec le compte de l'appli Dreamehome"),
+    every: t("toutes les 30 s"),
+    reads: t(
+      "état, batterie, puissance d'aspiration, erreur, surface et durée du nettoyage"
+    ),
+    writes: t(
+      "lancer, mettre en pause, arrêter, renvoyer à la base, localiser, puissance d'aspiration"
+    ),
+    note: t(
+      "Un robot relié à l'appli Mi Home n'est pas dans le compte Dreame : reliez-le d'abord à l'appli Dreamehome. Le lavage du sol et le nettoyage pièce par pièce se règlent dans l'appli."
     ),
   },
   frigate: {

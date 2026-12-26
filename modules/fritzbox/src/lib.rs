@@ -10,15 +10,21 @@
 //!       setcolortemperature, setcolor, setunmappedcolor, getcolordefaults
 //!   a SID that expired (20 minutes unused) → 403, logged in again.
 //!
+//! And its network: who is home by the devices there, its connection, the Wi-Fi of its guests
+//! ([`network`]). A user may have one right without the other: the box then gives what it can.
+//!
 //! Found by the network search from the description of the box (TR-064, port 49000), which says
 //! whether it has a Smart Home.
 
 pub mod login;
 pub mod map;
+pub mod network;
 
 use breezone_module_sdk::{host, json, module, Described, Driver, Error, Found, Result, State, Value};
+use home_box::Follow;
 use login::{SessionInfo, NO_SID};
 use map::{Dev, Role};
+use network::Network;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -34,6 +40,14 @@ pub struct Fritz {
     devices: RefCell<Vec<Dev>>,
     /// The colours each bulb that is not `fullcolorsupport` takes.
     colors: RefCell<HashMap<String, Vec<(i64, i64)>>>,
+    follow: Follow,
+    /// What the user of the box may read, known at the first reading.
+    parts: RefCell<Option<Parts>>,
+}
+
+struct Parts {
+    smart_home: bool,
+    network: Option<Network>,
 }
 
 /// A value put in an address.
@@ -127,6 +141,37 @@ impl Fritz {
         Ok(list)
     }
 
+    /// The user of the box, its last one when none is given.
+    fn user(&self) -> Result<String> {
+        match &self.user {
+            Some(u) => Ok(u.clone()),
+            None => Ok(self.session_info("")?.last_user().unwrap_or_default().to_string()),
+        }
+    }
+
+    /// Finds what the user may read: the Smart Home, the network, or both.
+    fn find_parts(&self) -> Result<()> {
+        if self.parts.borrow().is_some() {
+            return Ok(());
+        }
+        let home = self.load();
+        // A wrong password is not tried twice: the box would refuse logins for a while.
+        let refused = self.sid.borrow().is_none() && !matches!(&home, Err(Error::Invalid(m)) if m.contains("Smart Home"));
+        let network = if refused { None } else { Network::open(&self.base, &self.user()?, &self.password) };
+        let network = network.filter(|n| match n.hosts() {
+            Ok(_) => true,
+            Err(e) => {
+                host::log("info", &format!("its network is left out: {e:?}"));
+                false
+            }
+        });
+        if let (Err(e), None) = (&home, &network) {
+            return Err(e.clone());
+        }
+        self.parts.replace(Some(Parts { smart_home: home.is_ok(), network }));
+        Ok(())
+    }
+
     fn known(&self, ain: &str) -> Result<Dev> {
         if self.devices.borrow().is_empty() {
             self.load()?;
@@ -204,19 +249,44 @@ impl Driver for Fritz {
             sid: RefCell::default(),
             devices: RefCell::default(),
             colors: RefCell::default(),
+            follow: Follow::open(&config)?,
+            parts: RefCell::default(),
         })
     }
 
     fn describe(&self) -> Result<Described> {
-        let list = self.load()?;
-        Ok(Described { model: "FRITZ!Box".into(), firmware: None, devices: list.iter().filter_map(Dev::info).collect(), identity: None })
+        self.parts.replace(None);
+        self.find_parts()?;
+        let mut devices: Vec<_> = self.devices.borrow().iter().filter_map(Dev::info).collect();
+        if let Some(n) = self.parts.borrow().as_ref().and_then(|p| p.network.as_ref()) {
+            devices.extend(n.line().devices());
+            devices.extend(self.follow.devices(&n.hosts()?)?);
+        }
+        Ok(Described { model: "FRITZ!Box".into(), firmware: None, devices, identity: None })
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
-        Ok(self.load()?.iter().filter_map(|d| Some((d.ain.clone(), d.state()?))).collect())
+        self.find_parts()?;
+        let parts = self.parts.borrow();
+        let Some(parts) = parts.as_ref() else { return Ok(vec![]) };
+        let mut out = vec![];
+        if parts.smart_home {
+            out.extend(self.load()?.iter().filter_map(|d| Some((d.ain.clone(), d.state()?))));
+        }
+        if let Some(n) = &parts.network {
+            out.extend(n.line().states());
+            out.extend(self.follow.states(&n.hosts()?));
+        }
+        Ok(out)
     }
 
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
+        if (reference, trait_name, action) == (home_box::GUEST_WIFI, "generic.switch", "set") {
+            self.find_parts()?;
+            let parts = self.parts.borrow();
+            let network = parts.as_ref().and_then(|p| p.network.as_ref()).ok_or_else(|| Error::Unsupported(format!("{reference}: unknown device")))?;
+            return network.set_guest_wifi(home_box::on(params)?);
+        }
         let d = self.known(reference)?;
         match (d.role(), trait_name, action) {
             (Some(Role::Switch), "switch.relay", "set") => {
@@ -241,8 +311,12 @@ impl Driver for Fritz {
 
     /// Each device the box knows, with what it can do: the products left out show here.
     fn diagnostic(&self) -> Result<Value> {
-        let list = self.load()?;
+        self.find_parts()?;
+        let list = self.devices.borrow().clone();
+        let parts = self.parts.borrow();
+        let hosts = parts.as_ref().and_then(|p| p.network.as_ref()).and_then(|n| n.hosts().ok());
         Ok(json!({
+            "network": hosts.map(|all| all.iter().map(|h| json!({"name": h.name, "there": h.active})).collect::<Vec<_>>()),
             "devices": list.iter().map(|d| json!({
                 "product": d.product,
                 "firmware": d.firmware,
@@ -253,19 +327,19 @@ impl Driver for Fritz {
         }))
     }
 
-    /// A FRITZ!Box with a Smart Home, from its description (TR-064).
+    /// A FRITZ!Box, from its description (TR-064).
     fn identify(host_: &str, _announced: Option<&Value>) -> Option<Found> {
         let h = host_.split(':').next().unwrap_or(host_);
         let a = host::request("GET", &format!("http://{h}:49000/tr64desc.xml"), &[], None, 5_000).ok()?;
         let xml = String::from_utf8_lossy(&a.body).to_string();
-        if !(200..300).contains(&a.status) || !xml.contains("X_AVM-DE_Homeauto") {
+        if !(200..300).contains(&a.status) || !(xml.contains("X_AVM-DE_Homeauto") || xml.contains("FRITZ!Box")) {
             return None;
         }
         let doc = roxmltree::Document::parse(&xml).ok()?;
         let first = |tag: &str| doc.descendants().find(|n| n.has_tag_name(tag)).and_then(|n| n.text()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
         Some(Found {
             model: first("modelName").unwrap_or_else(|| "FRITZ!Box".into()),
-            note: Some("identifiant et mot de passe d'un utilisateur de la box avec le droit Smart Home".into()),
+            note: Some("identifiant et mot de passe d'un utilisateur de la FRITZ!Box".into()),
             device_id: first("serialNumber").or_else(|| first("UDN")),
             firmware: first("Display"),
             ..Found::default()

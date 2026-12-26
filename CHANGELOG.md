@@ -13,6 +13,14 @@ All notable changes are documented here. The format follows
   Nancy, Orléans, Tours or Versailles), or are typed anywhere else (“Wednesday even weeks”).
 - Frigate: picture, live video and motion of its cameras, what it recognizes on each of them and in each zone
   (person, car, dog, package…) for the automations, detection and recording switched on and off. No MQTT broker.
+- Who is home by the box: Freebox, Livebox, UniFi Network and FRITZ!Box tell which phones are on the network, with
+  the state of the Internet connection and a switch for the Wi-Fi or the guest one (each network with UniFi).
+- Freebox Delta: door contacts, motion detectors, shutters and alarm.
+- Miele appliances, through its official API: state and time left, door, energy and water of a program, temperatures
+  of the fridges, start and stop of the washing machines and dishwashers, end of a program for the automations.
+- VeSync: Levoit purifiers, humidifiers and tower fan, Etekcity plugs.
+- iRobot Roomba and Braava jet m6, driven on the local network, older robots included.
+- Dreame robot vacuums, through the account of the Dreamehome app.
 
 ### Changed
 

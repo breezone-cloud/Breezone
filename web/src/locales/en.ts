@@ -4922,6 +4922,102 @@ const en: Record<string, string> = {
   "Recherche du serveur Matter…": "Looking for the Matter server…",
   "Le serveur Matter n'a pas été trouvé sur la machine de Breezone. Pour l'y installer : mettez COMPOSE_PROFILES=matter dans le fichier .env, puis relancez Breezone. S'il tourne ailleurs, indiquez son adresse.":
     "The Matter server was not found on Breezone's machine. To install it there: set COMPOSE_PROFILES=matter in the .env file, then restart Breezone. If it runs elsewhere, enter its address.",
+  "API locale de Freebox OS, acceptée une fois sur l'écran de la box, sans compte":
+    "Local API of Freebox OS, accepted once on the screen of the box, without an account",
+  "téléphones présents, connexion Internet et débits en cours, Wi-Fi ; sur une Freebox Delta, contacts de porte, détecteurs de mouvement, volets et alarme":
+    "phones present, Internet connection and current rates, Wi-Fi; on a Freebox Delta, door contacts, motion detectors, shutters and alarm",
+  "Wi-Fi ; volets et alarme d'une Freebox Delta":
+    "Wi-Fi; shutters and alarm of a Freebox Delta",
+  "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone. Pour couper le Wi-Fi et commander la maison, cochez « Modification des réglages de la Freebox » et « Gestion de l'alarme et maison connectée » pour Breezone dans Freebox OS › Paramètres › Gestion des accès › Applications.":
+    "One presence per phone followed. Unless you choose, they are the phones connected when it is added; you can give other devices by their name in the box. A phone asleep leaves the Wi-Fi at times: it is away only after 5 minutes, which can be set. Keep a fixed Wi-Fi address (not a “rotating private” one) for this network on the phone. To switch the Wi-Fi and drive the home, tick “Modification des réglages de la Freebox” and “Gestion de l'alarme et maison connectée” for Breezone in Freebox OS › Paramètres › Gestion des accès › Applications.",
+  "Interface locale de la Livebox, avec le mot de passe administrateur de sa page web":
+    "Local interface of the Livebox, with the administrator password of its web page",
+  "téléphones présents, connexion Internet, Wi-Fi et Wi-Fi des invités":
+    "phones present, Internet connection, Wi-Fi and guest Wi-Fi",
+  "Wi-Fi et Wi-Fi des invités": "Wi-Fi and guest Wi-Fi",
+  "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone.":
+    "One presence per phone followed. Unless you choose, they are the phones connected when it is added; you can give other devices by their name in the box. A phone asleep leaves the Wi-Fi at times: it is away only after 5 minutes, which can be set. Keep a fixed Wi-Fi address (not a “rotating private” one) for this network on the phone.",
+  "API locale de UniFi Network, avec une clé d'API de la console ou un utilisateur local":
+    "Local API of UniFi Network, with an API key of the console or a local user",
+  "appareils présents, connexion Internet et débits en cours (avec une passerelle UniFi), état de chaque réseau Wi-Fi":
+    "devices present, Internet connection and current rates (with a UniFi gateway), state of each Wi-Fi network",
+  "chaque réseau Wi-Fi, à activer ou couper":
+    "each Wi-Fi network, switched on and off",
+  "Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone. L'utilisateur local doit être administrateur de Network, sans double authentification.":
+    "One presence per phone followed. Unless you choose, they are the phones connected when it is added; you can give other devices by their name in the box. A phone asleep leaves the Wi-Fi at times: it is away only after 5 minutes, which can be set. Keep a fixed Wi-Fi address (not a “rotating private” one) for this network on the phone. The local user must be an administrator of Network, without two-factor sign-in.",
+  "Interfaces locales de la FRITZ!Box, avec un utilisateur de la box":
+    "Local interfaces of the FRITZ!Box, with a user of the box",
+  "téléphones présents, connexion Internet et débits en cours, Wi-Fi invité ; prises FRITZ!DECT avec leur puissance et leur consommation, têtes thermostatiques, volets, ampoules, contacts de porte et de fenêtre, température et humidité":
+    "phones present, Internet connection and current rates, guest Wi-Fi; FRITZ!DECT plugs with their power and consumption, radiator valves, shutters, bulbs, door and window contacts, temperature and humidity",
+  "Wi-Fi invité, marche et arrêt des prises, consigne et arrêt des thermostats, position des volets, ampoules (intensité, blanc, couleur)":
+    "guest Wi-Fi, plugs on and off, setpoint and stop of the thermostats, position of the shutters, bulbs (brightness, white, colour)",
+  "Dans la FRITZ!Box (Système › Utilisateurs FRITZ!Box), donnez à l'utilisateur le droit « Paramètres FRITZ!Box » pour le réseau, et le droit « Smart Home » pour les appareils FRITZ!DECT : avec un seul des deux, vous n'aurez que cette partie. Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone.":
+    "In the FRITZ!Box (System › FRITZ!Box Users), give the user the right “FRITZ!Box Settings” for the network, and the right “Smart Home” for the FRITZ!DECT devices: with only one, you get only that part. One presence per phone followed. Unless you choose, they are the phones connected when it is added; you can give other devices by their name in the box. A phone asleep leaves the Wi-Fi at times: it is away only after 5 minutes, which can be set. Keep a fixed Wi-Fi address (not a “rotating private” one) for this network on the phone.",
+  "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran de la Freebox dans les 40 secondes, avec la flèche ou ✓.":
+    "Click “Add”, then accept Breezone on the screen of the Freebox within 40 seconds, with the arrow or ✓.",
+  "API officielle de Miele, avec le compte de l'appli Miele":
+    "Official API of Miele, with the account of the Miele app",
+  "état et temps restant du programme, porte, énergie et eau du programme, températures des réfrigérateurs et des fours, fin de programme":
+    "state and time left of the program, door, energy and water of the program, temperatures of the fridges and ovens, end of program",
+  "départ, pause et arrêt des lave-linge, sèche-linge et lave-vaisselle, consigne des réfrigérateurs, lumière, aspirateurs robots":
+    "start, pause and stop of the washing machines, dryers and dishwashers, setpoint of the fridges, light, robot vacuums",
+  "Pour lancer un appareil, activez le démarrage à distance sur l'appareil et préparez-y le programme. Ce qui chauffe (four, table de cuisson) n'est jamais mis en marche par Breezone.":
+    "To start an appliance, turn on the remote start on it and prepare the program there. What heats (oven, hob) is never switched on by Breezone.",
+  "Cloud de VeSync, avec le compte de l'appli":
+    "Cloud of VeSync, with the account of the app",
+  "marche et arrêt, vitesse, mode, particules fines, filtre, humidité, réservoir d'eau, puissance et consommation des prises":
+    "on and off, speed, mode, fine particles, filter, humidity, water tank, power and consumption of the plugs",
+  "marche et arrêt, vitesse, mode, humidité voulue, écran, sécurité enfants":
+    "on and off, speed, mode, humidity wanted, display, child lock",
+  "Purificateurs, humidificateurs et ventilateur colonne Levoit, prises Etekcity. VeSync limite le nombre d'appels par jour : un changement fait dans l'appli arrive en une minute.":
+    "Levoit purifiers, humidifiers and tower fan, Etekcity plugs. VeSync limits the calls per day: a change made in the app comes within a minute.",
+  "Réseau local, avec le mot de passe de chaque robot que le compte iRobot donne une fois":
+    "Local network, with the password of each robot the iRobot account gives once",
+  "état, batterie, erreur, surface et durée du nettoyage":
+    "state, battery, error, area and duration of the cleaning",
+  "lancer, mettre en pause, arrêter, renvoyer à la base, localiser":
+    "start, pause, stop, send back to the dock, locate",
+  "Un robot n'accepte qu'une connexion locale : fermez les autres applications domotiques qui l'utilisent. L'appli iRobot continue de fonctionner. Les Roomba sans Wi-Fi ne sont pas pris en charge.":
+    "A robot accepts a single local connection: close the other home automation apps that use it. The iRobot app keeps working. Roombas without Wi-Fi are not supported.",
+  "Cloud de Dreame, avec le compte de l'appli Dreamehome":
+    "Cloud of Dreame, with the account of the Dreamehome app",
+  "Un robot relié à l'appli Mi Home n'est pas dans le compte Dreame : reliez-le d'abord à l'appli Dreamehome. Le lavage du sol et le nettoyage pièce par pièce se règlent dans l'appli.":
+    "A robot linked to the Mi Home app is not in the Dreame account: link it to the Dreamehome app first. Mopping and room by room cleaning are set in the app.",
+  "L'électroménager Miele relié à l'appli Miele : état et temps restant, porte, énergie et eau d'un programme, et sa fin pour les automatismes.":
+    "The Miele appliances linked to the Miele app: state and time left, door, energy and water of a program, and its end for the automations.",
+  "Sur developer.miele.com, demandez un accès (« Get involved ») avec l'e-mail du compte Miele : Miele envoie un ID client et un secret.":
+    "On developer.miele.com, ask for an access (“Get involved”) with the e-mail of the Miele account: Miele sends a client ID and a secret.",
+  "Désactivé : le module Miele s'arrête, les appareils gardent leur dernier état.":
+    "Off: the Miele module stops, the devices keep their last state.",
+  "Le compte de l'appli VeSync, pour vos purificateurs, humidificateurs et ventilateurs Levoit et vos prises Etekcity. Breezone garde le mot de passe sous la forme que l'appli envoie, jamais en clair.":
+    "The account of the VeSync app, for your Levoit purifiers, humidifiers and fans and your Etekcity plugs. Breezone keeps the password in the form the app sends, never in clear.",
+  "Saisissez l'e-mail et le mot de passe du compte VeSync, et le pays du compte s'il n'est pas en France.":
+    "Type the e-mail and the password of the VeSync account, and the country of the account if it is not in France.",
+  "Désactivé : le module VeSync s'arrête, les appareils gardent leur dernier état.":
+    "Off: the VeSync module stops, the devices keep their last state.",
+  "E-mail du compte VeSync": "E-mail of the VeSync account",
+  "Le compte de l'appli iRobot, qui donne une fois le mot de passe de chaque robot. Breezone les pilote ensuite sur le réseau local, et ne garde pas le mot de passe du compte.":
+    "The account of the iRobot app, which gives once the password of each robot. Breezone then drives them on the local network, and does not keep the password of the account.",
+  "Saisissez l'e-mail et le mot de passe du compte iRobot, et le pays du compte s'il n'est pas en France.":
+    "Type the e-mail and the password of the iRobot account, and the country of the account if it is not in France.",
+  "Breezone trouve les robots sur le réseau : ils doivent être allumés et sur le même réseau. Ils apparaissent dans Prises et télécommandes.":
+    "Breezone finds the robots on the network: they must be on and on the same network. They appear in Plugs and remotes.",
+  "Après l'ajout d'un robot dans l'appli iRobot, connectez à nouveau le compte ici.":
+    "After adding a robot in the iRobot app, connect the account here again.",
+  "Désactivé : le module iRobot Roomba s'arrête, les robots gardent leur dernier état.":
+    "Off: the iRobot Roomba module stops, the robots keep their last state.",
+  "E-mail du compte iRobot": "E-mail of the iRobot account",
+  "Adresse IP du robot, seulement s'il n'est pas trouvé":
+    "IP address of the robot, only when it is not found",
+  "Le compte de l'appli Dreamehome, pour piloter vos aspirateurs robots Dreame. Breezone garde le mot de passe sous la forme que l'appli envoie, jamais en clair.":
+    "The account of the Dreamehome app, to drive your Dreame robot vacuums. Breezone keeps the password in the form the app sends, never in clear.",
+  "Saisissez l'e-mail et le mot de passe du compte Dreame, et le pays du compte s'il n'est pas en France.":
+    "Type the e-mail and the password of the Dreame account, and the country of the account if it is not in France.",
+  "Un compte ouvert avec Google, Apple ou Facebook n'a pas de mot de passe : donnez-lui-en un dans l'appli. Les aspirateurs apparaissent dans Prises et télécommandes.":
+    "An account opened with Google, Apple or Facebook has no password: give it one in the app. The vacuums appear in Plugs and remotes.",
+  "Désactivé : le module Dreame s'arrête, les aspirateurs gardent leur dernier état.":
+    "Off: the Dreame module stops, the vacuums keep their last state.",
+  "E-mail du compte Dreame": "E-mail of the Dreame account",
 }
 
 export default en

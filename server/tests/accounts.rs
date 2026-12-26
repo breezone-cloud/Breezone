@@ -234,6 +234,7 @@ async fn accounts_are_linked_used_and_removed() {
             "deezer",
             "deltadore",
             "discord",
+            "dreame",
             "dyson_cloud",
             "ecovacs",
             "entsoe",
@@ -243,10 +244,12 @@ async fn accounts_are_linked_used_and_removed() {
             "nest",
             "heatzy",
             "homeconnect",
+            "roomba",
             "linky",
             "melcloud",
             "melcloud_home",
             "meross_cloud",
+            "miele",
             "met",
             "weather",
             "openweathermap",
@@ -268,6 +271,7 @@ async fn accounts_are_linked_used_and_removed() {
             "edf",
             "telegram",
             "tibber",
+            "vesync",
             "xiaomi_cloud"
         ],
         "the Airzone account, then the modules by name"
@@ -303,6 +307,10 @@ async fn accounts_are_linked_used_and_removed() {
         "ntfy",
         "pushover",
         "tibber",
+        "miele",
+        "vesync",
+        "roomba",
+        "dreame",
         "xiaomi_cloud"
     ]
     .iter()

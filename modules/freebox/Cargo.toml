@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-freebox"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Freebox: who is home by the devices on its network, its connection, its Wi-Fi, the sensors, shutters and alarm of a Delta"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-home-box = { path = "../home_box" }
+hmac = "0.13.0"
+sha1 = "0.11.0"
+
+[lints]
+workspace = true

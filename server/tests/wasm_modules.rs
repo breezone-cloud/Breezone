@@ -1206,6 +1206,14 @@ async fn the_shipped_modules_load() {
         // The camera is reached at the first description, not before.
         ("hikvision", json!({"host": "192.168.1.52"})),
         ("onvif", json!({"host": "192.168.1.53:2020", "username": "admin"})),
+        ("freebox", json!({"host": "192.168.1.254"})),
+        ("livebox", json!({"host": "192.168.1.1"})),
+        ("unifi", json!({"host": "192.168.1.2", "username": "u"})),
+        ("fritzbox", json!({"host": "192.168.178.1"})),
+        ("miele", json!({})),
+        ("vesync", json!({})),
+        ("roomba", json!({})),
+        ("dreame", json!({})),
         ("frigate", json!({"host": "192.168.1.54"})),
         ("soundtouch", json!({"host": "192.168.1.91"})),
         ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
@@ -1277,10 +1285,10 @@ async fn the_shipped_modules_load() {
         // A Hue or Nuki bridge is opened with the key it gave (a plain string).
         let pairing = json!({"accessory_id": "AA:BB:CC:DD:EE:FF", "accessory_ltpk": "00".repeat(32), "controller_id": "C", "controller_ltsk": "11".repeat(32)}).to_string();
         let secret = match id {
-            "hue" | "nuki" => Some("key-1"),
+            "hue" | "nuki" | "freebox" => Some("key-1"),
             // A HomeKit accessory with the pairing the driver compiled in kept.
             "homekit" => Some(pairing.as_str()),
-            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" => Some(r#"{"password": "secret"}"#),
+            "tydom" | "hikvision" | "onvif" | "rainbird" | "synology_dsm" | "livebox" | "unifi" | "fritzbox" => Some(r#"{"password": "secret"}"#),
             "overkiz" | "tedee" => Some(r#"{"token": "secret"}"#),
             "solcast" => Some(r#"{"api_key": "secret"}"#),
             _ => None,

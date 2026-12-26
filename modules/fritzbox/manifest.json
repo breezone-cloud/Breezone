@@ -1,21 +1,21 @@
 {
   "id": "fritzbox",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "name": {
-    "en": "FRITZ!Box Smart Home",
-    "es": "FRITZ!Box Smart Home",
-    "fr": "FRITZ!Box Smart Home"
+    "en": "FRITZ!Box",
+    "es": "FRITZ!Box",
+    "fr": "FRITZ!Box"
   },
   "description": {
-    "en": "The FRITZ!DECT devices of a FRITZ!Box, on the local network: plugs with their power, thermostats, blinds, bulbs, door and window contacts, temperature and humidity sensors",
-    "es": "Los dispositivos FRITZ!DECT de una FRITZ!Box, en la red local: enchufes con su potencia, termostatos, persianas, bombillas, contactos de puerta y ventana, sensores de temperatura y humedad",
-    "fr": "Les appareils FRITZ!DECT d'une FRITZ!Box, sur le réseau local : prises avec leur puissance, têtes thermostatiques, volets, ampoules, contacts de porte et de fenêtre, capteurs de température et d'humidité"
+    "en": "Who is home by the phones on the network of a FRITZ!Box, its Internet connection, its guest Wi-Fi, and its FRITZ!DECT devices: plugs with their power, thermostats, blinds, bulbs, door and window contacts, temperature and humidity sensors",
+    "es": "Quién está en casa por los teléfonos en la red de una FRITZ!Box, su conexión a Internet, su wifi de invitados, y sus dispositivos FRITZ!DECT: enchufes con su potencia, termostatos, persianas, bombillas, contactos de puerta y ventana, sensores de temperatura y humedad",
+    "fr": "Qui est à la maison d'après les téléphones sur le réseau d'une FRITZ!Box, sa connexion Internet, son Wi-Fi invité, et ses appareils FRITZ!DECT : prises avec leur puissance, têtes thermostatiques, volets, ampoules, contacts de porte et de fenêtre, capteurs de température et d'humidité"
   },
   "roles": [
     "driver"
   ],
   "requires": {
-    "api": "^1.1"
+    "api": "^1.16"
   },
   "provides": {
     "traits": [
@@ -26,10 +26,14 @@
       "climate.zone@1.1",
       "cover.position@1.0",
       "light@1.1",
-      "sensor.contact@1.0"
+      "sensor.contact@1.0",
+      "sensor.presence@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0"
     ]
   },
   "models": [
+    "FRITZ!Box avec FRITZ!OS 7 ou plus récent",
     "FRITZ!DECT 200, 210 (prises avec mesure)",
     "FRITZ!DECT 301, 302, Comet DECT (têtes thermostatiques)",
     "FRITZ!DECT 500 (ampoule)",
@@ -65,6 +69,31 @@
         "es": "Contraseña",
         "fr": "Mot de passe"
       }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Devices that tell who is home",
+        "es": "Aparatos que dicen quién está en casa",
+        "fr": "Appareils qui disent qui est là"
+      },
+      "help": {
+        "en": "Their names in the box, or their IP addresses, separated by commas. Empty: the phones connected when it is added.",
+        "es": "Sus nombres en el router, o sus direcciones IP, separados por comas. Vacío: los teléfonos conectados al añadirlo.",
+        "fr": "Leurs noms dans la box, ou leurs adresses IP, séparés par des virgules. Vide : les téléphones connectés au moment de l'ajout."
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without the device (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin el aparato (5 si no)",
+        "fr": "Absent après combien de minutes sans l'appareil (5 sinon)"
+      }
     }
   ],
   "discovery": {
@@ -75,7 +104,7 @@
       {
         "port": 49000,
         "path": "/tr64desc.xml",
-        "contains": "X_AVM-DE_Homeauto"
+        "contains": "FRITZ!Box"
       }
     ]
   },

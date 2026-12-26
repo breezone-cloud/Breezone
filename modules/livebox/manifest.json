@@ -1,0 +1,103 @@
+{
+  "id": "livebox",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Livebox",
+    "es": "Livebox",
+    "fr": "Livebox"
+  },
+  "description": {
+    "en": "Who is home by the phones on the network of a Livebox (Orange, Sosh), its Internet connection, its Wi-Fi and the guest one",
+    "es": "Quién está en casa por los teléfonos en la red de una Livebox (Orange, Sosh), su conexión a Internet, su wifi y la de invitados",
+    "fr": "Qui est à la maison d'après les téléphones sur le réseau d'une Livebox (Orange, Sosh), sa connexion Internet, son Wi-Fi et celui des invités"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "sensor.presence@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "Livebox 3, 4, 5, 6, 7, Fibre, S, W7 (Orange, Sosh)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the Livebox (192.168.1.1)",
+        "es": "Dirección de la Livebox (192.168.1.1)",
+        "fr": "Adresse de la Livebox (192.168.1.1)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Administrator password",
+        "es": "Contraseña de administrador",
+        "fr": "Mot de passe administrateur"
+      },
+      "help": {
+        "en": "The one of its web page; at first, the first 8 characters of its Wi-Fi key, or the password on its label.",
+        "es": "La de su página web; al principio, los 8 primeros caracteres de su clave wifi, o la contraseña de su etiqueta.",
+        "fr": "Celui de sa page web ; à l'origine, les 8 premiers caractères de sa clé Wi-Fi, ou le mot de passe de son étiquette."
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Devices that tell who is home",
+        "es": "Aparatos que dicen quién está en casa",
+        "fr": "Appareils qui disent qui est là"
+      },
+      "help": {
+        "en": "Their names in the box, or their IP addresses, separated by commas. Empty: the phones connected when it is added.",
+        "es": "Sus nombres en el router, o sus direcciones IP, separados por comas. Vacío: los teléfonos conectados al añadirlo.",
+        "fr": "Leurs noms dans la box, ou leurs adresses IP, séparés par des virgules. Vide : les téléphones connectés au moment de l'ajout."
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without the device (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin el aparato (5 si no)",
+        "fr": "Absent après combien de minutes sans l'appareil (5 sinon)"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      80
+    ],
+    "http": [
+      {
+        "port": 80,
+        "path": "/",
+        "contains": "Livebox"
+      }
+    ]
+  },
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

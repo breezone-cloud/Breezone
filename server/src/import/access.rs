@@ -47,7 +47,7 @@ pub enum Need {
 }
 
 /// The modules added by pairing.
-const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "firetv", "homekit", "hue", "huesyncbox", "nanoleaf", "nuki", "samsungtv", "webos"];
+const PAIRED: &[&str] = &["androidtv", "appletv", "bond", "firetv", "freebox", "homekit", "hue", "huesyncbox", "nanoleaf", "nuki", "samsungtv", "webos"];
 /// Those that go through an account or a service's key.
 const ACCOUNTS: &[&str] = &[
     "agenda",
@@ -57,6 +57,7 @@ const ACCOUNTS: &[&str] = &[
     "blink",
     "daikin_onecta",
     "discord",
+    "dreame",
     "dyson_cloud",
     "ecovacs",
     "electricity_maps",
@@ -75,6 +76,7 @@ const ACCOUNTS: &[&str] = &[
     "melcloud_home",
     "meross_cloud",
     "meteo_france",
+    "miele",
     "nest",
     "netatmo",
     "ntfy",
@@ -83,6 +85,7 @@ const ACCOUNTS: &[&str] = &[
     "pushover",
     "ring",
     "roborock",
+    "roomba",
     "sensibo",
     "solcast",
     "sonoff",
@@ -91,6 +94,7 @@ const ACCOUNTS: &[&str] = &[
     "telegram",
     "tibber",
     "tuya",
+    "vesync",
     "waste",
 ];
 
@@ -258,12 +262,17 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "bluesound" => plain(form(&[("host", Some(k.host_port(11000)?))])),
         "dlna_dmr" => plain(form(&[("host", Some(t("url").filter(|u| reachable(u))?))])),
         // An address and an account of the hardware.
-        "doorbird" | "fritzbox" | "smlight" | "rainbird" => login(host()),
+        "doorbird" | "fritz" | "fritzbox" | "livebox" | "smlight" | "rainbird" => login(host()),
         "kodi" => login(k.host_port(8080)),
         "nut" => login(k.host_port(3493)),
         "onvif" => login(k.host_port(80)),
         "synology_dsm" | "hikvision" => login(k.url("ssl")),
         "reolink" => login(if k.port().is_some_and(|p| p != 80 && p != 443) { k.url("use_https") } else { host() }),
+        "unifi" => {
+            let form =
+                form(&[("host", Some(k.host_port(443)?)), ("username", Some(t("username")?)), ("password", Some(t("password")?)), ("site", t("site").filter(|s| s != "default"))]);
+            plain(form)
+        }
         "unifiprotect" => plain(form(&[("host", Some(k.host_port(443)?)), ("api_key", Some(t("api_key")?))])),
         // As an app of the other box, its address is known there only.
         "frigate" => login(t("url").filter(|u| reachable(u) && !bare_host(u).contains("-frigate")).map(|u| u.trim_end_matches('/').to_string())),
@@ -442,6 +451,14 @@ mod tests {
         assert_eq!(
             fields("frigate", json!({"url": "https://192.0.2.1:8971/", "username": "u", "password": "p"})),
             Some(json!({"host": "https://192.0.2.1:8971", "username": "u", "password": "p"}))
+        );
+        assert_eq!(
+            fields("unifi", json!({"host": "192.0.2.1", "port": 8443, "username": "u", "password": "p", "site": "default"})),
+            Some(json!({"host": "192.0.2.1:8443", "username": "u", "password": "p"}))
+        );
+        assert_eq!(
+            fields("fritz", json!({"host": "192.0.2.1", "port": 49000, "username": "u", "password": "p"})),
+            fields("fritzbox", json!({"host": "192.0.2.1", "username": "u", "password": "p"}))
         );
         assert!(fields("frigate", json!({"url": "http://ccab4aaf-frigate:5000"})).is_none(), "inside the other box");
         assert_eq!(fields("met", json!({})), Some(json!({})));

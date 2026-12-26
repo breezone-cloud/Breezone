@@ -274,6 +274,126 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
       "Désactivé : le module Home Connect s'arrête, les appareils gardent leur dernier état."
     ),
   },
+  miele: {
+    title: "Miele",
+    icon: WashingMachine,
+    description: t(
+      "L'électroménager Miele relié à l'appli Miele : état et temps restant, porte, énergie et eau d'un programme, et sa fin pour les automatismes."
+    ),
+    steps: [
+      t(
+        "Sur developer.miele.com, demandez un accès (« Get involved ») avec l'e-mail du compte Miele : Miele envoie un ID client et un secret."
+      ),
+      t(
+        "Copiez ici son ID client et son secret, puis connectez : Breezone donne l'adresse d'autorisation à ouvrir."
+      ),
+      t(
+        "Après l'autorisation, le navigateur va sur une page qui ne s'affiche pas : copiez son adresse dans « Code » et connectez à nouveau. Breezone renouvelle ensuite l'accès lui-même."
+      ),
+    ],
+    link: { url: "https://developer.miele.com", label: "developer.miele.com" },
+    fields: [
+      { name: "client_id", label: t("ID client") },
+      { name: "client_secret", label: t("Secret client"), secret: true },
+      {
+        name: "code",
+        label: t("Code (l'adresse obtenue après l'autorisation)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Miele s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  vesync: {
+    title: "VeSync",
+    icon: Fan,
+    description: t(
+      "Le compte de l'appli VeSync, pour vos purificateurs, humidificateurs et ventilateurs Levoit et vos prises Etekcity. Breezone garde le mot de passe sous la forme que l'appli envoie, jamais en clair."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte VeSync, et le pays du compte s'il n'est pas en France."
+      ),
+    ],
+    link: { url: "https://www.vesync.com", label: "www.vesync.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte VeSync") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "country",
+        label: t("Pays du compte (code à deux lettres, FR par défaut)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module VeSync s'arrête, les appareils gardent leur dernier état."
+    ),
+  },
+  roomba: {
+    title: "iRobot Roomba",
+    icon: Plug,
+    description: t(
+      "Le compte de l'appli iRobot, qui donne une fois le mot de passe de chaque robot. Breezone les pilote ensuite sur le réseau local, et ne garde pas le mot de passe du compte."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte iRobot, et le pays du compte s'il n'est pas en France."
+      ),
+      t(
+        "Breezone trouve les robots sur le réseau : ils doivent être allumés et sur le même réseau. Ils apparaissent dans Prises et télécommandes."
+      ),
+      t(
+        "Après l'ajout d'un robot dans l'appli iRobot, connectez à nouveau le compte ici."
+      ),
+    ],
+    link: { url: "https://www.irobot.com", label: "www.irobot.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte iRobot") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "country",
+        label: t("Pays du compte (code à deux lettres, FR par défaut)"),
+        optional: true,
+      },
+      {
+        name: "address",
+        label: t("Adresse IP du robot, seulement s'il n'est pas trouvé"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module iRobot Roomba s'arrête, les robots gardent leur dernier état."
+    ),
+  },
+  dreame: {
+    title: "Dreame",
+    icon: Plug,
+    description: t(
+      "Le compte de l'appli Dreamehome, pour piloter vos aspirateurs robots Dreame. Breezone garde le mot de passe sous la forme que l'appli envoie, jamais en clair."
+    ),
+    steps: [
+      t(
+        "Saisissez l'e-mail et le mot de passe du compte Dreame, et le pays du compte s'il n'est pas en France."
+      ),
+      t(
+        "Un compte ouvert avec Google, Apple ou Facebook n'a pas de mot de passe : donnez-lui-en un dans l'appli. Les aspirateurs apparaissent dans Prises et télécommandes."
+      ),
+    ],
+    link: { url: "https://www.dreametech.com", label: "www.dreametech.com" },
+    fields: [
+      { name: "email", label: t("E-mail du compte Dreame") },
+      { name: "password", label: t("Mot de passe"), secret: true },
+      {
+        name: "country",
+        label: t("Pays du compte (code à deux lettres, FR par défaut)"),
+        optional: true,
+      },
+    ],
+    off: t(
+      "Désactivé : le module Dreame s'arrête, les aspirateurs gardent leur dernier état."
+    ),
+  },
   ezviz: {
     title: "EZVIZ",
     icon: Cctv,
@@ -895,6 +1015,10 @@ function summary(a: AccountView): string | null {
         )
   if (
     (a.kind === "homeconnect" ||
+      a.kind === "miele" ||
+      a.kind === "vesync" ||
+      a.kind === "roomba" ||
+      a.kind === "dreame" ||
       a.kind === "daikin_onecta" ||
       a.kind === "nest" ||
       a.kind === "switchbot" ||

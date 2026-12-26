@@ -13,14 +13,14 @@ const MODULES = join(SITE, "..", "modules")
 // The sections in their order on the page, with their modules. A module missing here goes to "home" and is reported, to be placed.
 const CATEGORIES = {
   bridges: ["matter", "zigbee2mqtt", "mqtt", "esphome", "bluetooth", "tasmota", "smlight", "overkiz", "energeasy_connect", "espsomfy"],
-  climate: ["airzone", "daikin", "daikin_onecta", "gree", "midea", "mitsubishi_heavy", "melcloud", "melcloud_home", "panasonic", "sensibo", "nest", "dyson", "philips_air", "tado", "heatzy", "hoben", "renson", "lg_thinq", "duco"],
+  climate: ["airzone", "daikin", "daikin_onecta", "gree", "midea", "mitsubishi_heavy", "melcloud", "melcloud_home", "panasonic", "sensibo", "nest", "dyson", "philips_air", "tado", "heatzy", "hoben", "renson", "lg_thinq", "duco", "vesync"],
   energy: ["anker", "deye", "enphase", "fronius", "hoymiles", "sunspec", "trydan", "tesla_wall_connector", "homewizard", "nut", "forecast_solar", "electricity_maps", "goodwe", "solcast", "dsmr", "goecharger", "keba", "evcc"],
   prices: ["edf", "rte", "linky", "entsoe", "nordpool", "octopus", "pvpc", "weather", "met", "openweathermap", "tibber", "meteo_france"],
   lights: ["hue", "lifx", "elgato", "govee", "nanoleaf", "twinkly", "wled", "wiz", "yeelight", "magichome"],
   home: ["shelly", "tplink", "meross", "wemo", "sonoff", "tuya", "switchbot", "bond", "broadlink", "fritzbox", "xiaomi", "homekit", "tydom", "netatmo", "nuki", "rainbird", "ecowitt", "tedee", "airthings", "hydrawise", "flipr", "iopool", "intex_spa"],
-  appliances: ["ecovacs", "roborock", "homeconnect"],
+  appliances: ["ecovacs", "roborock", "homeconnect", "miele", "roomba", "dreame"],
   cameras: ["reolink", "hikvision", "onvif", "unifiprotect", "frigate", "ezviz", "ring", "blink", "generic_camera", "doorbird"],
-  life: ["agenda", "holidays", "waste", "telegram", "network_presence", "internet", "synology_dsm", "ntfy", "discord", "pushover", "free_mobile"],
+  life: ["agenda", "holidays", "waste", "telegram", "network_presence", "internet", "synology_dsm", "ntfy", "discord", "pushover", "free_mobile", "freebox", "livebox", "unifi"],
   media: ["sonos", "alexa", "soundtouch", "heos", "google_cast", "denonavr", "musiccast", "appletv", "androidtv", "firetv", "roku", "samsungtv", "webos", "dlna", "spotify", "deezer", "plex", "bluesound", "linkplay", "devialet", "onkyo", "huesyncbox", "kodi", "jellyfin"],
 }
 // The French titles of the sections; the other languages are in the template.
@@ -56,6 +56,11 @@ const NAMES = {
 const SPLIT = { overkiz: { id: "energeasy_connect", models: /Energeasy/ } }
 // The drawing of the integrations without a brand (Lucide, ISC), as in the web interface.
 const ICONS = {
+  dreame: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8.5" r="2"/><path d="M5.5 15.5h13"/>',
+  vesync: '<path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/>',
+  miele: '<path d="M3 6h3"/><path d="M17 6h.01"/><rect width="18" height="20" x="3" y="2" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"/>',
+  livebox: '<rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/>',
+  freebox: '<rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/>',
   network_presence: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
   agenda: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>',
   holidays: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',

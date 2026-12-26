@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-dreame"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Dreame robot vacuums, through the account of the Dreamehome app"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+md-5 = "0.11.0"
+
+[lints]
+workspace = true

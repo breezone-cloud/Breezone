@@ -1,0 +1,83 @@
+{
+  "id": "vesync",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "VeSync (Levoit, Etekcity)",
+    "es": "VeSync (Levoit, Etekcity)",
+    "fr": "VeSync (Levoit, Etekcity)"
+  },
+  "description": {
+    "en": "The purifiers, humidifiers and fans of Levoit and the plugs of Etekcity, through the account of the VeSync app: on and off, speed, mode, fine particles, filter, humidity wanted, water tank, power",
+    "es": "Los purificadores, humidificadores y ventiladores Levoit y los enchufes Etekcity, con la cuenta de la app VeSync: encendido y apagado, velocidad, modo, partículas finas, filtro, humedad deseada, depósito de agua, potencia",
+    "fr": "Les purificateurs, humidificateurs et ventilateurs Levoit et les prises Etekcity, par le compte de l'appli VeSync : marche et arrêt, vitesse, mode, particules fines, filtre, humidité voulue, réservoir d'eau, puissance"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "fan@1.0",
+      "generic.sensor@1.0",
+      "generic.switch@1.0",
+      "generic.number@1.0",
+      "generic.select@1.0",
+      "environment.sensor@1.0",
+      "switch.relay@1.0",
+      "energy.power@1.0"
+    ]
+  },
+  "models": [
+    "Purificateurs Levoit Core 200S, 300S, 400S, 600S, Vital 100S et 200S, EverestAir, Sprout",
+    "Humidificateurs Levoit Classic 200S et 300S, Dual 200S, LV600S, OasisMist, Superior 6000S, Sprout",
+    "Ventilateur colonne Levoit LTF-F422S",
+    "Prises Etekcity ESW01, ESW03, ESW10, ESW15"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the VeSync account",
+        "es": "Correo de la cuenta VeSync",
+        "fr": "E-mail du compte VeSync"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (two-letter code, FR by default)",
+        "es": "País de la cuenta (código de dos letras, FR por defecto)",
+        "fr": "Pays du compte (code à deux lettres, FR par défaut)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "smartapi.vesync.com",
+        "smartapi.vesync.eu"
+      ]
+    }
+  },
+  "read_every_s": 60,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

@@ -338,6 +338,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-dreame"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "md-5",
+]
+
+[[package]]
 name = "breezone-module-dsmr"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -521,6 +529,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-freebox"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+ "hmac 0.13.0",
+ "sha1",
+]
+
+[[package]]
 name = "breezone-module-frigate"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -529,8 +547,9 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-fritzbox"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
+ "breezone-module-home-box",
  "breezone-module-sdk",
  "hmac 0.13.0",
  "md-5",
@@ -629,6 +648,13 @@ dependencies = [
  "breezone-module-sdk",
  "chrono",
  "chrono-tz",
+]
+
+[[package]]
+name = "breezone-module-home-box"
+version = "1.0.0"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -765,6 +791,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-livebox"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-magichome"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -844,6 +878,13 @@ dependencies = [
  "hmac 0.13.0",
  "md-5",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "breezone-module-miele"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
 ]
 
 [[package]]
@@ -1077,6 +1118,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-roomba"
+version = "1.0.0-beta.1"
+dependencies = [
+ "aes 0.9.4",
+ "base64",
+ "breezone-module-sdk",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "num-bigint",
+ "sha1",
+ "sha2 0.11.1",
+]
+
+[[package]]
 name = "breezone-module-rte"
 version = "1.1.0"
 dependencies = [
@@ -1290,10 +1345,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-unifi"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-home-box",
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-unifiprotect"
 version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-vesync"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "md-5",
 ]
 
 [[package]]

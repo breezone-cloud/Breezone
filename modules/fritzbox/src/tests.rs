@@ -251,7 +251,100 @@ fn found_by_its_description() {
     testing::answer("GET", "http://192.168.178.2:49000/tr64desc.xml", 200, r#"<root><device><modelName>FRITZ!Repeater 1200</modelName></device></root>"#);
     let found = Fritz::identify("192.168.178.1", None).unwrap();
     assert_eq!((found.model.as_str(), found.device_id.as_deref(), found.firmware.as_deref()), ("FRITZ!Box 7590", Some("3810D5A1B2C3"), Some("154.07.57")));
-    assert!(Fritz::identify("192.168.178.2", None).is_none(), "no Smart Home");
+    assert!(Fritz::identify("192.168.178.2", None).is_none(), "a repeater");
+}
+
+const SERVICES: &str = r#"<root xmlns="urn:dslforum-org:device-1-0"><device><modelName>FRITZ!Box 7590</modelName><serviceList>
+<service><serviceType>urn:dslforum-org:service:Hosts:1</serviceType><controlURL>/upnp/control/hosts</controlURL></service>
+<service><serviceType>urn:dslforum-org:service:WLANConfiguration:1</serviceType><controlURL>/upnp/control/wlanconfig1</controlURL></service>
+<service><serviceType>urn:dslforum-org:service:WLANConfiguration:3</serviceType><controlURL>/upnp/control/wlanconfig3</controlURL></service>
+<service><serviceType>urn:dslforum-org:service:WLANConfiguration:2</serviceType><controlURL>/upnp/control/wlanconfig2</controlURL></service></serviceList></device></root>"#;
+
+/// The network of a box, which asks for a Digest signature; what it was told to set.
+fn network(ip: &str, user: &'static str, password: &'static str, phone: &str) -> Rc<RefCell<Vec<String>>> {
+    let told = Rc::new(RefCell::new(vec![]));
+    let base = format!("http://{ip}:49000");
+    testing::answer("GET", &format!("{base}/tr64desc.xml"), 200, SERVICES);
+    testing::answer(
+        "GET",
+        &format!("{base}/devicehostlist.lua?sid=1"),
+        200,
+        format!(
+            r#"<List><Item><Index>1</Index><IPAddress>192.168.178.20</IPAddress><MACAddress>AA:BB:CC:00:00:01</MACAddress><Active>1</Active><HostName>{phone}</HostName><X_AVM-DE_Guest>0</X_AVM-DE_Guest></Item><Item><MACAddress>AA:BB:CC:00:00:02</MACAddress><Active>1</Active><HostName>iPhone-visiteur</HostName><X_AVM-DE_Guest>1</X_AVM-DE_Guest></Item><Item><MACAddress>AA:BB:CC:00:00:03</MACAddress><Active>1</Active><HostName>nas</HostName></Item></List>"#
+        ),
+    );
+    testing::answer("POST", &format!("{base}/igdupnp/control/WANIPConn1"), 200, "<r><NewConnectionStatus>Connected</NewConnectionStatus></r>");
+    testing::answer(
+        "POST",
+        &format!("{base}/igdupnp/control/WANCommonIFC1"),
+        200,
+        "<r><NewByteSendRate>125000</NewByteSendRate><NewByteReceiveRate>1250000</NewByteReceiveRate></r>",
+    );
+    let kept = told.clone();
+    testing::respond("POST", &format!("{base}/upnp/control/"), move |headers, body| {
+        let get = |k: &str| headers.iter().find(|(n, _)| *n == k).map(|(_, v)| *v).unwrap_or_default();
+        let fields: HashMap<String, String> =
+            get("Authorization").trim_start_matches("Digest ").split(", ").filter_map(|f| f.split_once('=')).map(|(k, v)| (k.into(), v.trim_matches('"').into())).collect();
+        let f = |k: &str| fields.get(k).cloned().unwrap_or_default();
+        let md5 = |s: String| <md5::Md5 as md5::Digest>::digest(s.as_bytes()).iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let wanted = md5(format!("{}:N:{}:{}:auth:{}", md5(format!("{user}:HTTPS Access:{password}")), f("nc"), f("cnonce"), md5(format!("POST:{}", f("uri")))));
+        let path = testing::requests().last().unwrap().split(":49000").nth(1).unwrap().to_string();
+        if f("response") != wanted || f("uri") != path {
+            let ask = breezone_module_sdk::Header { name: "WWW-Authenticate".into(), value: r#"Digest realm="HTTPS Access",nonce="N",algorithm=MD5,qop="auth""#.into() };
+            return Answer { status: 401, headers: vec![ask], body: vec![] };
+        }
+        let action = get("SOAPAction").rsplit('#').next().unwrap().to_string();
+        let out = match action.as_str() {
+            "X_AVM-DE_GetHostListPath" => "<r><NewX_AVM-DE_HostListPath>/devicehostlist.lua?sid=1</NewX_AVM-DE_HostListPath></r>",
+            "GetInfo" => "<r><NewEnable>0</NewEnable></r>",
+            _ => {
+                let sent = String::from_utf8_lossy(body);
+                kept.borrow_mut().push(format!("{path} {action} {}", sent.split("<NewEnable>").nth(1).unwrap().split('<').next().unwrap()));
+                "<r/>"
+            }
+        };
+        answer(200, out)
+    });
+    told
+}
+
+#[test]
+fn who_is_home_the_connection_and_the_guest_wifi() {
+    testing::reset();
+    fake("192.168.178.1", "fritz3456", "s3cret", &[PLUG]);
+    let told = network("192.168.178.1", "fritz3456", "s3cret", "iPhone-Emma");
+    // No user given: the last one of the box signs too.
+    let f = open("192.168.178.1", None, "s3cret");
+    let s = testing::check(&f, MANIFEST);
+    let mut all: Vec<&str> = s.keys().map(String::as_str).collect();
+    all.sort_unstable();
+    assert_eq!(all, ["08761 0000434", "download", "guest_wifi", "online", "upload", "who:aa:bb:cc:00:00:01"]);
+    assert_eq!((&s["download"]["value"], &s["upload"]["value"], &s["guest_wifi"]["on"]), (&json!(10.0), &json!(1.0), &json!(false)));
+    f.act("guest_wifi", "generic.switch", "set", &params(json!({"on": true}))).unwrap();
+    assert_eq!(*told.borrow(), ["/upnp/control/wlanconfig3 SetEnable 1"]);
+}
+
+#[test]
+fn a_user_with_one_right_only() {
+    // The network without the Smart Home.
+    testing::reset();
+    fake_with("fritz.box", "u", "p", &[PLUG], |b| b.rights = "<Name>Dial</Name><Access>2</Access>");
+    network("fritz.box", "u", "p", "iPhone");
+    let refs = |f: &Fritz| f.describe().unwrap().devices.iter().map(|d| d.reference.clone()).collect::<Vec<_>>();
+    let f = open("fritz.box", Some("u"), "p");
+    assert_eq!(refs(&f), ["online", "download", "upload", "guest_wifi", "who:aa:bb:cc:00:00:01"]);
+    assert_eq!(f.read().unwrap().len(), 5);
+    // The Smart Home, when the box refuses its settings.
+    testing::reset();
+    fake("fritz.box", "u", "p", &[PLUG]);
+    network("fritz.box", "u", "another", "iPhone");
+    assert_eq!(refs(&open("fritz.box", Some("u"), "p")), ["08761 0000434"]);
+    // A wrong password is not tried on the network.
+    testing::reset();
+    fake("fritz.box", "u", "p", &[PLUG]);
+    network("fritz.box", "u", "p", "iPhone");
+    assert!(open("fritz.box", Some("u"), "wrong").describe().is_err());
+    assert!(!testing::requests().iter().any(|r| r.contains(":49000")));
 }
 
 /// Two homes, each with its box: each source logs in to its own box only, shows its devices only,

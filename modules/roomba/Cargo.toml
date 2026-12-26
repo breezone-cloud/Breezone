@@ -1,0 +1,21 @@
+[package]
+name = "breezone-module-roomba"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "iRobot Roomba vacuums and Braava mops on the local network, with the password the iRobot account gives once"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+aes = "0.9.4"
+base64 = "0.23.1"
+getrandom = "0.4.3"
+hmac = "0.13.0"
+num-bigint = "0.4"
+sha1 = "0.11.0"
+sha2 = "0.11.1"
+
+[lints]
+workspace = true

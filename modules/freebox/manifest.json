@@ -1,0 +1,90 @@
+{
+  "id": "freebox",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Freebox",
+    "es": "Freebox",
+    "fr": "Freebox"
+  },
+  "description": {
+    "en": "Who is home by the phones on the network of a Freebox, its Internet connection and its Wi-Fi; on a Freebox Delta, its door contacts, motion detectors, shutters and alarm",
+    "es": "Quién está en casa por los teléfonos en la red de una Freebox, su conexión a Internet y su wifi; en una Freebox Delta, sus contactos de puerta, detectores de movimiento, persianas y alarma",
+    "fr": "Qui est à la maison d'après les téléphones sur le réseau d'une Freebox, sa connexion Internet et son Wi-Fi ; sur une Freebox Delta, ses contacts de porte, détecteurs de mouvement, volets et alarme"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "sensor.presence@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0",
+      "sensor.contact@1.0",
+      "sensor.motion@1.0",
+      "cover.position@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Freebox Ultra, Delta, Pop, Révolution, mini 4K, One",
+    "Freebox Delta : contacts de porte, détecteurs de mouvement, volets, alarme"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the Freebox (192.168.1.254)",
+        "es": "Dirección de la Freebox (192.168.1.254)",
+        "fr": "Adresse de la Freebox (192.168.1.254)"
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Devices that tell who is home",
+        "es": "Aparatos que dicen quién está en casa",
+        "fr": "Appareils qui disent qui est là"
+      },
+      "help": {
+        "en": "Their names in the box, or their IP addresses, separated by commas. Empty: the phones connected when it is added.",
+        "es": "Sus nombres en el router, o sus direcciones IP, separados por comas. Vacío: los teléfonos conectados al añadirlo.",
+        "fr": "Leurs noms dans la box, ou leurs adresses IP, séparés par des virgules. Vide : les téléphones connectés au moment de l'ajout."
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without the device (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin el aparato (5 si no)",
+        "fr": "Absent après combien de minutes sans l'appareil (5 sinon)"
+      }
+    }
+  ],
+  "pairing": "button",
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_fbx-api._tcp"
+      }
+    ]
+  },
+  "web_ui": "http://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

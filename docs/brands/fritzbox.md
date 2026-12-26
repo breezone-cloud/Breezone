@@ -13,6 +13,7 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ## Supported
 
+- FRITZ!Box with FRITZ!OS 7 or later: phones present, connection and rates, guest Wi-Fi
 - FRITZ!DECT 200, 210 (plugs with metering)
 - FRITZ!DECT 301, 302, Comet DECT (radiator valves)
 - FRITZ!DECT 500 (bulb)
@@ -22,7 +23,8 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ## Notes
 
-- Needs a FRITZ!Box user with the Smart Home right.
+- Needs a FRITZ!Box user with the “FRITZ!Box Settings” right (network) and the “Smart Home” right (FRITZ!DECT devices); one is enough for its part.
+- The phones connected when it is added tell who is home; other devices can be given by their name in the box.
 
 ---
 

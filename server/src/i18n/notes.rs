@@ -46,11 +46,7 @@ const FIXED: &[(&str, &str, &str)] = &[
     ("e-mail et mot de passe du compte TP-Link à donner", "asks for the e-mail and the password of the TP-Link account", "pide el correo y la contraseña de la cuenta TP-Link"),
     ("identifiant et mot de passe d'un utilisateur DoorBird", "user and password of a DoorBird user", "usuario y contraseña de un usuario DoorBird"),
     ("identifiant et mot de passe de la caméra", "user and password of the camera", "usuario y contraseña de la cámara"),
-    (
-        "identifiant et mot de passe d'un utilisateur de la box avec le droit Smart Home",
-        "user and password of a user of the router with the Smart Home right",
-        "usuario y contraseña de un usuario del router con el permiso Smart Home",
-    ),
+    ("identifiant et mot de passe d'un utilisateur de la FRITZ!Box", "user and password of a user of the FRITZ!Box", "usuario y contraseña de un usuario de la FRITZ!Box"),
     (
         "la clé vient du compte Meross relié dans Réglages › Comptes et services",
         "the key comes from the Meross account linked in Settings › Accounts and services",
@@ -101,6 +97,13 @@ const FIXED: &[(&str, &str, &str)] = &[
         "locked: turn off “Lock device” in the Broadlink app",
         "bloqueado: desactive «Bloquear dispositivo» en la aplicación Broadlink",
     ),
+    (
+        "acceptez Breezone sur l'écran de la Freebox pour l'ajouter",
+        "accept Breezone on the screen of the Freebox to add it",
+        "acepte Breezone en la pantalla de la Freebox para añadirla",
+    ),
+    ("mot de passe administrateur de la Livebox", "administrator password of the Livebox", "contraseña de administrador de la Livebox"),
+    ("utilisateur et mot de passe de UniFi Network", "user and password of UniFi Network", "usuario y contraseña de UniFi Network"),
     ("utilisateur et mot de passe de Frigate", "user and password of Frigate", "usuario y contraseña de Frigate"),
 ];
 

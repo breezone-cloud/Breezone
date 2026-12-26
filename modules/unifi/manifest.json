@@ -1,0 +1,134 @@
+{
+  "id": "unifi",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "UniFi Network",
+    "es": "UniFi Network",
+    "fr": "UniFi Network"
+  },
+  "description": {
+    "en": "Who is home by the devices on a UniFi network, its Internet connection, and each of its Wi-Fi networks switched on and off, through the console on the local network",
+    "es": "Quién está en casa por los aparatos de una red UniFi, su conexión a Internet, y cada una de sus redes wifi activada o desactivada, a través de la consola en la red local",
+    "fr": "Qui est à la maison d'après les appareils d'un réseau UniFi, sa connexion Internet, et chacun de ses réseaux Wi-Fi à activer ou couper, par la console sur le réseau local"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.16"
+  },
+  "provides": {
+    "traits": [
+      "sensor.presence@1.0",
+      "generic.sensor@1.1",
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "Consoles : Dream Machine, Dream Router, Cloud Gateway, Cloud Key, UniFi Express",
+    "UniFi Network installé sur un ordinateur ou un NAS"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of the UniFi console",
+        "es": "Dirección de la consola UniFi",
+        "fr": "Adresse de la console UniFi"
+      },
+      "help": {
+        "en": "With its port for UniFi Network installed on a computer: 192.168.1.20:8443.",
+        "es": "Con su puerto para UniFi Network instalado en un ordenador: 192.168.1.20:8443.",
+        "fr": "Avec son port pour UniFi Network installé sur un ordinateur : 192.168.1.20:8443."
+      }
+    },
+    {
+      "name": "api_key",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "API key (UniFi OS › Settings › Control Plane › Integrations)",
+        "es": "Clave de API (UniFi OS › Ajustes › Control Plane › Integraciones)",
+        "fr": "Clé d'API (UniFi OS › Paramètres › Control Plane › Intégrations)"
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Local user (without an API key)",
+        "es": "Usuario local (sin clave de API)",
+        "fr": "Utilisateur local (sans clé d'API)"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password (without an API key)",
+        "es": "Contraseña (sin clave de API)",
+        "fr": "Mot de passe (sans clé d'API)"
+      }
+    },
+    {
+      "name": "site",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Site, when there are several",
+        "es": "Sitio, si hay varios",
+        "fr": "Site, s'il y en a plusieurs"
+      },
+      "help": {
+        "en": "The word after /site/ or /network/ in the address of its page.",
+        "es": "La palabra después de /site/ o /network/ en la dirección de su página.",
+        "fr": "Le mot après /site/ ou /network/ dans l'adresse de sa page."
+      }
+    },
+    {
+      "name": "devices",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Devices that tell who is home",
+        "es": "Aparatos que dicen quién está en casa",
+        "fr": "Appareils qui disent qui est là"
+      },
+      "help": {
+        "en": "Their names in the box, or their IP addresses, separated by commas. Empty: the phones connected when it is added.",
+        "es": "Sus nombres en el router, o sus direcciones IP, separados por comas. Vacío: los teléfonos conectados al añadirlo.",
+        "fr": "Leurs noms dans la box, ou leurs adresses IP, séparés par des virgules. Vide : les téléphones connectés au moment de l'ajout."
+      }
+    },
+    {
+      "name": "away_after",
+      "type": "integer",
+      "optional": true,
+      "label": {
+        "en": "Away after how many minutes without the device (5 otherwise)",
+        "es": "Ausente tras cuántos minutos sin el aparato (5 si no)",
+        "fr": "Absent après combien de minutes sans l'appareil (5 sinon)"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      443,
+      8443
+    ]
+  },
+  "web_ui": "https://{host}/",
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

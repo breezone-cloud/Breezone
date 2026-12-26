@@ -1,0 +1,72 @@
+{
+  "id": "dreame",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Dreame",
+    "es": "Dreame",
+    "fr": "Dreame"
+  },
+  "description": {
+    "en": "The robot vacuums of Dreame, through the account of the Dreamehome app: state, battery, suction power, area and duration of the cleaning, errors, start, pause, send back to the dock, locate",
+    "es": "Los robots aspiradores Dreame, con la cuenta de la app Dreamehome: estado, batería, potencia de aspiración, superficie y duración de la limpieza, errores, iniciar, pausar, enviar a la base, localizar",
+    "fr": "Les aspirateurs robots Dreame, par le compte de l'appli Dreamehome : état, batterie, puissance d'aspiration, surface et durée du nettoyage, erreurs, lancer, mettre en pause, renvoyer à la base, localiser"
+  },
+  "roles": [
+    "account",
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "vacuum@1.0"
+    ]
+  },
+  "models": [
+    "Aspirateurs robots Dreame (appli Dreamehome) : D9 à D20, L10 à L50, X10 à X50, W10, Z10, F9…"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail of the Dreame account",
+        "es": "Correo de la cuenta Dreame",
+        "fr": "E-mail du compte Dreame"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Country of the account (two-letter code, FR by default)",
+        "es": "País de la cuenta (código de dos letras, FR por defecto)",
+        "fr": "Pays du compte (code à deux lettres, FR par défaut)"
+      }
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "*.iot.dreame.tech"
+      ]
+    }
+  },
+  "read_every_s": 30,
+  "cloud": true,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

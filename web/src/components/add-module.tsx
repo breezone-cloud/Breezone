@@ -687,9 +687,13 @@ export function AddModuleDialog({
                     ? t(
                         "Appuyez sur le bouton rond, au centre du pont Hue, puis cliquez sur « Ajouter » dans les 30 secondes. Vos lampes, pièces et scènes restent comme dans l'application Hue."
                       )
-                    : t(
-                        "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
-                      )}
+                    : e.id === "freebox"
+                      ? t(
+                          "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran de la Freebox dans les 40 secondes, avec la flèche ou ✓."
+                        )
+                      : t(
+                          "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
+                        )}
                 </p>
                 <div>
                   <Button
