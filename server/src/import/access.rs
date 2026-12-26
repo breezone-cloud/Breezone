@@ -91,6 +91,7 @@ const ACCOUNTS: &[&str] = &[
     "telegram",
     "tibber",
     "tuya",
+    "waste",
 ];
 
 pub fn need(module: &str) -> Need {
@@ -264,6 +265,8 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "synology_dsm" | "hikvision" => login(k.url("ssl")),
         "reolink" => login(if k.port().is_some_and(|p| p != 80 && p != 443) { k.url("use_https") } else { host() }),
         "unifiprotect" => plain(form(&[("host", Some(k.host_port(443)?)), ("api_key", Some(t("api_key")?))])),
+        // As an app of the other box, its address is known there only.
+        "frigate" => login(t("url").filter(|u| reachable(u) && !bare_host(u).contains("-frigate")).map(|u| u.trim_end_matches('/').to_string())),
         "esphome" => plain(form(&[("host", Some(k.host_port(6053)?)), ("key", t("noise_psk")), ("password", t("password"))])),
         "mqtt" => {
             let broker = t("broker").filter(|b| reachable(b))?;
@@ -436,6 +439,11 @@ mod tests {
             fields("mqtt", json!({"broker": "192.0.2.9", "port": 1884, "username": "u", "password": "p"})),
             Some(json!({"host": "192.0.2.9:1884", "user": "u", "password": "p"}))
         );
+        assert_eq!(
+            fields("frigate", json!({"url": "https://192.0.2.1:8971/", "username": "u", "password": "p"})),
+            Some(json!({"host": "https://192.0.2.1:8971", "username": "u", "password": "p"}))
+        );
+        assert!(fields("frigate", json!({"url": "http://ccab4aaf-frigate:5000"})).is_none(), "inside the other box");
         assert_eq!(fields("met", json!({})), Some(json!({})));
         assert_eq!(read("ping", json!({}), json!({"host": "192.0.2.4", "count": 5}), json!([])).unwrap().0, json!({"host": "192.0.2.4"}));
     }

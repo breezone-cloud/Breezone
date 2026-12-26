@@ -5,6 +5,23 @@
 use super::Text;
 
 const FIXED: &[(&str, &str, &str)] = &[
+    ("Frigate : utilisateur ou mot de passe refusé", "Frigate: user or password refused", "Frigate: usuario o contraseña rechazados"),
+    ("Frigate : l'adresse est requise", "Frigate: the address is required", "Frigate: se necesita la dirección"),
+    ("Frigate : cette adresse n'est pas comprise", "Frigate: this address is not understood", "Frigate: esta dirección no se entiende"),
+    ("Frigate demande un utilisateur et un mot de passe sur ce port (le port 5000 n'en demande pas)", "Frigate asks for a user and a password on this port (port 5000 does not)", "Frigate pide un usuario y una contraseña en este puerto (el puerto 5000 no los pide)"),
+    ("aucun Frigate ne répond à cette adresse", "no Frigate answers at this address", "ningún Frigate responde en esta dirección"),
+    ("Frigate n'a pas appliqué la commande : l'utilisateur doit y être administrateur", "Frigate did not apply the command: the user must be an administrator there", "Frigate no aplicó la orden: el usuario debe ser administrador"),
+    ("Frigate ne rediffuse pas cette caméra : ajoutez-la à go2rtc dans sa configuration", "Frigate does not stream this camera again: add it to go2rtc in its configuration", "Frigate no retransmite esta cámara: añádala a go2rtc en su configuración"),
+    (
+        "collecte des déchets : adresse introuvable ; indiquez le numéro, la rue et la commune",
+        "waste collection: address not found; give the number, the street and the town",
+        "recogida de residuos: dirección no encontrada; indique el número, la calle y el municipio",
+    ),
+    (
+        "collecte des déchets : indiquez votre adresse, ou les jours d'au moins un bac",
+        "waste collection: give your address, or the days of one bin at least",
+        "recogida de residuos: indique su dirección, o los días de al menos un cubo",
+    ),
     (
         "Hikvision : la caméra refuse l'utilisateur ou le mot de passe (après plusieurs essais, elle bloque le compte une demi-heure)",
         "Hikvision: the camera refuses the user or the password (after several attempts, it locks the account for half an hour)",
@@ -280,6 +297,16 @@ const FIXED: &[(&str, &str, &str)] = &[
 
 /// Around what the hardware answered, a name: the French words before and after it, then the others.
 const AROUND: &[[(&str, &str); 3]] = &[
+    [
+        ("collecte des déchets : aucun calendrier public pour ", " ; indiquez les jours de chaque bac"),
+        ("waste collection: no public calendar for ", "; give the days of each bin"),
+        ("recogida de residuos: ningún calendario público para ", "; indique los días de cada cubo"),
+    ],
+    [
+        ("collecte des déchets : « ", " » n'est pas compris. Exemples : lundi, jeudi ; mercredi semaines paires ; 1er mardi du mois ; 05/11/2026"),
+        ("waste collection: “", "” is not understood. Examples: Monday, Thursday; Wednesday even weeks; first Tuesday of the month; 05/11/2026"),
+        ("recogida de residuos: «", "» no se entiende. Ejemplos: lunes, jueves; miércoles semanas pares; primer martes del mes; 05/11/2026"),
+    ],
     [("Reolink : identifiants refusés (", ")"), ("Reolink: user or password refused (", ")"), ("Reolink: usuario o contraseña rechazados (", ")")],
     [("Enlighten refuse l'e-mail ou le mot de passe (", ")"), ("Enlighten refuses the e-mail or the password (", ")"), ("Enlighten rechaza el correo o la contraseña (", ")")],
     [

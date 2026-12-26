@@ -52,6 +52,7 @@ const MODULES: &[(&str, &str)] = &[
     ("google", "agenda"),
     ("workday", "holidays"),
     ("holiday", "holidays"),
+    ("waste_collection_schedule", "waste"),
     ("telegram_bot", "telegram"),
     ("ping", "network_presence"),
     ("speedtestdotnet", "internet"),
@@ -139,6 +140,7 @@ const MODULES: &[(&str, &str)] = &[
     ("hikvision", "hikvision"),
     ("ezviz", "ezviz"),
     ("unifiprotect", "unifiprotect"),
+    ("frigate", "frigate"),
     ("ring", "ring"),
     ("blink", "blink"),
     // Heating, appliances

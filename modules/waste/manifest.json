@@ -1,0 +1,163 @@
+{
+  "id": "waste",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Waste collection",
+    "es": "Recogida de residuos",
+    "fr": "Collecte des déchets"
+  },
+  "description": {
+    "en": "The next collection of each bin, from the calendar of your town or from the days you type, for a reminder the evening before",
+    "es": "La próxima recogida de cada cubo, según el calendario de su municipio o los días que indique, para un aviso la víspera",
+    "fr": "La prochaine collecte de chaque bac, d'après le calendrier de votre collectivité ou les jours que vous indiquez, pour un rappel la veille au soir"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "calendar.agenda@1.0"
+    ]
+  },
+  "models": [
+    "Bordeaux, Lyon, Nantes et Toulouse",
+    "Une vingtaine d'agglomérations françaises (Publidata)",
+    "Partout ailleurs, avec les jours de collecte"
+  ],
+  "config": [
+    {
+      "name": "address",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Address (France)",
+        "es": "Dirección (Francia)",
+        "fr": "Adresse"
+      },
+      "help": {
+        "en": "Number, street and town, to look for the days published by your operator: Bordeaux, Lyon, Nantes, Toulouse, Le Havre, Lille, Nancy, Orléans, Tours, Versailles and others. It is sent to the French address service and to the operator. Elsewhere, leave it empty and type the days below.",
+        "es": "Número, calle y municipio, para buscar los días que publica su operador en Francia (Burdeos, Lyon, Nantes, Toulouse, Lille…). Se envía al servicio francés de direcciones y al operador. En otros lugares, déjela vacía e indique los días abajo.",
+        "fr": "Numéro, rue et commune, pour chercher les jours publiés par votre collectivité : Bordeaux, Lyon, Nantes, Toulouse, Le Havre, Lille, Nancy, Orléans, Tours, Versailles et d'autres. Elle est envoyée au service public des adresses et à la collectivité. Ailleurs, laissez-la vide et indiquez les jours ci-dessous."
+      }
+    },
+    {
+      "name": "household",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Household waste",
+        "es": "Residuos domésticos (resto)",
+        "fr": "Ordures ménagères"
+      },
+      "help": {
+        "en": "Days of collection, for this bin and the next ones: “Monday, Thursday”, “Wednesday even weeks”, “first Tuesday of the month”, “Friday from April to November”, or dates (05/11/2026). They replace those of the operator.",
+        "es": "Días de recogida, para este cubo y los siguientes: «lunes, jueves», «miércoles semanas pares», «primer martes del mes», «viernes de abril a noviembre», o fechas (05/11/2026). Sustituyen a los del operador.",
+        "fr": "Jours de collecte, pour ce bac et les suivants : « lundi, jeudi », « mercredi semaines paires », « 1er mardi du mois », « vendredi d'avril à novembre », ou des dates (05/11/2026). Ils remplacent ceux de la collectivité."
+      }
+    },
+    {
+      "name": "recycling",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Packaging and recycling",
+        "es": "Envases y reciclaje",
+        "fr": "Emballages et tri"
+      }
+    },
+    {
+      "name": "glass",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Glass",
+        "es": "Vidrio",
+        "fr": "Verre"
+      }
+    },
+    {
+      "name": "bio",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Food waste",
+        "es": "Orgánico",
+        "fr": "Biodéchets"
+      }
+    },
+    {
+      "name": "green",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Garden waste",
+        "es": "Restos de jardín",
+        "fr": "Déchets verts"
+      }
+    },
+    {
+      "name": "paper",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Paper",
+        "es": "Papel",
+        "fr": "Papiers"
+      }
+    },
+    {
+      "name": "bulky",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Bulky waste",
+        "es": "Voluminosos",
+        "fr": "Encombrants"
+      }
+    },
+    {
+      "name": "electric",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Electrical appliances",
+        "es": "Aparatos eléctricos",
+        "fr": "Appareils électriques"
+      }
+    },
+    {
+      "name": "tree",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Christmas trees",
+        "es": "Árboles de Navidad",
+        "fr": "Sapins de Noël"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "data.geopf.fr",
+        "api.publidata.io",
+        "data.toulouse-metropole.fr",
+        "opendata.bordeaux-metropole.fr",
+        "data.grandlyon.com",
+        "data.nantesmetropole.fr"
+      ]
+    },
+    "memory_mb": 64
+  },
+  "read_every_s": 60,
+  "optional_calls": [
+    "diagnostic"
+  ]
+}

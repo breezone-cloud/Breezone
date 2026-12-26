@@ -54,6 +54,7 @@ import {
   Sprout,
   CalendarDays,
   PartyPopper,
+  Recycle,
   Bluetooth,
 } from "lucide-react"
 import { Link, useSearchParams } from "react-router"
@@ -1269,6 +1270,21 @@ const DRIVER: Record<
       "Pour suivre une deuxième zone scolaire, ajoutez le module une deuxième fois. Les vacances scolaires manquent pour la Corse, une partie de l'outre-mer et l'Espagne ; leurs jours fériés y sont."
     ),
   },
+  waste: {
+    icon: Recycle,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "Adresse envoyée au service public des adresses et à la collectivité, sans compte ; ou jours de collecte indiqués dans le module"
+    ),
+    every: t("une fois par jour"),
+    reads: t(
+      "prochaine collecte de chaque bac et temps avant elle, jour de collecte en cours ; un agenda pour toutes les collectes et un par bac"
+    ),
+    writes: t("rien : lecture seule"),
+    note: t(
+      "Pour un rappel la veille à 19 h, prenez « Temps avant le prochain » sous 300 min : une collecte commence à minuit, ou à son heure quand elle a lieu l'après-midi ou le soir. Les reports des jours fériés sont suivis quand la collectivité les publie. Un calendrier ICS de votre collectivité s'ajoute avec le module Agendas."
+    ),
+  },
   homeconnect: {
     icon: WashingMachine,
     tone: "bg-cool/15 text-cool",
@@ -2053,6 +2069,23 @@ const DRIVER: Record<
     writes: t("rien : lecture seule"),
     note: t(
       "Créez la clé dans UniFi OS › Paramètres › Control Plane › Intégrations (Protect 5.3 ou plus). Le direct vidéo viendra plus tard ; un coup de sonnette sert dans les automatismes comme l'appui d'un bouton."
+    ),
+  },
+  frigate: {
+    icon: Cctv,
+    tone: "bg-primary/15 text-primary",
+    connection: t(
+      "API de Frigate sur le réseau local, avec un utilisateur (port 8971) ou sans (port 5000) ; ce qu'il voit arrive aussitôt, sans broker MQTT"
+    ),
+    every: t("en direct ; l'état des caméras toutes les 30 s"),
+    reads: t(
+      "chaque caméra : image, direct vidéo, mouvement et dernier objet reconnu ; une présence par objet suivi (personne, voiture, chien, colis…), sur la caméra et dans chacune de ses zones"
+    ),
+    writes: t(
+      "détection et enregistrement de chaque caméra, avec un utilisateur administrateur"
+    ),
+    note: t(
+      "Le direct vidéo demande que la caméra soit dans go2rtc, dans la configuration de Frigate, et que son port 8554 soit ouvert. Une voiture garée compte comme présente. Après une caméra, un objet ou une zone ajoutés dans Frigate, touchez « Tester »."
     ),
   },
   reolink: {

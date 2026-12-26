@@ -6,11 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.20.0-beta.17] - 2026-12-25
+### Added
+
+- Waste collection: the next collection of each bin, for a reminder the evening before. The days come from the
+  calendar of the town (Bordeaux, Lyon, Nantes, Toulouse, and some twenty French areas such as Le Havre, Lille,
+  Nancy, Orléans, Tours or Versailles), or are typed anywhere else (“Wednesday even weeks”).
+- Frigate: picture, live video and motion of its cameras, what it recognizes on each of them and in each zone
+  (person, car, dog, package…) for the automations, detection and recording switched on and off. No MQTT broker.
 
 ### Changed
 
-- Internet connection: its speed can be measured every hour.
 - Reolink: the form says what to turn on in the Reolink app before adding a camera or a hub, and which account
   it asks for.
 - Hikvision leaves beta: tried on real cameras.
@@ -21,6 +26,15 @@ All notable changes are documented here. The format follows
 
 - Reolink: a hub or a recorder no longer gives a camera for each of its empty places, and no longer refuses
   Breezone after a while for too many open connections.
+
+## [0.20.0-beta.17] - 2026-12-25
+
+### Changed
+
+- Internet connection: its speed can be measured every hour.
+
+### Fixed
+
 - The Matter server of the installation is found by itself, by the search and when its module is added:
   no address to type. “Search” on the page of the module corrects an address that does not work.
 - Adding the Matter module no longer asks for a Thread network: it is chosen on the page of the module.

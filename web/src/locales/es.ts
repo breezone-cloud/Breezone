@@ -4466,6 +4466,24 @@ const es: Record<string, string> = {
     "evento en curso y tiempo hasta su final, próximo evento y tiempo hasta su inicio, a dos meses; una agenda por palabra seguida",
   "Pour partir avant un événement, prenez « Temps avant le prochain » sous 15 min. Deux événements qui se suivent sans pause comptent comme un seul. Le titre des événements est visible des comptes qui voient cet appareil : ne le partagez pas s'il est privé.":
     "Para empezar antes de un evento, use «Tiempo hasta el próximo» por debajo de 15 min. Dos eventos seguidos sin pausa cuentan como uno solo. El título de los eventos lo ven las cuentas que ven este aparato: no lo comparta si es privado.",
+  "Adresse envoyée au service public des adresses et à la collectivité, sans compte ; ou jours de collecte indiqués dans le module":
+    "Dirección enviada al servicio francés de direcciones y al operador, sin cuenta; o días de recogida indicados en el módulo",
+  "une fois par jour": "una vez al día",
+  "prochaine collecte de chaque bac et temps avant elle, jour de collecte en cours ; un agenda pour toutes les collectes et un par bac":
+    "próxima recogida de cada cubo y tiempo que falta, día de recogida en curso; una agenda para todas las recogidas y una por cubo",
+  "Pour un rappel la veille à 19 h, prenez « Temps avant le prochain » sous 300 min : une collecte commence à minuit, ou à son heure quand elle a lieu l'après-midi ou le soir. Les reports des jours fériés sont suivis quand la collectivité les publie. Un calendrier ICS de votre collectivité s'ajoute avec le module Agendas.":
+    "Para un aviso la víspera a las 19 h, use «Tiempo hasta el próximo» por debajo de 300 min: una recogida empieza a medianoche, o a su hora cuando es por la tarde o por la noche. Los cambios por festivos se siguen cuando el operador los publica. Un calendario ICS de su municipio se añade con el módulo Agendas.",
+  "API de Frigate sur le réseau local, avec un utilisateur (port 8971) ou sans (port 5000) ; ce qu'il voit arrive aussitôt, sans broker MQTT":
+    "API de Frigate en la red local, con un usuario (puerto 8971) o sin él (puerto 5000); lo que ve llega al momento, sin broker MQTT",
+  "en direct ; l'état des caméras toutes les 30 s":
+    "en directo; el estado de las cámaras cada 30 s",
+  "chaque caméra : image, direct vidéo, mouvement et dernier objet reconnu ; une présence par objet suivi (personne, voiture, chien, colis…), sur la caméra et dans chacune de ses zones":
+    "cada cámara: imagen, vídeo en directo, movimiento y último objeto reconocido; una presencia por objeto seguido (persona, coche, perro, paquete…), en la cámara y en cada una de sus zonas",
+  "détection et enregistrement de chaque caméra, avec un utilisateur administrateur":
+    "detección y grabación de cada cámara, con un usuario administrador",
+  "Le direct vidéo demande que la caméra soit dans go2rtc, dans la configuration de Frigate, et que son port 8554 soit ouvert. Une voiture garée compte comme présente. Après une caméra, un objet ou une zone ajoutés dans Frigate, touchez « Tester ».":
+    "El vídeo en directo necesita que la cámara esté en go2rtc, en la configuración de Frigate, y su puerto 8554 abierto. Un coche aparcado cuenta como presente. Tras añadir una cámara, un objeto o una zona en Frigate, pulse «Probar».",
+  "Colis détecté": "Paquete detectado",
   "Données ouvertes d'OpenHolidays, sans compte":
     "Datos abiertos de OpenHolidays, sin cuenta",
   "tous les trois jours ; le jour change à minuit":

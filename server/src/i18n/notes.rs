@@ -101,6 +101,7 @@ const FIXED: &[(&str, &str, &str)] = &[
         "locked: turn off “Lock device” in the Broadlink app",
         "bloqueado: desactive «Bloquear dispositivo» en la aplicación Broadlink",
     ),
+    ("utilisateur et mot de passe de Frigate", "user and password of Frigate", "usuario y contraseña de Frigate"),
 ];
 
 /// Around a number, a name: the French words before and after it, then the others.

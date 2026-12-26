@@ -521,6 +521,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "breezone-module-frigate"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+]
+
+[[package]]
 name = "breezone-module-fritzbox"
 version = "1.0.0-beta.1"
 dependencies = [
@@ -1287,6 +1294,15 @@ name = "breezone-module-unifiprotect"
 version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-sdk",
+]
+
+[[package]]
+name = "breezone-module-waste"
+version = "1.0.0-beta.1"
+dependencies = [
+ "breezone-module-sdk",
+ "chrono",
+ "chrono-tz",
 ]
 
 [[package]]

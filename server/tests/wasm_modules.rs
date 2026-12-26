@@ -1206,6 +1206,7 @@ async fn the_shipped_modules_load() {
         // The camera is reached at the first description, not before.
         ("hikvision", json!({"host": "192.168.1.52"})),
         ("onvif", json!({"host": "192.168.1.53:2020", "username": "admin"})),
+        ("frigate", json!({"host": "192.168.1.54"})),
         ("soundtouch", json!({"host": "192.168.1.91"})),
         ("dlna", json!({"host": "http://192.168.1.92:49152/description.xml"})),
         ("nuki", json!({"host": "192.168.1.93"})),
@@ -1219,6 +1220,7 @@ async fn the_shipped_modules_load() {
         // Read at the first description, not before.
         ("agenda", json!({"url": "https://agenda.example.com/basic.ics", "timezone": "Europe/Paris"})),
         ("holidays", json!({"region": "74", "timezone": "Europe/Paris"})),
+        ("waste", json!({"address": "1 rue de Paris, Le Pecq", "timezone": "Europe/Paris"})),
         ("telegram", json!(null)),
         ("generic_camera", json!({"image_url": "http://192.168.1.51/snap"})),
         ("hoymiles", json!({"host": "192.168.1.60"})),

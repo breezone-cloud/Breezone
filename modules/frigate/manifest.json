@@ -1,0 +1,89 @@
+{
+  "id": "frigate",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Frigate",
+    "es": "Frigate",
+    "fr": "Frigate"
+  },
+  "description": {
+    "en": "The cameras of Frigate, on the local network: picture, live video, motion, and what it recognizes (person, car, dog, package…) on each camera and in each zone; detection and recording switched on and off",
+    "es": "Las cámaras de Frigate, en la red local: imagen, vídeo en directo, movimiento y lo que reconoce (persona, coche, perro, paquete…) en cada cámara y en cada zona; detección y grabación activadas o desactivadas",
+    "fr": "Les caméras de Frigate, sur le réseau local : image, direct vidéo, mouvement, et ce qu'il reconnaît (personne, voiture, chien, colis…) sur chaque caméra et dans chaque zone ; détection et enregistrement à activer ou couper"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.14"
+  },
+  "provides": {
+    "traits": [
+      "camera@1.1",
+      "sensor.presence@1.0",
+      "generic.switch@1.0"
+    ]
+  },
+  "models": [
+    "Frigate 0.14 et plus récents"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of Frigate",
+        "es": "Dirección de Frigate",
+        "fr": "Adresse de Frigate"
+      },
+      "help": {
+        "en": "IP address or name. Without a port: 8971 when a user is given, 5000 (no sign-in) otherwise.",
+        "es": "Dirección IP o nombre. Sin puerto: 8971 si se indica un usuario, 5000 (sin inicio de sesión) si no.",
+        "fr": "Adresse IP ou nom. Sans port : 8971 quand un utilisateur est donné, 5000 (sans connexion) sinon."
+      }
+    },
+    {
+      "name": "username",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "User name",
+        "es": "Usuario",
+        "fr": "Utilisateur"
+      },
+      "help": {
+        "en": "An administrator, to switch the detection and the recording; a viewer sees the rest.",
+        "es": "Un administrador, para activar o desactivar la detección y la grabación; un usuario de solo lectura ve lo demás.",
+        "fr": "Un administrateur, pour couper la détection et l'enregistrement ; un simple spectateur voit le reste."
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      5000,
+      8971
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "optional_calls": [
+    "identify",
+    "picture",
+    "live_stream",
+    "diagnostic"
+  ],
+  "read_every_s": 30
+}
