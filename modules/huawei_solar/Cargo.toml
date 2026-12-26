@@ -1,5 +1,5 @@
 [package]
-name = "breezone-module-huawei-solar"
+name = "breezone-module-huawei_solar"
 version = "1.0.0-beta.1"
 edition.workspace = true
 description = "Huawei SUN2000 inverters, with their meter and LUNA2000 battery, over Modbus TCP"
