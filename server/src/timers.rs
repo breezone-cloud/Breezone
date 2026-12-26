@@ -4,8 +4,10 @@
 //! the target is resolved when the timer fires, so a group or an installation includes the zones
 //! it has at that moment, and a scene runs as it is then.
 
+use crate::access::Access;
 use crate::commands::{DeviceCommand, GroupCommand};
 use crate::db::{self, Db};
+use crate::devices::DeviceView;
 use crate::error::{ApiError, ApiResult};
 use crate::hub::{Hub, InstallationView, ZoneCommand};
 use crate::i18n::Text;
@@ -242,6 +244,15 @@ pub fn human_delay(minutes: i64) -> String {
     }
 }
 
+/// What the user who planned a timer may drive now: their rights may have changed since, and a
+/// group or a comfort profile have the devices of the moment. An account no longer there: nothing.
+async fn rights_of(db: &Db, created_by: Option<&str>) -> ApiResult<Access> {
+    match db::user_by_name(db, created_by.unwrap_or_default()).await? {
+        Some(u) => Ok(Access::for_role(db, u.id, &u.role).await?),
+        None => Ok(Access::default()),
+    }
+}
+
 /// Runs the timers whose time has come.
 pub async fn run_due(state: &AppState) {
     let (hub, db) = (&*state.hub, &state.db);
@@ -265,15 +276,23 @@ pub async fn run_due(state: &AppState) {
         let actor = row.created_by.clone().unwrap_or_else(|| "Minuterie".into());
         let Some(t) = view(row) else { continue };
         let who = format!("{actor} · minuterie");
+        let rights = match rights_of(db, t.created_by.as_deref()).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::error!("timers: {}", e.message.en);
+                Access::default()
+            }
+        };
+        let allowed = |d: &DeviceView| rights.can_control_module(&crate::devices::module_device(d));
         let results = match &t.target {
             Target::Device(c) => vec![ActionResult::of(c.run(state, &who).await)],
             Target::Devices(g) => match crate::automations::Context::load(state).await {
-                Ok(ctx) => g.run(state, &ctx, &who).await.into_iter().map(ActionResult::of).collect(),
+                Ok(ctx) => g.run(state, &ctx, &who, allowed).await.into_iter().map(ActionResult::of).collect(),
                 Err(e) => vec![ActionResult::of(Err(e))],
             },
             Target::Scene { routine_id } => {
                 let r = match db::routine_by_id(db, *routine_id).await {
-                    Ok(Some(row)) => crate::routines::run_routine(state, &row, &who).await,
+                    Ok(Some(row)) => crate::routines::run_routine(state, &row, &who, allowed).await,
                     Ok(None) => Err(ApiError::not_found(crate::text!("scène supprimée", "scene deleted", "escena eliminada"))),
                     Err(e) => Err(e.into()),
                 };

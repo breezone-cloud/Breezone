@@ -411,6 +411,12 @@ pub async fn hold(state: &AppState, device_id: i64, trait_name: &str, params: &M
     }
 }
 
+/// A zone or a heater of this home, which a profile sets (`elsewhere`: an installation another
+/// Breezone server shares).
+pub fn drives(d: &DeviceView, elsewhere: impl Fn(i64) -> bool) -> bool {
+    d.node_id.is_none() && !d.installation_id.is_some_and(elsewhere) && (d.trait_version(ZONE).is_some() || d.trait_version(HEATER).is_some())
+}
+
 /// Applies a command now (a scene, the menu of the climate page), to the devices `allowed` lets
 /// through; one result per device driven.
 pub async fn run(state: &AppState, cmd: ComfortCommand, actor: &str, allowed: impl Fn(&DeviceView) -> bool) -> ApiResult<Vec<(i64, ApiResult<()>)>> {

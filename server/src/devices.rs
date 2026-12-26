@@ -409,6 +409,30 @@ fn check_params(action: &crate::traits::Action, params: &Map<String, Value>, sta
     Ok(())
 }
 
+/// What needs an administrator, however it is asked (now, later, by a scene, from another server):
+/// adding devices to a radio network or removing them, and naming an address of the local network
+/// as the cover of a track (Breezone would fetch it, see `api::relay`).
+pub fn beyond_driving(trait_name: &str, action: &str, params: &Map<String, Value>) -> bool {
+    let network = match trait_name {
+        "network.mesh" => true,
+        "zigbee.bridge" => action == "pair",
+        _ => false,
+    };
+    network || params.iter().any(|(k, v)| names_a_cover_here(k, v))
+}
+
+/// A cover on the local network, in the parameters or in the JSON one of them holds (the songs of
+/// a scenario of the ambience table).
+fn names_a_cover_here(key: &str, value: &Value) -> bool {
+    match value {
+        Value::String(s) if key == "art" => crate::api::relay::on_the_network(s.trim()),
+        Value::String(s) if s.trim_start().starts_with(['{', '[']) => serde_json::from_str::<Value>(s).is_ok_and(|v| !v.is_string() && names_a_cover_here(key, &v)),
+        Value::Array(list) => list.iter().any(|v| names_a_cover_here(key, v)),
+        Value::Object(map) => map.iter().any(|(k, v)| names_a_cover_here(k, v)),
+        _ => false,
+    }
+}
+
 /// The action of a trait the device has, its parameters checked against the catalog.
 pub fn check_action(view: &DeviceView, input: &ActionInput) -> ApiResult<()> {
     let action = view.trait_def(&input.trait_name).and_then(|t| t.action(&input.action)).ok_or_else(|| {
@@ -515,6 +539,19 @@ mod tests {
         assert_eq!((unanswered.name.as_str(), unanswered.available), ("Hue color spot 1", false));
         assert_eq!(view(row(Some("Spot"), Some("Hue color spot 1")), None, None).name, "Spot", "the name given here comes first");
         assert_eq!(view(row(None, None), None, None).name, "14/25", "never read: its reference");
+    }
+
+    #[test]
+    fn what_needs_an_administrator_is_told_from_driving() {
+        let beyond = |t: &str, a: &str, p: Value| beyond_driving(t, a, &params(p));
+        assert!(beyond("network.mesh", "remove", json!({"node": "12"})));
+        assert!(beyond("zigbee.bridge", "pair", json!({"on": true})));
+        assert!(!beyond("light", "set", json!({"on": true})));
+        let play = |art: &str| beyond("media.player", "play_url", json!({"url": "/media/a.mp3", "art": art}));
+        assert!(play("http://192.168.1.50/relay/0?turn=on") && play(" HTTP://camera.local/snapshot.jpg"));
+        assert!(!play("/media/relay/1/2/3/a.jpg") && !play("https://i.scdn.co/image/a"));
+        let scenario = |art: &str| beyond("audio.mixer", "save_scenario", json!({"definition": json!({"name": "S", "steps": [{"songs": [{"art": art}]}]}).to_string()}));
+        assert!(scenario("http://10.0.0.4/x") && !scenario("/media/a.jpg"));
     }
 
     #[test]

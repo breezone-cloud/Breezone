@@ -97,11 +97,11 @@ impl GroupCommand {
         members.into_iter().try_for_each(|d| check_action(d, &input))
     }
 
-    /// Drives each of its devices, even after one fails: one result per device. A device kept on
-    /// stays on.
-    pub async fn run(&self, state: &AppState, ctx: &Context, actor: &str) -> Vec<ApiResult<()>> {
+    /// Drives each of its devices `allowed` lets through, even after one fails: one result per
+    /// device. A device kept on stays on.
+    pub async fn run(&self, state: &AppState, ctx: &Context, actor: &str, allowed: impl Fn(&DeviceView) -> bool) -> Vec<ApiResult<()>> {
         let input = self.input();
-        let members: Vec<i64> = self.members(ctx).iter().map(|d| d.id).collect();
+        let members: Vec<i64> = self.members(ctx).iter().filter(|d| allowed(d)).map(|d| d.id).collect();
         if members.is_empty() {
             return vec![Err(empty_group())];
         }

@@ -336,7 +336,13 @@ impl Driver for NodeDriver {
             if !n.online {
                 return Err(DriverError::Unreachable(format!("« {} » ne répond pas", n.name)));
             }
-            Ok(n.visible().filter(|d| d.available).map(|d| (d.id.to_string(), d.state.as_object().cloned().unwrap_or_default())).collect())
+            let state = |d: &FedDevice| {
+                let mut s = d.state.as_object().cloned().unwrap_or_default();
+                // Its local network is not this one: this server does not fetch its covers.
+                crate::api::relay::drop_covers(&mut s, |_| false);
+                s
+            };
+            Ok(n.visible().filter(|d| d.available).map(|d| (d.id.to_string(), state(d))).collect())
         })
     }
 

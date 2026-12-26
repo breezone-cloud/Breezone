@@ -668,13 +668,35 @@ impl Automation {
         ids
     }
 
+    /// The devices it drives by name: the rights to see, run and change the rule come from them, so
+    /// a new kind of step has to say here whether it names one.
     pub fn driven_devices(&self) -> Vec<i64> {
         self.steps()
             .filter_map(|s| match s {
-                Step::Device { device_id, .. } => Some(*device_id),
-                _ => None,
+                Step::Device { device_id, .. } | Step::ChargerProfile { device_id, .. } | Step::ChargerNow { device_id, .. } | Step::Surplus { device_id, .. } => Some(*device_id),
+                Step::Group(_) | Step::Comfort(_) | Step::Scene { .. } | Step::Wait { .. } | Step::WaitUntil { .. } | Step::Restore | Step::Notify { .. } => None,
             })
             .collect()
+    }
+
+    /// The devices of its groups and of its comfort profiles, as they are now.
+    pub fn driven_members<'a>(&self, ctx: &'a Context) -> Vec<&'a DeviceView> {
+        self.steps()
+            .flat_map(|s| match s {
+                Step::Group(g) => g.members(ctx),
+                Step::Comfort(c) => ctx.comfort_members(c.room_id),
+                _ => vec![],
+            })
+            .collect()
+    }
+
+    /// One of its actions is for administrators only (see `devices::beyond_driving`).
+    pub fn beyond_driving(&self) -> bool {
+        self.steps().any(|s| match s {
+            Step::Device { trait_name, action, params, .. } => devices::beyond_driving(trait_name, action, params),
+            Step::Group(g) => devices::beyond_driving(&g.trait_name, &g.action, &g.params),
+            _ => false,
+        })
     }
 
     /// The installation a rule is about: that of the first zone it drives, else reads (its sun, its
@@ -925,14 +947,7 @@ impl Context {
     /// The heating and the air conditioning of the home (not those of another Breezone server), in
     /// a room or everywhere.
     pub fn comfort_members(&self, room_id: Option<i64>) -> Vec<&DeviceView> {
-        self.devices
-            .iter()
-            .filter(|d| {
-                self.at_home(d)
-                    && room_id.is_none_or(|r| d.room_id == Some(r))
-                    && (d.trait_version(crate::comfort::ZONE).is_some() || d.trait_version(crate::comfort::HEATER).is_some())
-            })
-            .collect()
+        self.devices.iter().filter(|d| crate::comfort::drives(d, |i| self.elsewhere.contains(&i)) && room_id.is_none_or(|r| d.room_id == Some(r))).collect()
     }
 
     /// A device of this home, not one another Breezone server shares.
@@ -1235,6 +1250,25 @@ mod tests {
 
     fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> i64 {
         PARIS.with_ymd_and_hms(y, m, d, h, min, 0).unwrap().timestamp()
+    }
+
+    #[test]
+    fn every_step_that_names_a_device_drives_it() {
+        let step = |v: Value| serde_json::from_value::<Step>(v).unwrap();
+        let rule = Automation {
+            triggers: vec![],
+            joined: Match::default(),
+            conditions: vec![],
+            actions: vec![
+                step(json!({"kind": "charger_now", "device_id": 1})),
+                step(json!({"kind": "charger_profile", "device_id": 2, "mode": "off"})),
+                step(json!({"kind": "notify", "message": "x"})),
+            ],
+            otherwise: vec![step(json!({"kind": "surplus", "device_id": 3, "enabled": false}))],
+            mode: RunMode::Single,
+            over: vec![step(json!({"kind": "device", "device_id": 4, "trait": "light", "action": "set"}))],
+        };
+        assert_eq!(rule.driven_devices(), [1, 2, 3, 4]);
     }
 
     pub(crate) fn zone(id: i64, name: &str, temp: f64) -> DeviceView {

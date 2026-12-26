@@ -236,3 +236,87 @@ async fn a_group_drives_every_device_of_a_type() {
     let (_, list) = bob.call(Method::GET, "/api/automations", None).await;
     assert!(list.as_array().unwrap().is_empty(), "nor does he see the rules of the group: {list}");
 }
+
+/// What a rule, a group or a timer drives is judged as the device driven by hand.
+#[tokio::test]
+async fn no_other_way_drives_what_is_not_given() {
+    let dir = std::env::temp_dir().join(format!("breezone-device-ways-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut cfg = support::config(&dir);
+    cfg.scan_port = 9;
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state.clone())).await);
+    let http = reqwest::Client::new();
+    let admin = Client { token: token(&http, &base, "/api/setup", "admin").await, base: base.clone(), http: http.clone() };
+    let relay = Arc::new(Mutex::new(false));
+    let port = fake_shelly(Arc::clone(&relay)).await;
+    let (s, v) = admin.call(Method::POST, "/api/sources", Some(json!({"driver": "shelly", "name": "Tableau", "config": {"host": format!("127.0.0.1:{port}")}}))).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (_, devices) = admin.call(Method::GET, "/api/devices", None).await;
+    let relay_id = devices.as_array().unwrap().iter().find(|d| d["kind"] == "switch.relay").unwrap()["id"].as_i64().unwrap();
+    let user = async |name: &str, grants: Value, routines: Value| {
+        let body = json!({"username": name, "password": "motdepasse1", "role": "user", "grants": grants, "routines": routines});
+        assert_eq!(admin.call(Method::POST, "/api/users", Some(body)).await.0, StatusCode::CREATED);
+        Client { token: token(&http, &base, "/api/auth/login", name).await, base: base.clone(), http: http.clone() }
+    };
+    let rule = |step: Value| json!({"name": "Règle", "when": {"kind": "time", "time": "03:00"}, "actions": [step]});
+    let surplus = rule(json!({"kind": "surplus", "device_id": relay_id, "enabled": true, "power": 2000}));
+    let notify = rule(json!({"kind": "notify", "message": "Bonjour"}));
+
+    // Nothing given: no rule on the solar surplus, neither made, seen nor deleted; no message either.
+    let tom = user("tom", json!([]), json!([])).await;
+    assert_eq!(tom.call(Method::POST, "/api/automations", Some(surplus.clone())).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(tom.call(Method::POST, "/api/automations", Some(notify.clone())).await.0, StatusCode::FORBIDDEN);
+    let (s, made) = admin.call(Method::POST, "/api/automations", Some(surplus.clone())).await;
+    assert_eq!(s, StatusCode::CREATED, "{made}");
+    let path = format!("/api/automations/{}", made["id"]);
+    assert_eq!(tom.call(Method::GET, "/api/automations", None).await.1, json!([]));
+    assert_eq!(tom.call(Method::POST, &format!("{path}/run"), None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(tom.call(Method::DELETE, &path, None).await.0, StatusCode::NOT_FOUND);
+
+    // Seen, not driven.
+    let ana = user("ana", json!([{"scope": "all", "permission": "read"}]), json!([0])).await;
+    assert_eq!(ana.call(Method::POST, "/api/automations", Some(surplus.clone())).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(ana.call(Method::POST, &format!("{path}/run"), None).await.0, StatusCode::FORBIDDEN);
+
+    // The relays driven, with the routines: all of it.
+    let lea = user("lea", json!([{"scope": "part", "ref": "other", "permission": "control"}]), json!([0])).await;
+    for body in [surplus, notify] {
+        let (s, v) = lea.call(Method::POST, "/api/automations", Some(body)).await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+    }
+    let on = json!({"device_type": "switch", "trait": "switch.relay", "action": "set", "params": {"on": true}});
+    let with = |kind: &str| {
+        let mut v = on.clone();
+        v["kind"] = json!(kind);
+        v
+    };
+    let timer = json!({"delay_minutes": 1, "target": with("devices")});
+    let fire = async || {
+        sqlx::query("UPDATE timers SET run_at = 0").execute(&state.db).await.unwrap();
+        breezone_server::timers::run_due(&state).await;
+    };
+    assert_eq!(lea.call(Method::POST, "/api/timers", Some(timer.clone())).await.0, StatusCode::CREATED);
+    fire().await;
+    assert!(*relay.lock().unwrap(), "her group was switched on");
+    *relay.lock().unwrap() = false;
+
+    // Adding or removing the devices of a radio network stays with the administrators.
+    let mesh = json!({"device_id": relay_id, "trait": "network.mesh", "action": "remove", "params": {"node": "12"}});
+    let mut target = mesh.clone();
+    target["kind"] = json!("device");
+    assert_eq!(lea.call(Method::POST, "/api/timers", Some(json!({"delay_minutes": 1, "target": target}))).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(lea.call(Method::POST, "/api/routines", Some(json!({"name": "Retirer", "actions": [mesh]}))).await.0, StatusCode::FORBIDDEN);
+
+    // The relay hidden from her: a group planned before leaves it alone, no other is made.
+    assert_eq!(lea.call(Method::POST, "/api/timers", Some(timer.clone())).await.0, StatusCode::CREATED);
+    let grants = json!({"grants": [{"scope": "part", "ref": "other", "permission": "control"}, {"scope": "device", "ref": relay_id.to_string(), "permission": "none"}]});
+    assert_eq!(admin.call(Method::PUT, &format!("/api/users/{}", user_id(&admin, "lea").await), Some(grants)).await.0, StatusCode::OK);
+    fire().await;
+    assert!(!*relay.lock().unwrap(), "hidden: not driven");
+    assert_eq!(lea.call(Method::POST, "/api/timers", Some(timer.clone())).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(lea.call(Method::POST, "/api/automations", Some(rule(with("group")))).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(admin.call(Method::POST, "/api/timers", Some(timer)).await.0, StatusCode::CREATED);
+    fire().await;
+    assert!(*relay.lock().unwrap(), "an administrator's group drives everything");
+}

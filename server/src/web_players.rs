@@ -10,7 +10,7 @@
 
 use crate::drivers::{Described, DeviceInfo, Driver, DriverError, DriverFuture, State};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::RwLock;
@@ -30,7 +30,13 @@ struct Player {
     tx: UnboundedSender<Value>,
     /// The connection that offered it (a page reloaded replaces the one before).
     connection: u64,
+    /// The covers on the local network it was given with its music, the last ones: it may tell
+    /// those back, no other (see `api::relay::drop_covers`).
+    covers: VecDeque<String>,
 }
+
+/// The most covers kept per browser (a long queue).
+const MAX_COVERS: usize = 1000;
 
 #[derive(Debug, Default)]
 pub struct WebPlayers {
@@ -62,8 +68,8 @@ impl WebPlayers {
         if let Some(old) = players.get(id).filter(|old| !old.tx.same_channel(&tx)) {
             let _ = old.tx.send(json!({"type": "player_replaced", "player": id}));
         }
-        let state = players.remove(id).map(|p| p.state).unwrap_or_default();
-        players.insert(id.to_string(), Player { name, streams: streams.clamp(1, MAX_STREAMS), state, tx, connection });
+        let (state, covers) = players.remove(id).map(|p| (p.state, p.covers)).unwrap_or_default();
+        players.insert(id.to_string(), Player { name, streams: streams.clamp(1, MAX_STREAMS), state, tx, connection, covers });
         connection
     }
 
@@ -79,6 +85,7 @@ impl WebPlayers {
                 date_position(s, now_ms);
             }
         }
+        crate::api::relay::drop_covers(&mut state, |url| p.covers.iter().any(|c| c == url));
         p.state = state;
         true
     }
@@ -121,11 +128,17 @@ impl WebPlayers {
     }
 
     async fn send(&self, id: &str, action: &str, params: &State) -> Result<(), DriverError> {
-        let players = self.players.read().await;
-        let p = players.get(id).ok_or_else(|| DriverError::Unreachable("this browser is closed".into()))?;
+        let mut players = self.players.write().await;
+        let p = players.get_mut(id).ok_or_else(|| DriverError::Unreachable("this browser is closed".into()))?;
         let stream = params.get("stream").and_then(Value::as_i64).unwrap_or(0);
         if !(0..p.streams).contains(&stream) {
             return Err(DriverError::Invalid(format!("`stream`: 0 to {}", p.streams - 1)));
+        }
+        if let Some(art) = params.get("art").and_then(Value::as_str).filter(|u| crate::api::relay::on_the_network(u) && !p.covers.iter().any(|c| c == u)) {
+            if p.covers.len() >= MAX_COVERS {
+                p.covers.pop_front();
+            }
+            p.covers.push_back(art.to_string());
         }
         p.tx.send(json!({"type": "player_act", "player": id, "action": action, "params": params})).map_err(|_| DriverError::Unreachable("this browser is closed".into()))
     }
@@ -228,6 +241,22 @@ mod tests {
         assert_eq!(players.describe().await.len(), 1, "one speaker");
         assert!(!players.told("browser-0001", first, State::new()).await, "the first tab is no longer heard");
         assert!(players.told("browser-0001", second, State::new()).await);
+    }
+
+    #[tokio::test]
+    async fn a_browser_only_tells_back_the_covers_of_the_network_it_was_given() {
+        let players = WebPlayers::default();
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let c = players.offer("browser-0001", "Mac", 1, tx).await;
+        let given = "http://192.168.1.20:1400/getaa?u=1";
+        let foreign = "http://192.168.1.50/relay/0?turn=on";
+        players.send("browser-0001", "play_url", json!({"url": "/media/a.mp3", "art": given}).as_object().unwrap()).await.unwrap();
+        let tell = json!({"art": given, "favorite_arts": [foreign, "https://example.org/a.jpg"], "stream_states": [{"art": foreign}, {"art": "/media/a.jpg"}]});
+        assert!(players.told("browser-0001", c, tell.as_object().unwrap().clone()).await);
+        let state = &players.states().await["browser-0001"];
+        assert_eq!(state["art"], given);
+        assert_eq!(state["favorite_arts"], json!(["", "https://example.org/a.jpg"]));
+        assert_eq!(state["stream_states"], json!([{}, {"art": "/media/a.jpg"}]));
     }
 
     #[test]

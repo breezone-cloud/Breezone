@@ -579,7 +579,7 @@ pub(super) async fn execute(state: &AppState, row: &AutomationRow, steps: &[Step
             Step::Scene { routine_id } => {
                 let r = async {
                     let row = db::routine_by_id(&state.db, *routine_id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
-                    let results = crate::routines::run_routine(state, &row, &who).await?;
+                    let results = crate::routines::run_routine(state, &row, &who, |_| true).await?;
                     match results.iter().filter(|r| !r.ok).count() {
                         0 => Ok(()),
                         failed => Err(ApiError::bad_gateway(crate::text!("{0} action(s) en échec", "{0} action(s) failed", "{0} acción(es) con fallo", failed))),

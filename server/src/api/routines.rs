@@ -30,7 +30,7 @@ pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id):
 pub(super) async fn create(State(state): State<AppState>, user: AuthUser, Json(input): Json<RoutineInput>) -> ApiResult<(StatusCode, Json<RoutineView>)> {
     let (name, actions) = routines::validate(&input)?;
     let scopes = DeviceScopes::load(&state).await?;
-    Access::of(&state.db, &user).await?.edit_routine(&scopes.of(&input.actions))?;
+    Access::of(&state.db, &user).await?.edit_routine(&scopes.with_members(&input.actions))?;
     routines::check_devices(&state, &input.actions).await?;
     let row = db::insert_routine(&state.db, &name, input.enabled, 0, None, &actions).await?;
     state
@@ -53,8 +53,8 @@ pub(super) async fn update(State(state): State<AppState>, user: AuthUser, Path(i
     let (name, actions) = routines::validate(&input)?;
     let access = Access::of(&state.db, &user).await?;
     let scopes = DeviceScopes::load(&state).await?;
-    access.edit_routine(&scopes.of(&routines::to_view(&before).actions))?;
-    access.edit_routine(&scopes.of(&input.actions))?;
+    access.edit_routine(&scopes.with_members(&routines::to_view(&before).actions))?;
+    access.edit_routine(&scopes.with_members(&input.actions))?;
     routines::check_devices(&state, &input.actions).await?;
     db::update_routine(&state.db, id, &name, input.enabled, 0, None, &actions).await?;
     state
@@ -76,7 +76,7 @@ pub(super) async fn update(State(state): State<AppState>, user: AuthUser, Path(i
 pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let scopes = DeviceScopes::load(&state).await?;
-    Access::of(&state.db, &user).await?.edit_routine(&scopes.of(&routines::to_view(&row).actions))?;
+    Access::of(&state.db, &user).await?.edit_routine(&scopes.with_members(&routines::to_view(&row).actions))?;
     db::delete_routine(&state.db, id).await?;
     db::delete_scene_timers(&state.db, id).await?;
     let installation = routines::installation_of(&routines::to_view(&row).actions);
@@ -91,7 +91,8 @@ pub(super) async fn delete(State(state): State<AppState>, user: AuthUser, Path(i
 pub(super) async fn run(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let row = db::routine_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("routine not found"))?;
     let scopes = DeviceScopes::load(&state).await?;
-    Access::of(&state.db, &user).await?.control_scopes(&scopes.of(&routines::to_view(&row).actions))?;
-    let results = routines::run_routine(&state, &row, &user.username).await?;
+    let access = Access::of(&state.db, &user).await?;
+    access.control_scopes(&scopes.of(&routines::to_view(&row).actions))?;
+    let results = routines::run_routine(&state, &row, &user.username, |d| access.can_control_module(&crate::devices::module_device(d))).await?;
     Ok(Json(json!({ "results": results })))
 }

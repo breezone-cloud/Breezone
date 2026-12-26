@@ -352,6 +352,7 @@ pub struct Charted {
 pub async fn charted(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Charted>>> {
     let access = Access::of(&state.db, &user).await?;
     let since = db::now() - 3 * 86_400;
+    let seen: std::collections::HashSet<i64> = devices::for_user(devices::list(&state).await?, &access).into_iter().map(|d| d.id).collect();
     let devices = db::list_devices(&state.db).await?;
     let mut by_device: BTreeMap<i64, Vec<String>> = BTreeMap::new();
     for (id, field) in db::charted_fields(&state.db, since).await? {
@@ -367,13 +368,7 @@ pub async fn charted(State(state): State<AppState>, user: AuthUser) -> ApiResult
             by_device.entry(d.id).or_default().extend(fields.into_iter().filter(|(_, has)| *has).map(|(f, _)| f.to_string()));
         }
     }
-    Ok(Json(
-        by_device
-            .into_iter()
-            .filter(|(id, fields)| !fields.is_empty() && devices.iter().find(|d| d.id == *id).is_some_and(|d| d.installation_id.is_none_or(|i| access.can_view(i))))
-            .map(|(device_id, fields)| Charted { device_id, fields })
-            .collect(),
-    ))
+    Ok(Json(by_device.into_iter().filter(|(id, fields)| !fields.is_empty() && seen.contains(id)).map(|(device_id, fields)| Charted { device_id, fields }).collect()))
 }
 
 #[derive(Serialize)]
@@ -396,13 +391,9 @@ const LONGEST: i64 = 5 * 366 * 86_400;
 /// The history of a device: every number of its state, over the last hours or a given period.
 pub async fn device_history(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<HistoryQuery>) -> ApiResult<Json<HistoryView>> {
     let device = db::device_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("device"))?;
-    if let Some(inst) = device.installation_id {
-        Access::of(&state.db, &user).await?.view(inst)?;
-    } else {
-        let view = devices::get(&state, id).await?.ok_or_else(|| ApiError::not_found("device"))?;
-        if !Access::of(&state.db, &user).await?.can_view_module(&devices::module_device(&view)) {
-            return Err(ApiError::not_found("device"));
-        }
+    let view = devices::get(&state, id).await?.ok_or_else(|| ApiError::not_found("device"))?;
+    if !Access::of(&state.db, &user).await?.can_view_module(&devices::module_device(&view)) {
+        return Err(ApiError::not_found("device"));
     }
     let (from, until, bucket) = match (q.from, q.until) {
         (Some(from), Some(until)) => {

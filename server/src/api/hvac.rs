@@ -335,7 +335,7 @@ pub(super) async fn zone_history(
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
     Query(q): Query<HistoryQuery>,
 ) -> ApiResult<Json<Vec<Reading>>> {
-    Access::of(&state.db, &user).await?.view(id)?;
+    Access::of(&state.db, &user).await?.view_zone(id, system_id, zone_id)?;
     let hours = q.hours.clamp(1, 24 * 366 * 5);
     let since = db::now() - hours * 3600;
     // Beyond a month: a point per day (the detail is kept a few weeks only).
@@ -353,7 +353,7 @@ pub(super) struct ZoneRange {
 
 /// How far back the history of a zone goes.
 pub(super) async fn zone_range(State(state): State<AppState>, user: AuthUser, Path((id, system_id, zone_id)): Path<(i64, i64, i64)>) -> ApiResult<Json<ZoneRange>> {
-    Access::of(&state.db, &user).await?.view(id)?;
+    Access::of(&state.db, &user).await?.view_zone(id, system_id, zone_id)?;
     Ok(Json(ZoneRange { oldest: crate::rollup::zone_oldest(&state.db, id, system_id, zone_id).await? }))
 }
 
@@ -378,13 +378,17 @@ pub(super) struct ZoneTrend {
     pub points: Vec<(i64, f64)>,
 }
 
-/// Room temperature of every zone of an installation, a few points each (zone cards).
+/// Room temperature of the zones of an installation the user sees, a few points each (zone cards).
 pub(super) async fn trends(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<TrendQuery>) -> ApiResult<Json<Vec<ZoneTrend>>> {
-    Access::of(&state.db, &user).await?.view(id)?;
+    let access = Access::of(&state.db, &user).await?;
+    access.view(id)?;
     let span = q.hours.clamp(1, 24 * 7) * 3600;
     let bucket = span / q.points.clamp(6, 200);
     let mut trends: Vec<ZoneTrend> = vec![];
     for p in db::temperature_trends(&state.db, id, db::now() - span, bucket).await? {
+        if !access.can_view_zone(id, p.system_id, p.zone_id) {
+            continue;
+        }
         let point = (p.bucket + bucket / 2, (p.room_temp * 10.0).round() / 10.0);
         match trends.last_mut() {
             Some(t) if t.system_id == p.system_id && t.zone_id == p.zone_id => t.points.push(point),
@@ -411,7 +415,7 @@ pub(super) async fn zone_daily(
     Path((id, system_id, zone_id)): Path<(i64, i64, i64)>,
     Query(q): Query<DailyQuery>,
 ) -> ApiResult<Json<Vec<DayStats>>> {
-    Access::of(&state.db, &user).await?.view(id)?;
+    Access::of(&state.db, &user).await?.view_zone(id, system_id, zone_id)?;
     let days = q.days.clamp(1, 90);
     let tz = state.cfg.timezone;
     let now = db::now();

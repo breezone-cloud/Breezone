@@ -21,7 +21,7 @@ async fn scene_scopes(state: &AppState, rule: &Automation) -> ApiResult<Vec<rout
             out.extend(routines::to_view(&row).actions);
         }
     }
-    Ok(routines::DeviceScopes::load(state).await?.of(&out))
+    Ok(routines::DeviceScopes::load(state).await?.with_members(&out))
 }
 
 /// A user sees a rule when they see every installation and device of a module it reads or drives.
@@ -57,6 +57,10 @@ async fn check_control(state: &AppState, access: &Access, rule: &Automation, ctx
             )));
         }
     }
+    access.control_members(rule.driven_members(ctx).into_iter().map(crate::devices::module_device))?;
+    if rule.beyond_driving() && !access.is_admin() {
+        return Err(ApiError::forbidden("administrators only"));
+    }
     access.control_scopes(&scene_scopes(state, rule).await?)
 }
 
@@ -80,7 +84,12 @@ async fn check_edit(state: &AppState, access: &Access, rule: &Automation, ctx: &
     check_control(state, access, rule, ctx).await?;
     let driven = rule.driven_devices().into_iter().filter_map(|id| ctx.device(id)).map(|d| Scope::Module(crate::devices::module_device(d)));
     let groups = rule.driven_groups().into_iter().map(|g| Scope::Module(group_scope(g)));
-    let scopes: Vec<Scope> = driven.chain(groups).chain(scene_scopes(state, rule).await?).collect();
+    let members = rule.driven_members(ctx).into_iter().map(|d| Scope::Module(crate::devices::module_device(d)));
+    let scopes: Vec<Scope> = driven.chain(groups).chain(members).chain(scene_scopes(state, rule).await?).collect();
+    // A rule that drives nothing (it only notifies) is one of this home.
+    if scopes.is_empty() {
+        return access.edit_home_routines();
+    }
     access.edit_routine(&scopes)
 }
 

@@ -605,11 +605,15 @@ async fn a_browser_that_plays_is_driven_from_itself_only() {
     ws.send(Message::Text(json!({"type":"auth","token":token}).to_string().into())).await.unwrap();
     assert_eq!(next_json(&mut ws).await["type"], "hello");
     ws.send(Message::Text(json!({"type":"player","id":"browser-of-the-test","name":"Navigateur · Mac","streams":2}).to_string().into())).await.unwrap();
+    // The covers it tells: an address of the network is not one Breezone would fetch for it.
+    let state =
+        json!({"title":"Told","art":"http://192.168.1.50/relay/0?turn=on","favorite_arts":["http://192.168.1.51/snapshot.jpg"],"stream_states":[{"art":"http://10.0.0.4/x"}]});
+    ws.send(Message::Text(json!({"type":"player_state","id":"browser-of-the-test","state":state}).to_string().into())).await.unwrap();
 
     let browser = tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let (_, devices) = env.call("GET", "/api/devices", Some(&token), None).await;
-            if let Some(d) = devices.as_array().unwrap().iter().find(|d| d["source"] == "breezone.player") {
+            if let Some(d) = devices.as_array().unwrap().iter().find(|d| d["source"] == "breezone.player" && d["state"]["title"] == "Told") {
                 return d.clone();
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -617,6 +621,8 @@ async fn a_browser_that_plays_is_driven_from_itself_only() {
     })
     .await
     .expect("the browser offered itself");
+    let told = browser["state"].to_string();
+    assert!(!told.contains("/media/relay/") && !told.contains("192.168.1.5"), "{told}");
     let (s, v) =
         env.call("POST", &format!("/api/devices/{}/actions", browser["id"]), Some(&token), Some(json!({"trait":"media.player","action":"set","params":{"playing":true}}))).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "another screen does not drive it: {v}");

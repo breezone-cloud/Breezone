@@ -356,6 +356,24 @@ impl Access {
         })
     }
 
+    /// The same for what drives no device: the right to change the routines of this home.
+    pub fn edit_home_routines(&self) -> ApiResult<()> {
+        Self::allowed(self.changes_routines(LOCAL_HOME), "vous n'avez pas le droit de modifier les routines")
+    }
+
+    /// Driving a group drives each of its devices: none may be hidden from the user, read-only, or
+    /// of another home they do not drive.
+    pub fn control_members(&self, mut members: impl Iterator<Item = ModuleDevice>) -> ApiResult<()> {
+        if members.all(|d| self.can_control_module(&d)) {
+            return Ok(());
+        }
+        Err(ApiError::forbidden(crate::text!(
+            "ce groupe comprend un appareil que vous ne pilotez pas",
+            "this group has a device you do not control",
+            "este grupo incluye un dispositivo que usted no controla"
+        )))
+    }
+
     /// Creating, changing or deleting an Airzone schedule of an installation (control is checked
     /// by the caller).
     pub fn edit_schedules(&self, installation_id: i64) -> ApiResult<()> {

@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 /// scene drives (`None` for the zones, checked by installation).
 async fn scopes(state: &AppState, target: &Target, devices: &DeviceScopes) -> ApiResult<Option<Vec<Scope>>> {
     Ok(match target {
-        Target::Device(c) => Some(vec![devices.device(c.device_id)]),
+        Target::Device(c) => Some(vec![devices.command(c)]),
         Target::Scene { routine_id } => Some(match db::routine_by_id(&state.db, *routine_id).await? {
             Some(row) => devices.of(&routines::to_view(&row).actions),
             None => vec![Scope::Gone],
@@ -38,8 +38,13 @@ fn group(target: &Target) -> Option<crate::access::ModuleDevice> {
 }
 
 async fn control(state: &AppState, access: &Access, target: &Target) -> ApiResult<()> {
-    if let Some(g) = group(target) {
-        return access.control_module(&g);
+    if let (Some(scope), Target::Devices(g)) = (group(target), target) {
+        access.control_module(&scope)?;
+        if crate::devices::beyond_driving(&g.trait_name, &g.action, &g.params) && !access.is_admin() {
+            return Err(ApiError::forbidden("administrators only"));
+        }
+        let ctx = crate::automations::Context::load(state).await?;
+        return access.control_members(g.members(&ctx).into_iter().map(crate::devices::module_device));
     }
     if !on_devices(target) {
         return access.control_target(target);

@@ -521,6 +521,16 @@ impl NodeClient {
 
     async fn decode<T: serde::de::DeserializeOwned>(resp: reqwest::Response) -> Result<T, NodeError> {
         let status = resp.status();
+        if status.is_redirection() {
+            return Err(NodeError::Rejected {
+                status: status.as_u16(),
+                message: crate::text!(
+                    "cette adresse renvoie vers une autre : indiquez l'adresse finale du serveur",
+                    "this address redirects to another one: give the final address of the server",
+                    "esta dirección redirige a otra: indique la dirección final del servidor"
+                ),
+            });
+        }
         if !status.is_success() {
             let body: serde_json::Value = resp.json().await.unwrap_or_default();
             // The route does not exist there (the router's own 404): an older node.

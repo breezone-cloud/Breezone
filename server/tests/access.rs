@@ -168,6 +168,23 @@ async fn users_only_see_and_drive_the_installations_given_to_them() {
     assert!(!shown.contains(&(home, 1, 2)) && shown.contains(&(home, 1, 1)) && shown.contains(&(office, 1, 1)), "{shown:?}");
     let (s, _) = user.call(Method::PATCH, &format!("/api/installations/{home}/zones/1/2"), Some(json!({"on": false}))).await;
     assert_eq!(s, StatusCode::NOT_FOUND);
+    // Nor its history, wherever it is read.
+    let seen = zone_device(&admin, home, 1, 1).await;
+    for (zone, device, expected) in [(1, seen, StatusCode::OK), (2, hidden, StatusCode::NOT_FOUND)] {
+        let zone = format!("/api/installations/{home}/zones/1/{zone}");
+        for path in
+            [format!("{zone}/history"), format!("{zone}/history?hours=43800"), format!("{zone}/history/range"), format!("{zone}/daily"), format!("/api/devices/{device}/history")]
+        {
+            assert_eq!(user.call(Method::GET, &path, None).await.0, expected, "{path}");
+        }
+    }
+    let trends = format!("/api/installations/{home}/trends");
+    let zones_of = |v: &Value| v.as_array().unwrap().iter().map(|t| t["zone_id"].as_i64().unwrap()).collect::<Vec<_>>();
+    let (all, his) = (zones_of(&admin.call(Method::GET, &trends, None).await.1), zones_of(&user.call(Method::GET, &trends, None).await.1));
+    assert!(all.contains(&2) && !his.contains(&2) && his.contains(&1), "{all:?} / {his:?}");
+    let (s, charted) = user.call(Method::GET, "/api/devices/charted", None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(charted.as_array().unwrap().iter().all(|c| c["device_id"] != hidden), "{charted}");
     let (s, _) =
         user.call(Method::POST, "/api/timers", Some(json!({"delay_minutes": 60, "target": {"kind":"installation","installation_id": home}, "command": {"on": false}}))).await;
     assert_eq!(s, StatusCode::FORBIDDEN, "not every zone of the installation");

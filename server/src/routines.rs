@@ -9,6 +9,7 @@
 use crate::comfort::ComfortCommand;
 use crate::commands::DeviceCommand;
 use crate::db::{self, RoutineRow};
+use crate::devices::DeviceView;
 use crate::error::{ApiError, ApiResult};
 use crate::hub::{Hub, ZoneCommand};
 use crate::i18n::Text;
@@ -90,11 +91,29 @@ pub enum Scope {
 }
 
 /// Where each device is, as an access to it is judged: its room and its type.
-pub struct DeviceScopes(HashMap<i64, Scope>);
+#[derive(Default)]
+pub struct DeviceScopes {
+    devices: HashMap<i64, Scope>,
+    /// What a comfort profile drives (the zones and the heaters of this home).
+    comfort: Vec<crate::access::ModuleDevice>,
+}
 
 impl DeviceScopes {
     pub async fn load(state: &crate::AppState) -> crate::error::ApiResult<Self> {
-        Ok(Self(crate::devices::list(state).await?.iter().map(|d| (d.id, Scope::Module(crate::devices::module_device(d)))).collect()))
+        let list = crate::devices::list(state).await?;
+        let elsewhere: Vec<i64> = state.hub.snapshot().await.iter().filter(|i| i.node.is_some()).map(|i| i.id).collect();
+        let comfort = list.iter().filter(|d| crate::comfort::drives(d, |i| elsewhere.contains(&i))).map(crate::devices::module_device).collect();
+        Ok(Self { devices: list.iter().map(|d| (d.id, Scope::Module(crate::devices::module_device(d)))).collect(), comfort })
+    }
+
+    /// What these actions drive, each device a comfort profile sets included: to write them.
+    pub fn with_members(&self, actions: &[RoutineAction]) -> Vec<Scope> {
+        let rooms = actions.iter().filter_map(|a| match a {
+            RoutineAction::Comfort(c) => Some(c.comfort.room_id),
+            _ => None,
+        });
+        let members = rooms.flat_map(|room| self.comfort.iter().filter(move |d| room.is_none_or(|r| d.room_id == Some(r)))).map(|d| Scope::Module(*d));
+        self.of(actions).into_iter().chain(members).collect()
     }
 
     pub fn of(&self, actions: &[RoutineAction]) -> Vec<Scope> {
@@ -102,18 +121,26 @@ impl DeviceScopes {
             .iter()
             .map(|a| match a {
                 RoutineAction::Zone(z) => Scope::Zone(z.installation_id, z.system_id, z.zone_id),
-                RoutineAction::Device(d) => self.device(d.command.device_id),
+                RoutineAction::Device(d) => self.command(&d.command),
                 RoutineAction::Comfort(c) => Scope::Module(crate::access::ModuleDevice { id: 0, room_id: c.comfort.room_id, kind: "climate" }),
             })
             .collect()
     }
 
     pub fn empty() -> Self {
-        Self(HashMap::new())
+        Self::default()
     }
 
     pub fn device(&self, id: i64) -> Scope {
-        self.0.get(&id).copied().unwrap_or(Scope::Gone)
+        self.devices.get(&id).copied().unwrap_or(Scope::Gone)
+    }
+
+    /// The device of an action; one for administrators only is judged as a device no longer there.
+    pub fn command(&self, c: &DeviceCommand) -> Scope {
+        if crate::devices::beyond_driving(&c.trait_name, &c.action, &c.params) {
+            return Scope::Gone;
+        }
+        self.device(c.device_id)
     }
 }
 
@@ -223,8 +250,9 @@ pub async fn run_actions(hub: &Hub, actions: &[Action], actor: &str) -> Vec<Acti
     results
 }
 
-/// Runs a routine now. Returns the per-action results.
-pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> ApiResult<Vec<ActionResult>> {
+/// Runs a routine now. Returns the per-action results. A comfort profile only reaches the devices
+/// `allowed` lets through (the caller checked what the other actions name).
+pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str, allowed: impl Fn(&DeviceView) -> bool) -> ApiResult<Vec<ActionResult>> {
     let (hub, db) = (&state.hub, &state.db);
     let all: Vec<RoutineAction> = serde_json::from_str(&row.actions).map_err(|e| ApiError::internal(e.to_string()))?;
     let installation = installation_of(&all);
@@ -236,7 +264,7 @@ pub async fn run_routine(state: &AppState, row: &RoutineRow, actor: &str) -> Api
             RoutineAction::Zone(z) => hub.control(z.installation_id, z.system_id, z.zone_id, &z.command, &who).await.map(|_| ()),
             RoutineAction::Device(d) => d.command.run_unless_kept(state, &who).await,
             RoutineAction::Comfort(c) => {
-                match crate::comfort::run(state, c.comfort, &who, |_| true).await {
+                match crate::comfort::run(state, c.comfort, &who, &allowed).await {
                     Ok(done) => results.extend(done.into_iter().map(|(_, r)| ActionResult::of(r))),
                     Err(e) => results.push(ActionResult::of(Err(e))),
                 }
@@ -350,7 +378,7 @@ mod tests {
     fn a_device_of_a_module_needs_the_right_to_drive_it() {
         let lamp = crate::access::ModuleDevice { id: 7, room_id: Some(2), kind: "light" };
         let zone_device = crate::access::ModuleDevice { id: 8, room_id: None, kind: "climate" };
-        let scopes = DeviceScopes(HashMap::from([(7, Scope::Module(lamp)), (8, Scope::Module(zone_device))]));
+        let scopes = DeviceScopes { devices: HashMap::from([(7, Scope::Module(lamp)), (8, Scope::Module(zone_device))]), comfort: vec![zone_device] };
         let device = |id| {
             RoutineAction::Device(DeviceAction {
                 command: DeviceCommand { device_id: id, trait_name: "light".into(), action: "set".into(), params: Map::new(), for_ms: None, then: None },
@@ -358,5 +386,12 @@ mod tests {
             })
         };
         assert_eq!(scopes.of(&[zone(None), device(7), device(8), device(99)]), vec![Scope::Zone(1, 1, 1), Scope::Module(lamp), Scope::Module(zone_device), Scope::Gone]);
+        // A comfort profile: its devices one by one to write the scene, those of its room only.
+        let comfort = |room: Option<i64>| serde_json::from_value::<RoutineAction>(json!({"comfort": {"profile_id": 1, "room_id": room}})).unwrap();
+        assert_eq!(scopes.with_members(&[comfort(None)]).len(), 2);
+        assert_eq!(scopes.with_members(&[comfort(Some(5))]).len(), 1);
+        // Adding or removing a device of the network: administrators, whatever the grant.
+        let mesh = DeviceCommand { device_id: 7, trait_name: "network.mesh".into(), action: "remove".into(), params: Map::new(), for_ms: None, then: None };
+        assert_eq!(scopes.command(&mesh), Scope::Gone);
     }
 }

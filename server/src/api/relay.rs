@@ -63,6 +63,31 @@ fn name_of(url: &reqwest::Url) -> String {
     }
 }
 
+/// An address `link` would sign: only what Breezone or its modules found may hold one, never what a
+/// user, a browser or another server tells (they would have this server fetch it).
+pub fn on_the_network(url: &str) -> bool {
+    reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "http" && u.host_str().is_some_and(local_host))
+}
+
+/// Takes out of the state of a device the covers on the local network `known` does not know.
+pub fn drop_covers(state: &mut serde_json::Map<String, Value>, known: impl Fn(&str) -> bool) {
+    let foreign = |v: &Value| v.as_str().is_some_and(|u| on_the_network(u) && !known(u));
+    if state.get("art").is_some_and(foreign) {
+        state.remove("art");
+    }
+    if let Some(Value::Array(list)) = state.get_mut("favorite_arts") {
+        // Beside each favourite: "" without a cover.
+        list.iter_mut().filter(|v| foreign(v)).for_each(|v| *v = Value::from(""));
+    }
+    if let Some(Value::Array(streams)) = state.get_mut("stream_states") {
+        for s in streams.iter_mut().filter_map(Value::as_object_mut) {
+            if s.get("art").is_some_and(foreign) {
+                s.remove("art");
+            }
+        }
+    }
+}
+
 /// The relayed link of `url` at `now`, when it is an address of the local network over http.
 pub fn link(key: &[u8; 32], url: &str, now: i64) -> Option<String> {
     let parsed = reqwest::Url::parse(url).ok()?;

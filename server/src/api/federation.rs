@@ -997,6 +997,17 @@ fn client_address(headers: &HeaderMap) -> Option<String> {
     get("cf-connecting-ip").or_else(|| get("x-forwarded-for").and_then(|v| v.split(',').next()).map(str::trim)).or_else(|| get("x-real-ip")).map(|v| v.chars().take(64).collect())
 }
 
+/// Leaves out the zones of the rooms the share does not give.
+fn keep_rooms(scope: &Scope, all: &[crate::devices::DeviceView], inst: &mut FedInstallation) {
+    if scope.rooms.is_none() {
+        return;
+    }
+    let (id, zone_rooms) = (inst.id, node_devices::zone_rooms(all));
+    inst.zones.retain(|z| scope.in_rooms(zone_rooms.get(&(id, z.system_id, z.zone_id)).copied().flatten()));
+    let kept: Vec<(i64, i64)> = inst.zones.iter().map(|z| (z.system_id, z.zone_id)).collect();
+    inst.meta.retain(|m| kept.contains(&(m.system_id, m.zone_id)));
+}
+
 async fn fed_snapshot(state: &AppState, auth: &ShareAuth) -> ApiResult<FedSnapshot> {
     let me = federation::identity(&state.db).await?;
     let mut installations = state.hub.federated(&auth.installation_ids).await;
@@ -1004,15 +1015,7 @@ async fn fed_snapshot(state: &AppState, auth: &ShareAuth) -> ApiResult<FedSnapsh
     if !auth.scope.legacy {
         let all = crate::devices::list(state).await?;
         // Limited to some rooms: the zones of the other rooms are left out too.
-        if auth.scope.rooms.is_some() {
-            let zone_rooms = node_devices::zone_rooms(&all);
-            for inst in &mut installations {
-                let id = inst.id;
-                inst.zones.retain(|z| auth.scope.in_rooms(zone_rooms.get(&(id, z.system_id, z.zone_id)).copied().flatten()));
-                let kept: Vec<(i64, i64)> = inst.zones.iter().map(|z| (z.system_id, z.zone_id)).collect();
-                inst.meta.retain(|m| kept.contains(&(m.system_id, m.zone_id)));
-            }
-        }
+        installations.iter_mut().for_each(|inst| keep_rooms(&auth.scope, &all, inst));
         devices = node_devices::shared_devices(&auth.scope, &all);
         rooms = db::list_rooms(&state.db)
             .await?
@@ -1177,8 +1180,8 @@ pub(super) async fn control(State(state): State<AppState>, Path((id, system_id, 
     if auth.scope.permission("climate") != Some("control") {
         return Err(ApiError::forbidden("ce partage est en lecture seule"));
     }
+    let all = if auth.scope.rooms.is_some() { crate::devices::list(&state).await? } else { vec![] };
     if auth.scope.rooms.is_some() {
-        let all = crate::devices::list(&state).await?;
         let room = node_devices::zone_rooms(&all).get(&(id, system_id, zone_id)).copied().flatten();
         if !auth.scope.in_rooms(room) {
             return Err(ApiError::not_found("zone non partagée"));
@@ -1187,7 +1190,9 @@ pub(super) async fn control(State(state): State<AppState>, Path((id, system_id, 
     db::touch_share(&state.db, auth.share.id, None, None, auth.address.as_deref()).await?;
     let actor = actor_of(&auth);
     state.hub.control(id, system_id, zone_id, &cmd, &actor).await?;
-    state.hub.federated(&[id]).await.into_iter().next().map(Json).ok_or_else(|| ApiError::not_found("installation non partagée"))
+    let mut inst = state.hub.federated(&[id]).await.into_iter().next().ok_or_else(|| ApiError::not_found("installation non partagée"))?;
+    keep_rooms(&auth.scope, &all, &mut inst);
+    Ok(Json(inst))
 }
 
 /// Another node changes the Airzone schedules of an installation this node shares (with control):
@@ -1200,6 +1205,14 @@ pub(super) async fn schedule(State(state): State<AppState>, Path(id): Path<i64>,
     }
     if auth.scope.permission("climate") != Some("control") {
         return Err(ApiError::forbidden("ce partage est en lecture seule"));
+    }
+    // The schedules are those of the whole installation, as for a user of this server.
+    if auth.scope.rooms.is_some() {
+        return Err(ApiError::forbidden(crate::text!(
+            "ce partage est limité à certaines pièces : les programmations se changent sur le serveur qui partage",
+            "this share is limited to some rooms: the schedules are changed on the server that shares",
+            "este uso compartido se limita a algunas estancias: las programaciones se cambian en el servidor que comparte"
+        )));
     }
     let inst = db::installation_by_id(&state.db, id).await?.ok_or_else(|| ApiError::not_found("installation non partagée"))?;
     let cloud_id = inst.cloud_id.ok_or_else(|| {
@@ -1230,12 +1243,23 @@ fn actor_of(auth: &ShareAuth) -> String {
 /// Another node drives a device of a part this node shares with control: checked like an action
 /// of this server, then applied.
 pub(super) async fn act(State(state): State<AppState>, Path(id): Path<i64>, auth: ShareAuth) -> ApiResult<Json<serde_json::Value>> {
-    let input: crate::devices::ActionInput =
+    let mut input: crate::devices::ActionInput =
         serde_json::from_slice(&auth.body).map_err(|e| ApiError::bad_request(crate::text!("action invalide : {0}", "invalid action: {0}", "acción no válida: {0}", e)))?;
     let all = crate::devices::list(&state).await?;
     let shared = node_devices::shared_devices(&auth.scope, &all).into_iter().find(|d| d.id == id).ok_or_else(|| ApiError::not_found("appareil non partagé"))?;
     if !shared.control {
         return Err(ApiError::forbidden("ce partage est en lecture seule pour cet appareil"));
+    }
+    // A cover on the other server's network is not fetched from this one: the music plays without it.
+    if input.params.get("art").and_then(serde_json::Value::as_str).is_some_and(super::relay::on_the_network) {
+        input.params.remove("art");
+    }
+    if crate::devices::beyond_driving(&input.trait_name, &input.action, &input.params) {
+        return Err(ApiError::forbidden(crate::text!(
+            "réservé aux administrateurs du serveur qui partage",
+            "for the administrators of the server that shares",
+            "reservado a los administradores del servidor que comparte"
+        )));
     }
     db::touch_share(&state.db, auth.share.id, None, None, auth.address.as_deref()).await?;
     crate::devices::act(&state, id, &input, &actor_of(&auth)).await?;

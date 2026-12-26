@@ -158,8 +158,13 @@ impl ServerCertVerifier for Recorder {
     }
 }
 
+/// No redirection: a node must not send this server to an address of its network.
 fn builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder().connect_timeout(Duration::from_secs(4)).timeout(Duration::from_secs(10)).user_agent(concat!("Breezone/", env!("CARGO_PKG_VERSION")))
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(10))
+        .user_agent(concat!("Breezone/", env!("CARGO_PKG_VERSION")))
 }
 
 fn custom_tls(verifier: Arc<dyn ServerCertVerifier>) -> Option<rustls::ClientConfig> {
@@ -213,6 +218,18 @@ mod tests {
         let fp = format!("{}AB", "AB:".repeat(31));
         assert_eq!(normalize_fingerprint(&fp), Some("ab".repeat(32)));
         assert_eq!(normalize_fingerprint("abc"), None);
+    }
+
+    #[tokio::test]
+    async fn a_node_does_not_send_this_server_elsewhere() {
+        use axum::{http::StatusCode, response::Redirect, routing::get, Router};
+        let router = Router::new().route("/api", get(|| async { Redirect::temporary("/inside") })).route("/inside", get(|| async { "reached" }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/api", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        for pinned in [None, Some("ab".repeat(32))] {
+            assert_eq!(node_http_client(pinned.as_deref()).get(&url).send().await.unwrap().status(), StatusCode::TEMPORARY_REDIRECT);
+        }
     }
 
     #[test]

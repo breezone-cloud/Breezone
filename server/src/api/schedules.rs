@@ -12,10 +12,16 @@ use axum::extract::{Path, State};
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-/// Only the schedules of the installations the user can see.
+/// Only the schedules of the zones the user can see, without the others they drive (one with no
+/// zone, for the hot water: who sees the installation).
 pub(super) fn visible(mut list: SchedulesState, access: &Access) -> SchedulesState {
     if !access.is_admin() {
-        list.schedules.retain(|s| s.installation_id.is_some_and(|id| access.can_view(id)));
+        list.schedules.retain_mut(|s| {
+            let Some(id) = s.installation_id.filter(|id| access.can_view(*id)) else { return false };
+            let whole = s.zones.is_empty();
+            s.zones.retain(|z| access.can_view_zone(id, z.system_id, z.zone_id));
+            whole || !s.zones.is_empty()
+        });
     }
     list
 }

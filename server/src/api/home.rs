@@ -321,8 +321,7 @@ pub async fn act(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
         return Err(ApiError::forbidden("un lecteur local ne se pilote que depuis son appareil"));
     }
     devices::check_action(&view, &input)?;
-    // Adding or removing devices of a network is more than driving them.
-    if input.trait_name == "network.mesh" && !access.is_admin() {
+    if devices::beyond_driving(&input.trait_name, &input.action, &input.params) && !access.is_admin() {
         return Err(ApiError::forbidden("administrators only"));
     }
     // Given to the user by itself, its room, its part or its whole home (a zone too).

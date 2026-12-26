@@ -359,6 +359,44 @@ async fn the_climate_part_gives_every_installation_of_the_node() {
     assert_eq!(remote().await, 0);
     sites.home.call(Method::PUT, &path, Some(json!({"hidden_parts":[]}))).await;
     assert_eq!(remote().await, 1);
+
+    // Limited to a room: its zone only, the answer to a command included, and no schedule (they
+    // are those of the whole installation).
+    let zone = sites.office.devices().await.into_iter().find(|d| d["reference"] == json!({"system_id": 1, "zone_id": 1})).unwrap();
+    sites.office.call(Method::PUT, &format!("/api/devices/{}", zone["id"]), Some(json!({"room_id": sites.office_room}))).await;
+    let share = json!({"label":"Maison","parts":[{"part":"climate","permission":"control"}],"rooms":[sites.office_room]});
+    assert_eq!(sites.office.call(Method::PUT, &format!("/api/shares/{}", sites.share_id), Some(share)).await.0, StatusCode::OK);
+    sites.sync().await;
+    let zones = async || {
+        let (_, status) = sites.home.call(Method::GET, "/api/status", None).await;
+        let inst = status.as_array().unwrap().iter().find(|i| i["access"] == "node").unwrap().clone();
+        (inst["id"].as_i64().unwrap(), inst["zones"].as_array().unwrap().iter().map(|z| z["zone_id"].as_i64().unwrap()).collect::<Vec<_>>())
+    };
+    let (id, shown) = zones().await;
+    assert_eq!(shown, [1]);
+    let (s, v) = sites.home.call(Method::PATCH, &format!("/api/installations/{id}/zones/1/1"), Some(json!({"on": true}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(zones().await.1, [1], "nothing more after a command");
+    let op = json!({"op":"create","input":{"name":"Nuit","days":[1],"time":"03:00","zones":[{"system_id":1,"zone_id":2}],"action":{"on":true}}});
+    let refused = sites.home.state.hub.schedule_remote(sites.node_id, inst["id"].as_i64().unwrap(), &serde_json::from_value(op).unwrap(), "admin").await.unwrap_err();
+    assert!(refused.message.en.contains("limited to some rooms"), "{}", refused.message.en);
+}
+
+#[tokio::test]
+async fn a_group_of_a_user_does_not_reach_another_home() {
+    let sites = Sites::new("group", json!([{"part":"other","permission":"control"}])).await;
+    let timer = json!({"delay_minutes": 1, "target": {"kind": "devices", "device_type": "switch", "trait": "switch.relay", "action": "set", "params": {"on": true}}});
+    let grant = |home: i64| json!({"home": home, "scope": "all", "permission": "control"});
+    let mut status = vec![];
+    for (name, grants) in [("lea", json!([grant(0)])), ("tom", json!([grant(0), grant(sites.node_id)]))] {
+        let (s, v) = sites.home.call(Method::POST, "/api/users", Some(json!({"username": name, "password": "motdepasse1", "role": "user", "grants": grants}))).await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+        let login = sites.home.http.post(format!("{}/api/auth/login", sites.home.base)).json(&json!({"username": name, "password": "motdepasse1"}));
+        let v: Value = login.send().await.unwrap().json().await.unwrap();
+        let resp = sites.home.http.post(format!("{}/api/timers", sites.home.base)).bearer_auth(v["access_token"].as_str().unwrap()).json(&timer).send().await.unwrap();
+        status.push(resp.status());
+    }
+    assert_eq!(status, [StatusCode::FORBIDDEN, StatusCode::CREATED]);
 }
 
 #[tokio::test]
