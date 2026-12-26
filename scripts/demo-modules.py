@@ -3,7 +3,7 @@
 screenshots: one module of each kind, its devices named, placed in rooms, the energy measures
 given their role. Run it once, on a development server only:
 
-    ./scripts/dev.sh --modules        # does it for you
+    ./scripts/run.sh --modules        # does it for you
     python3 scripts/demo-modules.py http://localhost:8427 admin motdepasse1 [first port, 3100] [database]
 
 With the database (data/dev/breezone.db), it also writes 30 days of history of the modules.
@@ -85,7 +85,7 @@ for driver, name, config in modules:
     call("POST", "/api/sources", {"driver": driver, "name": name, "config": config})
 if "forecast_solar" not in existing:
     # A service (Settings › Accounts and services): the server asks the fake one
-    # (BREEZONE_FORECAST_SOLAR_URL, set by dev.sh --modules).
+    # (BREEZONE_FORECAST_SOLAR_URL, set by run.sh --modules).
     print("▸ Prévision solaire (forecast_solar)")
     call("PUT", "/api/accounts/forecast_solar", {"kwp": "4,5", "declination": "30", "azimuth": "0"})
 if "hue" not in existing:

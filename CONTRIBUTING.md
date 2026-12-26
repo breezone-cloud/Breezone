@@ -16,11 +16,11 @@ Thanks for your interest! Issues and pull requests are welcome, in English or Fr
 Requirements: Rust (stable), Node 24, Docker; for the app, JDK 21 and Android SDK (Xcode for iOS).
 
 ```bash
-./scripts/dev.sh                 # fake Airzone + server (cargo) + web UI with hot reload: http://localhost:5173
+./scripts/run.sh                 # fake Airzone + server (cargo) + web UI with hot reload: http://localhost:5173
 ./scripts/run-local.sh --demo    # the Docker image built from the sources, with a fake Airzone
 ```
 
-`scripts/dev.sh` options (they combine):
+`scripts/run.sh` options (they combine):
 
 | Option | What it does |
 |---|---|
@@ -28,11 +28,11 @@ Requirements: Rust (stable), Node 24, Docker; for the app, JDK 21 and Android SD
 | `--real` | No fake Airzone: the real WebServers and the real network, with the settings of `.env` (`BREEZONE_*`) |
 | `--reset` | Starts from an empty database (deletes the data folder first) |
 | `--modules` | With the fake Airzone: one fake device of each kind (Shelly, Hue, Trydan, Renson, Tasmota, ESPHome, Forecast.Solar on :3100-3106) with 30 days of history, added for the admin; turns the weather on |
-| `--radio` | Also the radio containers, as in production: Zigbee2MQTT (web interface on `127.0.0.1:8088`) and Z-Wave in Docker, waiting for Breezone to turn them on (Modules), and the Matter server on `127.0.0.1:5580` (give this address to the Matter source). On Linux, the Matter server and the Thread routes run in containers on the network of the host; on macOS, Docker has no such network, so the Matter server runs with Node (the version of `radio/Dockerfile`, installed once in `data/`) and macOS adds the Thread routes itself (`dev.sh` reports them to Breezone in place of the Thread service). Their data (network keys, Matter fabric) is in `<data folder>/radio`; `--reset` deletes it too. `RADIO_IMAGE=breezone-radio RADIO_VERSION=local` uses an image built from `radio/` |
+| `--radio` | Also the radio containers, as in production: Zigbee2MQTT (web interface on `127.0.0.1:8088`) and Z-Wave in Docker, waiting for Breezone to turn them on (Modules), and the Matter server on `127.0.0.1:5580` (give this address to the Matter source). On Linux, the Matter server and the Thread routes run in containers on the network of the host; on macOS, Docker has no such network, so the Matter server runs with Node (the version of `radio/Dockerfile`, installed once in `data/`) and macOS adds the Thread routes itself (`run.sh` reports them to Breezone in place of the Thread service). Their data (network keys, Matter fabric) is in `<data folder>/radio`; `--reset` deletes it too. `RADIO_IMAGE=breezone-radio RADIO_VERSION=local` uses an image built from `radio/` |
 | `-h`, `--help` | These options |
 
 The modules shipped with Breezone (WebAssembly, the list `SHIPPED_MODULES` of the `Dockerfile`)
-drive the hardware: `dev.sh` always builds them, packs them into `data/dev-modules` and installs
+drive the hardware: `run.sh` always builds them, packs them into `data/dev-modules` and installs
 them at start (`BREEZONE_MODULES_DEV`), as in the image (`--shipped`, from before, is still
 accepted).
 
@@ -41,16 +41,16 @@ accepted).
 | `BREEZONE_DEV_PORT` | Port of the server (8427 by default), e.g. 8091 for the mobile E2E test |
 | `BREEZONE_DEV_DATA` | Another data folder (`data/dev` by default), e.g. `data/screenshots` for screenshots on a fresh home |
 | `BREEZONE_ADMIN_USER`, `BREEZONE_ADMIN_PASSWORD` | The admin created by `--modules` on a new database (`admin` / `motdepasse1` by default) |
-| `BREEZONE_MODULES_DEV` | A folder of `.bzm` being written, installed at each start without a signature (development builds only: a release ignores it); set by `dev.sh` |
-| `BREEZONE_MODULES_LOOPBACK` | `1`: the modules may reach this machine, where the fake devices answer (development builds only); set by `dev.sh` with the fake Airzone |
+| `BREEZONE_MODULES_DEV` | A folder of `.bzm` being written, installed at each start without a signature (development builds only: a release ignores it); set by `run.sh` |
+| `BREEZONE_MODULES_LOOPBACK` | `1`: the modules may reach this machine, where the fake devices answer (development builds only); set by `run.sh` with the fake Airzone |
 | `ZIGBEE_HTTP_PORT` | With `--radio`: the port of Zigbee2MQTT on this machine (8088 by default) |
 | `BREEZONE_WEATHER` | `1` to read the weather (off by default in development) |
 
 On a Mac, `swift scripts/bluetooth-relay.swift` makes its Bluetooth a relay for the `bluetooth` module
 (address `127.0.0.1:6053`; `--sample` adds three invented sensors).
 
-Examples: `./scripts/dev.sh --real` tries the shipped modules with your own hardware;
-`BREEZONE_DEV_DATA=data/screenshots ./scripts/dev.sh --reset --modules` gives a fresh
+Examples: `./scripts/run.sh --real` tries the shipped modules with your own hardware;
+`BREEZONE_DEV_DATA=data/screenshots ./scripts/run.sh --reset --modules` gives a fresh
 demonstration home.
 
 The fake WebServer (`cargo run --bin mock-airzone`) implements the Airzone local API

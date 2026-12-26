@@ -110,6 +110,7 @@ Step by step: [Docker](docs/installation/docker.md) ·
 [Synology](docs/installation/synology.md) (in French) ·
 [Proxmox](docs/installation/proxmox.md) ·
 [Linux without Docker](docs/installation/linux.md) ·
+[Mac](docs/installation/mac.md) ·
 [access from outside, updates, backup, settings](docs/installation/README.md)
 
 ## Supported devices

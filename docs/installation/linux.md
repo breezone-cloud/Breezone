@@ -15,8 +15,8 @@ any network setting.
 - `curl`, `tar`, `openssl`, and the usual `ca-certificates` and `tzdata` packages (already there on
   most systems).
 
-macOS and Windows have no archive: use [Docker Desktop](docker.md), or build Breezone from its
-sources ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
+On a Mac, follow [Installing Breezone on a Mac](mac.md). Windows has no archive: use
+[Docker Desktop](docker.md), or build Breezone from its sources ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
 ## 2. Download and check the archive
 

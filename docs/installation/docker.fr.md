@@ -90,7 +90,7 @@ plutôt le port, et donnez à Breezone le réseau à parcourir :
 
 La recherche réseau marche alors par adresse, mais les appareils trouvés par mDNS (HomeKit,
 certaines enceintes et télévisions) restent hors de portée : ajoutez-les par leur adresse, ou
-préférez une machine Linux.
+préférez une machine Linux. Sur un Mac, voir [Installer Breezone sur Mac](mac.fr.md).
 
 ## 5. Mises à jour
 

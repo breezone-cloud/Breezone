@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Development without Docker: fake Airzone + Breezone server (cargo) + web UI (Vite, hot reload).
+# Breezone without Docker, from the sources (development, and Macs: docs/installation/mac.md): fake Airzone + Breezone server (cargo) + web UI (Vite, hot reload).
 #
-#   ./scripts/dev.sh            # http://localhost:5173 (Vite) → proxies /api to :8427
-#   ./scripts/dev.sh --reset    # start from an empty database (data/dev)
-#   ./scripts/dev.sh --real     # no fake Airzone: use BREEZONE_* from .env (real WebServers)
-#   ./scripts/dev.sh --modules  # also one fake module of each kind (lights, shutters, energy…), added
+#   ./scripts/run.sh            # http://localhost:5173 (Vite) → proxies /api to :8427
+#   ./scripts/run.sh --reset    # start from an empty database (data/dev)
+#   ./scripts/run.sh --real     # no fake Airzone: use BREEZONE_* from .env (real WebServers)
+#   ./scripts/run.sh --modules  # also one fake module of each kind (lights, shutters, energy…), added
 #                               # for the admin (BREEZONE_ADMIN_USER / _PASSWORD, admin / motdepasse1)
-#   ./scripts/dev.sh --radio    # also the radio containers (Docker): Zigbee2MQTT on :8088-8091 (one per network) and Z-Wave,
+#   ./scripts/run.sh --radio    # also the radio containers (Docker): Zigbee2MQTT on :8088-8091 (one per network) and Z-Wave,
 #                               # turned on from Breezone as in production, and the Matter server on
 #                               # :5580 (natively with Node on macOS, where Docker has no network of the host)
 #   (the modules shipped with Breezone, which drive the hardware, are always built and packed into
 #   data/dev-modules, as in the image; `--shipped` is still accepted)
-#   BREEZONE_DEV_PORT=8091 ./scripts/dev.sh   # server on another port (e.g. for the mobile E2E test)
-#   BREEZONE_DEV_DATA=data/screenshots ./scripts/dev.sh --reset --modules   # a fresh demonstration home
+#   BREEZONE_DEV_PORT=8091 ./scripts/run.sh   # server on another port (e.g. for the mobile E2E test)
+#   BREEZONE_DEV_DATA=data/screenshots ./scripts/run.sh --reset --modules   # a fresh demonstration home
 
 set -euo pipefail
 

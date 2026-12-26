@@ -15,6 +15,7 @@ of memory.
 | **Synology NAS** | Container Manager, step by step (in French) | [synology.md](synology.md) |
 | **Proxmox VE** | An LXC container without Docker, or a virtual machine | [proxmox.md](proxmox.md) |
 | **Without Docker** | A Linux machine (Debian, Ubuntu, Raspberry Pi OS…), as a systemd service | [linux.md](linux.md) |
+| **Mac** | Docker Desktop to try it, or without Docker with a script | [mac.md](mac.md) |
 | **From the sources** | To develop or try a change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
 Both ways run the same server and keep the same data: you can move from one to the other
@@ -148,7 +149,7 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 | `BREEZONE_SELF_UPDATE` | `true` | Updates installed from the web UI |
 | `BREEZONE_WEATHER` | `true` | Weather, cities and addresses looked up on the internet (Open-Meteo, MeteoAlarm, Met.no, OpenWeather, Géoplateforme, Photon) |
 | `BREEZONE_PUSH_RELAY` | `https://breezone-push.breezone.workers.dev` | Relay of the notifications to the phones, which only sees encrypted messages; `off` to send nothing |
-| `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/dev.sh`; ignored by the releases): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
+| `BREEZONE_MODULES_DEV` | — | **Development builds only** (`cargo run`, `scripts/run.sh`; ignored by the releases): a folder of modules being written, installed at each start without a signature. See [Writing a module](../../modules/README.md) |
 | `BREEZONE_MQTT_PORT` | `1883` | Port of Breezone's own MQTT broker, once turned on (*Settings › Modules*, MQTT) |
 | `BREEZONE_MQTT_HOST_PORT` | `1883` | Published port of the broker (repository's compose file) |
 | `BREEZONE_ZIGBEE_HOST` / `BREEZONE_ZWAVE_MQTT_HOST` | `zigbee:8080` / `breezone` | How Breezone reaches Zigbee, and Z-Wave reaches Breezone's broker, in the radio container; see [MQTT, Zigbee and Z-Wave](#mqtt-zigbee-and-z-wave-alpha) |

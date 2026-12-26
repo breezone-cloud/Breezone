@@ -882,7 +882,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "breezone-module-huawei-solar"
+name = "breezone-module-huawei_solar"
 version = "1.0.0-beta.1"
 dependencies = [
  "breezone-module-modbus",

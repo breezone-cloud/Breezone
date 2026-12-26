@@ -87,7 +87,8 @@ instead, and give Breezone the network to search:
 ```
 
 The network search then works by address, but the devices found by mDNS (HomeKit, some speakers and
-TVs) cannot be reached: add them by their address, or prefer a Linux machine.
+TVs) cannot be reached: add them by their address, or prefer a Linux machine. On a Mac, see
+[Installing Breezone on a Mac](mac.md).
 
 ## 5. Updates
 

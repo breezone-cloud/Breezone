@@ -290,7 +290,7 @@ cargo run --manifest-path ../server/Cargo.toml --bin module-publish -- \
 ```
 
 **In development**, without signing: start a development build of the server with
-`BREEZONE_MODULES_DEV=/tmp/out` (for instance `BREEZONE_MODULES_DEV=/tmp/out ./scripts/dev.sh`):
+`BREEZONE_MODULES_DEV=/tmp/out` (for instance `BREEZONE_MODULES_DEV=/tmp/out ./scripts/run.sh`):
 the packages of that folder are installed at each start, marked « in development, not signed ».
 A release build never reads that folder.
 

@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test"
 
 /* The interface checked in a real Chrome (the one installed: nothing is downloaded), on a
  * Breezone running with its demonstration home:
- *   BREEZONE_DEV_DATA=data/e2e ./scripts/dev.sh --reset --modules
+ *   BREEZONE_DEV_DATA=data/e2e ./scripts/run.sh --reset --modules
  *   npm run test:e2e
  * Shown on screen, unless CI asks for it hidden. */
 export default defineConfig({

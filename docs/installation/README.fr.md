@@ -15,6 +15,7 @@ processeur 64 bits (x86 ou ARM) et quelques centaines de Mo de mémoire.
 | **NAS Synology** | Container Manager, pas à pas | [synology.md](synology.md) |
 | **Proxmox VE** | Un conteneur LXC sans Docker, ou une machine virtuelle | [proxmox.fr.md](proxmox.fr.md) |
 | **Sans Docker** | Une machine Linux (Debian, Ubuntu, Raspberry Pi OS…), en service systemd | [linux.fr.md](linux.fr.md) |
+| **Mac** | Docker Desktop pour essayer, ou sans Docker avec un script | [mac.fr.md](mac.fr.md) |
 | **Depuis les sources** | Pour développer ou essayer une modification | [CONTRIBUTING.md](../../CONTRIBUTING.md) (en anglais) |
 
 Les deux façons font tourner le même serveur et gardent les mêmes données : on passe de l'une à
@@ -153,7 +154,7 @@ chacune.
 | `BREEZONE_SELF_UPDATE` | `true` | Mises à jour installées depuis l'interface |
 | `BREEZONE_WEATHER` | `true` | Météo, villes et adresses consultées sur Internet (Open-Meteo, MeteoAlarm, Met.no, OpenWeather, Géoplateforme, Photon) |
 | `BREEZONE_PUSH_RELAY` | `https://breezone-push.breezone.workers.dev` | Relais des notifications vers les téléphones, qui ne voit que des messages chiffrés ; `off` pour ne rien envoyer |
-| `BREEZONE_MODULES_DEV` | — | **Builds de développement seulement** (`cargo run`, `scripts/dev.sh` ; ignoré par les versions publiées) : un dossier de modules en cours d'écriture, installés à chaque démarrage sans signature. Voir [Écrire un module](../../modules/README.md) |
+| `BREEZONE_MODULES_DEV` | — | **Builds de développement seulement** (`cargo run`, `scripts/run.sh` ; ignoré par les versions publiées) : un dossier de modules en cours d'écriture, installés à chaque démarrage sans signature. Voir [Écrire un module](../../modules/README.md) |
 | `BREEZONE_MQTT_PORT` | `1883` | Port du broker MQTT de Breezone, une fois allumé (*Réglages › Modules*, MQTT) |
 | `BREEZONE_MQTT_HOST_PORT` | `1883` | Port publié du broker (fichier compose du dépôt) |
 | `BREEZONE_ZIGBEE_HOST` / `BREEZONE_ZWAVE_MQTT_HOST` | `zigbee:8080` / `breezone` | Comment Breezone joint le Zigbee, et le Z-Wave le broker de Breezone, dans le conteneur radio ; voir [MQTT, Zigbee et Z-Wave](#mqtt-zigbee-et-z-wave-alpha) |

@@ -127,7 +127,7 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
     modules::install::install_builtin(&db, &cfg.data_dir, &builtin, update::RELEASE_PUBLIC_KEY).await;
     if let Some(dev) = &cfg.modules_dev {
         modules::install::install_dev(&db, &cfg.data_dir, dev).await;
-        // In development, the fake devices answer on this machine (`dev.sh --modules`):
+        // In development, the fake devices answer on this machine (`run.sh --modules`):
         // the modules may reach it. Never in a release build.
         #[cfg(feature = "wasm")]
         if cfg!(debug_assertions) && std::env::var("BREEZONE_MODULES_LOOPBACK").is_ok_and(|v| v == "1") {
