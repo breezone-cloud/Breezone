@@ -4953,6 +4953,14 @@ const en: Record<string, string> = {
     "guest Wi-Fi, plugs on and off, setpoint and stop of the thermostats, position of the shutters, bulbs (brightness, white, colour)",
   "Dans la FRITZ!Box (Système › Utilisateurs FRITZ!Box), donnez à l'utilisateur le droit « Paramètres FRITZ!Box » pour le réseau, et le droit « Smart Home » pour les appareils FRITZ!DECT : avec un seul des deux, vous n'aurez que cette partie. Une présence par téléphone suivi. Sans choix de votre part, ce sont les téléphones connectés au moment de l'ajout ; vous pouvez indiquer d'autres appareils par leur nom dans la box. Un téléphone en veille quitte le Wi-Fi par moments : il n'est absent qu'après 5 minutes, à régler. Gardez une adresse Wi-Fi fixe (pas « privée tournante ») pour ce réseau sur le téléphone.":
     "In the FRITZ!Box (System › FRITZ!Box Users), give the user the right “FRITZ!Box Settings” for the network, and the right “Smart Home” for the FRITZ!DECT devices: with only one, you get only that part. One presence per phone followed. Unless you choose, they are the phones connected when it is added; you can give other devices by their name in the box. A phone asleep leaves the Wi-Fi at times: it is away only after 5 minutes, which can be set. Keep a fixed Wi-Fi address (not a “rotating private” one) for this network on the phone.",
+  "Cliquez sur « Ajouter », puis appuyez sur le bouton du bridge Nuki dans les 30 secondes.":
+    "Click “Add”, then press the button of the Nuki bridge within 30 seconds.",
+  "Maintenez le bouton marche du contrôleur Nanoleaf 5 à 7 secondes, jusqu'à ce que ses voyants clignotent, puis cliquez sur « Ajouter » dans les 30 secondes.":
+    "Hold the power button of the Nanoleaf controller for 5 to 7 seconds, until its lights flash, then click “Add” within 30 seconds.",
+  "Débranchez le Bond Bridge, rebranchez-le, puis cliquez sur « Ajouter » dans les 10 minutes.":
+    "Unplug the Bond Bridge, plug it back in, then click “Add” within 10 minutes.",
+  "Maintenez le bouton de la Sync Box environ 3 secondes, jusqu'à ce que son voyant clignote en vert, puis cliquez sur « Ajouter ».":
+    "Hold the button of the Sync Box for about 3 seconds, until its light blinks green, then click “Add”.",
   "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran de la Freebox dans les 40 secondes, avec la flèche ou ✓.":
     "Click “Add”, then accept Breezone on the screen of the Freebox within 40 seconds, with the arrow or ✓.",
   "API officielle de Miele, avec le compte de l'appli Miele":

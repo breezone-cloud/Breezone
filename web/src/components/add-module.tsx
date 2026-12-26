@@ -155,6 +155,21 @@ function ModuleTile({ hit, onClick }: { hit: Hit; onClick: () => void }) {
   )
 }
 
+/** What to do on the device itself to let Breezone in. */
+const BUTTON_PAIRING: Record<string, string> = {
+  hue: "Appuyez sur le bouton rond, au centre du pont Hue, puis cliquez sur « Ajouter » dans les 30 secondes. Vos lampes, pièces et scènes restent comme dans l'application Hue.",
+  freebox:
+    "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran de la Freebox dans les 40 secondes, avec la flèche ou ✓.",
+  nuki: "Cliquez sur « Ajouter », puis appuyez sur le bouton du bridge Nuki dans les 30 secondes.",
+  nanoleaf:
+    "Maintenez le bouton marche du contrôleur Nanoleaf 5 à 7 secondes, jusqu'à ce que ses voyants clignotent, puis cliquez sur « Ajouter » dans les 30 secondes.",
+  bond: "Débranchez le Bond Bridge, rebranchez-le, puis cliquez sur « Ajouter » dans les 10 minutes.",
+  huesyncbox:
+    "Maintenez le bouton de la Sync Box environ 3 secondes, jusqu'à ce que son voyant clignote en vert, puis cliquez sur « Ajouter ».",
+}
+const ON_THE_TV =
+  "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
+
 /** The account of its maker that a local module can use (its key, its token): linked from here. */
 function MakerAccount({ a }: { a: AccountView }) {
   const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules })
@@ -683,17 +698,7 @@ export function AddModuleDialog({
             {m.pairing === "button" ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  {e.id === "hue"
-                    ? t(
-                        "Appuyez sur le bouton rond, au centre du pont Hue, puis cliquez sur « Ajouter » dans les 30 secondes. Vos lampes, pièces et scènes restent comme dans l'application Hue."
-                      )
-                    : e.id === "freebox"
-                      ? t(
-                          "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran de la Freebox dans les 40 secondes, avec la flèche ou ✓."
-                        )
-                      : t(
-                          "Cliquez sur « Ajouter », puis acceptez Breezone sur l'écran du téléviseur avec sa télécommande, dans les 30 secondes."
-                        )}
+                  {t(BUTTON_PAIRING[e.id] ?? ON_THE_TV)}
                 </p>
                 <div>
                   <Button

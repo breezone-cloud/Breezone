@@ -691,6 +691,57 @@ les anciennes) et propose les quatre puissances ; un robot refuse celle qu'il n'
 appareils nommés DEEBOT par Ecovacs sont pilotés : les tondeuses et les plus anciens robots (XML)
 sont listés. Lecture toutes les 30 s.
 
+**Dreame** (`dreame`, compte et pilote) : les aspirateurs de l'appli Dreamehome, par le cloud de
+Dreame. Compte `{email, password, country?}` ; seule l'empreinte MD5 du mot de passe est gardée. Un
+appareil par robot, référence son `did`, avec le même trait `vacuum@1` que Roborock. Lecture toutes
+les 30 s.
+
+**iRobot** (`roomba`, compte et pilote) : les aspirateurs Roomba et les laveurs Braava jet m6, en
+local. Le compte `{email, password, country?, address?}` donne une seule fois l'identifiant (`blid`),
+le nom et le mot de passe local de chaque robot ; le mot de passe du compte n'est pas gardé. Les
+robots se trouvent sur le port UDP 5678 ; `address` sert quand ils ne répondent pas à la recherche. Un
+appareil par robot, référence son `blid` (`vacuum@1`, sans `set`). L'état arrive en direct (MQTT sur
+TLS, port 8883). Un robot n'accepte qu'une connexion locale : l'appli iRobot passe alors par son cloud.
+
+**Miele** (`miele`, compte et pilote) : les appareils Miele par l'API officielle. Compte
+`{client_id, client_secret, code?}`, l'application créée sur `developer.miele.com` ; le code d'une
+autorisation est échangé contre un refresh token. Chaque appareil est un `generic.sensor@1` (son état),
+référence son numéro de série, et `{série}/{partie}` selon le modèle : temps restant, porte, énergie et
+eau du programme, températures et consignes, lumière, marche, `start` et `stop` ; `{série}/finished`
+(`button@1`) est la fin d'un programme, pour les automatismes. Un robot aspirateur est un `vacuum@1`.
+Démarrer demande que l'appareil soit prêt et autorisé à distance. Lecture toutes les minutes.
+
+**VeSync** (`vesync`, compte et pilote) : les purificateurs, humidificateurs et ventilateurs Levoit et
+les prises Etekcity, par le cloud de VeSync. Compte `{email, password, country?}`, mot de passe gardé en
+empreinte MD5. Une prise est un `switch.relay@1` (avec `energy.power@1` si elle mesure), un purificateur
+ou un ventilateur un `fan@1` ; les autres réglages et mesures sont des appareils `{cid}/{partie}`.
+Lecture toutes les minutes : VeSync compte les requêtes d'un compte par jour.
+
+Pilotes `freebox`, `livebox`, `unifi` et `fritzbox` (la box, pour savoir qui est là) :
+`devices` (noms ou adresses IP, séparés par des virgules ; vide : les téléphones connectés à l'ajout) et
+`away_after` (minutes sans l'appareil avant de le dire absent, 5 par défaut). Appareils communs :
+`who:{mac}` (`sensor.presence@1`), `online`, `download` et `upload` (`generic.sensor@1`, Mbit/s), `wifi`
+et `guest_wifi` (`generic.switch@1`), chacun seulement si la box le donne. Lecture toutes les 30 s.
+
+- `freebox` : `config: {host, devices?, away_after?}`, ajoutée par `/api/modules/freebox/pairing` et
+  acceptée sur son écran. Une Freebox Delta donne aussi ses capteurs, volets et son alarme.
+- `livebox` : `config: {host, devices?, away_after?}`, secret `password`, celui de sa page web.
+- `unifi` : `config: {host, site?, username?, devices?, away_after?}`, secret `{api_key?, password?}` :
+  une clé d'API, ou un utilisateur local. Chaque réseau Wi-Fi est un `wlan:{id}` (`generic.switch@1`).
+- `fritzbox` : la même source que les appareils FRITZ!DECT ; l'utilisateur doit avoir le droit
+  « Paramètres FRITZ!Box ».
+
+Pilote `frigate` (enregistreur vidéo qui reconnaît ce que voient les caméras) : `config: {host,
+username?}`, secret `password?` (port 8971 avec un utilisateur, 5000 sans). Appareils : `cam:{caméra}`
+(`camera@1`), `cam:{caméra}:detect` et `cam:{caméra}:record` (`generic.switch@1`), et
+`see:{caméra ou zone}:{objet}` (`sensor.presence@1`) pour chaque objet cherché. Les détections arrivent en
+direct par le WebSocket de Frigate, sans serveur MQTT ; l'état des caméras est relu toutes les 30 s.
+
+Pilote `waste` (collecte des déchets) : `config: {address?, household?, recycling?, glass?, bio?,
+green?, paper?, bulky?, electric?, tree?}`. Les jours viennent de l'agenda de la commune quand elle le
+publie (`address`), ou sont tapés (« mercredi semaines paires ») ; ceux qui sont tapés passent avant.
+Appareils `calendar.agenda@1` : `all` et un par bac. L'agenda est demandé une fois par jour.
+
 Pilote `homekit` (accessoires et ponts HomeKit en IP : passerelle Legrand Home + Control, VELUX App
 Control…) : Breezone est un contrôleur HomeKit. Il s'appaire avec le code de l'accessoire (SRP-6a,
 Ed25519), puis lit et pilote l'accessoire en local, par des sessions chiffrées (X25519,
@@ -1279,7 +1330,7 @@ Un compte relie Breezone à un service en ligne, toujours en plus de ce qu'il li
 secrets (mot de passe, secret client, jetons) sont chiffrés avec la clé du serveur et ne sont
 jamais renvoyés. Types : `airzone` (Airzone Cloud, connecté depuis le module Airzone, voir plus
 bas), `rte` (couleur Tempo officielle), `linky` (Conso API, ce qu'Enedis a mesuré), `netatmo`
-(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, la clé des capteurs Bluetooth, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
+(Legrand Home + Control), `ezviz` (caméras et sonnettes, compte de l'application EZVIZ), `meross_cloud` (compte de l'application Meross : la clé des appareils et leurs noms, jamais le mot de passe), `switchbot` (jeton et clé secrète de l'appli SwitchBot), `roborock` (e-mail du compte de l'appli Roborock, puis le code envoyé par e-mail : la clé locale et le nom des aspirateurs ; le jeton est gardé pour les relire), `ecovacs` (e-mail, mot de passe et pays du compte de l'appli Ecovacs Home, code envoyé par e-mail s'il est demandé : le jeton du compte et les aspirateurs, jamais le mot de passe en clair), `homeconnect` (application Home Connect du compte : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `xiaomi_cloud` (compte de l'application Mi Home : le jeton, l'adresse et le nom des appareils, la clé des capteurs Bluetooth, jamais le mot de passe), `daikin_onecta` (application du portail développeur de Daikin : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `nest` (projet Device Access, ID client et secret d'un projet Google Cloud, puis le code d'une autorisation échangé contre un refresh token), `dyson_cloud` (e-mail, mot de passe et pays du compte de l'appli MyDyson, puis le code envoyé par e-mail : la clé et le nom des appareils, jamais le mot de passe), `tado` (relié par un code confirmé sur le site de tado° ; le refresh token est gardé), `melcloud` et `melcloud_home` (e-mail et mot de passe du compte de l'appli MELCloud ou MELCloud Home ; pour MELCloud Home, seul le refresh token est gardé), `alexa` (e-mail et mot de passe du compte Amazon, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `panasonic` (e-mail et mot de passe du Panasonic ID, puis le code de la validation en deux étapes ; seul le refresh token est gardé), `sensibo` (clé API du compte), `miele` (application du portail développeur de Miele : ID client, secret, puis le code d'une autorisation échangé contre un refresh token), `vesync` et `dreame` (e-mail, mot de passe et pays du compte de l'appli ; seule l'empreinte du mot de passe est gardée), `roomba` (e-mail, mot de passe et pays du compte de l'appli iRobot : l'identifiant, le nom et le mot de passe local des robots, jamais celui du compte), `ring` et `blink` (e-mail et mot de passe du compte de l'appli, puis le code reçu ; seul le refresh token est gardé), et les services `weather` (Open-Meteo, MeteoAlarm) et `met` (Met.no) : sans identifiants,
 toujours `connected`, `service: true`. `openweathermap` (OpenWeather) donne aussi les prévisions, avec une clé d'API (`api_key`).
 
 Quand plusieurs modules donnent un même service (les prévisions météo), l'un est la source principale et les autres sont en relève :
