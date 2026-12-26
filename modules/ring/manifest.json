@@ -1,20 +1,22 @@
 {
   "id": "ring",
-  "version": "1.0.0-beta.1",
+  "version": "1.1.0-beta.1",
   "name": {"fr": "Ring", "en": "Ring", "es": "Ring"},
   "description": {
-    "fr": "Les sonnettes, caméras, carillons et interphones de l'appli Ring : sonnerie et mouvement en temps réel, image, projecteur, sirène, ouverture de la porte",
-    "en": "The doorbells, cameras, chimes and intercoms of the Ring app: rings and motion in real time, picture, floodlight, siren, door opening",
-    "es": "Los timbres, cámaras, carillones e interfonos de la app Ring: timbre y movimiento en tiempo real, imagen, foco, sirena, apertura de la puerta"
+    "fr": "Les sonnettes, caméras, carillons et interphones de l'appli Ring : sonnerie et mouvement en temps réel, image, projecteur, sirène, ouverture de la porte, vidéo en direct, alarme Ring et ses détecteurs, éclairage extérieur",
+    "en": "The doorbells, cameras, chimes and intercoms of the Ring app: rings and motion in real time, picture, floodlight, siren, door opening, live video, Ring Alarm and its sensors, outdoor lights",
+    "es": "Los timbres, cámaras, carillones e interfonos de la app Ring: timbre y movimiento en tiempo real, imagen, foco, sirena, apertura de la puerta, vídeo en directo, alarma Ring y sus detectores, luces exteriores"
   },
   "roles": ["account", "driver"],
-  "requires": {"api": "^1.9"},
-  "provides": {"traits": ["camera@1.0", "button@1.0", "light@1.0", "generic.switch@1.0", "generic.number@1.0", "generic.sensor@1.0", "lock@1.0"]},
+  "requires": {"api": "^1.18"},
+  "provides": {"traits": ["camera@1.1", "button@1.0", "light@1.0", "generic.switch@1.0", "generic.number@1.0", "generic.sensor@1.0", "lock@1.0", "generic.select@1.0", "sensor.contact@1.0", "sensor.motion@1.0", "sensor.vibration@1.0", "sensor.leak@1.0", "sensor.smoke@1.0", "environment.sensor@1.0", "switch.relay@1.0"]},
   "models": [
     "Sonnettes Ring (sur batterie et filaires)",
     "Caméras Ring Indoor, Outdoor, Stick Up, Spotlight et Floodlight",
     "Ring Chime et Chime Pro",
-    "Ring Intercom"
+    "Ring Intercom",
+    "Ring Alarm : centrale, détecteurs, serrures",
+    "Éclairage extérieur Ring (Beams), avec son pont"
   ],
   "permissions": {
     "network": {
@@ -23,6 +25,11 @@
         "oauth.ring.com",
         "api.ring.com",
         "app-snaps.ring.com",
+        "prd-api-us.prd.rings.solutions",
+        "*.ring.com",
+        "*.rings.solutions",
+        "api.prod.signalling.ring.devices.a2z.com",
+        "stun.kinesisvideo.us-east-1.amazonaws.com",
         "android.clients.google.com",
         "firebaseinstallations.googleapis.com",
         "fcmregistrations.googleapis.com",
@@ -32,7 +39,7 @@
   },
   "read_every_s": 30,
   "cloud": true,
-  "optional_calls": ["listen", "picture", "diagnostic"],
+  "optional_calls": ["listen", "picture", "diagnostic", "live_stream", "live_session"],
   "config": [
     {"name": "email", "type": "string", "label": {"fr": "E-mail du compte Ring", "en": "Ring account e-mail", "es": "Correo de la cuenta Ring"}},
     {"name": "password", "type": "password", "label": {"fr": "Mot de passe", "en": "Password", "es": "Contraseña"}},

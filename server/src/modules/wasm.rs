@@ -776,6 +776,76 @@ struct Opening<'a> {
     identity: Option<(&'a str, &'a str)>,
 }
 
+type LiveSessionFunc = wasmtime::component::TypedFunc<(String, Option<String>, String, String, String), (Result<String, WitError>,)>;
+
+/// The signalling of a camera in WebRTC, by its module: one instance for the whole session.
+pub struct LiveSession {
+    store: Store<HostState>,
+    func: LiveSessionFunc,
+    config: String,
+    secret: Option<String>,
+    reference: String,
+    stun: Option<String>,
+    permissions: Arc<Permissions>,
+    module: Arc<str>,
+}
+
+impl LiveSession {
+    /// When the module does not say when it wants to be called again.
+    const KEEP_EVERY_MS: u64 = 5000;
+
+    async fn step(&mut self, step: &str, input: &str) -> Result<crate::webrtc::Told, crate::live::Failure> {
+        use crate::live::Failure::Unreachable;
+        start_call(&mut self.store);
+        let args = (self.config.clone(), self.secret.clone(), self.reference.clone(), step.to_string(), input.to_string());
+        let (answer,) = tokio::time::timeout(CALL_TIMEOUT, self.func.call_async(&mut self.store, args))
+            .await
+            .map_err(|_| Unreachable(format!("{}: no answer", self.module)))?
+            .map_err(|e| Unreachable(format!("{}: {e}", self.module)))?;
+        let said = answer.map_err(|e| Unreachable(from_wit(e).to_string()))?;
+        let said: serde_json::Value = serde_json::from_str(&said).map_err(|e| Unreachable(format!("{}: {e}", self.module)))?;
+        Ok(crate::webrtc::Told {
+            answer: said["answer"].as_str().map(str::to_string),
+            candidates: said["candidates"].as_array().into_iter().flatten().filter_map(|c| c.as_str()).map(str::to_string).collect(),
+            next: Duration::from_millis(said["next_ms"].as_u64().unwrap_or(Self::KEEP_EVERY_MS).clamp(200, 60_000)),
+        })
+    }
+}
+
+impl crate::webrtc::Signalling for LiveSession {
+    fn offer<'a>(&'a mut self, sdp: &'a str) -> futures_util::future::BoxFuture<'a, Result<crate::webrtc::Told, crate::live::Failure>> {
+        Box::pin(self.step("offer", sdp))
+    }
+
+    fn keep(&mut self) -> futures_util::future::BoxFuture<'_, Result<crate::webrtc::Told, crate::live::Failure>> {
+        Box::pin(self.step("keep", ""))
+    }
+
+    fn close(&mut self) -> futures_util::future::BoxFuture<'_, ()> {
+        Box::pin(async move {
+            let _ = self.step("close", "").await;
+        })
+    }
+
+    fn stun(&mut self) -> futures_util::future::BoxFuture<'_, Option<SocketAddr>> {
+        Box::pin(async move {
+            let url = reqwest::Url::parse(&format!("udp://{}", self.stun.as_deref()?)).ok()?;
+            url.port()?;
+            match tokio::time::timeout(Duration::from_secs(2), self.permissions.resolve(&url)).await.ok()? {
+                Ok(found) => found.into_iter().find(SocketAddr::is_ipv4),
+                Err(e) => {
+                    crate::modules::log(&self.module, "warn", format!("stun: {e}"));
+                    None
+                }
+            }
+        })
+    }
+
+    fn reaches(&self, ip: IpAddr) -> bool {
+        public(ip) || self.permissions.allows_ip(ip, 0)
+    }
+}
+
 /// The headers of the handshake of a WebSocket: its own, never a module's.
 const HANDSHAKE_HEADERS: &[&str] = &["host", "connection", "upgrade", "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions"];
 
@@ -1839,6 +1909,9 @@ impl WasmModule {
             .map_err(|_| DriverError::Unreachable(format!("{}: no answer", self.id)))?
             .map_err(|e| DriverError::Invalid(format!("{}: {e}", self.id)))?;
         let stream: serde_json::Value = serde_json::from_str(&answer.map_err(from_wit)?).map_err(|e| DriverError::Invalid(format!("{}: stream: {e}", self.id)))?;
+        if stream["webrtc"] == true {
+            return Ok(stream);
+        }
         let url = stream["url"].as_str().and_then(|u| reqwest::Url::parse(u).ok()).ok_or_else(|| DriverError::Invalid(format!("{}: stream: no url", self.id)))?;
         if !matches!(url.scheme(), "rtsp" | "rtsps" | "http" | "https") {
             return Err(DriverError::Invalid(format!("{}: stream: {} is not a stream", self.id, url.scheme())));
@@ -1851,6 +1924,26 @@ impl WasmModule {
         };
         self.permissions.resolve(&checked).await.map_err(|e| DriverError::Invalid(format!("{}: stream: {e}", self.id)))?;
         Ok(stream)
+    }
+
+    /// `extras.live-session` on an instance of its own, kept for the session: the signalling of a
+    /// camera in WebRTC.
+    pub async fn live_session(&self, config: &serde_json::Value, secret: Option<&str>, reference: &str, stun: Option<String>) -> Result<LiveSession, DriverError> {
+        let (mut store, _, instance) = self.instantiate_with(self.one_shot()).await?;
+        let missing = || DriverError::Unsupported(format!("{}: no live session", self.id));
+        let extras = instance.get_export_index(&mut store, None, EXTRAS).ok_or_else(missing)?;
+        let index = instance.get_export_index(&mut store, Some(&extras), "live-session").ok_or_else(missing)?;
+        let func = instance.get_typed_func(&mut store, index).map_err(|e| DriverError::Invalid(format!("{}: live session: {e}", self.id)))?;
+        Ok(LiveSession {
+            store,
+            func,
+            config: config.to_string(),
+            secret: secret.map(str::to_string),
+            reference: reference.to_string(),
+            stun,
+            permissions: Arc::clone(&self.permissions),
+            module: Arc::clone(&self.id),
+        })
     }
 
     /// The context of an instance of its own (a probe, a step of an appairage, a query): what its
@@ -2301,6 +2394,15 @@ impl Driver for WasmSource {
             self.has("live_stream")?;
             let config = serde_json::from_str(&self.config).unwrap_or(serde_json::Value::Null);
             self.module.live_stream(&config, self.secret.as_deref(), reference).await
+        })
+    }
+
+    fn live_session<'a>(&'a self, reference: &'a str, stun: Option<String>) -> DriverFuture<'a, Box<dyn crate::webrtc::Signalling>> {
+        Box::pin(async move {
+            self.has("live_session")?;
+            let config = serde_json::from_str(&self.config).unwrap_or(serde_json::Value::Null);
+            let session = self.module.live_session(&config, self.secret.as_deref(), reference, stun).await?;
+            Ok(Box::new(session) as Box<dyn crate::webrtc::Signalling>)
         })
     }
 

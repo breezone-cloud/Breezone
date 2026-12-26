@@ -144,7 +144,7 @@ impl Unit {
         let online = self.online();
         let mut main = match self.kind {
             Kind::Doorbell | Kind::Camera => {
-                let mut s = state(json!({"online": online, "motion": last.is_some_and(|e| !e.ring && now - e.at < MOTION_FOR_S)}));
+                let mut s = state(json!({"online": online, "live": online, "motion": last.is_some_and(|e| !e.ring && now - e.at < MOTION_FOR_S)}));
                 if let Some(e) = last {
                     s.insert("last_event".into(), json!(e.label));
                     s.insert("last_event_at".into(), json!(e.at));

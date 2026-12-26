@@ -119,8 +119,8 @@ const es: Record<string, string> = {
     "armado, detección de movimiento, foto a petición, foco, sirena (30 s)",
   "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.":
     "Blink solo vigila el movimiento si el sistema está armado. Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo.",
-  "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
-    "La cuenta de la aplicación Ring: timbres, cámaras, carillones e interfonos. Breezone no guarda la contraseña.",
+  "Le compte de l'appli Ring : sonnettes, caméras, carillons, interphones et alarme. Breezone ne garde pas le mot de passe.":
+    "La cuenta de la aplicación Ring: timbres, cámaras, carillones, interfonos y alarma. Breezone no guarda la contraseña.",
   "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
     "Introduzca el correo y la contraseña de la cuenta Ring y conecte: Ring envía un código por SMS o correo.",
   "E-mail du compte Ring": "Correo de la cuenta Ring",
@@ -132,12 +132,12 @@ const es: Record<string, string> = {
     "Nube de Ring, mediante la cuenta vinculada, como la aplicación Ring",
   "sonnerie et mouvement en temps réel, le reste chaque minute":
     "timbre y movimiento en tiempo real, el resto cada minuto",
-  "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène":
-    "timbres, cámaras e interfonos: timbre, movimiento, imagen, batería, foco, sirena",
-  "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)":
-    "foco, sirena (30 s), detección de movimiento, volumen del carillón, apertura de la puerta (interfono)",
-  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement.":
-    "Un timbrazo es una pulsación de botón: puede activar una automatización. Sin vídeo en directo. La imagen de una cámara con batería es la de su último evento.",
+  "sonnettes, caméras et interphones : sonnerie, mouvement, image, vidéo en direct, batterie, projecteur, sirène ; alarme Ring et ses détecteurs, éclairage extérieur":
+    "timbres, cámaras e interfonos: llamada, movimiento, imagen, vídeo en directo, batería, proyector, sirena; alarma Ring y sus detectores, luces exteriores",
+  "projecteur, sirène, détection de mouvement, volume du carillon, ouverture de la porte (interphone) ; mode de l'alarme, serrures, lampes et prises":
+    "proyector, sirena, detección de movimiento, volumen del carillón, apertura de la puerta (interfono); modo de la alarma, cerraduras, luces y enchufes",
+  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct quand le chiffrement de bout en bout est activé dans l'appli Ring. L'image d'une caméra sur batterie est celle de son dernier événement. L'alarme ne s'active pas quand une porte est ouverte, et Breezone n'appelle jamais les secours.":
+    "Una llamada al timbre es una pulsación de botón: puede activar una automatización. Sin vídeo en directo cuando el cifrado de extremo a extremo está activado en la aplicación Ring. La imagen de una cámara con batería es la de su último evento. La alarma no se activa con una puerta abierta, y Breezone nunca llama a los servicios de emergencia.",
   "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
     "Aparatos ya conectados al Wi-Fi con la aplicación MyDyson. Vincule la cuenta Dyson en Cuentas y servicios, o copie el nombre y la contraseña Wi-Fi de la etiqueta. Los aspiradores no son compatibles.",
   "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":

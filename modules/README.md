@@ -144,6 +144,13 @@ provided, types, bounds, required fields). `modules/tasmota/src/lib.rs` has exam
   stream Breezone reads or an HLS playlist (`https://…m3u8`) it relays, on a host the manifest lets
   the module reach (checked by Breezone), never shown to the viewers. Its state says `live: true`
   when it can stream. `modules/netatmo/` (HLS), `modules/unifiprotect/` and `modules/ezviz/` (RTSP).
+- A camera that only speaks WebRTC adds `live_session` to `optional_calls` (interface 1.18: `"api":
+  "^1.18"`): `live_stream` answers `{"webrtc": true, "stun"?: "host:port"}`, then Breezone receives the
+  video itself (H.264, no sound) and the module carries the signalling, in
+  `Driver::live_session(config, secret, reference, step, input)`: `offer` (`input` the SDP offer:
+  `{"answer", "candidates"?, "next_ms"?}`), `keep` as long as someone watches (`{"candidates"?,
+  "next_ms"?}`), then `close`. The steps of a session run in the same instance. The addresses the camera
+  gives must be on the Internet, or on the local network with `lan`. `modules/ring/` is an example.
 - A module that reaches an address its user types (a calendar, a server of their own) names the fields
   that hold it: `"permissions": {"network": {"typed_hosts": ["url"]}}`. Each source then reaches the
   host typed there, on the Internet, and no other; on the local network only with `lan`. The host

@@ -67,6 +67,7 @@ pub mod traits;
 pub mod update;
 pub mod weather;
 pub mod web_players;
+pub mod webrtc;
 
 use crate::auth::AuthService;
 use crate::config::Config;

@@ -13,9 +13,12 @@
 //!   GET   app-snaps.ring.com/snapshots/next/{id}                  → a picture
 //!
 //! The rings and the motions come by notification (`breezone-module-fcm`); the history is read only when these do
-//! not come. The live video is WebRTC only: not given.
+//! not come. The live video (`live`) and what is behind a hub, the alarm and the outdoor lights
+//! (`hub`), go by WebSockets of their own.
 
 mod api;
+mod hub;
+mod live;
 #[cfg(test)]
 mod tests;
 mod unit;
@@ -23,6 +26,7 @@ mod unit;
 use api::{call, ACCOUNT, API, SNAPSHOTS};
 use breezone_module_fcm::{App, Listener};
 use breezone_module_sdk::{host, json, module, serde_json, Described, Driver, Error, Picture, Result, Service, State, Value};
+use hub::Hubs;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use unit::{Event, Kind, Unit};
@@ -65,12 +69,13 @@ fn event_of(n: &Value) -> Option<(String, Event)> {
     Some((id, Event::new(time(&ding["created_at"])?, ring, [&ding["detection_type"], &ding["subtype"]], picture_id(&part("img")["snapshot_uuid"]))))
 }
 
-fn devices() -> Result<Vec<Unit>> {
+/// The devices of the account, and its homes that have a hub.
+fn devices() -> Result<(Vec<Unit>, Vec<String>)> {
     let v = call("GET", "/clients_api/ring_devices", None)?;
     if !v.is_object() {
         return Err(Error::Unreachable("Ring: unexpected answer".into()));
     }
-    Ok(Unit::all(&v))
+    Ok((Unit::all(&v), hub::locations(&v)))
 }
 
 /// The Ring app, to Google.
@@ -88,7 +93,7 @@ impl Service for Account {
             _ => return Err(Error::Invalid("Ring: the e-mail and the password of the account are required".into())),
         }
         api::session()?;
-        let names: Vec<String> = devices()?.into_iter().map(|u| u.name).collect();
+        let names: Vec<String> = devices()?.0.into_iter().map(|u| u.name).collect();
         host::account_update(&json!({"shown": {"devices": names}}))
     }
 
@@ -109,6 +114,8 @@ pub struct Ring {
     last: RefCell<HashMap<String, Event>>,
     rung: RefCell<HashMap<String, i64>>,
     push: RefCell<Listener>,
+    hubs: RefCell<Hubs>,
+    homes: RefCell<Vec<String>>,
 }
 
 impl Ring {
@@ -123,6 +130,7 @@ impl Ring {
         if host::store_get("push_for").is_some_and(|h| h != hardware.as_bytes()) || kept.is_some_and(|(_, h)| h != hardware) {
             self.push.borrow_mut().forget();
             self.units.borrow_mut().clear();
+            self.hubs.borrow_mut().close();
             self.last.borrow_mut().clear();
             self.rung.borrow_mut().clear();
             self.caught_up.set(false);
@@ -136,7 +144,7 @@ impl Ring {
 
     fn list(&self) -> Result<()> {
         self.session()?;
-        let units = match devices() {
+        let (units, homes) = match devices() {
             // Ring ended the session before its time.
             Err(Error::Unreachable(m)) if m.ends_with("HTTP 404") => {
                 *self.session.borrow_mut() = None;
@@ -146,6 +154,7 @@ impl Ring {
             other => other?,
         };
         *self.units.borrow_mut() = units;
+        *self.homes.borrow_mut() = homes;
         self.read_at.set(host::now());
         Ok(())
     }
@@ -249,12 +258,17 @@ impl Driver for Ring {
             last: RefCell::default(),
             rung: RefCell::default(),
             push: RefCell::new(Listener::new(&APP)),
+            hubs: RefCell::default(),
+            homes: RefCell::default(),
         })
     }
 
     fn describe(&self) -> Result<Described> {
         self.list()?;
-        Ok(Described { model: "Ring".into(), firmware: None, identity: None, devices: self.units.borrow().iter().flat_map(Unit::devices).collect() })
+        self.hubs.borrow_mut().keep(&self.homes.borrow());
+        let mut devices: Vec<_> = self.units.borrow().iter().flat_map(Unit::devices).collect();
+        devices.extend(self.hubs.borrow().devices());
+        Ok(Described { model: "Ring".into(), firmware: None, identity: None, devices })
     }
 
     fn read(&self) -> Result<Vec<(String, State)>> {
@@ -269,11 +283,18 @@ impl Driver for Ring {
             self.tell();
             self.push.borrow_mut().keep();
         }
+        self.hubs.borrow_mut().keep(&self.homes.borrow());
         let last = self.last.borrow();
-        Ok(self.units.borrow().iter().flat_map(|u| u.states(last.get(&u.id), self.read_at.get(), now)).collect())
+        let mut states: Vec<_> = self.units.borrow().iter().flat_map(|u| u.states(last.get(&u.id), self.read_at.get(), now)).collect();
+        states.extend(self.hubs.borrow().states());
+        Ok(states)
     }
 
     fn on_message(&self, subscription: u32, data: &[u8]) -> Result<()> {
+        if self.hubs.borrow_mut().heard(subscription, data) {
+            host::changed();
+            return Ok(());
+        }
         let heard = self.push.borrow_mut().heard(subscription, data);
         let events: Vec<_> = heard.iter().filter_map(event_of).collect();
         if !events.is_empty() {
@@ -286,6 +307,9 @@ impl Driver for Ring {
     }
 
     fn act(&self, reference: &str, trait_name: &str, action: &str, params: &State) -> Result<()> {
+        if reference.starts_with(hub::PREFIX) {
+            return self.hubs.borrow_mut().act(reference, trait_name, action, params);
+        }
         let (unit, part) = self.unit(reference)?;
         let id = &unit.id;
         let on = || params.get("on").and_then(Value::as_bool).ok_or_else(|| Error::Invalid("`on` is required".into()));
@@ -356,6 +380,18 @@ impl Driver for Ring {
 
     fn close(&self) {
         self.push.borrow_mut().close();
+        self.hubs.borrow_mut().close();
+    }
+
+    fn live_stream(_config: Value, _secret: Option<Value>, reference: &str) -> Result<Value> {
+        if reference.is_empty() || !reference.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Error::Unsupported(format!("{reference}: no live video")));
+        }
+        Ok(json!({"webrtc": true, "stun": live::STUN}))
+    }
+
+    fn live_session(_config: Value, _secret: Option<Value>, reference: &str, step: &str, input: &str) -> Result<Value> {
+        live::step(reference, step, input)
     }
 
     /// What tells the hardware apart, not where it is nor whose it is.
@@ -369,7 +405,7 @@ impl Driver for Ring {
                 json!({"kind": d["kind"], "firmware": d["firmware_version"], "online": u.online(), "battery": u.battery(), "light": u.has("light"), "siren": u.has("siren"), "power_mode": d["settings"]["power_mode"]})
             })
             .collect();
-        Ok(json!({"api": API, "listening": self.push.borrow().listening(), "told": self.told.get(), "units": units}))
+        Ok(json!({"api": API, "listening": self.push.borrow().listening(), "told": self.told.get(), "units": units, "hubs": self.hubs.borrow().diagnostic()}))
     }
 }
 

@@ -42,6 +42,8 @@ All notable changes are documented here. The format follows
 - eufy Security cameras, doorbells, detectors and locks: motion and rings live, last picture, mode of the base.
 - Bosch Smart Home controller over the local network, and the Enki devices and scenarios of Leroy Merlin.
 - Husqvarna Automower mowers, live; Withings scales, blood pressure monitors and watches.
+- Ring: live video of the doorbells and cameras, Ring Alarm with its sensors, locks and siren, and the outdoor
+  lights.
 - Gas consumption of the French Gazpar meters (GRDF), pollen and air quality of French towns (Atmo France).
 
 ### Changed

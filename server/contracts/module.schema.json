@@ -137,6 +137,6 @@
       "items": { "type": "object", "required": ["block"], "properties": { "block": { "type": "string", "description": "One of the blocks of contracts/ui.json; its parameters beside it." } } }
     },
     "web_ui": { "type": "string", "pattern": "^https?://\\{host\\}([/:][^{} \"<>]*)?$", "description": "The web interface of the hardware: {host} is the host of the source's configuration (http://{host}/). Linked from its detail in Settings › Modules." },
-    "optional_calls": { "type": "array", "items": { "enum": ["rooms", "scenes", "picture", "forecast", "listen", "unlock", "diagnostic", "probe", "schedules", "forget", "identify", "history"] } }
+    "optional_calls": { "type": "array", "items": { "enum": ["rooms", "scenes", "picture", "forecast", "listen", "unlock", "diagnostic", "probe", "schedules", "forget", "identify", "history", "live_stream", "live_session"] } }
   }
 }

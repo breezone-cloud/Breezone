@@ -6,8 +6,10 @@ use breezone_module_sdk::{host, json, Error, Result, Value};
 pub const ACCOUNT: &str = "ring";
 pub const API: &str = "https://api.ring.com";
 pub const SNAPSHOTS: &str = "https://app-snaps.ring.com";
+/// The hubs and the live video are asked there, whatever the country.
+const APP_API: &str = "https://prd-api-us.prd.rings.solutions/api/v1";
 const OAUTH: &str = "https://oauth.ring.com/oauth/token";
-const AGENT: &str = "android:com.ringapp";
+pub const AGENT: &str = "android:com.ringapp";
 const API_VERSION: &str = "11";
 const TIMEOUT_MS: u32 = 15_000;
 
@@ -131,6 +133,15 @@ pub fn call(method: &str, path: &str, body: Option<&Value>) -> Result<Value> {
     let a = send(method, &format!("{API}{path}"), body, TIMEOUT_MS)?;
     match a.status {
         200..=299 => Ok(a.json().unwrap_or(Value::Null)),
+        s => Err(Error::Unreachable(format!("Ring: HTTP {s}"))),
+    }
+}
+
+/// What opens a WebSocket of Ring.
+pub fn ticket(path: &str, method: &str) -> Result<Value> {
+    let a = send(method, &format!("{APP_API}/{path}"), None, TIMEOUT_MS)?;
+    match a.status {
+        200..=299 => a.json(),
         s => Err(Error::Unreachable(format!("Ring: HTTP {s}"))),
     }
 }

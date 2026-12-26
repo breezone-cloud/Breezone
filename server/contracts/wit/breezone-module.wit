@@ -39,7 +39,8 @@
 // tracks and a search). Version 1.16: `host.ping` (which devices of the local network, or hosts of
 // the Internet, are there) and `host.throughput` (how fast a line is). Version 1.17:
 // `accept://<protocol>/<name>` subscriptions (a device that connects to Breezone) and
-// `udp://0.0.0.0:0` (one socket for devices that answer from a port of their choice).
+// `udp://0.0.0.0:0` (one socket for devices that answer from a port of their choice). Version 1.18:
+// `extras.live-session` (the signalling of a camera whose live video is WebRTC only).
 package breezone:module@1.0.0;
 
 interface types {
@@ -436,6 +437,8 @@ interface extras {
     /// "password"?}`: an RTSP stream (`rtsp://`, `rtsps://`) Breezone reads, or an HLS playlist
     /// (`https://…m3u8`) it relays; never shown to the viewers. Its host must be one the module may
     /// reach. An error when the camera cannot stream now (asleep, off the network).
+    /// `{"webrtc": true, "stun"?: "host:port"}` for a camera that speaks WebRTC only (1.18): see
+    /// `live-session`; `stun`, a server of the manifest's hosts that tells Breezone its own address.
     live-stream: func(config: json, secret: option<string>, reference: string) -> result<json, error>;
 
     /// A page of the music of a service (`browse` in `optional-calls`, interface 1.15), from the
@@ -446,6 +449,16 @@ interface extras {
     /// a track any speaker of the local network plays (`http://…`); `uri` what the module itself
     /// plays (its `act`); `more` the path of the next page.
     browse: func(config: json, secret: option<string>, path: string, query: string) -> result<json, error>;
+
+    /// The signalling of a live video in WebRTC (`live_session` in `optional-calls`, interface
+    /// 1.18): Breezone receives the video itself, the module only talks with the service. Every step
+    /// of a session runs in the same instance, kept as long as somebody watches. `step`:
+    /// * `offer`: `input` is Breezone's SDP offer (audio then video, received only, H.264). JSON:
+    ///   `{"answer": sdp, "candidates"?: ["candidate:…"], "next_ms"?}`;
+    /// * `keep`: called `next_ms` later (5000 when not given), again and again. JSON:
+    ///   `{"candidates"?, "next_ms"?}`; an error ends the session;
+    /// * `close`: nobody watches any more.
+    live-session: func(config: json, secret: option<string>, reference: string, step: string, input: string) -> result<json, error>;
 }
 
 /// What a module is built against.

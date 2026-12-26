@@ -1547,3 +1547,22 @@ async fn a_charging_station_connects_by_itself() {
     let orders = orders.lock().unwrap().clone();
     assert!(orders.contains(&"RemoteStartTransaction".to_string()) && orders.contains(&"ChangeConfiguration".to_string()), "{orders:?}");
 }
+
+#[tokio::test]
+async fn the_signalling_of_a_live_video_goes_through_the_module() {
+    let _serial = SERIAL.lock().await;
+    use breezone_server::webrtc::Signalling;
+    let module = WasmModule::load("ring", &wasm("ring"), local(), None).unwrap();
+    let mut session = module.live_session(&json!({}), None, "21", None).await.unwrap();
+    // Without an account, then again in the same instance: a step that fails does not end it.
+    assert!(session.offer("v=0").await.is_err());
+    assert!(session.keep().await.is_err());
+    session.close().await;
+    session.close().await;
+    assert!(session.keep().await.is_err_and(|e| format!("{e:?}").contains("no live video open")), "the module still answers");
+    assert!(session.stun().await.is_none());
+    // A module without live video.
+    let other = WasmModule::load("tasmota", &wasm("tasmota"), local(), None).unwrap();
+    let mut session = other.live_session(&json!({}), None, "power1", None).await.unwrap();
+    assert!(session.offer("v=0").await.is_err());
+}

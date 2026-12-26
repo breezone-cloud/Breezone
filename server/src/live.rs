@@ -10,6 +10,9 @@
 //! is relayed instead: the server reads the playlist and the segments for the viewer, under names
 //! of its own, so that the camera's address never reaches the browser.
 //!
+//! A camera that speaks WebRTC only is watched by the server (`webrtc`), its H.264 handed out the
+//! same way. It runs on battery more often than not: it is let go sooner.
+//!
 //! A camera another Breezone shares is read there: that one opens its stream, and this server
 //! passes on its playlist and its files, whose names are kept.
 
@@ -19,12 +22,15 @@ use retina::codec::{CodecItem, ParametersRef};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
+use std::future::Future;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// A stream nobody asked anything of for this long is closed.
 const IDLE_SECS: i64 = 60;
+/// The same for a camera in WebRTC, which the live view keeps awake.
+const SESSION_IDLE_SECS: i64 = 20;
 /// The segments kept: a few seconds behind the camera, a few megabytes.
 const KEPT: usize = 5;
 /// A segment is closed at the first key frame after this long (seconds)…
@@ -33,6 +39,8 @@ const SEGMENT_MIN: f64 = 0.9;
 const SEGMENT_MAX: f64 = 8.0;
 /// How long a first viewer waits for the first segment.
 const READY_WAIT: Duration = Duration::from_secs(15);
+/// The same for a camera in WebRTC: one on battery wakes up first.
+const SESSION_READY_WAIT: Duration = Duration::from_secs(25);
 
 /// Where a camera's stream is, and who may read it.
 #[derive(Clone)]
@@ -98,12 +106,34 @@ struct Stream {
     shared: Mutex<Shared>,
     changed: tokio::sync::Notify,
     last_seen: AtomicI64,
+    idle: i64,
     task: Mutex<Option<tokio::task::JoinHandle<()>>>,
 }
 
 impl Stream {
     fn touch(&self) {
         self.last_seen.store(crate::db::now(), Ordering::Relaxed);
+    }
+
+    /// What the video is; new parameters: the segments made with the old ones no longer decode.
+    fn start(&self, entry: &[u8], codec: String, size: (u32, u32), clock: u32) {
+        let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
+        s.init = Some(Bytes::from(init_segment(entry, size.0, size.1, clock)));
+        s.codec = codec;
+        s.size = size;
+        s.segments.clear();
+    }
+
+    fn add(&self, (duration, data): (f64, Vec<u8>)) {
+        let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
+        let seq = s.next_seq;
+        s.next_seq += 1;
+        s.segments.push_back(Segment { seq, duration, data: Bytes::from(data) });
+        while s.segments.len() > KEPT {
+            s.segments.pop_front();
+        }
+        drop(s);
+        self.changed.notify_waiters();
     }
 }
 
@@ -310,19 +340,41 @@ impl Live {
         if source.url.trim().starts_with("http://") || source.url.trim().starts_with("https://") {
             return self.open_relay(device, &source).await;
         }
+        self.join(device, IDLE_SECS, READY_WAIT, |stream| async move { read(&stream, source).await }).await
+    }
+
+    /// Opens (or joins) the live view of `device`, a camera in WebRTC; `session` gives its
+    /// signalling, asked only when nobody watches it yet.
+    pub async fn open_session<F>(&self, device: i64, session: F) -> Result<Opened, Failure>
+    where
+        F: Future<Output = Result<Box<dyn crate::webrtc::Signalling>, Failure>> + Send + 'static,
+    {
+        self.join(device, SESSION_IDLE_SECS, SESSION_READY_WAIT, |stream| async move {
+            let ip = crate::discovery::local_ipv4().unwrap_or(std::net::Ipv4Addr::LOCALHOST);
+            receive(&stream, session.await?, ip).await
+        })
+        .await
+    }
+
+    /// The stream of `device`, read by `reader` when it is not open yet, once its first segment is there.
+    async fn join<R, F>(&self, device: i64, idle: i64, wait: Duration, reader: R) -> Result<Opened, Failure>
+    where
+        R: FnOnce(Arc<Stream>) -> F,
+        F: Future<Output = Result<(), Failure>> + Send + 'static,
+    {
         let stream = {
             let mut streams = self.streams.lock().unwrap_or_else(|e| e.into_inner());
             let stream = streams.entry(device).or_insert_with(|| {
                 let stream =
-                    Arc::new(Stream { shared: Mutex::default(), changed: tokio::sync::Notify::new(), last_seen: AtomicI64::new(crate::db::now()), task: Mutex::new(None) });
-                let task = tokio::spawn(run(Arc::clone(&stream), source));
+                    Arc::new(Stream { shared: Mutex::default(), changed: tokio::sync::Notify::new(), last_seen: AtomicI64::new(crate::db::now()), idle, task: Mutex::new(None) });
+                let task = tokio::spawn(run(Arc::clone(&stream), reader(Arc::clone(&stream))));
                 *stream.task.lock().unwrap_or_else(|e| e.into_inner()) = Some(task);
                 stream
             });
             Arc::clone(stream)
         };
         stream.touch();
-        let ready = tokio::time::timeout(READY_WAIT, async {
+        let ready = tokio::time::timeout(wait, async {
             loop {
                 let waiting = stream.changed.notified();
                 {
@@ -346,7 +398,7 @@ impl Live {
             }
             Err(_) => {
                 self.close(device);
-                return Err(Failure::Unreachable("no video after 15 s".into()));
+                return Err(Failure::Unreachable(format!("no video after {} s", wait.as_secs())));
             }
         };
         let token = new_token();
@@ -493,7 +545,7 @@ impl Live {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .iter()
-            .filter(|(_, s)| now - s.last_seen.load(Ordering::Relaxed) >= IDLE_SECS || s.shared.lock().unwrap_or_else(|e| e.into_inner()).failure.is_some())
+            .filter(|(_, s)| now - s.last_seen.load(Ordering::Relaxed) >= s.idle || s.shared.lock().unwrap_or_else(|e| e.into_inner()).failure.is_some())
             .map(|(d, _)| *d)
             .chain(self.relays.lock().unwrap_or_else(|e| e.into_inner()).iter().filter(|(_, r)| now - r.last_seen.load(Ordering::Relaxed) >= IDLE_SECS).map(|(d, _)| *d))
             .collect();
@@ -531,8 +583,8 @@ fn failure_of(e: &retina::Error) -> Failure {
 }
 
 /// Reads the camera until the stream is closed (the task is aborted) or fails.
-async fn run(stream: Arc<Stream>, source: Source) {
-    let result = read(&stream, source).await;
+async fn run(stream: Arc<Stream>, reader: impl Future<Output = Result<(), Failure>>) {
+    let result = reader.await;
     let failure = result.err().unwrap_or_else(|| Failure::Unreachable("the camera ended the stream".into()));
     tracing::info!("live view: {failure}");
     stream.shared.lock().unwrap_or_else(|e| e.into_inner()).failure = Some(failure);
@@ -582,26 +634,122 @@ async fn read(stream: &Stream, source: Source) -> Result<(), Failure> {
             let entry = params.mp4_sample_entry().build().map_err(|e| Failure::Codec(e.to_string()))?;
             let (width, height) = params.pixel_dimensions();
             let clock = frame.timestamp().clock_rate().get();
-            let mut s = stream.shared.lock().unwrap_or_else(|e| e.into_inner());
-            s.init = Some(Bytes::from(init_segment(&entry, width, height, clock)));
-            s.codec = params.rfc6381_codec().to_string();
-            s.size = (width, height);
-            // New parameters: the segments made with the old ones no longer decode.
-            s.segments.clear();
+            stream.start(&entry, params.rfc6381_codec().to_string(), (width, height), clock);
             muxer = Some(Muxer::new(clock));
         }
         let Some(m) = muxer.as_mut() else { continue };
-        if let Some((duration, data)) = m.push(frame.timestamp().elapsed(), frame.is_random_access_point(), frame.into_data()) {
-            let mut s = stream.shared.lock().unwrap_or_else(|e| e.into_inner());
-            let seq = s.next_seq;
-            s.next_seq += 1;
-            s.segments.push_back(Segment { seq, duration, data: Bytes::from(data) });
-            while s.segments.len() > KEPT {
-                s.segments.pop_front();
-            }
-            drop(s);
-            stream.changed.notify_waiters();
+        if let Some(segment) = m.push(frame.timestamp().elapsed(), frame.is_random_access_point(), frame.into_data()) {
+            stream.add(segment);
         }
+    }
+}
+
+/// Watches a camera in WebRTC until the stream is closed or fails.
+async fn receive(stream: &Stream, session: Box<dyn crate::webrtc::Signalling>, ip: std::net::Ipv4Addr) -> Result<(), Failure> {
+    let mut avc = Avc::default();
+    let mut muxer: Option<Muxer> = None;
+    crate::webrtc::watch(session, ip, |frame| {
+        let (key, data) = avc.read(&frame.data);
+        if avc.changed {
+            avc.changed = false;
+            let (width, height) = avc.size()?;
+            stream.start(&avc.sample_entry(width, height), avc.codec(), (width, height), crate::webrtc::CLOCK);
+            muxer = Some(Muxer::new(crate::webrtc::CLOCK));
+        }
+        if let Some(segment) = muxer.as_mut().filter(|_| !data.is_empty()).and_then(|m| m.push(frame.at, key, data)) {
+            stream.add(segment);
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// What an H.264 stream says of itself, among its frames.
+#[derive(Default)]
+struct Avc {
+    sps: Vec<u8>,
+    pps: Vec<u8>,
+    /// Told anew by the last frame read, both known.
+    changed: bool,
+}
+
+/// The NAL units of a frame, between their start codes.
+fn nal_units(frame: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut rest = frame;
+    std::iter::from_fn(move || loop {
+        let at = rest.windows(3).position(|w| w == [0, 0, 1])? + 3;
+        let unit = &rest[at..];
+        let end = unit.windows(3).position(|w| w == [0, 0, 1]).unwrap_or(unit.len());
+        rest = &unit[end..];
+        // The zeros before the next start code are not of the unit, which never ends with one.
+        let kept = unit[..end].iter().rposition(|b| *b != 0).map_or(0, |i| i + 1);
+        if kept > 0 {
+            return Some(&unit[..kept]);
+        }
+    })
+}
+
+impl Avc {
+    /// Whether the frame is a key frame, and its units as an MP4 wants them (their length first);
+    /// the parameters are kept apart.
+    fn read(&mut self, frame: &[u8]) -> (bool, Vec<u8>) {
+        let mut key = false;
+        let mut data = Vec::with_capacity(frame.len() + 16);
+        for unit in nal_units(frame) {
+            match unit[0] & 0x1f {
+                7 if unit.len() >= 4 => {
+                    self.changed |= self.sps != unit;
+                    self.sps = unit.to_vec();
+                }
+                8 => {
+                    self.changed |= self.pps != unit;
+                    self.pps = unit.to_vec();
+                }
+                9 => {}
+                kind => {
+                    key |= kind == 5;
+                    data.extend_from_slice(&(unit.len() as u32).to_be_bytes());
+                    data.extend_from_slice(unit);
+                }
+            }
+        }
+        self.changed &= !self.sps.is_empty() && !self.pps.is_empty();
+        (key, data)
+    }
+
+    fn size(&self) -> Result<(u32, u32), Failure> {
+        use h264_reader::nal::{sps::SeqParameterSet, Nal, RefNal};
+        SeqParameterSet::from_bits(RefNal::new(&self.sps, &[], true).rbsp_bits()).ok().and_then(|s| s.pixel_dimensions().ok()).ok_or_else(|| Failure::Codec("H.264".into()))
+    }
+
+    fn codec(&self) -> String {
+        format!("avc1.{:02X}{:02X}{:02X}", self.sps[1], self.sps[2], self.sps[3])
+    }
+
+    /// `avc1` and its `avcC` (ISO/IEC 14496-15).
+    fn sample_entry(&self, width: u32, height: u32) -> Vec<u8> {
+        let sized = |unit: &[u8]| cat(&[(unit.len() as u16).to_be_bytes().to_vec(), unit.to_vec()]);
+        let mut avcc = cat(&[vec![1, self.sps[1], self.sps[2], self.sps[3], 0xff, 0xe1], sized(&self.sps), vec![1], sized(&self.pps)]);
+        // The high profiles say their colours: 4:2:0 in 8 bits, all WebRTC carries.
+        if matches!(self.sps[1], 100 | 110 | 122 | 144) {
+            avcc.extend_from_slice(&[0xfd, 0xf8, 0xf8, 0]);
+        }
+        let fields = [
+            vec![0; 6],
+            1u16.to_be_bytes().to_vec(), // data reference
+            vec![0; 16],
+            (width as u16).to_be_bytes().to_vec(),
+            (height as u16).to_be_bytes().to_vec(),
+            0x0048_0000u32.to_be_bytes().to_vec(), // 72 dpi
+            0x0048_0000u32.to_be_bytes().to_vec(),
+            vec![0; 4],
+            1u16.to_be_bytes().to_vec(), // frames by sample
+            vec![0; 32],                 // name of the encoder
+            0x0018u16.to_be_bytes().to_vec(),
+            0xffffu16.to_be_bytes().to_vec(),
+            bx(b"avcC", &avcc),
+        ];
+        bx(b"avc1", &cat(&fields))
     }
 }
 
@@ -771,6 +919,8 @@ impl Muxer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures_util::future::BoxFuture;
+    use std::sync::atomic::AtomicBool;
 
     /// The boxes at the top of `data`: (type, size).
     fn boxes(data: &[u8]) -> Vec<(String, usize)> {
@@ -923,6 +1073,121 @@ mod tests {
         live.reap(crate::db::now() + IDLE_SECS);
         assert_eq!(live.open_streams(), 0, "nobody for a minute: closed");
         assert!(live.playlist(&token).is_none(), "its token is forgotten");
+    }
+
+    /// A camera that speaks WebRTC: it answers `sendrecv`, tells its address later, then films, a key
+    /// frame every second of video. `closed` is set once it is told to stop.
+    struct FakeWebRtc {
+        address: Option<String>,
+        closed: Arc<AtomicBool>,
+    }
+
+    impl crate::webrtc::Signalling for FakeWebRtc {
+        fn offer<'a>(&'a mut self, sdp: &'a str) -> BoxFuture<'a, Result<crate::webrtc::Told, Failure>> {
+            Box::pin(async move {
+                let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                let here = socket.local_addr().unwrap();
+                let mut rtc = str0m::RtcConfig::new().build(std::time::Instant::now());
+                self.address = Some(rtc.add_local_candidate(str0m::Candidate::host(here, "udp").unwrap()).unwrap().to_sdp_string());
+                let answer = rtc.sdp_api().accept_offer(str0m::change::SdpOffer::from_sdp_string(sdp).unwrap()).unwrap().to_sdp_string();
+                assert!(answer.contains("a=sendonly"), "asked to send only: {answer}");
+                let answer = answer.replace("a=sendonly", "a=sendrecv").lines().filter(|l| !l.starts_with("a=candidate")).map(|l| format!("{l}\r\n")).collect();
+                tokio::spawn(film(rtc, socket));
+                Ok(crate::webrtc::Told { answer: Some(answer), candidates: vec![], next: Duration::from_millis(100) })
+            })
+        }
+
+        fn keep(&mut self) -> BoxFuture<'_, Result<crate::webrtc::Told, Failure>> {
+            Box::pin(async move { Ok(crate::webrtc::Told { answer: None, candidates: self.address.take().into_iter().collect(), next: Duration::from_millis(100) }) })
+        }
+
+        fn close(&mut self) -> BoxFuture<'_, ()> {
+            self.closed.store(true, Ordering::Relaxed);
+            Box::pin(async {})
+        }
+
+        fn stun(&mut self) -> BoxFuture<'_, Option<std::net::SocketAddr>> {
+            Box::pin(async { None })
+        }
+
+        fn reaches(&self, ip: std::net::IpAddr) -> bool {
+            ip.is_loopback()
+        }
+    }
+
+    async fn film(mut rtc: str0m::Rtc, socket: tokio::net::UdpSocket) {
+        use str0m::{media::MediaKind, Event, Input, Output};
+        let here = socket.local_addr().unwrap();
+        let decode = |s: &str| base64::Engine::decode(&base64::engine::general_purpose::STANDARD, s).unwrap();
+        let (sps, pps) = (decode("Z00AKZpkA8ARPyzUBAQFAAADA+gAAOpgBA=="), decode("aO48gA=="));
+        let (mut video, mut connected, mut frame) = (None, false, 0u64);
+        let mut buf = vec![0u8; 2048];
+        let mut clock = tokio::time::interval(Duration::from_millis(10));
+        while rtc.is_alive() {
+            let wake = loop {
+                match rtc.poll_output().unwrap() {
+                    Output::Timeout(t) => break t,
+                    Output::Transmit(t) => {
+                        let _ = socket.send_to(&t.contents, t.destination).await;
+                    }
+                    Output::Event(Event::MediaAdded(m)) if m.kind == MediaKind::Video => video = Some(m.mid),
+                    Output::Event(Event::Connected) => connected = true,
+                    Output::Event(_) => {}
+                }
+            };
+            tokio::select! {
+                got = socket.recv_from(&mut buf) => {
+                    let Ok((n, source)) = got else { continue };
+                    let receive = str0m::net::Receive { proto: str0m::net::Protocol::Udp, source, destination: here, contents: buf[..n].try_into().unwrap() };
+                    rtc.handle_input(Input::Receive(std::time::Instant::now(), receive)).unwrap();
+                }
+                () = tokio::time::sleep_until(wake.into()) => rtc.handle_input(Input::Timeout(std::time::Instant::now())).unwrap(),
+                _ = clock.tick(), if connected => {
+                    let nals: Vec<&[u8]> = if frame % 25 == 0 { vec![&sps, &pps, &[0x65, 0x88, 0x80, 0x10, 0, 0, 3, 0, 1]] } else { vec![&[0x41, 0x9a, 2, 4, 0, 0, 3, 0, 1]] };
+                    let data: Vec<u8> = nals.iter().flat_map(|n| [&[0, 0, 0, 1], *n].concat()).collect();
+                    let writer = rtc.writer(video.unwrap()).unwrap();
+                    let pt = writer.payload_params().find(|p| p.spec().codec == str0m::format::Codec::H264).unwrap().pt();
+                    writer.write(pt, std::time::Instant::now(), str0m::media::MediaTime::from_90khz(frame * 3600), data).unwrap();
+                    frame += 1;
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_webrtc_camera_is_handed_out_in_hls_then_told_to_stop() {
+        let closed = Arc::new(AtomicBool::new(false));
+        let live = Live::new();
+        let camera = Box::new(FakeWebRtc { address: None, closed: Arc::clone(&closed) });
+        let opened = live
+            .join(9, SESSION_IDLE_SECS, SESSION_READY_WAIT, |stream| async move { receive(&stream, camera, std::net::Ipv4Addr::LOCALHOST).await })
+            .await
+            .expect("the video comes");
+        assert_eq!((opened.codec.as_str(), opened.width, opened.height), ("avc1.4D0029", 1920, 1080));
+        let token = opened.url.strip_prefix("/live/").and_then(|u| u.strip_suffix("/index.m3u8")).unwrap().to_string();
+        let playlist = live.playlist(&token).unwrap();
+        assert!(playlist.contains("#EXTINF:1.000,\n0.m4s"), "{playlist}");
+        let segment = live.segment(&token, 0).unwrap();
+        assert!(segment.windows(6).any(|w| w == [0, 0, 0, 9, 0x65, 0x88]), "each NAL unit after its length");
+        assert!(!closed.load(Ordering::Relaxed));
+
+        // A camera on battery does not film for nobody.
+        live.reap(crate::db::now() + SESSION_IDLE_SECS);
+        assert_eq!(live.open_streams(), 0);
+        for _ in 0..100 {
+            if closed.load(Ordering::Relaxed) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the camera is not told to stop");
+    }
+
+    #[test]
+    fn the_nal_units_of_a_frame() {
+        let units: Vec<&[u8]> = nal_units(&[0, 0, 0, 1, 0x67, 1, 0, 0, 1, 0x68, 2, 0, 0, 0, 1, 0x65, 0, 0, 3, 1]).collect();
+        assert_eq!(units, [&[0x67, 1][..], &[0x68, 2], &[0x65, 0, 0, 3, 1]]);
+        assert_eq!(nal_units(&[1, 2, 3]).count(), 0);
     }
 
     /// A camera of a service, in HLS: a master playlist, its variant and its segments, and a file

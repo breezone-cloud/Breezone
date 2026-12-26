@@ -109,6 +109,11 @@ pub trait Driver: Send + Sync {
     fn live_stream<'a>(&'a self, _reference: &'a str) -> DriverFuture<'a, serde_json::Value> {
         Box::pin(async { Err(DriverError::Unsupported("live_stream".into())) })
     }
+    /// The signalling of a camera whose live video is WebRTC (`live_stream` said `{"webrtc": true}`);
+    /// `stun` is the server it named.
+    fn live_session<'a>(&'a self, _reference: &'a str, _stun: Option<String>) -> DriverFuture<'a, Box<dyn crate::webrtc::Signalling>> {
+        Box::pin(async { Err(DriverError::Unsupported("live_session".into())) })
+    }
     /// A page of the music of a service: `path` the page (empty: the first), `query` a search.
     /// `{"title", "items": [...], "more"?}`.
     fn browse<'a>(&'a self, _path: &'a str, _query: &'a str) -> DriverFuture<'a, serde_json::Value> {

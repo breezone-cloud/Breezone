@@ -12,20 +12,35 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::Value;
+use std::sync::Arc;
+
+/// How the live video of a camera is had.
+enum Feed {
+    /// An address the server reads.
+    Stream(crate::live::Source),
+    /// A WebRTC session its module opens, for the device of this reference; the STUN server it named.
+    Session { driver: Arc<dyn crate::drivers::Driver>, reference: String, stun: Option<String> },
+}
 
 /// Where the stream of a camera is: the `stream_url` of its source, with its `username` and the
 /// `password` of its secret (the generic camera's form); else what its module says of it now (a
 /// camera of a service, whose address changes).
-async fn source_of(state: &AppState, source_id: i64, reference: Option<&str>) -> ApiResult<Option<crate::live::Source>> {
+async fn source_of(state: &AppState, source_id: i64, reference: Option<&str>) -> ApiResult<Option<Feed>> {
     let Some(source) = crate::db::source_by_id(&state.db, source_id).await? else { return Ok(None) };
     let config: Value = serde_json::from_str(&source.config).unwrap_or_default();
     let Some(url) = config["stream_url"].as_str().map(str::trim).filter(|u| !u.is_empty()) else {
         let (Some(driver), Some(reference)) = (state.drivers.driver(source_id).await, reference) else { return Ok(None) };
         return match driver.live_stream(reference).await {
-            Ok(s) => Ok(s["url"].as_str().map(|url| crate::live::Source {
-                url: url.to_string(),
-                username: s["username"].as_str().unwrap_or_default().to_string(),
-                password: s["password"].as_str().unwrap_or_default().to_string(),
+            Ok(s) if s["webrtc"] == true => {
+                let (reference, stun) = (reference.to_string(), s["stun"].as_str().map(str::to_string));
+                Ok(Some(Feed::Session { driver: Arc::clone(&driver), reference, stun }))
+            }
+            Ok(s) => Ok(s["url"].as_str().map(|url| {
+                Feed::Stream(crate::live::Source {
+                    url: url.to_string(),
+                    username: s["username"].as_str().unwrap_or_default().to_string(),
+                    password: s["password"].as_str().unwrap_or_default().to_string(),
+                })
             })),
             Err(crate::drivers::DriverError::Unsupported(_)) => Ok(None),
             Err(e) => {
@@ -39,11 +54,11 @@ async fn source_of(state: &AppState, source_id: i64, reference: Option<&str>) ->
         };
     };
     let secret: Value = source.secret.as_deref().and_then(|s| crate::crypto::decrypt(&state.data_key, s)).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-    Ok(Some(crate::live::Source {
+    Ok(Some(Feed::Stream(crate::live::Source {
         url: url.to_string(),
         username: config["username"].as_str().map(str::trim).unwrap_or_default().to_string(),
         password: secret["password"].as_str().unwrap_or_default().to_string(),
-    }))
+    })))
 }
 
 /// Opens the live view of a camera (or joins it): the link of its playlist, once the first
@@ -84,13 +99,20 @@ async fn open_shared(state: &AppState, view: &devices::DeviceView) -> ApiResult<
 /// Opens the live view of a camera of this server.
 pub(super) async fn open_here(state: &AppState, view: &devices::DeviceView) -> ApiResult<crate::live::Opened> {
     let id = view.id;
-    let Some(source) = (match view.source_id {
+    let Some(feed) = (match view.source_id {
         Some(s) => source_of(state, s, view.reference.as_str()).await?,
         None => None,
     }) else {
         return Err(ApiError::conflict(crate::text!("cette caméra n'a pas d'URL de flux", "this camera has no stream URL", "esta cámara no tiene URL de flujo")));
     };
-    state.live.open(id, source).await.map_err(|f| {
+    let opened = match feed {
+        Feed::Stream(source) => state.live.open(id, source).await,
+        Feed::Session { driver, reference, stun } => {
+            let session = async move { driver.live_session(&reference, stun).await.map_err(|e| crate::live::Failure::Unreachable(e.to_string())) };
+            state.live.open_session(id, session).await
+        }
+    };
+    opened.map_err(|f| {
         let text = match &f {
             crate::live::Failure::Refused => crate::text!(
                 "la caméra refuse le nom d'utilisateur ou le mot de passe",

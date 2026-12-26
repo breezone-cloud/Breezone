@@ -585,7 +585,7 @@ const KINDS: Partial<Record<AccountKind, Kind>> = {
     title: "Ring",
     icon: Cctv,
     description: t(
-      "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe."
+      "Le compte de l'appli Ring : sonnettes, caméras, carillons, interphones et alarme. Breezone ne garde pas le mot de passe."
     ),
     steps: [
       t(

@@ -118,8 +118,8 @@ const en: Record<string, string> = {
     "arming, motion detection, photo on demand, floodlight, siren (30 s)",
   "Blink ne surveille les mouvements que si le système est armé. Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct.":
     "Blink only watches for motion while the system is armed. A ring is a button press: it can start an automation. No live video.",
-  "Le compte de l'appli Ring : sonnettes, caméras, carillons et interphones. Breezone ne garde pas le mot de passe.":
-    "The account of the Ring app: doorbells, cameras, chimes and intercoms. Breezone does not keep the password.",
+  "Le compte de l'appli Ring : sonnettes, caméras, carillons, interphones et alarme. Breezone ne garde pas le mot de passe.":
+    "The account of the Ring app: doorbells, cameras, chimes, intercoms and alarm. Breezone does not keep the password.",
   "Saisissez l'e-mail et le mot de passe du compte Ring et connectez : Ring envoie un code par SMS ou par e-mail.":
     "Enter the e-mail and the password of the Ring account and connect: Ring sends a code by text message or e-mail.",
   "E-mail du compte Ring": "E-mail of the Ring account",
@@ -131,12 +131,12 @@ const en: Record<string, string> = {
     "Ring's cloud, through the linked account, as the Ring app",
   "sonnerie et mouvement en temps réel, le reste chaque minute":
     "rings and motion in real time, the rest every minute",
-  "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène":
-    "doorbells, cameras and intercoms: ring, motion, picture, battery, floodlight, siren",
-  "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)":
-    "floodlight, siren (30 s), motion detection, volume of the chime, door opening (intercom)",
-  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement.":
-    "A ring is a button press: it can start an automation. No live video. The picture of a camera on battery is that of its last event.",
+  "sonnettes, caméras et interphones : sonnerie, mouvement, image, vidéo en direct, batterie, projecteur, sirène ; alarme Ring et ses détecteurs, éclairage extérieur":
+    "doorbells, cameras and intercoms: rings, motion, picture, live video, battery, floodlight, siren; Ring Alarm and its sensors, outdoor lights",
+  "projecteur, sirène, détection de mouvement, volume du carillon, ouverture de la porte (interphone) ; mode de l'alarme, serrures, lampes et prises":
+    "floodlight, siren, motion detection, chime volume, door opening (intercom); alarm mode, locks, lights and plugs",
+  "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct quand le chiffrement de bout en bout est activé dans l'appli Ring. L'image d'une caméra sur batterie est celle de son dernier événement. L'alarme ne s'active pas quand une porte est ouverte, et Breezone n'appelle jamais les secours.":
+    "A ring is a button press: it can start an automation. No live video when end-to-end encryption is on in the Ring app. The picture of a camera on battery is that of its last event. The alarm does not arm while a door is open, and Breezone never calls the emergency services.",
   "Appareils déjà connectés au Wi-Fi avec l'appli MyDyson. Reliez le compte Dyson dans Comptes et services, ou recopiez le nom et le mot de passe Wi-Fi de l'étiquette. Les aspirateurs ne sont pas pris en charge.":
     "Machines already connected to the Wi-Fi with the MyDyson app. Link the Dyson account in Accounts and services, or copy the Wi-Fi name and password of the label. Vacuum cleaners are not supported.",
   "Protocole local de l'appli Air+ (CoAP, UDP 5683), sans compte":

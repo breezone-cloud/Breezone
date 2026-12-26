@@ -128,6 +128,14 @@ pub trait Driver: Sized + 'static {
     fn live_stream(_config: Value, _secret: Option<Value>, _reference: &str) -> Result<Value> {
         unsupported("live_stream")
     }
+    /// The signalling of a live video in WebRTC (`live_session` in `optional_calls`, interface 1.18:
+    /// `"requires": {"api": "^1.18"}`), once `live_stream` answered `{"webrtc": true, "stun"?}`.
+    /// `step` is `offer` (`input` the SDP offer: `{"answer", "candidates"?, "next_ms"?}`), `keep`
+    /// (`next_ms` later, again and again: `{"candidates"?, "next_ms"?}`) or `close`. Every step of a
+    /// session runs in the same instance: what one keeps for the next goes in a `thread_local`.
+    fn live_session(_config: Value, _secret: Option<Value>, _reference: &str, _step: &str, _input: &str) -> Result<Value> {
+        unsupported("live_session")
+    }
     /// A page of the music of a service (`browse` in `optional_calls`, interface 1.15:
     /// `"requires": {"api": "^1.15"}`): `path` the page asked (empty: the first), `query` what is
     /// searched (empty: nothing). `{"title", "items": [{"path"?, "title", "subtitle"?, "art"?,
@@ -401,6 +409,12 @@ macro_rules! module {
                 let config = $crate::serde_json::from_str(&config).map_err(|e| $crate::Error::Invalid(e.to_string()))?;
                 let secret = secret.map(|s| $crate::serde_json::from_str(&s).unwrap_or($crate::Value::String(s)));
                 Ok(<$driver as $crate::Driver>::live_stream(config, secret, &reference)?.to_string())
+            }
+
+            fn live_session(config: String, secret: Option<String>, reference: String, step: String, input: String) -> $crate::Result<String> {
+                let config = $crate::serde_json::from_str(&config).map_err(|e| $crate::Error::Invalid(e.to_string()))?;
+                let secret = secret.map(|s| $crate::serde_json::from_str(&s).unwrap_or($crate::Value::String(s)));
+                Ok(<$driver as $crate::Driver>::live_session(config, secret, &reference, &step, &input)?.to_string())
             }
 
             fn browse(config: String, secret: Option<String>, path: String, query: String) -> $crate::Result<String> {

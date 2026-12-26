@@ -1017,13 +1017,13 @@ const DRIVER: Record<
     connection: t("Cloud de Ring, par le compte lié, comme l'appli Ring"),
     every: t("sonnerie et mouvement en temps réel, le reste chaque minute"),
     reads: t(
-      "sonnettes, caméras et interphones : sonnerie, mouvement, image, batterie, projecteur, sirène"
+      "sonnettes, caméras et interphones : sonnerie, mouvement, image, vidéo en direct, batterie, projecteur, sirène ; alarme Ring et ses détecteurs, éclairage extérieur"
     ),
     writes: t(
-      "projecteur, sirène (30 s), détection de mouvement, volume du carillon, ouverture de la porte (interphone)"
+      "projecteur, sirène, détection de mouvement, volume du carillon, ouverture de la porte (interphone) ; mode de l'alarme, serrures, lampes et prises"
     ),
     note: t(
-      "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct. L'image d'une caméra sur batterie est celle de son dernier événement."
+      "Un coup de sonnette est un appui de bouton : il peut déclencher un automatisme. Pas de vidéo en direct quand le chiffrement de bout en bout est activé dans l'appli Ring. L'image d'une caméra sur batterie est celle de son dernier événement. L'alarme ne s'active pas quand une porte est ouverte, et Breezone n'appelle jamais les secours."
     ),
   },
   ezviz: {

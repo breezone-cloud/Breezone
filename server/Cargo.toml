@@ -87,6 +87,9 @@ symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac
 # The live view of the cameras: RTSP, its H.264 / H.265 frames and their MP4 sample entries.
 # Its `pretty-hex` stays at 0.4.1 in Cargo.lock: 0.4.3 added a field retina does not fill.
 retina = "0.4.22"
+# Its cameras that speak WebRTC only: the protocol, and what the H.264 says of itself.
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+h264-reader = "0.9"
 # Reading the backups of another box: SecureTar (AES-128-CBC; Argon2id, BLAKE2b and the secretstream
 # of libsodium in pure Rust), their YAML, and wiping what was read.
 dryoc = { version = "2.1.1", default-features = false, features = ["std"] }
