@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.18] - 2026-12-26
+
 ### Added
 
 - Waste collection: the next collection of each bin, for a reminder the evening before. The days come from the
@@ -28,10 +30,11 @@ All notable changes are documented here. The format follows
   it asks for.
 - Hikvision leaves beta: tried on real cameras.
 - Live view of a camera: the sentence under the video is gone.
-- Modules: 39 more show the logo of their brand (Airthings, Amazon Echo, Blink, Dyson, Hikvision, Ring…).
+- Modules: 43 more show the logo of their brand (Airthings, Amazon Echo, Blink, Dyson, Hikvision, Ring…).
 
 ### Fixed
 
+- Adding a Nuki, a Nanoleaf, a Bond or a Hue Sync Box says what to do on it, and no longer speaks of a TV.
 - Reolink: a hub or a recorder no longer gives a camera for each of its empty places, and no longer refuses
   Breezone after a while for too many open connections.
 
