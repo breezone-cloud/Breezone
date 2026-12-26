@@ -2288,8 +2288,6 @@ const en: Record<string, string> = {
   "Ce flux est en H.265 : ce navigateur ne sait pas le lire. Réglez la caméra en H.264.":
     "This stream is in H.265: this browser cannot play it. Set the camera to H.264.",
   Réessayer: "Try again",
-  "Un seul flux par caméra, partagé par tous ceux qui regardent ; il se ferme une minute après le dernier.":
-    "One stream per camera, shared by everyone watching; it closes a minute after the last one.",
   "Image fixe": "Still image",
   "Pas d'image fixe : ouvrez le direct.": "No still image: open the live view.",
   Direct: "Live",

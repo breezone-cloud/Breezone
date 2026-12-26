@@ -194,6 +194,22 @@ fn search(host_: &str) -> Option<Announce> {
     said
 }
 
+/// Whether an answer says « please log in first »: the token ran out.
+fn session_over(answer: &Value) -> bool {
+    answer["code"].as_i64() == Some(1) && answer["error"]["rspCode"].as_i64() == Some(-6)
+}
+
+/// A place of a hub or recorder no camera is connected to: it is listed all the same, offline,
+/// with neither a name nor an identifier. A camera switched off keeps them.
+fn empty_place(status: &Value) -> bool {
+    status["online"].as_i64() == Some(0) && ["name", "uid"].iter().all(|k| status[*k].as_str().unwrap_or("").is_empty())
+}
+
+/// The serial number that tells a device apart: a Home Hub gives only zeros.
+fn serial(info: &Value) -> Option<String> {
+    info["serial"].as_str().filter(|s| s.chars().any(|c| c != '0')).map(str::to_string)
+}
+
 impl Reolink {
     /// The bases to try: the one given, else HTTPS then HTTP.
     fn bases(&self) -> Vec<String> {
@@ -224,6 +240,10 @@ impl Reolink {
                 return Ok((base, token));
             }
             let detail = first["error"]["detail"].as_str().unwrap_or("login failed");
+            // The account may be right: the sessions left open end by themselves.
+            if detail == "max session" {
+                return Err(Error::Unreachable("Reolink : trop de connexions ouvertes sur l'appareil, nouvel essai dans quelques minutes".into()));
+            }
             return Err(Error::Invalid(format!("Reolink : identifiants refusés ({detail})")));
         }
         if answers_the_app(bare_host(&self.host)) {
@@ -240,6 +260,12 @@ impl Reolink {
         Ok(self.session.borrow().clone().unwrap_or_default())
     }
 
+    /// Ends the session, if any: a device keeps few at once, and an abandoned one stays an hour.
+    fn logout(&self) {
+        let Some((base, token)) = self.session.borrow_mut().take() else { return };
+        let _ = post(&format!("{base}/cgi-bin/api.cgi?cmd=Logout&token={token}"), &json!([{"cmd": "Logout", "action": 0, "param": {}}]));
+    }
+
     /// Sends commands at once (logging in, or again when the session is over).
     fn call(&self, commands: Value) -> Result<Vec<Value>> {
         for attempt in 0..2 {
@@ -248,7 +274,7 @@ impl Reolink {
             let v = post(&format!("{base}/cgi-bin/api.cgi?cmd={cmd}&token={token}"), &commands)?;
             let list = v.as_array().cloned().unwrap_or_default();
             // -6: please log in first (the token ran out).
-            let expired = list.iter().any(|r| r["code"].as_i64() == Some(1) && r["error"]["rspCode"].as_i64() == Some(-6));
+            let expired = list.iter().any(session_over);
             if expired && attempt == 0 {
                 *self.session.borrow_mut() = None;
                 continue;
@@ -277,6 +303,10 @@ impl Reolink {
         Abilities { ability, rtsp }
     }
 
+    fn mac(&self) -> Option<String> {
+        self.command("GetLocalLink", json!({})).ok()?["LocalLink"]["mac"].as_str().filter(|m| !m.is_empty()).map(str::to_lowercase)
+    }
+
     fn siren(&self, channel: i64, on: bool) -> Result<()> {
         self.command("AudioAlarmPlay", json!({"alarm_mode": "manul", "manual_switch": i32::from(on), "times": 1, "channel": channel}))?;
         if on {
@@ -296,6 +326,7 @@ impl Reolink {
         let mut channels: Vec<Channel> = if statuses.len() > 1 || info["channelNum"].as_i64().unwrap_or(1) > 1 {
             statuses
                 .iter()
+                .filter(|s| !empty_place(s))
                 .filter_map(|s| {
                     let ch = s["channel"].as_i64()?;
                     Some(Channel {
@@ -354,10 +385,10 @@ impl Driver for Reolink {
             })
             .collect();
         Ok(Described {
-            model: info["model"].as_str().map(|m| format!("Reolink {m}")).unwrap_or_else(|| "Reolink".into()),
+            model: info["model"].as_str().map(|m| if m.starts_with("Reolink") { m.to_string() } else { format!("Reolink {m}") }).unwrap_or_else(|| "Reolink".into()),
             firmware: info["firmVer"].as_str().map(str::to_string),
             devices,
-            identity: info["serial"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
+            identity: serial(&info).or_else(|| self.mac()),
         })
     }
 
@@ -466,8 +497,8 @@ impl Driver for Reolink {
             let path = stream_path(channel, &ask("GetEnc"), &ask("GetRtspUrl"), h265_main);
             Ok(json!({"url": format!("rtsp://{}:{port}/{path}", bare_host(&source.host)), "username": source.user, "password": source.password}))
         })();
-        // A camera keeps few sessions at once: this one served only to ask.
-        let _ = source.command("Logout", json!({}));
+        // This session served only to ask.
+        source.logout();
         found
     }
 
@@ -482,12 +513,18 @@ impl Driver for Reolink {
             if image || answer.body.starts_with(b"\xff\xd8") {
                 return Ok(Picture { data: answer.body, media_type: "image/jpeg".into() });
             }
-            // A JSON answer: the session is over, or the camera refuses.
-            if attempt == 0 {
-                *self.session.borrow_mut() = None;
+            // A JSON answer: the session is over, or the camera refuses (it is off).
+            let over = answer.json().is_ok_and(|v| session_over(&v[0]));
+            if !over || attempt > 0 {
+                break;
             }
+            *self.session.borrow_mut() = None;
         }
         Err(unreachable("no picture"))
+    }
+
+    fn close(&self) {
+        self.logout();
     }
 
     fn diagnostic(&self) -> Result<Value> {
@@ -671,6 +708,49 @@ mod tests {
             d[at..at + text.len()].copy_from_slice(text.as_bytes());
         }
         [&ip[..], &d].concat()
+    }
+
+    /// A Home Hub with a camera on, one switched off and an empty place.
+    fn hub() {
+        testing::answer_json("POST", "cmd=Login", &json!([{"code": 0, "value": {"Token": {"name": "tok", "leaseTime": 3600}}}]));
+        testing::answer_json(
+            "POST",
+            "cmd=GetDevInfo&token=tok",
+            &json!([{"code": 0, "value": {"DevInfo": {"model": "Reolink Home Hub Pro", "type": "HOMEHUB", "firmVer": "v3.3", "serial": "00000000000000", "name": "Hub", "channelNum": 24}}},
+                    {"code": 0, "value": {"count": 3, "status": [
+                        {"channel": 0, "name": "Terrasse", "online": 1, "typeInfo": "E1 Outdoor S", "uid": "A1"},
+                        {"channel": 1, "name": "Garage", "online": 0, "typeInfo": "", "uid": "A2"},
+                        {"channel": 2, "name": "", "online": 0, "typeInfo": "", "uid": ""}]}}]),
+        );
+        testing::answer_json("POST", "cmd=GetLocalLink&token=tok", &json!([{"code": 0, "value": {"LocalLink": {"mac": "EC:71:DB:00:00:01"}}}]));
+        testing::answer_json("POST", "cmd=Logout&token=tok", &json!([{"code": 0, "value": {"rspCode": 200}}]));
+    }
+
+    #[test]
+    fn a_hub_gives_its_cameras_not_its_empty_places() {
+        testing::reset();
+        hub();
+        let r: Reolink = testing::open(json!({"host": "192.168.1.60"}), Some(json!({"password": "pw"})));
+        let d = r.describe().unwrap();
+        assert_eq!(d.devices.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), ["Terrasse", "Garage"], "one switched off is kept");
+        assert_eq!((d.model.as_str(), d.identity.as_deref()), ("Reolink Home Hub Pro", Some("ec:71:db:00:00:01")));
+    }
+
+    #[test]
+    fn no_session_is_left_open() {
+        testing::reset();
+        hub();
+        let r: Reolink = testing::open(json!({"host": "192.168.1.60"}), Some(json!({"password": "pw"})));
+        let asked = |what: &str| testing::requests().iter().filter(|q| q.contains(what)).count();
+        // A camera that is off refuses its picture: the session is still good.
+        testing::answer_json("GET", "cmd=Snap", &json!([{"cmd": "Snap", "code": 1, "error": {"detail": "snap failed", "rspCode": -9}}]));
+        assert!(r.picture("1").is_err() && r.picture("1").is_err());
+        assert_eq!(asked("cmd=Login"), 1);
+        r.close();
+        r.close();
+        assert_eq!(asked("cmd=Logout"), 1);
+        testing::answer_json("POST", "cmd=Login", &json!([{"code": 1, "error": {"detail": "max session", "rspCode": -5}}]));
+        assert!(matches!(r.describe(), Err(Error::Unreachable(m)) if m.contains("trop de connexions")), "the account is not at fault");
     }
 
     #[test]
