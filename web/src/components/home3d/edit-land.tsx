@@ -38,6 +38,7 @@ import {
   PanelTitle,
   Turn,
 } from "./parts"
+import { ProposalRow } from "./proposal-row"
 
 const FACADE = [
   t("Façade au nord"),
@@ -83,6 +84,7 @@ export function EditLand() {
   const { plan, change, building, choose, go, devices, style } = useEditing()
   const [top, setTop] = useState(false)
   const [openings, setOpenings] = useState(true)
+  const [roofs, setRoofs] = useState(true)
   const { site } = plan
   const setSite = (s: Partial<typeof site>, key?: string) =>
     change((p) => ({ ...p, site: { ...p.site, ...s } }), key)
@@ -116,6 +118,8 @@ export function EditLand() {
         selected={building?.id ?? null}
         openings={openings}
         onOpenings={setOpenings}
+        roofs={roofs}
+        onRoofs={setRoofs}
         events={{
           onBuilding: (id) => id && choose(id),
           onBuildingMoved: (b) => change((p) => withBuilding(p, b.id, () => b)),
@@ -164,6 +168,7 @@ export function EditLand() {
         />
       </HomeView>
       <Panel>
+        <ProposalRow />
         <PanelTitle
           end={
             <span className="text-xs text-muted-foreground">

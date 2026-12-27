@@ -41,6 +41,7 @@ import {
   useOpenDraft,
   useOwnDevices,
 } from "@/components/home3d/use-home"
+import { PROPOSAL_KEY } from "@/components/home3d/use-proposal"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -100,10 +101,11 @@ function Editor({ draft, dirty }: { draft: Draft; dirty: boolean }) {
 
   const save = useMutation({
     mutationFn: ({ sent, over }: { sent: HomePlan; over: number }) =>
-      api.saveHomePlan(tidy(sent), over),
+      api.saveHomePlan(tidy(sent), over, draft.proposal),
     onSuccess: (view, { sent }) => {
       const all = draftSaved(sent, view.revision)
       qc.setQueryData(PLAN_KEY, view)
+      void qc.invalidateQueries({ queryKey: PROPOSAL_KEY })
       if (all) navigate("/maison-3d")
       toast.success(t("Maison enregistrée"))
     },

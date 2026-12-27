@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { Link } from "react-router"
 import {
   ArrowLeft,
+  Bot,
   Box,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -36,6 +37,7 @@ import {
   PanelTitle,
 } from "@/components/home3d/parts"
 import { DropFile } from "@/components/home3d/import-dialog"
+import { ProposalRow } from "@/components/home3d/proposal-row"
 import type { HomeScene } from "@/components/home3d/scene"
 import { storedStyle } from "@/components/home3d/styles"
 import {
@@ -86,11 +88,21 @@ export function Home3dPage() {
           </p>
           {canEdit && (
             <>
-              <Button asChild>
-                <Link to="/maison-3d/modifier/pieces">
-                  <Pencil /> {t("Dessiner la maison")}
-                </Link>
-              </Button>
+              <div className="w-full max-w-xl text-left">
+                <ProposalRow />
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button asChild>
+                  <Link to="/maison-3d/modifier/pieces">
+                    <Pencil /> {t("Dessiner la maison")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/maison-3d/assistant">
+                    <Bot /> {t("Claude ou ChatGPT")}
+                  </Link>
+                </Button>
+              </div>
               <DropFile className="w-full max-w-xl" />
             </>
           )}
@@ -127,6 +139,7 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
   const [wanted, setView] = useState(first.levels[first.ground].id)
   const [together, setTogether] = useState(false)
   const [openings, setOpenings] = useState(true)
+  const [roofs, setRoofs] = useState(true)
   const [chosen, setChosen] = useState<Chosen>(null)
   const [asking, setAsking] = useState(false)
 
@@ -370,6 +383,7 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
     const others = placed.filter((x) => !isLight(x.d))
     return (
       <>
+        {canEdit && <ProposalRow />}
         <PanelTitle>{t("En ce moment")}</PanelTitle>
         {!placed.length && (
           <p className="text-sm text-muted-foreground">
@@ -437,6 +451,8 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
           together={together}
           openings={openings}
           onOpenings={setOpenings}
+          roofs={roofs}
+          onRoofs={setRoofs}
           events={{
             onBuilding: (id) => {
               const b = plan.buildings.find((x) => x.id === id)

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Bot, Copy, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react"
+import { Bot, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { api, currentUser, type CertificateInfo } from "@/lib/api"
 import { appOrigin } from "@/lib/base"
@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n"
 import { relayCommand, relayConfig } from "@/lib/mcp-relay"
 import { CertificateReview } from "@/components/certificate-review"
 import { Confirm } from "@/components/confirm"
+import { CopyBlock } from "@/components/copy-block"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,32 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-
-function copy(text: string, done: string) {
-  navigator.clipboard.writeText(text).then(() => toast.success(done))
-}
-
-/** A block of text to copy as it is (a token, a command). */
-function CopyBlock({ label, text }: { label: string; text: string }) {
-  return (
-    <div className="grid gap-1.5">
-      <Label>{label}</Label>
-      <div className="flex gap-2">
-        <pre className="min-w-0 flex-1 overflow-x-auto rounded-xl border bg-muted/40 px-3 py-2 font-mono text-xs whitespace-pre">
-          {text}
-        </pre>
-        <Button
-          size="icon"
-          variant="outline"
-          aria-label={t("Copier")}
-          onClick={() => copy(text, t("Copié"))}
-        >
-          <Copy />
-        </Button>
-      </div>
-    </div>
-  )
-}
 
 /**
  * The access tokens of the user: an assistant (MCP) or a script signs in with one instead of

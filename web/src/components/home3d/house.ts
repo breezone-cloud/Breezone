@@ -134,6 +134,8 @@ export class House {
   /** What stops the light of the lamps and never shows (`plain`: a closed opening). */
   blockers: { levelId: string; mesh: THREE.Mesh; plain: boolean }[] = []
   models: ModelRecord[] = []
+  /** Those over a part of a floor; what covers the last one is a floor of its own. */
+  roofs: { levelId: string; g: THREE.Group }[] = []
   land: { g: THREE.Group; room: RoomRecord } | null = null
   site: HomePlan["site"] | null = null
   private sizes = new Map<string, THREE.Box3>()
@@ -239,6 +241,7 @@ export class House {
     this.holes = this.holes.filter((x) => !mine(x))
     this.blockers = this.blockers.filter((x) => !mine(x))
     this.models = this.models.filter((x) => !mine(x))
+    this.roofs = this.roofs.filter((x) => !mine(x))
   }
 
   private raise(b: PlanBuilding) {
@@ -302,8 +305,9 @@ export class House {
       const left = uncovered(level, above)
       // The two slopes cover the whole of the last floor.
       if (!above && b.roof !== "flat") return
+      const roof = this.roof(level.id, holder)
       for (const u of left)
-        if (u.room.cover === "roof") this.flatRoof(holder.g, u.boxes, y)
+        if (u.room.cover === "roof") this.flatRoof(roof, u.boxes, y)
       const terraces = left
         .filter((u) => u.room.cover === "terrace")
         .flatMap((u) => u.boxes)
@@ -489,6 +493,14 @@ export class House {
     }
   }
 
+  /** Where the roof of a floor is put: it goes with the floor above. */
+  private roof(levelId: string, over: LevelRecord) {
+    const g = new THREE.Group()
+    over.g.add(g)
+    this.roofs.push({ levelId, g })
+    return g
+  }
+
   /** An imported floor, as its file draws it. */
   private model(
     levelId: string,
@@ -498,10 +510,9 @@ export class House {
   ) {
     const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
     const own = new THREE.Group()
-    const roof = new THREE.Group()
+    const roof = this.roof(levelId, over)
     roof.position.y = on.z - over.z
     on.g.add(own)
-    over.g.add(roof)
     for (const { layer, geometry, color, map, opacity, solid } of pieces) {
       const m: Painted = new THREE.Mesh(
         geometry,

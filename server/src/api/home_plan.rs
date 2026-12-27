@@ -1,14 +1,14 @@
 //! The plan of the home, for its 3D view (see `home_plan`): everyone reads it, without the devices
-//! they may not see; the administrators draw it.
+//! they may not see; the administrators draw it, or accept the one an assistant proposes.
 
 use super::home_models;
 use crate::access::Access;
 use crate::auth::{AdminUser, AuthUser};
 use crate::db;
 use crate::error::{ApiError, ApiResult};
-use crate::home_plan::{self, Plan};
+use crate::home_plan::{self, Note, Plan};
 use crate::{devices, AppState};
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,9 @@ pub(super) struct PlanInput {
     /// The one the change was made over.
     #[serde(default)]
     pub revision: i64,
+    /// The proposal it comes from, answered by this change.
+    #[serde(default)]
+    pub proposal: Option<i64>,
 }
 
 fn read(stored: &str) -> Option<Plan> {
@@ -72,7 +75,12 @@ pub(super) async fn save(State(state): State<AppState>, AdminUser(user): AdminUs
             "el plano se ha modificado entretanto: recargue la página"
         )));
     }
-    home_models::sweep(&state, &plan, before.flatten().as_ref()).await;
+    if let Some(id) = input.proposal {
+        db::delete_home_proposal(&state.db, id).await?;
+    }
+    let proposed = db::home_proposal(&state.db).await?.and_then(|p| read(&p.plan));
+    let shown: Vec<&Plan> = std::iter::once(&plan).chain(&proposed).collect();
+    home_models::sweep(&state, &shown, before.flatten().as_ref()).await;
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(view_of(&state, &access).await?))
 }
@@ -80,6 +88,88 @@ pub(super) async fn save(State(state): State<AppState>, AdminUser(user): AdminUs
 pub(super) async fn delete(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<StatusCode> {
     if !db::delete_home_plan(&state.db).await? {
         return Err(ApiError::not_found("no plan"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// A plan an assistant sent: nothing of it is in the plan before an administrator accepts it.
+#[derive(Serialize)]
+pub(super) struct Proposal {
+    pub id: i64,
+    pub plan: Plan,
+    pub notes: Vec<Note>,
+    pub from: String,
+    pub sent_at: i64,
+    /// The plan was changed since it was made.
+    pub outdated: bool,
+}
+
+#[derive(Serialize)]
+pub(super) struct ProposalView {
+    pub proposal: Option<Proposal>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct ProposalInput {
+    pub plan: Plan,
+    #[serde(default)]
+    pub notes: Vec<Note>,
+    /// Who sends it ("Claude"…).
+    #[serde(default)]
+    pub from: String,
+}
+
+#[derive(Serialize)]
+pub(super) struct Proposed {
+    pub id: i64,
+    /// What is likely wrong in it, for the assistant to correct.
+    pub warnings: Vec<String>,
+}
+
+pub(super) async fn proposal(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<ProposalView>> {
+    let Some(p) = db::home_proposal(&state.db).await? else { return Ok(Json(ProposalView { proposal: None })) };
+    let revision = db::home_plan(&state.db).await?.map_or(0, |(_, revision)| revision);
+    let proposal = read(&p.plan).map(|plan| Proposal {
+        id: p.id,
+        notes: serde_json::from_str(&p.notes).unwrap_or_default(),
+        from: p.author,
+        sent_at: p.created_at,
+        outdated: revision != p.revision,
+        plan,
+    });
+    Ok(Json(ProposalView { proposal }))
+}
+
+fn unknown(what: &str, ids: &[i64], tool: &str) -> ApiError {
+    ApiError::bad_request(format!("plan: unknown {what} {ids:?} (see {tool})"))
+}
+
+pub(super) async fn propose(State(state): State<AppState>, _admin: AdminUser, Json(input): Json<ProposalInput>) -> ApiResult<(StatusCode, Json<Proposed>)> {
+    let plan = home_plan::rounded(home_plan::validate(input.plan)?);
+    if plan.buildings.is_empty() {
+        return Err(ApiError::bad_request("plan: no building"));
+    }
+    let notes = home_plan::validate_notes(input.notes, &plan)?;
+    // An assistant may make up an id.
+    let devices: HashSet<i64> = devices::list(&state).await?.into_iter().map(|d| d.id).collect();
+    let wrong: Vec<i64> = plan.devices.iter().map(|p| p.device_id).filter(|d| !devices.contains(d)).collect();
+    if !wrong.is_empty() {
+        return Err(unknown("device_id", &wrong, "/api/devices"));
+    }
+    let rooms: HashSet<i64> = db::list_rooms(&state.db).await?.into_iter().map(|r| r.id).collect();
+    let wrong: Vec<i64> = plan.rooms().filter_map(|r| r.room_id).filter(|r| !rooms.contains(r)).collect();
+    if !wrong.is_empty() {
+        return Err(unknown("room_id", &wrong, "/api/rooms"));
+    }
+    let from: String = input.from.trim().chars().filter(|c| !c.is_control()).take(40).collect();
+    let text = |e: serde_json::Error| ApiError::bad_request(e.to_string());
+    let id = db::set_home_proposal(&state.db, &serde_json::to_string(&plan).map_err(text)?, &serde_json::to_string(&notes).map_err(text)?, &from).await?;
+    Ok((StatusCode::CREATED, Json(Proposed { id, warnings: home_plan::doubtful(&plan) })))
+}
+
+pub(super) async fn refuse(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+    if !db::delete_home_proposal(&state.db, id).await? {
+        return Err(ApiError::not_found("no such proposal"));
     }
     Ok(StatusCode::NO_CONTENT)
 }

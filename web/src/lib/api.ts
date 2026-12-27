@@ -1,5 +1,5 @@
 // Typed client for the Breezone server API (see docs/API.md).
-import type { HomePlan, HomePlanView } from "@/lib/home-plan"
+import type { HomePlan, HomePlanView, HomeProposal } from "@/lib/home-plan"
 import type { WeatherView } from "@/lib/weather"
 import type { Palette } from "@/lib/palette"
 
@@ -2690,8 +2690,20 @@ export const api = {
   /** The plan of the home, for its 3D view. */
   homePlan: () => request<HomePlanView>("GET", "/api/home/plan"),
   /** `revision`: the one the change was made over; refused (409) when another came since. */
-  saveHomePlan: (plan: HomePlan, revision: number) =>
-    request<HomePlanView>("PUT", "/api/home/plan", { plan, revision }),
+  saveHomePlan: (plan: HomePlan, revision: number, proposal?: number) =>
+    request<HomePlanView>("PUT", "/api/home/plan", {
+      plan,
+      revision,
+      proposal,
+    }),
+  /** The plan an assistant sent, waiting to be accepted. */
+  homeProposal: () =>
+    request<{ proposal: HomeProposal | null }>(
+      "GET",
+      "/api/home/plan/proposal"
+    ),
+  refuseHomeProposal: (id: number) =>
+    request<void>("DELETE", `/api/home/plan/proposal/${id}`),
   /** The 3D model of a floor, kept once a plan refers to it. */
   sendHomeModel: (model: Blob) =>
     request<{ id: string }>("POST", "/api/home/models", model),

@@ -79,6 +79,7 @@ const APPLIED: &[(&str, &str)] = &[
     ("0072_node_public_key.sql", "fc0e6e127ab1feed3f0b4331609559c9880a1f6aab203e951d6b0b97d6aaca7f"),
     ("0073_home_plan.sql", "be7a75765cd5cbbdbfa845c8bfc217286fb14a24e14a41af9955801a221cba4b"),
     ("0074_menus.sql", "02bb184a5ae115ca9f096220d619ac89d27ff09008ec07d87cdda92148d63dbe"),
+    ("0075_home_proposal.sql", "7b6e96281d8980dd096a4243d39ca589ae47c41f0e6abe9608cbf64b17974d6c"),
 ];
 
 #[test]

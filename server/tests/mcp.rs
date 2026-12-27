@@ -112,6 +112,21 @@ async fn an_assistant_drives_breezone_with_an_access_token() {
     let (text, err) = tool(&http, &base, &token, "api_reference", json!({"section": "automatismes"})).await;
     assert!(!err && text.contains("AutomationInput"), "{text}");
 
+    // A plan of the home is only proposed: the user accepts it in Breezone.
+    let plan = json!({"version": 1, "site": {"w": 20, "d": 15}, "buildings": [{"id": "b", "name": "Maison", "x": 4, "y": 4, "levels": [{
+        "id": "l", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2,
+        "rooms": [{"id": "r", "name": "Salon", "poly": [[0, 0], [5, 0], [5, 4], [0, 4]]}],
+        "openings": [{"id": "o", "kind": "door", "axis": "x", "at": 3, "from": 1, "w": 0.9}],
+    }]}]});
+    let (text, err) = tool(&http, &base, &token, "propose_home_plan", json!({"plan": plan, "from": "Claude", "notes": [{"text": "Largeur estimée", "room": "r"}]})).await;
+    assert!(!err && text.contains("opening o"), "{text}");
+    let (text, err) = tool(&http, &base, &token, "get_home_plan", json!({})).await;
+    assert!(!err && text.contains("\"plan\": null"), "nothing is kept yet: {text}");
+    let (_, v) = call(&http, &base, &admin, Method::GET, "/api/home/plan/proposal", None).await;
+    assert_eq!((v["proposal"]["from"].clone(), v["proposal"]["notes"][0]["room"].clone()), (json!("Claude"), json!("r")), "{v}");
+    let (text, err) = tool(&http, &base, &token, "api_request", json!({"method": "PUT", "path": "/api/home/plan", "body": {"plan": plan, "revision": 0}})).await;
+    assert!(err && text.contains("propose_home_plan"), "{text}");
+
     // A user only gets what they may do.
     call(&http, &base, &admin, Method::POST, "/api/users", Some(json!({"username": "camille", "password": "motdepasse1", "role": "user"}))).await;
     let v: Value = http.post(format!("{base}/api/auth/login")).json(&json!({"username": "camille", "password": "motdepasse1"})).send().await.unwrap().json().await.unwrap();
@@ -119,6 +134,8 @@ async fn an_assistant_drives_breezone_with_an_access_token() {
     let (_, created) = call(&http, &base, &camille, Method::POST, "/api/tokens", Some(json!({"name": "Script"}))).await;
     let theirs = created["token"].as_str().unwrap().to_string();
     let (text, err) = tool(&http, &base, &theirs, "install_module", json!({"id": "shelly"})).await;
+    assert!(err && text.starts_with("HTTP 403"), "{text}");
+    let (text, err) = tool(&http, &base, &theirs, "propose_home_plan", json!({"plan": plan, "from": "Claude"})).await;
     assert!(err && text.starts_with("HTTP 403"), "{text}");
     let (status, _) = call(&http, &base, &admin, Method::DELETE, &format!("/api/tokens/{}", created["id"]), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "only its owner revokes a token");

@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home: Claude or ChatGPT trace the plan from a photo of each floor and send it to Breezone. You check it in 3D,
+  with what they are not sure of, then accept, correct or refuse it: nothing is saved before.
+- 3D home: a button shows or hides the roofs.
+
+### Fixed
+
+- 3D home: while importing a 3D file, choosing a floor now shows it.
+
 ## [0.20.0-beta.20] - 2026-12-27
 
 ### Added

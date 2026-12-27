@@ -1081,8 +1081,11 @@ degrés dans le sens horaire.
 | Route | Accès | |
 |---|---|---|
 | GET 🔒 | `/api/home/plan` | `{plan, unreadable, revision, can_edit}` (`plan` : `null` tant que rien n'est dessiné, ou si `unreadable` : dessiné par une version plus récente, il n'est alors pas remplaçable ; seuls les appareils que la personne voit y sont) |
-| PUT 👑 | `/api/home/plan` | `{plan, revision}` : `revision` est celle du plan modifié (0 pour le premier) → la même réponse que GET ; 409 si le plan a changé entre-temps, 400 s'il est incohérent |
+| PUT 👑 | `/api/home/plan` | `{plan, revision}` : `revision` est celle du plan modifié (0 pour le premier) → la même réponse que GET ; `proposal` (facultatif) : l'`id` de la proposition acceptée ; 409 si le plan a changé entre-temps, 400 s'il est incohérent |
 | DELETE 👑 | `/api/home/plan` | Efface le plan → 204, 404 sans plan |
+| GET 👑 | `/api/home/plan/proposal` | `{proposal}` : le plan envoyé par un assistant, en attente d'accord, ou `null` ; `{id, plan, notes, from, sent_at, outdated}` (`outdated` : le plan a changé depuis l'envoi) |
+| POST 👑 | `/api/home/plan/proposal` | `{plan, notes?, from?}` : propose un plan, à la place de la proposition précédente → 201 `{id, warnings}` ; 400 s'il est incohérent ou cite un appareil ou une pièce inconnus |
+| DELETE 👑 | `/api/home/plan/proposal/{id}` | Refuse cette proposition → 204, 404 si une autre l'a remplacée |
 | POST 👑 | `/api/home/models` | Envoie le modèle 3D d'un étage : un fichier GLB (corps brut, 60 Mo au plus, sans référence à un autre fichier) → 201 `{id}` ; 400 s'il n'est pas lisible, 413 s'il est trop lourd |
 | GET 🔒 | `/api/home/models/{id}` | Le fichier GLB ; il ne change jamais (`id` : son empreinte), 404 s'il n'est plus là |
 | POST 👑 | `/api/home/images` | Envoie l'image du plan d'un étage : un fichier JPEG (corps brut, 15 Mo au plus) → 201 `{id}` ; 400 pour un autre format, 413 s'il est trop lourd |
@@ -1121,6 +1124,35 @@ degrés dans le sens horaire.
   degrés ; `flip` : retournée de gauche à droite, avant de tourner. Le web en tire un JPEG, depuis une image ou un PDF.
 - Le plan fait partie de la sauvegarde, pas les modèles 3D ni les images : sans son fichier, un modèle laisse la place
   aux murs dessinés, et une image ne s'affiche plus.
+
+### Tracer un plan depuis une photo
+
+- Un assistant (MCP) propose un plan avec `propose_home_plan`, il ne le modifie pas lui-même : l'utilisateur vérifie la
+  proposition dans Breezone, page « Maison 3D ». Elle remplace tout le plan une fois acceptée : si un plan existe déjà,
+  partir de lui et garder ce qui ne change pas (`model` et `image` compris).
+- Demander une longueur connue si la photo n'est pas cotée, l'étage photographié, et ce que le plan ne montre pas.
+- `y` augmente du haut vers le bas de la photo. Placer l'angle en haut à gauche du bâtiment en `[0, 0]`, et garder le
+  même repère pour tous ses étages.
+- Les murs n'ont pas d'épaisseur dans le plan : tracer chaque pièce sur l'axe des murs. Deux pièces voisines partagent
+  exactement les mêmes coordonnées sur leur mur commun, sans vide ni chevauchement. Préférer les angles droits.
+- Une ouverture tient tout entière dans un mur de l'étage : `at` est exactement la coordonnée de ce mur. Hauteurs
+  fixes ; `"full": true` pour une baie jusqu'au sol, `gate` pour une porte de garage. Largeurs courantes : 0,8 à 0,9
+  pour une porte, 1,2 pour une fenêtre, 2,4 pour une baie.
+- Le terrain doit contenir les bâtiments, avec quelques mètres autour.
+- `h` d'un appareil : sa hauteur au-dessus du sol, un peu moins que celle de l'étage pour un plafonnier. `rot` : 0
+  quand il regarde vers l'avant (`y` croissant), 90 vers la gauche, 180 vers le fond, 270 vers la droite ; de même
+  pour les meubles.
+- `kind` d'un meuble : `sofa`, `armchair`, `coffee_table`, `tv_unit`, `rug`, `plant`, `stove_base`, `dining`,
+  `counter`, `counter_tall`, `fridge`, `cooker`, `sink`, `bed`, `bed_single`, `wardrobe`, `dresser`, `nightstand`,
+  `bath`, `shower`, `basin`, `toilet`, `desk`, `shelf`, `tree`, `fir`, `bush`, `hedge`, `flowers`, `lounger`,
+  `parasol`, `pool`, `barbecue`, `path`, `stairs`, `bench`, `washer`, `water_heater`, `car`. Un identifiant en `k-`
+  vient d'une autre
+  bibliothèque : le garder tel quel.
+- `look` d'un appareil : `ceiling`, `pendant`, `floor_lamp`, `table_lamp`, `strip`, `wall_lamp`, `garden_lamp`, `ac`,
+  `radiator`, `towel_rail`, `stove`, `stove_insert`, `thermostat`, `shutter`, `tv`, `speaker`, `robot`, `camera`,
+  `charger`, `leak`, `smoke`, `sensor`, `plug`, `vent`, `cabinet`, `sprinkler`. Sans lui, il est deviné.
+- `notes` (50 au plus) : ce qui est supposé, `{text, device_id?, room?}`, `room` étant l'`id` d'une pièce du plan.
+- `warnings` : les pièces qui se chevauchent et les ouvertures hors d'un mur. Corriger, puis envoyer de nouveau.
 
 ## Routines (scènes, exécutées par Breezone)
 

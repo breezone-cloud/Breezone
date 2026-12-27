@@ -30,6 +30,8 @@ shutters, chargers, solar inverters, meters…), routines (scenes run on demand)
 the schedules of the Airzone app. You act with the rights of the user who created your access token. \
 Read the ids with get_status (zones), list_devices and list_rooms before acting. Before writing a routine, an automation or a \
 schedule, read the matching section of the API reference with api_reference (in French): it gives every field. \
+To draw the home from a photo of its plan, read the section \"Plan de la maison\" of the \
+API reference, ask the user what the photo does not tell, then send it with propose_home_plan: they check it in Breezone before anything is kept. \
 Ask the user before deleting anything. Prices are per kWh, powers in W, temperatures in °C.";
 
 /// What a tool does, for the assistant (hints of the protocol).
@@ -278,6 +280,38 @@ fn tools() -> Vec<Tool> {
             build: |a| Call::with(Method::POST, "/api/timers", obj(a, "timer")?),
         },
         Tool { name: "cancel_timer", description: "Cancels a timer.", effect: Delete, params: id_only, build: |a| Call::delete(format!("/api/timers/{}", int(a, "id")?)) },
+        // The plan of the home (its 3D view).
+        Tool {
+            name: "get_home_plan",
+            description: "The plan of the home shown in 3D: land, buildings, floors, rooms, openings, furniture and placed devices (`plan` is null when nothing is drawn yet).",
+            effect: Read,
+            params: none,
+            build: |_| Call::get("/api/home/plan"),
+        },
+        Tool {
+            name: "propose_home_plan",
+            description: "Proposes a plan of the home, traced from a photo or a description (administrators). The user checks it in Breezone (3D home page) and accepts, \
+corrects or refuses it: tell them it waits there. It replaces the whole plan once accepted, and the proposal sent before: when a plan exists, start from get_home_plan and keep what does not change. \
+Read api_reference section \"Plan de la maison\" first. `plan`: {version: 1, site, buildings, devices}. Link the rooms to those of list_rooms with `room_id` when they are the same; \
+place the devices of list_devices you can locate, leave the others out. `notes`: what you are not sure of, [{text (short, in the language of the user), device_id? | room? (id of a room of the plan)}]. \
+The answer lists `warnings`: correct them and send it again.",
+            effect: Write,
+            params: || {
+                (
+                    json!({
+                        "plan": object("The plan"),
+                        "notes": {"type": "array", "items": {"type": "object"}},
+                        "from": {"type": "string", "description": "Your name, shown to the user (Claude, ChatGPT…)"},
+                    }),
+                    &["plan", "from"],
+                )
+            },
+            build: |a| {
+                let notes = a.get("notes").filter(|n| !n.is_null()).cloned().unwrap_or_else(|| json!([]));
+                let from = a.get("from").and_then(Value::as_str).unwrap_or_default();
+                Call::with(Method::POST, "/api/home/plan/proposal", json!({"plan": obj(a, "plan")?, "notes": notes, "from": from}))
+            },
+        },
         // Modules and sources (administrators).
         Tool { name: "list_modules", description: "The modules installed on this server (administrators).", effect: Read, params: none, build: |_| Call::get("/api/modules") },
         Tool {
@@ -428,6 +462,9 @@ fn generic_call(args: &Value) -> Result<Call, String> {
     }
     if DENIED.iter().any(|d| route == *d || route.starts_with(&format!("{d}/"))) {
         return Err(format!("{route} is not reachable through MCP (sign-in, accounts and secrets stay in the web UI)"));
+    }
+    if method != Method::GET && route.starts_with("/api/home/plan") {
+        return Err("the plan of the home is only changed by the user: send it with propose_home_plan, they accept it in Breezone".into());
     }
     Ok(Call { method, path: path.into(), body: args.get("body").filter(|b| !b.is_null()).cloned() })
 }
@@ -687,6 +724,11 @@ mod tests {
         assert!(generic_call(&json!({"method": "GET", "path": "/api/energy/day?date=2026-01-01"})).is_ok());
         for path in ["/api/users", "/api/users/2", "/api/tokens", "/api/auth/login", "/api/accounts/linky", "/api/../api/users", "/mcp", "/api/cloud"] {
             assert!(generic_call(&json!({"method": "GET", "path": path})).is_err(), "{path}");
+        }
+        // An assistant proposes a plan, it does not replace it nor accept its own.
+        assert!(generic_call(&json!({"method": "GET", "path": "/api/home/plan"})).is_ok());
+        for (method, path) in [("PUT", "/api/home/plan"), ("DELETE", "/api/home/plan?x"), ("POST", "/api/home/plan/proposal"), ("DELETE", "/api/home/plan/proposal/1")] {
+            assert!(generic_call(&json!({"method": method, "path": path})).is_err(), "{method} {path}");
         }
         assert!(generic_call(&json!({"method": "TRACE", "path": "/api/devices"})).is_err());
     }

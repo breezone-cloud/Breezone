@@ -235,6 +235,10 @@ impl Plan {
         self.buildings.iter().flat_map(|b| &b.levels).filter_map(|l| l.model.clone()).collect()
     }
 
+    pub fn rooms(&self) -> impl Iterator<Item = &Room> {
+        self.buildings.iter().flat_map(|b| &b.levels).flat_map(|l| &l.rooms)
+    }
+
     /// The images its rooms are traced over.
     pub fn images(&self) -> HashSet<String> {
         self.buildings.iter().flat_map(|b| &b.levels).filter_map(|l| l.image.as_ref()).map(|i| i.id.clone()).collect()
@@ -372,6 +376,121 @@ pub fn validate(mut plan: Plan) -> ApiResult<Plan> {
     Ok(plan)
 }
 
+/// Something the sender of a proposed plan is not sure of.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Note {
+    pub text: String,
+    /// The placed device it is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_id: Option<i64>,
+    /// The room of the plan it is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<String>,
+}
+
+const MAX_NOTES: usize = 50;
+
+/// The notes as they are kept, or why they are refused.
+pub fn validate_notes(notes: Vec<Note>, plan: &Plan) -> ApiResult<Vec<Note>> {
+    if notes.len() > MAX_NOTES {
+        return Err(refuse("too many notes"));
+    }
+    let rooms: HashSet<&str> = plan.rooms().map(|r| r.id.as_str()).collect();
+    notes
+        .into_iter()
+        .map(|mut n| {
+            n.text = n.text.trim().chars().filter(|c| !c.is_control()).take(300).collect();
+            if n.text.is_empty() {
+                return Err(refuse("a note is empty"));
+            }
+            if n.device_id.is_some_and(|d| !plan.devices.iter().any(|p| p.device_id == d)) {
+                return Err(refuse("a note about a device that is not placed"));
+            }
+            if n.room.as_deref().is_some_and(|r| !rooms.contains(r)) {
+                return Err(refuse("a note about an unknown room of the plan"));
+            }
+            Ok(n)
+        })
+        .collect()
+}
+
+fn centimetres(v: &mut f64) {
+    *v = (*v * 100.0).round() / 100.0;
+}
+
+/// The rooms and the openings to the centimetre: the clients look for an opening on the very line
+/// of its wall.
+pub fn rounded(mut plan: Plan) -> Plan {
+    for l in plan.buildings.iter_mut().flat_map(|b| &mut b.levels) {
+        l.rooms.iter_mut().flat_map(|r| &mut r.poly).flatten().for_each(centimetres);
+        l.openings.iter_mut().flat_map(|o| [&mut o.at, &mut o.from, &mut o.w]).for_each(centimetres);
+    }
+    plan
+}
+
+fn edges(poly: &[[f64; 2]]) -> impl Iterator<Item = ([f64; 2], [f64; 2])> + '_ {
+    poly.iter().enumerate().map(|(i, p)| (*p, poly[(i + 1) % poly.len()]))
+}
+
+fn inside(poly: &[[f64; 2]], x: f64, y: f64) -> bool {
+    edges(poly).filter(|(a, b)| (a[1] > y) != (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]).count() % 2 == 1
+}
+
+/// The square metres two rooms share, roughly.
+fn shared(a: &Room, b: &Room) -> f64 {
+    const STEPS: u32 = 16;
+    let span = |r: &Room, k: usize| r.poly.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[k]), hi.max(p[k])));
+    let common = |k: usize| (span(a, k).0.max(span(b, k).0), span(a, k).1.min(span(b, k).1));
+    let ((x0, x1), (y0, y1)) = (common(0), common(1));
+    if x1 <= x0 || y1 <= y0 {
+        return 0.0;
+    }
+    let at = |from: f64, to: f64, i: u32| from + (to - from) * (f64::from(i) + 0.5) / f64::from(STEPS);
+    let hits = (0..STEPS * STEPS)
+        .filter(|i| {
+            let (x, y) = (at(x0, x1, i % STEPS), at(y0, y1, i / STEPS));
+            inside(&a.poly, x, y) && inside(&b.poly, x, y)
+        })
+        .count();
+    (x1 - x0) * (y1 - y0) * hits as f64 / f64::from(STEPS * STEPS)
+}
+
+/// The opening is in a wall, all along.
+fn in_a_wall(rooms: &[Room], o: &Opening) -> bool {
+    const NEAR: f64 = 0.006;
+    let (along, across) = if o.axis == Axis::X { (0, 1) } else { (1, 0) };
+    let mut runs: Vec<(f64, f64)> = rooms
+        .iter()
+        .filter(|r| !r.out)
+        .flat_map(|r| edges(&r.poly))
+        .filter(|(a, b)| (a[across] - o.at).abs() < NEAR && (b[across] - o.at).abs() < NEAR)
+        .map(|(a, b)| (a[along].min(b[along]), a[along].max(b[along])))
+        .collect();
+    runs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let end = runs.into_iter().fold(o.from, |end, (a, b)| if a <= end + NEAR { end.max(b) } else { end });
+    end >= o.from + o.w - NEAR
+}
+
+/// What is likely wrong in a plan that is accepted all the same, told to who sends it.
+pub fn doubtful(plan: &Plan) -> Vec<String> {
+    let mut out = vec![];
+    for l in plan.buildings.iter().flat_map(|b| &b.levels) {
+        let indoors: Vec<&Room> = l.rooms.iter().filter(|r| !r.out).collect();
+        for (i, a) in indoors.iter().enumerate() {
+            for b in &indoors[i + 1..] {
+                let area = shared(a, b);
+                if area > 0.1 {
+                    out.push(format!("floor {}: the rooms {} and {} overlap by about {area:.1} m²", l.id, a.id, b.id));
+                }
+            }
+        }
+        for o in l.openings.iter().filter(|o| !in_a_wall(&l.rooms, o)) {
+            out.push(format!("floor {}: the opening {} is not in a wall all along, it will not be shown", l.id, o.id));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,6 +523,26 @@ mod tests {
         assert_eq!(plan.buildings[0].levels[0].rooms[0].cover, Cover::Roof);
         // Read again as written.
         assert_eq!(serde_json::from_str::<Plan>(&serde_json::to_string(&plan).unwrap()).unwrap(), plan);
+    }
+
+    #[test]
+    fn what_is_likely_wrong_is_told() {
+        let with = |rooms: Value, openings: Value| {
+            let mut plan = house();
+            plan["buildings"][0]["levels"][0]["rooms"] = rooms;
+            plan["buildings"][0]["levels"][0]["openings"] = openings;
+            doubtful(&rounded(serde_json::from_value(plan).unwrap()))
+        };
+        let side = |to: f64| json!([{"id": "a", "name": "A", "poly": [[0, 0], [4, 0], [4, 3.333], [0, 3.333]]}, {"id": "b", "name": "B", "poly": [[to, 0], [8, 0], [8, 3.3333], [to, 3.3333]]}]);
+        // Along the walls of two rooms, given to the millimetre.
+        let across = json!([{"id": "o", "kind": "window", "axis": "x", "at": 3.331, "from": 3, "w": 2}]);
+        assert_eq!(with(side(4.0), across.clone()), Vec::<String>::new());
+        let told = with(side(3.8), across);
+        assert!(told.len() == 1 && told[0].contains("a and b overlap by about 0.7"), "{told:?}");
+        for (axis, at, from) in [("x", 2.0, 1.0), ("x", 0.0, 7.0), ("y", 4.0, -1.0)] {
+            let told = with(side(4.0), json!([{"id": "o", "kind": "door", "axis": axis, "at": at, "from": from, "w": 1.5}]));
+            assert!(told.len() == 1 && told[0].contains("opening o"), "{axis} {at}: {told:?}");
+        }
     }
 
     #[test]

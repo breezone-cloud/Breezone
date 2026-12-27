@@ -39,6 +39,8 @@ export type SceneOptions = {
   night: boolean
   /** The doors and the windows show. */
   openings: boolean
+  /** The roofs show; they do unless told. */
+  roofs?: boolean
   /** The floors of a building stay one on the other. */
   together?: boolean
   /** From above. */
@@ -566,7 +568,7 @@ export class HomeScene {
   }
 
   private show() {
-    const { view, together, top, edit } = this.o
+    const { view, together, top, edit, roofs = true } = this.o
     const site = view === "site"
     const seen = site ? undefined : this.seen
     const level =
@@ -583,15 +585,18 @@ export class HomeScene {
       b.lawn.material.depthWrite = !see
       for (const l of b.levels) {
         const roof = !l.level
-        l.g.visible = site
-          ? l.rank >= 0
-          : level
-            ? l.rank <= level.rank && (l.rank >= 0 || level.rank < 0)
-            : !(roof && together)
+        l.g.visible =
+          (roofs || !roof) &&
+          (site
+            ? l.rank >= 0
+            : !level ||
+              (l.rank <= level.rank && (l.rank >= 0 || level.rank < 0)))
         l.to = l.z + (spread ? l.rank * 2.5 : 0)
       }
-      for (const g of b.gables) g.visible = site
+      // Spread out, one sees under the slopes.
+      for (const g of b.gables) g.visible = site || !!together
     }
+    for (const r of this.house.roofs) r.g.visible = roofs
     const now = JSON.stringify([
       view,
       together,
@@ -1195,10 +1200,10 @@ export class HomeScene {
 
   /** Its walls are cut to see inside: the floor seen, those spread out, the last without its roof. */
   private opened(l: LevelRecord) {
-    const { view, together } = this.o
+    const { view, together, roofs = true } = this.o
     if (view === "site") return false
     if (this.house.levels.has(view)) return l.id === view
-    return !together || l === this.seen?.levels.at(-2)
+    return !together || (!roofs && l === this.seen?.levels.at(-2))
   }
 
   private render(t: number) {

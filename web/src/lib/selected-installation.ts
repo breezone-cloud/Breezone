@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { api, type DeviceView, type Installation, type Room } from "@/lib/api"
 
@@ -152,8 +152,11 @@ export function useChosenRooms(): Room[] | undefined {
 export function useOwnRooms(): Room[] | undefined {
   const rooms = useAllRooms().data
   const devices = useQuery({ queryKey: ["devices"], queryFn: api.devices }).data
-  if (!rooms || !devices) return undefined
-  return ownRooms(rooms, devices)
+  // The same list while nothing changes: the 3D home is built from it.
+  return useMemo(
+    () => (rooms && devices ? ownRooms(rooms, devices) : undefined),
+    [rooms, devices]
+  )
 }
 
 /** Whether a device goes with the installation chosen (see [goesWith]). */

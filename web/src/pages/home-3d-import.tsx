@@ -202,9 +202,11 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
   )
   const [x, y] = building ? (spot ?? auto) : [0, 0]
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
-  const [view, setView] = useState<string>("all")
+  /** The place of the floor seen: its id changes with each setting. */
+  const [view, setView] = useState<number | null>(null)
   const [top, setTop] = useState(false)
   const [openings, setOpenings] = useState(true)
+  const [roofs, setRoofs] = useState(true)
 
   // ---------- The plan with the floors of the file ----------
 
@@ -440,7 +442,7 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
     shown.from.levels[i]?.name ?? floorName(i - ground)
   const kept3d = storedStyle()
   const style = styleOf(kept3d).still ? "real" : kept3d
-  const seen = home && (home.levels.some((l) => l.id === view) ? view : home.id)
+  const seen = home && (home.levels[view ?? -1]?.id ?? home.id)
   const rooms = found.flatMap((f, i) =>
     f.rooms.map((_, k) => ({
       key: `${i}:${k}`,
@@ -497,6 +499,8 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
             moving={mine.map((l) => l.id).join(" ")}
             openings={openings}
             onOpenings={setOpenings}
+            roofs={roofs}
+            onRoofs={setRoofs}
             events={{
               onModelsMoved: (dx, dy) =>
                 setSpot([round(x + dx), round(y + dy)]),
@@ -514,7 +518,10 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
                   .map((l) => ({ id: l.id, label: l.name }))
                   .reverse(),
               ]}
-              onChange={setView}
+              onChange={(id) => {
+                const i = home.levels.findIndex((l) => l.id === id)
+                setView(i < 0 ? null : i)
+              }}
               className="absolute top-3 left-3 max-h-[60%]"
             />
             <Choices
@@ -548,7 +555,7 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
                   setInto(v)
                   setAsked({})
                   setSpot(null)
-                  setView("all")
+                  setView(null)
                 },
                 "w-full"
               )}

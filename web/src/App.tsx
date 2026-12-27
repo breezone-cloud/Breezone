@@ -89,6 +89,16 @@ const Home3dImportPage = lazy(() =>
 const Home3dImagePage = lazy(() =>
   import("@/pages/home-3d-image").then((m) => ({ default: m.Home3dImagePage }))
 )
+const Home3dAssistantPage = lazy(() =>
+  import("@/pages/home-3d-assistant").then((m) => ({
+    default: m.Home3dAssistantPage,
+  }))
+)
+const Home3dProposalPage = lazy(() =>
+  import("@/pages/home-3d-proposal").then((m) => ({
+    default: m.Home3dProposalPage,
+  }))
+)
 const Home3dEditPage = lazy(() =>
   import("@/pages/home-3d-edit").then((m) => ({ default: m.Home3dEditPage }))
 )
@@ -126,6 +136,14 @@ function Protected() {
           <Route path="/maison-3d/style" element={<Home3dStylePage />} />
           <Route path="/maison-3d/importer" element={<Home3dImportPage />} />
           <Route path="/maison-3d/caler" element={<Home3dImagePage />} />
+          <Route
+            path="/maison-3d/assistant"
+            element={<Home3dAssistantPage />}
+          />
+          <Route
+            path="/maison-3d/proposition"
+            element={<Home3dProposalPage />}
+          />
           <Route
             path="/maison-3d/modifier/:tab?"
             element={<Home3dEditPage />}

@@ -113,6 +113,25 @@ export type HomePlanView = {
   can_edit: boolean
 }
 
+/** Something the sender of a proposal is not sure of. */
+export type PlanNote = {
+  text: string
+  /** The placed device, or the room of the plan, it is about. */
+  device_id?: number
+  room?: string
+}
+
+/** A plan an assistant sent, kept apart until it is accepted. */
+export type HomeProposal = {
+  id: number
+  plan: HomePlan
+  notes: PlanNote[]
+  from: string
+  sent_at: number
+  /** The plan was changed since it was made. */
+  outdated: boolean
+}
+
 export type Box = { x0: number; y0: number; x1: number; y1: number }
 
 let seed = 0

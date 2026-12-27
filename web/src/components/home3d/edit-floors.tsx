@@ -1,7 +1,15 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
 import { toast } from "sonner"
-import { Box, Image, Layers, Plus, SquareDashed, Trash2 } from "lucide-react"
+import {
+  Bot,
+  Box,
+  Image,
+  Layers,
+  Plus,
+  SquareDashed,
+  Trash2,
+} from "lucide-react"
 import { errorText, number } from "@/lib/format"
 import {
   altitudes,
@@ -64,6 +72,7 @@ export function EditFloors() {
     useEditing()
   const roomName = useRoomName()
   const [openings, setOpenings] = useState(true)
+  const [roofs, setRoofs] = useState(true)
   /** Where the new floor goes, in `levels`. */
   const [adding, setAdding] = useState<number | null>(null)
   const [picking, setPicking] = useState(false)
@@ -121,6 +130,8 @@ export function EditFloors() {
         night={false}
         openings={openings}
         onOpenings={setOpenings}
+        roofs={roofs}
+        onRoofs={setRoofs}
         events={{}}
         className="h-[70dvh] lg:h-auto"
       />
@@ -339,6 +350,7 @@ function AddFloor({
   onAdd: (l: PlanLevel) => void
   onClose: () => void
 }) {
+  const navigate = useNavigate()
   const over = levels[at]
   const under = levels[at - 1]
   const near = at > ground ? under : over
@@ -407,6 +419,12 @@ function AddFloor({
             onChange={setFrom}
           />
         </div>
+        <ChoiceRow
+          icon={<Bot />}
+          title={t("Claude ou ChatGPT")}
+          detail={t("Le plan est tracé d’après une photo")}
+          onClick={() => navigate("/maison-3d/assistant")}
+        />
         {from === "file" && (
           <DropFile
             model={{ building, place: `at:${at}`, name: name.trim() }}

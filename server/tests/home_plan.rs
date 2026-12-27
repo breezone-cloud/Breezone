@@ -154,6 +154,86 @@ async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() 
     assert_eq!(v["plan"], Value::Null);
 }
 
+#[tokio::test]
+async fn a_proposed_plan_waits_for_an_administrator() {
+    let dir = breezone_server::scratch::dir().join(format!("breezone-home-proposal-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut cfg = support::config(&dir);
+    cfg.scan_port = 9;
+    let state = breezone_server::init_state(cfg).await.unwrap();
+    let db = state.db.clone();
+    let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state)).await);
+    let http = reqwest::Client::new();
+    let admin = Client { token: token(&http, &base, "/api/setup", "admin").await, base: base.clone(), http: http.clone() };
+    let ws = serve(mock::router(Arc::new(Mutex::new(mock::preset("maison"))) as MockState)).await;
+    admin.call(Method::POST, "/api/installations", Some(json!({"name": "Maison", "host": "127.0.0.1", "port": ws}))).await;
+    let (_, devices) = admin.call(Method::GET, "/api/devices", None).await;
+    let device = devices[0]["id"].as_i64().unwrap_or_else(|| panic!("{devices}"));
+    let (_, room) = admin.call(Method::POST, "/api/rooms", Some(json!({"name": "Salon"}))).await;
+    let room = room["id"].as_i64().unwrap();
+    admin
+        .call(Method::POST, "/api/users", Some(json!({"username": "camille", "password": "motdepasse1", "role": "user", "grants": [{"scope": "all", "permission": "control"}]})))
+        .await;
+    let user = Client { token: token(&http, &base, "/api/auth/login", "camille").await, base: base.clone(), http: http.clone() };
+    const PATH: &str = "/api/home/plan/proposal";
+    let send = |plan: Value, notes: Value| json!({"plan": plan, "notes": notes, "from": " Claude "});
+    let waiting = async || admin.call(Method::GET, PATH, None).await.1["proposal"].clone();
+
+    // Among the administrators only, whatever a user is given.
+    let drawn = plan(room, &[device]);
+    let (s, _) = user.call(Method::POST, PATH, Some(send(drawn.clone(), json!([])))).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    assert_eq!(waiting().await, Value::Null);
+
+    // An id that is made up is told; nothing is kept.
+    for (plan, notes, why) in [
+        (plan(room, &[device, 9999]), json!([]), "device_id [9999]"),
+        (plan(9999, &[]), json!([]), "room_id [9999]"),
+        (plan(room, &[]), json!([{"text": "?", "device_id": device}]), "not placed"),
+        (plan(room, &[]), json!([{"text": "?", "room": "nope"}]), "unknown room"),
+        (plan(room, &[]), json!([{"text": " "}]), "empty"),
+    ] {
+        let (s, v) = admin.call(Method::POST, PATH, Some(send(plan, notes))).await;
+        assert!(s == StatusCode::BAD_REQUEST && v.to_string().contains(why), "{why}: {v}");
+    }
+    assert_eq!(waiting().await, Value::Null);
+
+    let (s, v) = admin.call(Method::POST, PATH, Some(send(drawn.clone(), json!([{"text": "Hauteur supposée", "device_id": device}])))).await;
+    assert_eq!((s, v["warnings"].clone()), (StatusCode::CREATED, json!([])), "{v}");
+    let first = v["id"].as_i64().unwrap();
+    let p = waiting().await;
+    assert_eq!((p["id"].clone(), p["from"].clone(), p["outdated"].clone()), (json!(first), json!("Claude"), json!(false)), "{p}");
+    assert_eq!(p["notes"], json!([{"text": "Hauteur supposée", "device_id": device}]));
+    let (s, v) = user.call(Method::GET, PATH, None).await;
+    assert_eq!((s, v.get("proposal")), (StatusCode::FORBIDDEN, None));
+    let (_, v) = user.call(Method::GET, "/api/home/plan", None).await;
+    assert_eq!(v["plan"], Value::Null, "nothing is shown before it is accepted");
+
+    // The next one replaces it: an answer to the first does not reach it.
+    let (_, v) = admin.call(Method::POST, PATH, Some(send(drawn.clone(), json!([])))).await;
+    let second = v["id"].as_i64().unwrap();
+    assert_eq!(admin.call(Method::DELETE, &format!("{PATH}/{first}"), None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(user.call(Method::DELETE, &format!("{PATH}/{second}"), None).await.0, StatusCode::FORBIDDEN);
+
+    // Accepted: it is the plan, and waits no more. One saved by itself leaves the proposal there.
+    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0}))).await;
+    assert_eq!((s, waiting().await["outdated"].clone()), (StatusCode::OK, json!(true)));
+    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0, "proposal": second}))).await;
+    assert_eq!((s, waiting().await["id"].clone()), (StatusCode::CONFLICT, json!(second)), "refused: it still waits");
+    let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 1, "proposal": second}))).await;
+    assert_eq!((s, placed(&v), waiting().await), (StatusCode::OK, vec![device], Value::Null));
+
+    // What is deleted leaves the proposal too, which stays up to date with the plan.
+    let (_, v) = admin.call(Method::POST, PATH, Some(send(drawn, json!([])))).await;
+    admin.call(Method::DELETE, &format!("/api/rooms/{room}"), None).await;
+    breezone_server::db::drop_placed_devices(&db, &[device]).await.unwrap();
+    let p = waiting().await;
+    assert_eq!((p["plan"]["devices"].clone(), p["outdated"].clone()), (json!([]), json!(false)));
+    assert!(p["plan"]["buildings"][0]["levels"][0]["rooms"][0].get("room_id").is_none(), "{p}");
+    let (s, _) = admin.call(Method::DELETE, &format!("{PATH}/{}", v["id"]), None).await;
+    assert_eq!((s, waiting().await), (StatusCode::NO_CONTENT, Value::Null));
+}
+
 /// A binary glTF file with this description.
 fn glb(described: &str) -> Vec<u8> {
     let mut text = described.as_bytes().to_vec();

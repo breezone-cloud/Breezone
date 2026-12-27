@@ -16,6 +16,8 @@ export type Draft = Step & {
   /** The plan before the changes; `fresh`: the server has none yet. */
   start: HomePlan
   fresh: boolean
+  /** The proposal of an assistant it corrects, answered once it is saved. */
+  proposal?: number
   /** Something to save. */
   dirty: boolean
 }
@@ -58,6 +60,26 @@ export function openDraft(view: HomePlanView, first: () => HomePlan) {
     past: [],
     future: [],
     dirty: !view.plan,
+  })
+}
+
+/** Starts from the plan an assistant proposes, over the one of the server. */
+export function openProposal(
+  view: HomePlanView,
+  plan: HomePlan,
+  proposal: number
+) {
+  last = { key: "", at: 0 }
+  set({
+    plan,
+    start: view.plan ?? plan,
+    fresh: !view.plan,
+    revision: view.revision,
+    proposal,
+    cuts: {},
+    past: [],
+    future: [],
+    dirty: true,
   })
 }
 
@@ -118,7 +140,14 @@ export function draftSaved(sent: HomePlan, revision: number): boolean {
     set(null)
     return true
   }
-  set({ ...draft, start: sent, fresh: false, revision, dirty: true })
+  set({
+    ...draft,
+    start: sent,
+    fresh: false,
+    revision,
+    proposal: undefined,
+    dirty: true,
+  })
   return false
 }
 

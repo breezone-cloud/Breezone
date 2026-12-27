@@ -197,11 +197,12 @@ async fn serve(kind: Kind, state: &AppState, id: &str, request: Request) -> Resp
     }
 }
 
-/// Deletes the files no floor has shown for a day: neither those of the plan just saved (`shown`)
-/// nor those it no longer shows (`before`).
-pub(super) async fn sweep(state: &AppState, shown: &Plan, before: Option<&Plan>) {
-    sweep_kind(Kind::Model, state, &shown.models(), &before.map(Plan::models).unwrap_or_default()).await;
-    sweep_kind(Kind::Image, state, &shown.images(), &before.map(Plan::images).unwrap_or_default()).await;
+/// Deletes the files no floor has shown for a day: neither those of the plan just saved nor of the
+/// one proposed (`shown`), nor those it no longer shows (`before`).
+pub(super) async fn sweep(state: &AppState, shown: &[&Plan], before: Option<&Plan>) {
+    let of = |files: fn(&Plan) -> HashSet<String>| shown.iter().flat_map(|p| files(p)).collect();
+    sweep_kind(Kind::Model, state, &of(Plan::models), &before.map(Plan::models).unwrap_or_default()).await;
+    sweep_kind(Kind::Image, state, &of(Plan::images), &before.map(Plan::images).unwrap_or_default()).await;
 }
 
 async fn sweep_kind(kind: Kind, state: &AppState, shown: &HashSet<String>, before: &HashSet<String>) {

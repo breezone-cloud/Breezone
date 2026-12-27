@@ -111,6 +111,29 @@ function useLiveLooks(plan: HomePlan, devices: DeviceView[]) {
   )
 }
 
+/** Shows or hides a part of the home. */
+function Shown({
+  on,
+  onChange,
+  children,
+}: {
+  on: boolean
+  onChange: (v: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <Button
+      size="sm"
+      className={cn(FLOATING, "hover:bg-[oklch(0.25_0.03_262)]")}
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+    >
+      {on ? <Eye /> : <EyeOff />}
+      {children}
+    </Button>
+  )
+}
+
 /** The home in 3D, as large as its place, with what the page puts over it. */
 export function HomeView({
   plan,
@@ -122,6 +145,7 @@ export function HomeView({
   children,
   className,
   onOpenings,
+  onRoofs,
   ...options
 }: SceneOptions & {
   plan: HomePlan
@@ -134,6 +158,8 @@ export function HomeView({
   children?: ReactNode
   className?: string
   onOpenings: (v: boolean) => void
+  /** The roofs can be hidden; nothing is offered for a single floor. */
+  onRoofs?: (v: boolean) => void
 }) {
   const [scene, setScene] = useState<HomeScene | null>(null)
   const [failed, setFailed] = useState(false)
@@ -177,13 +203,15 @@ export function HomeView({
   )
 
   const { view, night, openings, together, top, edit, selected, zoom } = options
-  const { moving } = options
+  const { moving, roofs = true } = options
+  const whole = view === "site" || plan.buildings.some((b) => b.id === view)
   useEffect(() => {
     if (!ready) return
     scene?.update(plan, live, {
       view,
       night,
       openings,
+      roofs,
       together,
       top,
       edit,
@@ -199,6 +227,7 @@ export function HomeView({
     view,
     night,
     openings,
+    roofs,
     together,
     top,
     edit,
@@ -250,18 +279,16 @@ export function HomeView({
           {t("Nord")}
         </span>
       )}
-      <Button
-        size="sm"
-        className={cn(
-          FLOATING,
-          "absolute right-3 bottom-3 hover:bg-[oklch(0.25_0.03_262)]"
+      <div className="absolute right-3 bottom-3 flex flex-col items-end gap-2">
+        {onRoofs && whole && (
+          <Shown on={roofs} onChange={onRoofs}>
+            {t("Toitures")}
+          </Shown>
         )}
-        aria-pressed={openings}
-        onClick={() => onOpenings(!openings)}
-      >
-        {openings ? <Eye /> : <EyeOff />}
-        {t("Portes et fenêtres")}
-      </Button>
+        <Shown on={openings} onChange={onOpenings}>
+          {t("Portes et fenêtres")}
+        </Shown>
+      </div>
       {children}
     </div>
   )

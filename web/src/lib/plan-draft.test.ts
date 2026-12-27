@@ -6,6 +6,7 @@ import {
   draftSaved,
   dropDraft,
   openDraft,
+  openProposal,
   redoDraft,
   undoDraft,
 } from "./plan-draft"
@@ -28,6 +29,20 @@ const view = (w: number, revision: number) => ({
 })
 
 describe("the draft of the plan", () => {
+  it("corrects a proposal, which one save answers", () => {
+    openProposal(view(1, 4), plan(2), 7)
+    expect(now()).toMatchObject({ dirty: true, revision: 4, proposal: 7 })
+    // The plan of the server, read again, does not take its place.
+    openDraft(view(1, 4), () => plan(0))
+    expect(now()?.plan.site.w).toBe(2)
+    const sent = now()!.plan
+    changeDraft(wide(3))
+    expect(draftSaved(sent, 5)).toBe(false)
+    expect(now()).toMatchObject({ revision: 5, dirty: true })
+    expect(now()?.proposal).toBeUndefined()
+    dropDraft()
+  })
+
   beforeEach(() => dropDraft())
 
   it("keeps what is not saved when the server is read again", () => {
