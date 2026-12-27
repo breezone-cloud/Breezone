@@ -1,6 +1,6 @@
 {
   "id": "modbus_registers",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "name": {
     "en": "Modbus TCP",
     "es": "Modbus TCP",

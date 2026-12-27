@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-dahua"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-home-box",
  "breezone-module-sdk",
@@ -1162,7 +1162,7 @@ dependencies = [
 
 [[package]]
 name = "breezone-module-modbus_registers"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "breezone-module-modbus",
  "breezone-module-sdk",
