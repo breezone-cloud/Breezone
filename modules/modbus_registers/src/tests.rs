@@ -94,6 +94,27 @@ fn values_go_there_and_back() {
 }
 
 #[test]
+fn a_value_the_register_cannot_hold_is_refused() {
+    testing::reset();
+    let mut d = bench::Device::default();
+    d.put(1, 5, &[7]);
+    d.put(1, 6, &[7]);
+    let devices = serve(vec![("192.168.1.90", d)]);
+    let list = "A, 5, uint16, -10..100000, write; B, 6, int16, 0.1, -5000..5000, write";
+    let m: Modbus = testing::open(json!({"host": "192.168.1.90", "registers": list}), None);
+    let set = |r: &str, v: f64| m.act(r, "generic.number", "set", &State::from_iter([("value".to_string(), json!(v))]));
+    for (r, v) in [("h5", 70_000.0), ("h5", -1.0), ("h6", 4_000.0), ("h6", -4_000.0)] {
+        assert!(matches!(set(r, v), Err(Error::Invalid(_))), "{r} {v}");
+    }
+    assert_eq!((devices.borrow()[0].1.regs[&(1, 5)], devices.borrow()[0].1.regs[&(1, 6)]), (7, 7), "nothing is written");
+    set("h5", 65_535.0).unwrap();
+    set("h6", -3_276.8).unwrap();
+    assert_eq!((devices.borrow()[0].1.regs[&(1, 5)], devices.borrow()[0].1.regs[&(1, 6)]), (65_535, 0x8000));
+    let shown = m.read().unwrap();
+    assert_eq!((&shown[0].1["min"], &shown[0].1["max"]), (&json!(0.0), &json!(65_535.0)));
+}
+
+#[test]
 fn nothing_of_another_installation() {
     testing::reset();
     let mut other = heat_pump();

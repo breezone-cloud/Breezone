@@ -1,6 +1,6 @@
 [package]
 name = "breezone-module-dahua"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition.workspace = true
 description = "Dahua cameras, recorders and video doorbells, and Imou cameras with local access: pictures, live video, motion, bell, door and siren"
 

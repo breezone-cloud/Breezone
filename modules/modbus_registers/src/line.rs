@@ -32,6 +32,19 @@ impl Format {
         }
     }
 
+    /// The smallest and the largest number it holds.
+    fn limits(self) -> (f64, f64) {
+        match self {
+            Format::U16 => (0.0, f64::from(u16::MAX)),
+            Format::I16 => (f64::from(i16::MIN), f64::from(i16::MAX)),
+            Format::U32 => (0.0, f64::from(u32::MAX)),
+            Format::I32 => (f64::from(i32::MIN), f64::from(i32::MAX)),
+            Format::F32 => (f64::from(f32::MIN), f64::from(f32::MAX)),
+            Format::U64 => (0.0, u64::MAX as f64),
+            Format::I64 => (i64::MIN as f64, i64::MAX as f64),
+        }
+    }
+
     fn named(s: &str) -> Option<Format> {
         Some(match s {
             "uint16" | "u16" => Format::U16,
@@ -184,8 +197,13 @@ impl Line {
         }
     }
 
+    /// The limits the user gave, within what the register holds: beyond, another value would be
+    /// written.
     pub fn range(&self) -> (f64, f64) {
-        self.bounds.unwrap_or((0.0, 65535.0))
+        let (min, max) = self.bounds.unwrap_or((0.0, 65535.0));
+        let (a, b) = self.format.limits();
+        let (a, b) = (a * self.factor, b * self.factor);
+        (min.max(a.min(b)), max.min(a.max(b)))
     }
 
     /// The registers as a number, or the bit; without the factor.
