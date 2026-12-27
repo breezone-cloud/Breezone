@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.20] - 2026-12-27
+
 ### Added
 
 - 3D home (web): draw the land, the buildings, their floors and their rooms, place furniture and your modules at their
