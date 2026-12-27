@@ -132,6 +132,24 @@ fn a_wrong_password_is_not_tried_again() {
 }
 
 #[test]
+fn a_password_changed_on_the_camera_is_not_sent_again_by_the_events() {
+    let d = camera();
+    d.read().unwrap();
+    let sub = d.listening.borrow().as_ref().unwrap().subscription;
+    d.on_message(sub, b"HTTP/1.1 401 Unauthorized\r\n\r\n").unwrap();
+    let asked = testing::requests().len();
+    for later in [RETRY_S + 1, REFUSED_S - 1] {
+        testing::set_now(T0 + later);
+        assert!(matches!(d.read(), Err(Error::Invalid(m)) if m == REFUSED));
+        assert_eq!(testing::requests().len(), asked, "nothing is sent {later} s later");
+        assert!(d.listening.borrow().is_none());
+    }
+    testing::set_now(T0 + REFUSED_S + 1);
+    d.read().unwrap();
+    assert!(d.listening.borrow().is_some(), "listened to again after the half hour");
+}
+
+#[test]
 fn the_live_video_is_one_browsers_play() {
     let d = camera();
     serve(

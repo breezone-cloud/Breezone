@@ -4,7 +4,8 @@
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, Path};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::uri::Authority;
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
 use futures_util::{SinkExt, StreamExt};
@@ -126,6 +127,19 @@ fn from_here(headers: &HeaderMap, peer: Option<IpAddr>) -> bool {
     peer.is_some_and(|ip| local(&ip.to_string())) && told("x-forwarded-for").chain(told("x-real-ip")).map(str::trim).all(local)
 }
 
+/// Whether a page of another site opens the connection, from a browser of the local network. Some
+/// devices have an `Origin` too: `file://`, or the address they were given.
+fn from_a_page(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get("origin") else { return false };
+    let Ok(origin) = origin.to_str() else { return true };
+    if origin == "null" {
+        return true;
+    }
+    let Ok(origin) = origin.parse::<Uri>() else { return false };
+    let here = headers.get("host").and_then(|h| h.to_str().ok()?.parse::<Authority>().ok());
+    matches!(origin.scheme_str(), Some("http" | "https")) && !here.is_some_and(|h| origin.host().is_some_and(|o| o.eq_ignore_ascii_case(h.host())))
+}
+
 fn password(headers: &HeaderMap) -> Option<String> {
     let value = headers.get("authorization")?.to_str().ok()?;
     let plain = base64::engine::general_purpose::STANDARD.decode(value.strip_prefix("Basic ")?.trim()).ok()?;
@@ -163,8 +177,8 @@ pub async fn enter(
     let peer = connect.map(|c| c.0 .0.ip());
     let allowed = match &door.expected.password {
         Some(p) => password(&headers).is_some_and(|given| same(&given, p)),
-        // Without a password, from the local network only.
-        None => from_here(&headers, peer),
+        // Without a password, from the local network only, and not from a web page seen there.
+        None => from_here(&headers, peer) && !from_a_page(&headers),
     };
     if !allowed {
         let from = crate::auth::client_ip(&headers, peer);
@@ -329,6 +343,22 @@ mod tests {
         assert!(!from("172.17.0.2", &[("x-forwarded-for", "192.168.1.20"), ("x-forwarded-for", "203.0.113.5")]));
         assert!(!from("172.17.0.2", &[("x-forwarded-for", "192.168.1.20"), ("x-real-ip", "203.0.113.5")]));
         assert!(!from("", &[]), "unknown");
+    }
+
+    #[tokio::test]
+    async fn a_web_page_does_not_pass_for_a_device() {
+        let port = server().await;
+        let (_task, _out, mut said) = await_device("page/*", Expected::default());
+        for origin in ["http://example.org", "https://example.org", "null"] {
+            assert!(tokio_tungstenite::connect_async(request(port, "/link/page/X", &[("origin", origin)])).await.is_err(), "{origin}");
+        }
+        assert!(said.try_recv().is_err(), "the door stays open to the device");
+        for origin in ["file://", "http://127.0.0.1"] {
+            let (ws, _) = tokio_tungstenite::connect_async(request(port, "/link/page/CP-1", &[("origin", origin)])).await.unwrap();
+            assert_eq!(said.recv().await.unwrap(), (7, b"\x01CP-1".to_vec()), "{origin}");
+            drop(ws);
+            assert_eq!(said.recv().await.unwrap(), (7, vec![LEFT]));
+        }
     }
 
     #[tokio::test]

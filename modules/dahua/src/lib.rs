@@ -117,8 +117,13 @@ fn kind_of(class: &str, model: &str) -> Kind {
 }
 
 impl Dahua {
+    /// Whether the camera has refused the password not long ago.
+    fn refused(&self, now: i64) -> bool {
+        self.refused_at.get().is_some_and(|at| now - at < REFUSED_S)
+    }
+
     fn get(&self, path: &str) -> Result<host::Answer> {
-        if self.refused_at.get().is_some_and(|at| host::now() - at < REFUSED_S) {
+        if self.refused(host::now()) {
             return Err(Error::Invalid(REFUSED.into()));
         }
         let url = format!("{}{path}", self.base);
@@ -208,7 +213,7 @@ impl Dahua {
 
     fn listen(&self, now: i64) {
         let fresh = self.listening.borrow().as_ref().is_some_and(|l| now - l.opened < FRESH_S);
-        if self.streaming(now) && fresh || now - self.tried_at.get() < RETRY_S {
+        if self.streaming(now) && fresh || now - self.tried_at.get() < RETRY_S || self.refused(now) {
             return;
         }
         self.tried_at.set(now);
