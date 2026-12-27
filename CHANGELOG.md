@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.19] - 2026-12-27
+
 ### Added
 
 - SolarEdge inverters over the local network: production, grid meter, battery and its adjustable reserve, several
@@ -45,12 +47,6 @@ All notable changes are documented here. The format follows
 - Ring: live video of the doorbells and cameras, Ring Alarm with its sensors, locks and siren, and the outdoor
   lights.
 - Gas consumption of the French Gazpar meters (GRDF), pollen and air quality of French towns (Atmo France).
-
-### Changed
-
-- Linked servers must be shared again: update both servers, create a new share, then add its token on the other
-  server without removing the node there, so that its installations keep their history.
-- Pairing a Zigbee device is for administrators, like Matter and Z-Wave.
 - Victron Energy, Sungrow, Sigenergy, Kostal, E3/DC, SolaX, sonnen, FENECON (OpenEMS) and Solar-Log over the local
   network, FoxESS, AlphaESS and Beem Energy through their account: production, panels, grid and battery. Some
   batteries can be set: mode, minimum charge.
@@ -61,6 +57,12 @@ All notable changes are documented here. The format follows
   TRÅDFRI gateway.
 - Music Assistant, when you already run it: its speakers with their queue and groups, and its library (playlists,
   albums, artists, tracks, radios, search) played on them. It is not installed by Breezone.
+
+### Changed
+
+- Linked servers must be shared again: update both servers, create a new share, then add its token on the other
+  server without removing the node there, so that its installations keep their history.
+- Pairing a Zigbee device is for administrators, like Matter and Z-Wave.
 
 ### Fixed
 
