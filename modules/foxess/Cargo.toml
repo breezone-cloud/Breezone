@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-foxess"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "FoxESS inverters through the official FoxCloud API: production, panel inputs, grid, charge and power of the battery, minimum charge"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-solar = { path = "../solar" }
+breezone-module-modbus = { path = "../modbus" }
+md-5 = "0.11.0"
+
+[lints]
+workspace = true

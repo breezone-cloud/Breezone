@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-niko"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "First-generation Niko Home Control over the local network: lamps, dimmers, shutters, scenes and temperatures"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

@@ -1,0 +1,67 @@
+{
+  "id": "sunology",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Sunology",
+    "es": "Sunology",
+    "fr": "Sunology"
+  },
+  "description": {
+    "en": "Sunology solar kits and batteries through the STREAM Connect, over the local network: production, grid, charge and power of the batteries, plugs",
+    "es": "Kits solares y baterías Sunology por el STREAM Connect, en la red local: producción, red, carga y potencia de las baterías, enchufes",
+    "fr": "Kits solaires et batteries Sunology par le STREAM Connect, sur le réseau local : production, réseau, charge et puissance des batteries, prises"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "PLAY, PLAY2, PLAY Max",
+    "CITY, HOME",
+    "STOREY, KYP",
+    "STREAM Connect, STREAM Meter, prises et contacteurs"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the STREAM Connect",
+        "es": "Dirección IP del STREAM Connect",
+        "fr": "Adresse IP du STREAM Connect"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_solarhome._tcp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

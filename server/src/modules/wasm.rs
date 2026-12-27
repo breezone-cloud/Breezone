@@ -1293,9 +1293,10 @@ fn ticks(every: &str, id: u32, messages: tokio::sync::mpsc::UnboundedSender<(u32
 }
 
 /// A `dtls://host:port` subscription: DTLS 1.2 keyed by a shared secret (the headers
-/// `psk-identity`, and `psk` in hexadecimal; the cipher `TLS_PSK_WITH_AES_128_GCM_SHA256`), what a
-/// bridge of lights takes its stream of frames on. Each `send` is one datagram; each datagram
-/// received goes to `on-message`.
+/// `psk-identity`, and `psk` in hexadecimal; the ciphers `TLS_PSK_WITH_AES_128_GCM_SHA256` and,
+/// since interface 1.18, `TLS_PSK_WITH_AES_128_CCM_8`, the one of CoAP), what a bridge of lights
+/// takes its stream of frames on. Each `send` is one datagram; each datagram received goes to
+/// `on-message`.
 async fn dtls(
     addr: SocketAddr,
     headers: &[Header],
@@ -1303,6 +1304,7 @@ async fn dtls(
     messages: tokio::sync::mpsc::UnboundedSender<(u32, Vec<u8>)>,
     mut outgoing: tokio::sync::mpsc::UnboundedReceiver<Vec<u8>>,
 ) -> Result<tokio::task::JoinHandle<()>, String> {
+    use webrtc_dtls::cipher_suite::CipherSuiteId;
     use webrtc_util::conn::Conn;
     let header = |name: &str| headers.iter().find(|h| h.name.eq_ignore_ascii_case(name)).map(|h| h.value.clone());
     let identity = header("psk-identity").ok_or("dtls: the header psk-identity is missing")?;
@@ -1312,7 +1314,7 @@ async fn dtls(
     let config = webrtc_dtls::config::Config {
         psk: Some(Arc::new(move |_hint: &[u8]| Ok(psk.clone()))),
         psk_identity_hint: Some(identity.into_bytes()),
-        cipher_suites: vec![webrtc_dtls::cipher_suite::CipherSuiteId::Tls_Psk_With_Aes_128_Gcm_Sha256],
+        cipher_suites: vec![CipherSuiteId::Tls_Psk_With_Aes_128_Gcm_Sha256, CipherSuiteId::Tls_Psk_With_Aes_128_Ccm_8],
         ..Default::default()
     };
     let conn = tokio::time::timeout(Duration::from_secs(10), webrtc_dtls::conn::DTLSConn::new(Arc::new(socket), config, true, None))
@@ -2626,6 +2628,13 @@ mod tests {
 
     #[tokio::test]
     async fn a_stream_of_frames_goes_over_dtls_keyed_by_a_shared_secret() {
+        use webrtc_dtls::cipher_suite::CipherSuiteId;
+        for cipher in [CipherSuiteId::Tls_Psk_With_Aes_128_Gcm_Sha256, CipherSuiteId::Tls_Psk_With_Aes_128_Ccm_8] {
+            frames_reach_a_bridge_that_only_knows(cipher).await;
+        }
+    }
+
+    async fn frames_reach_a_bridge_that_only_knows(cipher: webrtc_dtls::cipher_suite::CipherSuiteId) {
         use webrtc_util::conn::Conn;
         // A bridge: DTLS with a shared secret, on the machine itself.
         let socket = Arc::new(tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap());
@@ -2641,7 +2650,7 @@ mod tests {
                     Ok(vec![0xab; 16])
                 })),
                 psk_identity_hint: Some(b"bridge".to_vec()),
-                cipher_suites: vec![webrtc_dtls::cipher_suite::CipherSuiteId::Tls_Psk_With_Aes_128_Gcm_Sha256],
+                cipher_suites: vec![cipher],
                 ..Default::default()
             };
             let conn = webrtc_dtls::conn::DTLSConn::new(socket, config, false, None).await.unwrap();

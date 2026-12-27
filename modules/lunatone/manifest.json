@@ -1,0 +1,61 @@
+{
+  "id": "lunatone",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Lunatone DALI",
+    "es": "Lunatone DALI",
+    "fr": "Lunatone DALI"
+  },
+  "description": {
+    "en": "DALI lamps through a Lunatone DALI-2 IoT gateway, over the local network: each lamp and each zone, brightness, white, color, fade",
+    "es": "Lámparas DALI por una pasarela Lunatone DALI-2 IoT, en la red local: cada lámpara y cada zona, intensidad, blanco, color, fundido",
+    "fr": "Lampes DALI par une passerelle Lunatone DALI-2 IoT, sur le réseau local : chaque lampe et chaque zone, intensité, blanc, couleur, fondu"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0"
+    ]
+  },
+  "models": [
+    "DALI-2 IoT Gateway, DALI-2 IoT4",
+    "DALI-2 Display 4\", 7\""
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the gateway",
+        "es": "Dirección IP de la pasarela",
+        "fr": "Adresse IP de la passerelle"
+      }
+    }
+  ],
+  "discovery": {
+    "http": [
+      {
+        "port": 80,
+        "path": "/info",
+        "json_has": [
+          "descriptor",
+          "version"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify"
+  ]
+}

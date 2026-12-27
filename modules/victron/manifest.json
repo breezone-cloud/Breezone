@@ -1,0 +1,76 @@
+{
+  "id": "victron",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Victron Energy",
+    "es": "Victron Energy",
+    "fr": "Victron Energy"
+  },
+  "description": {
+    "en": "Victron installations through their GX device (Modbus TCP): solar chargers and inverters, grid, battery, mode and minimum charge of the storage",
+    "es": "Instalaciones Victron por su dispositivo GX (Modbus TCP): reguladores e inversores solares, red, batería, modo y carga mínima del almacenamiento",
+    "fr": "Installations Victron par leur boîtier GX (Modbus TCP) : régulateurs et onduleurs solaires, réseau, batterie, mode et charge minimale du stockage"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Cerbo GX, Ekrano GX, Venus GX, Color Control GX",
+    "MultiPlus et Quattro avec un GX",
+    "Régulateurs SmartSolar et BlueSolar MPPT",
+    "Compteurs EM24, EM540, ET112"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the GX device",
+        "es": "Dirección IP del dispositivo GX",
+        "fr": "Adresse IP du boîtier GX"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (502 otherwise)",
+        "es": "Puerto Modbus TCP (502 si no)",
+        "fr": "Port Modbus TCP (502 sinon)"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      502
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

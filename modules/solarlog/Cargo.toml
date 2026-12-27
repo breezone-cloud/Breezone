@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-solarlog"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Solar-Log data loggers over the local network: production, each inverter, grid, charge and power of the battery"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-solar = { path = "../solar" }
+breezone-module-modbus = { path = "../modbus" }
+
+[lints]
+workspace = true

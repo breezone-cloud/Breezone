@@ -530,7 +530,8 @@ pub mod host {
     }
 
     /// A DTLS link keyed by a shared secret (`url`: `dtls://host:port`), what a bridge of lights
-    /// takes a stream of frames on: each [`send`] is one datagram. Interface 1.7.
+    /// takes a stream of frames on: each [`send`] is one datagram. Interface 1.7; with a gateway that
+    /// speaks CoAP (its cipher `AES_128_CCM_8`), interface 1.18.
     pub fn dtls(url: &str, identity: &str, psk: &[u8]) -> Result<u32> {
         let key: String = psk.iter().map(|b| format!("{b:02x}")).collect();
         subscribe_with(url, &[("psk-identity", identity), ("psk", &key)], true)

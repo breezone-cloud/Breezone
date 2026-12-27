@@ -1,0 +1,87 @@
+{
+  "id": "music_assistant",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Music Assistant",
+    "es": "Music Assistant",
+    "fr": "Music Assistant"
+  },
+  "description": {
+    "en": "A Music Assistant server already installed at your home: its speakers, their queue and their groups, and all its music",
+    "es": "Un servidor Music Assistant ya instalado en su casa: sus altavoces, su cola y sus grupos, y toda su música",
+    "fr": "Un serveur Music Assistant déjà installé chez vous : ses enceintes, leur file d'attente et leurs groupes, et toute sa musique"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.15"
+  },
+  "provides": {
+    "traits": [
+      "media.player@1.12",
+      "media.catalog@1.0"
+    ]
+  },
+  "models": [
+    "Music Assistant 2.7 et suivants"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "Address of Music Assistant",
+        "es": "Dirección de Music Assistant",
+        "fr": "Adresse de Music Assistant"
+      },
+      "help": {
+        "en": "That of its web page, for example 192.168.1.20. With its port when it is not 8095.",
+        "es": "La de su página web, por ejemplo 192.168.1.20. Con su puerto si no es el 8095.",
+        "fr": "Celle de sa page web, par exemple 192.168.1.20. Avec son port s'il n'est pas 8095."
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "label": {
+        "en": "Access token",
+        "es": "Token de acceso",
+        "fr": "Jeton d'accès"
+      },
+      "help": {
+        "en": "In Music Assistant: your profile, access tokens, create a long-lived token.",
+        "es": "En Music Assistant: su perfil, tokens de acceso, crear un token de larga duración.",
+        "fr": "Dans Music Assistant : votre profil, jetons d'accès, créer un jeton de longue durée."
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_mass._tcp"
+      }
+    ],
+    "http": [
+      {
+        "port": 8095,
+        "path": "/info",
+        "json_has": [
+          "server_id",
+          "schema_version"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify",
+    "browse",
+    "diagnostic"
+  ]
+}

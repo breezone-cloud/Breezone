@@ -53,10 +53,12 @@ const ACCOUNTS: &[&str] = &[
     "agenda",
     "airthings",
     "alexa",
+    "alphaess",
     "anker_cloud",
     "ariston",
     "atmo_france",
     "automower",
+    "beem",
     "blink",
     "cozytouch",
     "daikin_onecta",
@@ -74,6 +76,7 @@ const ACCOUNTS: &[&str] = &[
     "ezviz",
     "flipr",
     "forecast_solar",
+    "foxess",
     "frisquet",
     "gardena",
     "grdf",
@@ -316,6 +319,28 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "sma" => plain(form(&[("host", Some(host()?)), ("password", Some(t("password")?))])),
         "sfr_box" => plain(form(&[("host", Some(host()?)), ("password", t("password"))])),
         "huawei_solar" | "solaredge_modbus" | "solaredge_modbus_multi" => plain(form(&[("host", Some(host()?)), ("port", k.port().map(|p| p.to_string()))])),
+        "victron"
+        | "sungrow_modbus"
+        | "sigen"
+        | "kostal_plenticore"
+        | "kostal_plenticore_modbus"
+        | "e3dc_rscp"
+        | "e3dc"
+        | "opendtu"
+        | "solarlog"
+        | "msunpv"
+        | "f1atb"
+        | "blebox"
+        | "mystrom"
+        | "lunatone"
+        | "dali2_iot"
+        | "niko_home_control" => plain(form(&[("host", Some(host()?))])),
+        "openrgb" => plain(form(&[("host", Some(host()?)), ("port", k.port().map(|p| p.to_string()))])),
+        "solax" => plain(form(&[("host", Some(host()?)), ("password", t("password"))])),
+        "sonnenbatterie_v2" | "hyperion" => plain(form(&[("host", Some(host()?)), ("token", t("token").or_else(|| t("api_token")))])),
+        "foxess" => plain(form(&[("api_key", Some(t("apiKey")?))])),
+        "beem_energy" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
+        "music_assistant" => plain(form(&[("host", Some(t("url").filter(|u| reachable(u))?)), ("token", Some(t("token")?))])),
         "solarman" => plain(form(&[("host", Some(host()?)), ("serial", t("serial"))])),
         "enphase_envoy" => plain(form(&[("host", Some(host()?)), ("email", t("username")), ("password", t("password")), ("token", t("token"))])),
         // The box itself with the token of its local API; through the cloud, its address is not kept.
@@ -526,6 +551,9 @@ mod tests {
         assert!(fields("generic", json!({"still_image_url": "http://192.0.2.3/{{ states('x') }}"})).is_none());
         assert!(fields("zha", json!({"host": "192.0.2.3"})).is_none());
         assert_eq!((need("netatmo"), need("samsungtv"), need("google_cast")), (Need::Account, Need::Pair, Need::Address));
+        for module in ["alphaess", "beem", "foxess"] {
+            assert_eq!(need(module), Need::Account, "{module}");
+        }
     }
 
     #[test]

@@ -51,6 +51,16 @@ All notable changes are documented here. The format follows
 - Linked servers must be shared again: update both servers, create a new share, then add its token on the other
   server without removing the node there, so that its installations keep their history.
 - Pairing a Zigbee device is for administrators, like Matter and Z-Wave.
+- Victron Energy, Sungrow, Sigenergy, Kostal, E3/DC, SolaX, sonnen, FENECON (OpenEMS) and Solar-Log over the local
+  network, FoxESS, AlphaESS and Beem Energy through their account: production, panels, grid and battery. Some
+  batteries can be set: mode, minimum charge.
+- Hoymiles and TSUN micro-inverters through OpenDTU, with each panel and the power limit.
+- Sunology kits, batteries and plugs, and the MSunPV and F1ATB solar routers, over the local network.
+- Lights over the local network: BleBox, myStrom, DALI through a Lunatone gateway, DMX through Art-Net, Mi-Light,
+  Niko Home Control (first generation), Hyperion, the lights of a computer through OpenRGB, and the former IKEA
+  TRÅDFRI gateway.
+- Music Assistant, when you already run it: its speakers with their queue and groups, and its library (playlists,
+  albums, artists, tracks, radios, search) played on them. It is not installed by Breezone.
 
 ### Fixed
 

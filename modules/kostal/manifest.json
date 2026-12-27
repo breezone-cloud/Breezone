@@ -1,0 +1,88 @@
+{
+  "id": "kostal",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Kostal",
+    "es": "Kostal",
+    "fr": "Kostal"
+  },
+  "description": {
+    "en": "Kostal Plenticore and Piko IQ inverters over the local network (Modbus TCP): production, panel inputs, grid, charge and power of the battery",
+    "es": "Inversores Kostal Plenticore y Piko IQ por la red local (Modbus TCP): producción, entradas de los paneles, red, carga y potencia de la batería",
+    "fr": "Onduleurs Kostal Plenticore et Piko IQ par le réseau local (Modbus TCP) : production, entrées des panneaux, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "Plenticore plus, Plenticore G2, Plenticore BI",
+    "Piko IQ",
+    "Compteur Kostal Smart Energy Meter"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the inverter",
+        "es": "Dirección IP del inversor",
+        "fr": "Adresse IP de l'onduleur"
+      },
+      "help": {
+        "en": "Modbus/SunSpec (TCP) is turned on in the web page of the inverter.",
+        "es": "Modbus/SunSpec (TCP) se activa en la página web del inversor.",
+        "fr": "Modbus/SunSpec (TCP) s'active dans la page web de l'onduleur."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (1502 otherwise)",
+        "es": "Puerto Modbus TCP (1502 si no)",
+        "fr": "Port Modbus TCP (1502 sinon)"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus number of the inverter (71 otherwise)",
+        "es": "Número Modbus del inversor (71 si no)",
+        "fr": "Numéro Modbus de l'onduleur (71 sinon)"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      1502
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

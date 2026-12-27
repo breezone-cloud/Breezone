@@ -1,0 +1,85 @@
+{
+  "id": "hyperion",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Hyperion",
+    "es": "Hyperion",
+    "fr": "Hyperion"
+  },
+  "description": {
+    "en": "Hyperion and HyperHDR ambient light over the local network: on, brightness, color and effects",
+    "es": "Luz ambiental Hyperion y HyperHDR por la red local: encendido, intensidad, color y efectos",
+    "fr": "Lumière d'ambiance Hyperion et HyperHDR par le réseau local : marche, intensité, couleur et effets"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Hyperion.ng",
+    "HyperHDR"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the server",
+        "es": "Dirección IP del servidor",
+        "fr": "Adresse IP du serveur"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (8090 otherwise)",
+        "es": "Puerto (8090 si no)",
+        "fr": "Port (8090 sinon)"
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Token",
+        "es": "Token",
+        "fr": "Jeton"
+      },
+      "help": {
+        "en": "Only when Hyperion asks for one: Network Services, API Authentication.",
+        "es": "Solo si Hyperion pide uno: Servicios de red, Autenticación API.",
+        "fr": "Seulement si Hyperion en demande un : Services réseau, Authentification API."
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_hyperiond-json._tcp"
+      }
+    ],
+    "tcp": [
+      8090
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify"
+  ]
+}

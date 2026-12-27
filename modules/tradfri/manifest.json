@@ -1,0 +1,74 @@
+{
+  "id": "tradfri",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "IKEA TRÅDFRI",
+    "es": "IKEA TRÅDFRI",
+    "fr": "IKEA TRÅDFRI"
+  },
+  "description": {
+    "en": "Former IKEA TRÅDFRI gateway over the local network: lamps, plugs, blinds and rooms",
+    "es": "Antigua pasarela IKEA TRÅDFRI por la red local: lámparas, enchufes, estores y habitaciones",
+    "fr": "Ancienne passerelle IKEA TRÅDFRI par le réseau local : lampes, prises, stores et pièces"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.18"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0",
+      "switch.relay@1.0",
+      "cover.position@1.0"
+    ]
+  },
+  "models": [
+    "Passerelle TRÅDFRI (E1526)",
+    "Lampes et prises TRÅDFRI",
+    "Stores FYRTUR, KADRILJ"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the gateway",
+        "es": "Dirección IP de la pasarela",
+        "fr": "Adresse IP de la passerelle"
+      }
+    },
+    {
+      "name": "code",
+      "type": "password",
+      "label": {
+        "en": "Security code",
+        "es": "Código de seguridad",
+        "fr": "Code de sécurité"
+      },
+      "help": {
+        "en": "16 characters, under the gateway.",
+        "es": "16 caracteres, debajo de la pasarela.",
+        "fr": "16 caractères, sous la passerelle."
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_coap._udp"
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "rooms"
+  ]
+}

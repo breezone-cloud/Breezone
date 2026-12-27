@@ -1,0 +1,70 @@
+{
+  "id": "blebox",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "BleBox",
+    "es": "BleBox",
+    "fr": "BleBox"
+  },
+  "description": {
+    "en": "BleBox modules over the local network: dimmers, strips and their effects, relays and shutters",
+    "es": "Módulos BleBox por la red local: reguladores, tiras y sus efectos, relés y persianas",
+    "fr": "Modules BleBox par le réseau local : variateurs, rubans et leurs effets, relais et volets"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0",
+      "generic.select@1.0",
+      "switch.relay@1.0",
+      "cover.position@1.0"
+    ]
+  },
+  "models": [
+    "dimmerBox",
+    "wLightBox, wLightBoxS",
+    "switchBox, switchBoxD",
+    "shutterBox"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the device",
+        "es": "Dirección IP del dispositivo",
+        "fr": "Adresse IP de l'appareil"
+      }
+    }
+  ],
+  "discovery": {
+    "mdns": [
+      {
+        "service": "_bbxsrv._tcp"
+      }
+    ],
+    "http": [
+      {
+        "port": 80,
+        "path": "/api/device/state",
+        "json_has": [
+          "device"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify"
+  ]
+}

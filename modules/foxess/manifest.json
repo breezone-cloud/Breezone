@@ -1,0 +1,62 @@
+{
+  "id": "foxess",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "FoxESS",
+    "es": "FoxESS",
+    "fr": "FoxESS"
+  },
+  "description": {
+    "en": "FoxESS inverters through the official FoxCloud API: production, panel inputs, grid, charge and power of the battery, minimum charge",
+    "es": "Inversores FoxESS por la API oficial de FoxCloud: producción, entradas de los paneles, red, carga y potencia de la batería, carga mínima",
+    "fr": "Onduleurs FoxESS par l'API officielle de FoxCloud : production, entrées des panneaux, réseau, charge et puissance de la batterie, charge minimale"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Onduleurs FoxESS H1, H3, KH, AIO",
+    "Onduleurs FoxESS S, F, T, G"
+  ],
+  "config": [
+    {
+      "name": "api_key",
+      "type": "password",
+      "label": {
+        "en": "API key",
+        "es": "Clave API",
+        "fr": "Clé API"
+      },
+      "help": {
+        "en": "On foxesscloud.com: profile, API Management, Generate API key.",
+        "es": "En foxesscloud.com: perfil, API Management, Generate API key.",
+        "fr": "Sur foxesscloud.com : profil, API Management, Generate API key."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "www.foxesscloud.com"
+      ]
+    }
+  },
+  "read_every_s": 180
+}

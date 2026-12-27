@@ -1,0 +1,222 @@
+{
+  "id": "milight",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Mi-Light",
+    "es": "Mi-Light",
+    "fr": "Mi-Light"
+  },
+  "description": {
+    "en": "Mi-Light, MiBoxer and LimitlessLED lamps through their iBox bridge, over the local network: on, brightness, white and color of each zone",
+    "es": "Lámparas Mi-Light, MiBoxer y LimitlessLED por su puente iBox, en la red local: encendido, intensidad, blanco y color de cada zona",
+    "fr": "Lampes Mi-Light, MiBoxer et LimitlessLED par leur pont iBox, sur le réseau local : marche, intensité, blanc et couleur de chaque zone"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0"
+    ]
+  },
+  "models": [
+    "iBox 1, iBox 2 (WL-Box1)",
+    "Ampoules et contrôleurs RGB+CCT, RGBW, CCT"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the bridge",
+        "es": "Dirección IP del puente",
+        "fr": "Adresse IP du pont"
+      }
+    },
+    {
+      "name": "zone1",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Lamps of zone 1",
+        "es": "Lámparas de la zona 1",
+        "fr": "Lampes de la zone 1"
+      },
+      "choices": [
+        {
+          "value": "rgbcct",
+          "label": {
+            "en": "Colors and whites (RGB+CCT)",
+            "es": "Colores y blancos (RGB+CCT)",
+            "fr": "Couleurs et blancs (RGB+CCT)"
+          }
+        },
+        {
+          "value": "rgbw",
+          "label": {
+            "en": "Colors and one white (RGBW)",
+            "es": "Colores y un blanco (RGBW)",
+            "fr": "Couleurs et un blanc (RGBW)"
+          }
+        },
+        {
+          "value": "white",
+          "label": {
+            "en": "Whites (CCT)",
+            "es": "Blancos (CCT)",
+            "fr": "Blancs (CCT)"
+          }
+        },
+        {
+          "value": "dimmer",
+          "label": {
+            "en": "One white, dimmable",
+            "es": "Un blanco, regulable",
+            "fr": "Un blanc, variable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "zone2",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Lamps of zone 2",
+        "es": "Lámparas de la zona 2",
+        "fr": "Lampes de la zone 2"
+      },
+      "choices": [
+        {
+          "value": "rgbcct",
+          "label": {
+            "en": "Colors and whites (RGB+CCT)",
+            "es": "Colores y blancos (RGB+CCT)",
+            "fr": "Couleurs et blancs (RGB+CCT)"
+          }
+        },
+        {
+          "value": "rgbw",
+          "label": {
+            "en": "Colors and one white (RGBW)",
+            "es": "Colores y un blanco (RGBW)",
+            "fr": "Couleurs et un blanc (RGBW)"
+          }
+        },
+        {
+          "value": "white",
+          "label": {
+            "en": "Whites (CCT)",
+            "es": "Blancos (CCT)",
+            "fr": "Blancs (CCT)"
+          }
+        },
+        {
+          "value": "dimmer",
+          "label": {
+            "en": "One white, dimmable",
+            "es": "Un blanco, regulable",
+            "fr": "Un blanc, variable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "zone3",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Lamps of zone 3",
+        "es": "Lámparas de la zona 3",
+        "fr": "Lampes de la zone 3"
+      },
+      "choices": [
+        {
+          "value": "rgbcct",
+          "label": {
+            "en": "Colors and whites (RGB+CCT)",
+            "es": "Colores y blancos (RGB+CCT)",
+            "fr": "Couleurs et blancs (RGB+CCT)"
+          }
+        },
+        {
+          "value": "rgbw",
+          "label": {
+            "en": "Colors and one white (RGBW)",
+            "es": "Colores y un blanco (RGBW)",
+            "fr": "Couleurs et un blanc (RGBW)"
+          }
+        },
+        {
+          "value": "white",
+          "label": {
+            "en": "Whites (CCT)",
+            "es": "Blancos (CCT)",
+            "fr": "Blancs (CCT)"
+          }
+        },
+        {
+          "value": "dimmer",
+          "label": {
+            "en": "One white, dimmable",
+            "es": "Un blanco, regulable",
+            "fr": "Un blanc, variable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "zone4",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Lamps of zone 4",
+        "es": "Lámparas de la zona 4",
+        "fr": "Lampes de la zone 4"
+      },
+      "choices": [
+        {
+          "value": "rgbcct",
+          "label": {
+            "en": "Colors and whites (RGB+CCT)",
+            "es": "Colores y blancos (RGB+CCT)",
+            "fr": "Couleurs et blancs (RGB+CCT)"
+          }
+        },
+        {
+          "value": "rgbw",
+          "label": {
+            "en": "Colors and one white (RGBW)",
+            "es": "Colores y un blanco (RGBW)",
+            "fr": "Couleurs et un blanc (RGBW)"
+          }
+        },
+        {
+          "value": "white",
+          "label": {
+            "en": "Whites (CCT)",
+            "es": "Blancos (CCT)",
+            "fr": "Blancs (CCT)"
+          }
+        },
+        {
+          "value": "dimmer",
+          "label": {
+            "en": "One white, dimmable",
+            "es": "Un blanco, regulable",
+            "fr": "Un blanc, variable"
+          }
+        }
+      ]
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 60
+}

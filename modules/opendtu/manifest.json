@@ -1,0 +1,83 @@
+{
+  "id": "opendtu",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "OpenDTU",
+    "es": "OpenDTU",
+    "fr": "OpenDTU"
+  },
+  "description": {
+    "en": "Hoymiles and TSUN microinverters through an OpenDTU gateway: production of each inverter and each panel, power limit",
+    "es": "Microinversores Hoymiles y TSUN por una pasarela OpenDTU: producción de cada inversor y de cada panel, límite de potencia",
+    "fr": "Micro-onduleurs Hoymiles et TSUN par une passerelle OpenDTU : production de chaque onduleur et de chaque panneau, limite de puissance"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "solar.panel@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "OpenDTU, OpenDTU-OnBattery",
+    "Micro-onduleurs Hoymiles HM, HMS, HMT",
+    "Micro-onduleurs TSUN et Solenso compatibles"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the gateway",
+        "es": "Dirección IP de la pasarela",
+        "fr": "Adresse IP de la passerelle"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Administration password",
+        "es": "Contraseña de administración",
+        "fr": "Mot de passe d'administration"
+      },
+      "help": {
+        "en": "To set the power limit. Reading does not need it.",
+        "es": "Para ajustar el límite de potencia. La lectura no la necesita.",
+        "fr": "Pour régler la limite de puissance. La lecture n'en a pas besoin."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "http": [
+      {
+        "port": 80,
+        "path": "/api/livedata/status",
+        "json_has": [
+          "inverters",
+          "total"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify"
+  ]
+}

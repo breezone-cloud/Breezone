@@ -1,0 +1,17 @@
+[package]
+name = "breezone-module-opendtu"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Hoymiles and TSUN microinverters through an OpenDTU gateway: production of each inverter and each panel, power limit"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-solar = { path = "../solar" }
+breezone-module-modbus = { path = "../modbus" }
+base64 = "0.23.1"
+
+[lints]
+workspace = true

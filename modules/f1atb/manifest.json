@@ -1,0 +1,60 @@
+{
+  "id": "f1atb",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "F1ATB",
+    "es": "F1ATB",
+    "fr": "F1ATB"
+  },
+  "description": {
+    "en": "F1ATB solar routers over the local network: grid, surplus used, opening of each action, temperatures, forced mode",
+    "es": "Derivadores solares F1ATB por la red local: red, excedente derivado, apertura de cada acción, temperaturas, marcha forzada",
+    "fr": "Routeurs solaires F1ATB par le réseau local : réseau, surplus routé, ouverture de chaque action, températures, marche forcée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "generic.select@1.0",
+      "generic.sensor@1.0",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "Routeur F1ATB sur ESP32 (Triac, relais SSR)"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the router",
+        "es": "Dirección IP del derivador",
+        "fr": "Adresse IP du routeur"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      80
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify"
+  ]
+}

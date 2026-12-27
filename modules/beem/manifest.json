@@ -1,0 +1,67 @@
+{
+  "id": "beem",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Beem Energy",
+    "es": "Beem Energy",
+    "fr": "Beem Energy"
+  },
+  "description": {
+    "en": "Beem Energy kits and batteries through the Beem account: production, grid, charge and power of the battery, mode and minimum charge",
+    "es": "Kits y baterías Beem Energy por la cuenta Beem: producción, red, carga y potencia de la batería, modo y carga mínima",
+    "fr": "Kits et batteries Beem Energy par le compte Beem : production, réseau, charge et puissance de la batterie, mode et charge minimale"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Beem Kit, Beem On",
+    "Beem Battery"
+  ],
+  "config": [
+    {
+      "name": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail address of the Beem account",
+        "es": "Correo electrónico de la cuenta Beem",
+        "fr": "Adresse e-mail du compte Beem"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "api-x.beem.energy"
+      ]
+    }
+  },
+  "read_every_s": 120
+}

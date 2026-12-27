@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-lunatone"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "DALI lamps through a Lunatone DALI-2 IoT gateway, over the local network: each lamp and each zone, brightness, white, color, fade"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

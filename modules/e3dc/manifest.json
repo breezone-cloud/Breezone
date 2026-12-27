@@ -1,0 +1,77 @@
+{
+  "id": "e3dc",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "E3/DC",
+    "es": "E3/DC",
+    "fr": "E3/DC"
+  },
+  "description": {
+    "en": "E3/DC home power stations over the local network (Modbus TCP): production, panel inputs, grid, charge and power of the battery",
+    "es": "Centrales E3/DC por la red local (Modbus TCP): producción, entradas de los paneles, red, carga y potencia de la batería",
+    "fr": "Centrales E3/DC par le réseau local (Modbus TCP) : production, entrées des panneaux, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "S10 E, S10 X, S10 E Pro",
+    "S20 X Pro"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the power station",
+        "es": "Dirección IP de la central",
+        "fr": "Adresse IP de la centrale"
+      },
+      "help": {
+        "en": "On the screen of the station: Smart Functions, Smart Home, Modbus, E3/DC protocol.",
+        "es": "En la pantalla de la central: Smart Functions, Smart Home, Modbus, protocolo E3/DC.",
+        "fr": "Sur l'écran de la centrale : Smart Functions, Smart Home, Modbus, protocole E3/DC."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (502 otherwise)",
+        "es": "Puerto Modbus TCP (502 si no)",
+        "fr": "Port Modbus TCP (502 sinon)"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      502
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

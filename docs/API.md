@@ -929,6 +929,24 @@ Pilote `zehnder` (ComfoAir Q et Flex par leur passerelle ComfoConnect) : `config
 Pilote `bosch_shc` (Bosch Smart Home Controller) : `config: {host, password}`, son bouton maintenu juste avant.
 Les scénarios sont des scènes. En direct.
 
+Pilotes solaires `victron`, `sungrow`, `sigenergy`, `kostal`, `e3dc` (Modbus TCP) : `config: {host, port?, unit?}`
+(502 sinon ; pas de `unit` pour `victron` et `e3dc`). `solax` : `{host, password?}` ; `opendtu` : `{host, password?}` ;
+`sonnen` : `{host, token?}` ; `openems` : `{host, password?}` ; `solarlog`, `sunology`, `msunpv`, `f1atb` : `{host}` ;
+`foxess` : `{api_key}` ; `alphaess` : `{app_id, app_secret}` ; `beem` : `{email, password}`. Mêmes appareils que
+`solaredge` : onduleur, `pv:{n}` (`solar.panel@1`), compteur (`energy.power@1`, positif quand on prend au réseau, +
+`energy.meter@1`), batterie (`energy.battery@1` + `energy.power@1`, positif en charge). Quand la marque le permet,
+`…/mode` (`generic.select@1`) et `…/reserve` (`generic.number@1`).
+
+Pilotes de lumières `blebox`, `lunatone`, `niko` : `config: {host}` ; `mystrom` et `hyperion` : `{host, token?}` ;
+`openrgb` : `{host, port?}` ; `tradfri` : `{host, code}` ; `artnet` : `{host, lamps}`, une lampe par ligne (`nom ; premier
+canal ; type ; univers`, type `relais`, `variateur`, `blancs`, `rgb` ou `rgbw`) ; `milight` : `{host, zone1…zone4}`. Chaque
+lampe est une `light@1`. `artnet` et `milight` ne lisent rien : l'état donné est le dernier demandé.
+
+Pilote `music_assistant` (un serveur Music Assistant installé par l'utilisateur, HTTP et WebSocket, port 8095) :
+`config: {host, token}`. Une `media.player@1` par enceinte ou groupe, sous l'identifiant de Music Assistant, avec sa file
+d'attente ; `library` est une `media.catalog@1` : playlists, albums, artistes, titres, radios et recherche, joués sur ces
+enceintes (`play {uri, speaker}`, `speaker` étant leur nom dans Music Assistant). Ses changements arrivent en direct.
+
 Pilote `hoben` (poêles à granulés Hoben d'Inovalp, et ceux qui en sont issus comme le Fondis Modbox
 Granulés, par le service MyHoben : le poêle n'a pas d'accès local) : `config: {identifier, code?,
 override_minutes?}`. `identifier` est l'identifiant MyHoben du poêle (son menu Wi-Fi, avec ou sans

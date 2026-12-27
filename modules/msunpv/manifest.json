@@ -1,0 +1,63 @@
+{
+  "id": "msunpv",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "MSunPV",
+    "es": "MSunPV",
+    "fr": "MSunPV"
+  },
+  "description": {
+    "en": "MSunPV solar routers of Ard-Tek over the local network: production, grid, water heater and radiator, temperatures, forced heating",
+    "es": "Derivadores solares MSunPV de Ard-Tek por la red local: producción, red, termo y radiador, temperaturas, marcha forzada",
+    "fr": "Routeurs solaires MSunPV d'Ard-Tek par le réseau local : production, réseau, ballon et radiateur, températures, marche forcée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "generic.select@1.0",
+      "generic.sensor@1.0",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "MSunPV 2x2",
+    "MSunPV 4x4"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the router",
+        "es": "Dirección IP del derivador",
+        "fr": "Adresse IP du routeur"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      80
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

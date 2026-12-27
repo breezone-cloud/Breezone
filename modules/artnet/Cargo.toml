@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-artnet"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "DMX lamps through an Art-Net gateway, over the local network: brightness, white and color"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

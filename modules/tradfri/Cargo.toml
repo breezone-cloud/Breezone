@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-tradfri"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Former IKEA TRÅDFRI gateway over the local network: lamps, plugs, blinds and rooms"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

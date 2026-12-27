@@ -1,0 +1,70 @@
+{
+  "id": "alphaess",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "AlphaESS",
+    "es": "AlphaESS",
+    "fr": "AlphaESS"
+  },
+  "description": {
+    "en": "AlphaESS batteries and inverters through their official API: production, grid, charge and power of the battery",
+    "es": "Baterías e inversores AlphaESS por su API oficial: producción, red, carga y potencia de la batería",
+    "fr": "Batteries et onduleurs AlphaESS par leur API officielle : production, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "AlphaESS SMILE5, SMILE-B3, SMILE-G3",
+    "AlphaESS Storion"
+  ],
+  "config": [
+    {
+      "name": "app_id",
+      "type": "string",
+      "label": {
+        "en": "AppID",
+        "es": "AppID",
+        "fr": "AppID"
+      },
+      "help": {
+        "en": "On open.alphaess.com, a developer account (free) gives the AppID and the AppSecret; add the serial number of the system there.",
+        "es": "En open.alphaess.com, una cuenta de desarrollador (gratuita) da el AppID y el AppSecret; añada allí el número de serie del sistema.",
+        "fr": "Sur open.alphaess.com, un compte de développeur (gratuit) donne l'AppID et l'AppSecret ; ajoutez-y le numéro de série du système."
+      }
+    },
+    {
+      "name": "app_secret",
+      "type": "password",
+      "label": {
+        "en": "AppSecret",
+        "es": "AppSecret",
+        "fr": "AppSecret"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": false,
+      "hosts": [
+        "openapi.alphaess.com"
+      ]
+    }
+  },
+  "read_every_s": 60
+}

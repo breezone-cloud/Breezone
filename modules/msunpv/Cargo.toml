@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-msunpv"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "MSunPV solar routers of Ard-Tek over the local network: production, grid, water heater and radiator, temperatures, forced heating"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-solar = { path = "../solar" }
+breezone-module-modbus = { path = "../modbus" }
+
+[lints]
+workspace = true

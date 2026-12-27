@@ -1,0 +1,85 @@
+{
+  "id": "sungrow",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Sungrow",
+    "es": "Sungrow",
+    "fr": "Sungrow"
+  },
+  "description": {
+    "en": "Sungrow inverters over the local network (Modbus TCP): production, panel inputs, grid meter, charge, power and minimum charge of the battery",
+    "es": "Inversores Sungrow por la red local (Modbus TCP): producción, entradas de los paneles, contador de la red, carga, potencia y carga mínima de la batería",
+    "fr": "Onduleurs Sungrow par le réseau local (Modbus TCP) : production, entrées des panneaux, compteur du réseau, charge, puissance et charge minimale de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "Onduleurs hybrides SH-RS, SH-RT, SH-T, SH-RL",
+    "Onduleurs SG-RS, SG-RT, SG-CX, SG-KTL",
+    "Batteries SBR, SBH",
+    "Modules WiNet-S, prise LAN de l'onduleur"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the inverter",
+        "es": "Dirección IP del inversor",
+        "fr": "Adresse IP de l'onduleur"
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus TCP port (502 otherwise)",
+        "es": "Puerto Modbus TCP (502 si no)",
+        "fr": "Port Modbus TCP (502 sinon)"
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Modbus number of the inverter (1 otherwise; “1, 2” for two inverters)",
+        "es": "Número Modbus del inversor (1 si no; «1, 2» para dos inversores)",
+        "fr": "Numéro Modbus de l'onduleur (1 sinon ; « 1, 2 » pour deux onduleurs)"
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      502
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

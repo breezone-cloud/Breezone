@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-openrgb"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Lights of a computer through OpenRGB: color, brightness and effect of each part"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

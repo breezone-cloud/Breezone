@@ -1,0 +1,62 @@
+{
+  "id": "artnet",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "Art-Net (DMX)",
+    "es": "Art-Net (DMX)",
+    "fr": "Art-Net (DMX)"
+  },
+  "description": {
+    "en": "DMX lamps through an Art-Net gateway, over the local network: brightness, white and color",
+    "es": "Lámparas DMX por una pasarela Art-Net, en la red local: intensidad, blanco y color",
+    "fr": "Lampes DMX par une passerelle Art-Net, sur le réseau local : intensité, blanc et couleur"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0"
+    ]
+  },
+  "models": [
+    "Passerelles Art-Net vers DMX",
+    "Drivers et variateurs DMX",
+    "Projecteurs de scène"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the gateway",
+        "es": "Dirección IP de la pasarela",
+        "fr": "Adresse IP de la passerelle"
+      }
+    },
+    {
+      "name": "lamps",
+      "type": "string",
+      "label": {
+        "en": "Lamps",
+        "es": "Lámparas",
+        "fr": "Lampes"
+      },
+      "help": {
+        "en": "One per line: name ; first channel ; kind (relay, dimmer, whites, rgb, rgbw) ; universe, 0 otherwise.",
+        "es": "Una por línea: nombre ; primer canal ; tipo (relé, regulador, blancos, rgb, rgbw) ; universo, 0 si no.",
+        "fr": "Une par ligne : nom ; premier canal ; type (relais, variateur, blancs, rgb, rgbw) ; univers, 0 sinon."
+      },
+      "lines": true
+    }
+  ],
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 5
+}

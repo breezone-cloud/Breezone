@@ -1,0 +1,93 @@
+{
+  "id": "mystrom",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "myStrom",
+    "es": "myStrom",
+    "fr": "myStrom"
+  },
+  "description": {
+    "en": "myStrom plugs, bulbs, strips and detectors over the local network: power, energy, color, motion, temperature",
+    "es": "Enchufes, bombillas, tiras y detectores myStrom por la red local: potencia, energía, color, movimiento, temperatura",
+    "fr": "Prises, ampoules, rubans et détecteurs myStrom par le réseau local : puissance, énergie, couleur, mouvement, température"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0",
+      "switch.relay@1.0",
+      "energy.power@1.0",
+      "energy.meter@1.0",
+      "sensor.motion@1.0",
+      "environment.sensor@1.0"
+    ]
+  },
+  "models": [
+    "WiFi Switch CH, EU, Zero",
+    "WiFi Bulb",
+    "WiFi LED Strip",
+    "WiFi Motion Sensor"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the device",
+        "es": "Dirección IP del dispositivo",
+        "fr": "Adresse IP de l'appareil"
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Token",
+        "es": "Token",
+        "fr": "Jeton"
+      },
+      "help": {
+        "en": "Only when the local access of the device is protected in the myStrom app.",
+        "es": "Solo si el acceso local del dispositivo está protegido en la aplicación myStrom.",
+        "fr": "Seulement si l'accès local de l'appareil est protégé dans l'application myStrom."
+      }
+    }
+  ],
+  "discovery": {
+    "http": [
+      {
+        "port": 80,
+        "path": "/api/v1/info",
+        "json_has": [
+          "mac",
+          "type",
+          "version"
+        ]
+      },
+      {
+        "port": 80,
+        "path": "/info.json",
+        "json_has": [
+          "mac",
+          "type",
+          "version"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 10,
+  "optional_calls": [
+    "identify"
+  ]
+}

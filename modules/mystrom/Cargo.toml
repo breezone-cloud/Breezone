@@ -1,0 +1,15 @@
+[package]
+name = "breezone-module-mystrom"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "myStrom plugs, bulbs, strips and detectors over the local network: power, energy, color, motion, temperature"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-lights = { path = "../lights" }
+
+[lints]
+workspace = true

@@ -1,0 +1,71 @@
+{
+  "id": "openrgb",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "OpenRGB",
+    "es": "OpenRGB",
+    "fr": "OpenRGB"
+  },
+  "description": {
+    "en": "Lights of a computer through OpenRGB: color, brightness and effect of each part",
+    "es": "Luces de un ordenador por OpenRGB: color, intensidad y efecto de cada elemento",
+    "fr": "Lumières d'un ordinateur par OpenRGB : couleur, intensité et effet de chaque élément"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "light@1.0",
+      "generic.select@1.0"
+    ]
+  },
+  "models": [
+    "Cartes mères, mémoires, cartes graphiques, ventilateurs",
+    "Claviers, souris, tapis, casques",
+    "Rubans reliés à l'ordinateur"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the computer",
+        "es": "Dirección IP del ordenador",
+        "fr": "Adresse IP de l'ordinateur"
+      },
+      "help": {
+        "en": "In OpenRGB, SDK Server tab: Start Server.",
+        "es": "En OpenRGB, pestaña SDK Server: Start Server.",
+        "fr": "Dans OpenRGB, onglet SDK Server : Start Server."
+      }
+    },
+    {
+      "name": "port",
+      "type": "string",
+      "optional": true,
+      "label": {
+        "en": "Port (6742 otherwise)",
+        "es": "Puerto (6742 si no)",
+        "fr": "Port (6742 sinon)"
+      }
+    }
+  ],
+  "discovery": {
+    "tcp": [
+      6742
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 30,
+  "optional_calls": [
+    "identify"
+  ]
+}

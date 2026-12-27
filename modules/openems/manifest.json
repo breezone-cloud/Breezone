@@ -1,0 +1,78 @@
+{
+  "id": "openems",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "FENECON (OpenEMS)",
+    "es": "FENECON (OpenEMS)",
+    "fr": "FENECON (OpenEMS)"
+  },
+  "description": {
+    "en": "FENECON and OpenEMS systems over the local network: production, grid, charge and power of the battery",
+    "es": "Sistemas FENECON y OpenEMS por la red local: producción, red, carga y potencia de la batería",
+    "fr": "Systèmes FENECON et OpenEMS par le réseau local : production, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "FENECON Home 6, 10, 15, 20, 30",
+    "FENECON Industrial et Commercial",
+    "OpenEMS Edge"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the system",
+        "es": "Dirección IP del sistema",
+        "fr": "Adresse IP du système"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Password",
+        "es": "Contraseña",
+        "fr": "Mot de passe"
+      },
+      "help": {
+        "en": "“user” unless it was changed.",
+        "es": "«user» salvo si se ha cambiado.",
+        "fr": "« user » sauf s'il a été changé."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "tcp": [
+      80,
+      8084
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

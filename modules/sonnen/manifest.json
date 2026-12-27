@@ -1,0 +1,85 @@
+{
+  "id": "sonnen",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "sonnen",
+    "es": "sonnen",
+    "fr": "sonnen"
+  },
+  "description": {
+    "en": "sonnenBatterie storage over the local network: production, grid, charge and power of the battery, mode and charge kept",
+    "es": "Baterías sonnenBatterie por la red local: producción, red, carga y potencia de la batería, modo y carga guardada",
+    "fr": "Batteries sonnenBatterie par le réseau local : production, réseau, charge et puissance de la batterie, mode et charge gardée"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "energy.battery@1.0",
+      "generic.select@1.0",
+      "generic.number@1.0"
+    ]
+  },
+  "models": [
+    "sonnenBatterie 10, 10 performance+",
+    "sonnenBatterie eco 8, hybrid 9.53",
+    "sonnenBatterie evo"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the battery",
+        "es": "Dirección IP de la batería",
+        "fr": "Adresse IP de la batterie"
+      }
+    },
+    {
+      "name": "token",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "API token",
+        "es": "Token de la API",
+        "fr": "Jeton de l'API"
+      },
+      "help": {
+        "en": "In the web page of the battery: Software-Integration, turn on the JSON API for reading and writing.",
+        "es": "En la página web de la batería: Software-Integration, activar la API JSON en lectura y escritura.",
+        "fr": "Dans la page web de la batterie : Software-Integration, activer l'API JSON en lecture et en écriture."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "discovery": {
+    "http": [
+      {
+        "port": 80,
+        "path": "/api/v2/status",
+        "json_has": [
+          "USOC"
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 15,
+  "optional_calls": [
+    "identify",
+    "diagnostic"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "solax",
+  "version": "1.0.0-beta.1",
+  "name": {
+    "en": "SolaX",
+    "es": "SolaX",
+    "fr": "SolaX"
+  },
+  "description": {
+    "en": "SolaX inverters through their Wi-Fi or LAN dongle, without the cloud: production, panel inputs, grid, charge and power of the battery",
+    "es": "Inversores SolaX por su módulo Wi-Fi o LAN, sin nube: producción, entradas de los paneles, red, carga y potencia de la batería",
+    "fr": "Onduleurs SolaX par leur module Wi-Fi ou LAN, sans cloud : production, entrées des panneaux, réseau, charge et puissance de la batterie"
+  },
+  "roles": [
+    "driver"
+  ],
+  "requires": {
+    "api": "^1.1"
+  },
+  "provides": {
+    "traits": [
+      "energy.power@1.0",
+      "solar.inverter@1.0",
+      "energy.meter@1.0",
+      "solar.panel@1.0",
+      "energy.battery@1.0"
+    ]
+  },
+  "models": [
+    "X1 Hybrid G4, X3 Hybrid G4, X3 Ultra",
+    "X1 Boost, X1 Mini, X1 Smart",
+    "X3 MIC, X3 PRO G2, X3 Hybrid",
+    "Q.Volt Hyb-G3 de Qcells"
+  ],
+  "config": [
+    {
+      "name": "host",
+      "type": "string",
+      "label": {
+        "en": "IP address of the Wi-Fi dongle",
+        "es": "Dirección IP del módulo Wi-Fi",
+        "fr": "Adresse IP du module Wi-Fi"
+      }
+    },
+    {
+      "name": "password",
+      "type": "password",
+      "optional": true,
+      "label": {
+        "en": "Serial number of the Wi-Fi dongle",
+        "es": "Número de serie del módulo Wi-Fi",
+        "fr": "Numéro de série du module Wi-Fi"
+      },
+      "help": {
+        "en": "The “Registration No” of its label, or its password when it was changed.",
+        "es": "El «Registration No» de su etiqueta, o su contraseña si se ha cambiado.",
+        "fr": "Le numéro « Registration No » de son étiquette, ou son mot de passe s'il a été changé."
+      }
+    }
+  ],
+  "fills": {
+    "timezone": "server.timezone"
+  },
+  "permissions": {
+    "network": {
+      "lan": true
+    }
+  },
+  "read_every_s": 20
+}

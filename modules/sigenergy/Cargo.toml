@@ -1,0 +1,16 @@
+[package]
+name = "breezone-module-sigenergy"
+version = "1.0.0-beta.1"
+edition.workspace = true
+description = "Sigenergy SigenStor installations over the local network (Modbus TCP): production, panel inputs, grid, charge and power of the battery"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+breezone-module-sdk = { path = "../sdk" }
+breezone-module-solar = { path = "../solar" }
+breezone-module-modbus = { path = "../modbus" }
+
+[lints]
+workspace = true
