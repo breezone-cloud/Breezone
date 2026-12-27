@@ -32,6 +32,7 @@ pub mod error;
 #[doc(hidden)]
 pub mod esphome_wire;
 pub mod federation;
+pub mod home_plan;
 pub mod hub;
 pub mod i18n;
 pub mod idempotency;
@@ -40,6 +41,7 @@ pub mod incidents;
 pub mod live;
 pub mod mdns;
 pub mod media_profile;
+pub mod menu;
 pub mod mock;
 pub mod mock_devices;
 pub mod modules;
@@ -350,7 +352,7 @@ fn with_base_href(html: &str, href: &str) -> String {
 /// local address with a self-signed certificate it would make the warning impossible to bypass.
 fn with_security_headers(router: Router<AppState>) -> Router<AppState> {
     const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
-font-src 'self' data:; connect-src 'self' ws: wss: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+font-src 'self' data:; connect-src 'self' blob: ws: wss: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     router
         .layer(SetResponseHeaderLayer::if_not_present(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP)))
         .layer(SetResponseHeaderLayer::if_not_present(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY")))

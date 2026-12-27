@@ -1,0 +1,1122 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react"
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  DoorOpen,
+  Eye,
+  EyeOff,
+  Grid2x2,
+  MousePointer2,
+  MoveHorizontal,
+  MoveVertical,
+  Plus,
+  Scissors,
+  SquareDashed,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react"
+import { number } from "@/lib/format"
+import {
+  area,
+  boxOf,
+  cutPlace,
+  cutRooms,
+  inside,
+  middle,
+  moveOpenings,
+  moveWall,
+  newId,
+  normalize,
+  openingHolds,
+  openingMiddle,
+  openingSpot,
+  round,
+  slantedWalls,
+  splitPoly,
+  wallRange,
+  wallsOf,
+  withoutWall,
+  type Cut,
+  type PlanLevel,
+  type PlanOpening,
+  type PlanRoom,
+  type Point,
+  type Wall,
+} from "@/lib/home-plan"
+import { t } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
+import {
+  ChoiceRow,
+  Field,
+  FLOATING,
+  Grid,
+  MetresInput,
+  Panel,
+  PanelTitle,
+} from "./parts"
+
+type Tool = "edit" | "room" | "wall" | "cut" | "door" | "window"
+
+const TOOLS: { id: Tool; label: string; icon: LucideIcon; help: string }[] = [
+  {
+    id: "edit",
+    label: t("Modifier"),
+    icon: MousePointer2,
+    help: t(
+      "Glissez un mur, un point de séparation, une porte ou une fenêtre pour les déplacer."
+    ),
+  },
+  {
+    id: "room",
+    label: t("Pièce"),
+    icon: SquareDashed,
+    help: t("Cliquez chaque angle, puis revenez au premier point."),
+  },
+  {
+    id: "wall",
+    label: t("Mur"),
+    icon: Plus,
+    help: t("Cliquez dans une pièce pour la partager."),
+  },
+  {
+    id: "cut",
+    label: t("Séparer"),
+    icon: Scissors,
+    help: t(
+      "Cliquez sur un mur : chaque partie se déplace ensuite seule. Glissez un point pour le déplacer, cliquez dessus pour l’enlever."
+    ),
+  },
+  {
+    id: "door",
+    label: t("Porte"),
+    icon: DoorOpen,
+    help: t("Cliquez sur un mur pour poser une porte."),
+  },
+  {
+    id: "window",
+    label: t("Fenêtre"),
+    icon: Grid2x2,
+    help: t("Cliquez sur un mur pour poser une fenêtre."),
+  },
+]
+
+type Chosen =
+  | { kind: "room"; id: string }
+  | { kind: "opening"; id: string }
+  /** By where it is: a wall is made again at each change. */
+  | { kind: "wall"; ax: 0 | 1; c: number; at: number }
+  | { kind: "cut"; k: Cut }
+  | null
+
+type Ghost =
+  | { kind: "opening"; o: PlanOpening }
+  | { kind: "wall"; room: PlanRoom; ax: 0 | 1; c: number; a: number; b: number }
+  | { kind: "cut"; w: Wall; at: number }
+  | null
+
+type Drag =
+  | {
+      kind: "wall"
+      w: Wall
+      rooms: PlanRoom[]
+      openings: PlanOpening[]
+      cuts: Cut[]
+      off: number
+      /** Where it was taken hold of, along it. */
+      at: number
+      range: [number, number]
+    }
+  | { kind: "opening"; o: PlanOpening; off: Point }
+  | {
+      kind: "cut"
+      k: Cut
+      cuts: Cut[]
+      /** The wall as it is without this cut. */
+      whole: Wall
+      from: number
+      moved: boolean
+    }
+
+type Preview = { rooms: PlanRoom[]; openings: PlanOpening[]; cuts: Cut[] }
+
+const ends = (w: { ax: 0 | 1; c: number; a: number; b: number }) =>
+  w.ax
+    ? { x1: w.c, y1: w.a, x2: w.c, y2: w.b }
+    : { x1: w.a, y1: w.c, x2: w.b, y2: w.c }
+
+/** Without transparency: the walls overlap at the corners. */
+const WALL = "color-mix(in oklab, var(--foreground) 72%, var(--card))"
+
+const NO_CUTS: Cut[] = []
+
+const EYE = cn(FLOATING, "hover:bg-[oklch(0.25_0.03_262)]")
+
+const cutPoint = (k: Cut): Point => (k.ax ? [k.c, k.at] : [k.at, k.c])
+
+function Opening({
+  o,
+  color,
+  ghost = false,
+}: {
+  o: PlanOpening
+  color: string
+  ghost?: boolean
+}) {
+  const side = o.flip ? 1 : -1
+  const h = o.hinge ? o.w : 0
+  const window = o.kind === "window"
+  const place =
+    o.axis === "y"
+      ? `matrix(0 1 1 0 ${o.at} ${o.from})`
+      : `matrix(1 0 0 1 ${o.from} ${o.at})`
+  return (
+    <g
+      transform={place}
+      fill="none"
+      stroke={color}
+      pointerEvents="none"
+      opacity={ghost ? 0.8 : 1}
+    >
+      <path d={`M0 0H${o.w}`} stroke="var(--card)" strokeWidth={0.2} />
+      {window && (
+        <path
+          d={`M0 -.05H${o.w}M0 .05H${o.w}M0 -.1V.1M${o.w} -.1V.1`}
+          strokeWidth={0.05}
+        />
+      )}
+      {o.kind === "door" && (
+        <>
+          <path
+            d={`M${o.w - h} 0A${o.w} ${o.w} 0 0 ${!!o.hinge !== !!o.flip ? 1 : 0} ${h} ${side * o.w}`}
+            strokeWidth={0.04}
+          />
+          <path d={`M${h} 0V${side * o.w}`} strokeWidth={0.09} />
+        </>
+      )}
+      {o.kind === "gate" && (
+        <path
+          d={`M0 -.1V.1M${o.w} -.1V.1M0 0H${o.w}`}
+          strokeWidth={0.06}
+          strokeDasharray=".2 .1"
+        />
+      )}
+    </g>
+  )
+}
+
+/** The rooms of a floor seen from above: traced, their walls and openings moved. */
+export function RoomsEditor({
+  level,
+  under,
+  behind,
+  around,
+  nameOf,
+  cuts = NO_CUTS,
+  onChange,
+  roomSettings,
+  children,
+}: {
+  level: PlanLevel
+  /** The next floor to draw over, faint. */
+  under: PlanLevel | undefined
+  /** What the rooms are drawn over: the floor seen from above. */
+  behind?: ReactNode
+  /** The corners of what is behind, to have it in sight. */
+  around?: Point[]
+  nameOf: (r: PlanRoom) => string
+  /** Where its walls are cut. */
+  cuts?: Cut[]
+  onChange: (change: Partial<PlanLevel> | null, cuts?: Cut[]) => void
+  roomSettings: (r: PlanRoom) => ReactNode
+  /** Over the drawing. */
+  children?: ReactNode
+}) {
+  const [tool, setTool] = useState<Tool>(
+    // Nothing but an image to trace over.
+    level.image && !level.rooms.length ? "room" : "edit"
+  )
+  const [chosen, setChosen] = useState<Chosen>(null)
+  const setCuts = (to: Cut[]) => onChange(null, to)
+  const [points, setPoints] = useState<Point[]>([])
+  const [next, setNext] = useState<Point | null>(null)
+  const [ghost, setGhost] = useState<Ghost>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [openings, setOpenings] = useState(true)
+  const [backdrop, setBackdrop] = useState(true)
+  const drag = useRef<Drag | null>(null)
+  const svg = useRef<SVGSVGElement>(null)
+
+  const kept = preview?.cuts ?? cuts
+  const list = preview?.openings ?? level.openings
+  const source = preview?.rooms ?? level.rooms
+  const rooms = useMemo(() => cutRooms(source, kept), [source, kept])
+  const walls = useMemo(() => wallsOf(rooms, kept), [rooms, kept])
+  const shownCuts = kept.filter((k) =>
+    walls.some((w) => w.ax === k.ax && w.c === k.c && w.a === k.at)
+  )
+  const indoor = rooms.filter((r) => !r.out)
+
+  // What is drawn, not what is being dragged: the drawing stays still under the pointer.
+  const frame = useMemo(() => {
+    const box = boxOf(
+      [...level.rooms, ...(under?.rooms ?? [])]
+        .flatMap((r) => r.poly)
+        .concat(around ?? [])
+    ) ?? { x0: 0, y0: 0, x1: 12, y1: 9 }
+    const x = Math.floor(box.x0 - 1.5)
+    const y = Math.floor(box.y0 - 1.5)
+    return {
+      x,
+      y,
+      w: Math.ceil(box.x1 + 1.5) - x,
+      h: Math.ceil(box.y1 + 1.5) - y,
+    }
+  }, [level.rooms, under, around])
+
+  const wall =
+    chosen?.kind === "wall"
+      ? walls.find(
+          (w) =>
+            w.ax === chosen.ax &&
+            w.c === chosen.c &&
+            w.a <= chosen.at &&
+            w.b >= chosen.at
+        )
+      : undefined
+  const room =
+    chosen?.kind === "room"
+      ? level.rooms.find((r) => r.id === chosen.id)
+      : undefined
+  const cut =
+    chosen?.kind === "cut" ? shownCuts.find((k) => k === chosen.k) : undefined
+  const opening =
+    chosen?.kind === "opening"
+      ? list.find((o) => o.id === chosen.id)
+      : undefined
+
+  const pick = (to: Tool) => {
+    setTool(to)
+    setChosen(null)
+    setPoints([])
+    setNext(null)
+    setGhost(null)
+    if (to === "door" || to === "window") setOpenings(true)
+  }
+
+  /** The rooms changed: the openings left without a wall go. */
+  const commit = (
+    to: PlanRoom[],
+    doors: PlanOpening[] = level.openings,
+    left?: Cut[]
+  ) => {
+    const clean = normalize(to)
+    const inner = clean.filter((r) => !r.out)
+    onChange(
+      {
+        rooms: clean,
+        openings: doors.filter((o) => openingHolds(inner, o)),
+      },
+      left
+    )
+  }
+  const setOpening = (o: PlanOpening) =>
+    onChange({ openings: level.openings.map((x) => (x.id === o.id ? o : x)) })
+
+  const joined = useMemo(
+    () =>
+      wall && chosen?.kind === "wall"
+        ? withoutWall(level.rooms, wall, chosen.at)
+        : null,
+    [wall, chosen, level.rooms]
+  )
+
+  const removeChosen = () => {
+    if (room) commit(level.rooms.filter((r) => r.id !== room.id))
+    else if (opening)
+      onChange({ openings: level.openings.filter((o) => o.id !== opening.id) })
+    else if (cut) setCuts(shownCuts.filter((k) => k !== cut))
+    else if (joined && typeof joined === "object") {
+      const { keep, gone, poly } = joined
+      commit(
+        level.rooms
+          .filter((r) => r.id !== gone.id)
+          .map((r) => (r.id === keep.id ? { ...r, poly } : r))
+      )
+      return setChosen({ kind: "room", id: keep.id })
+    } else return
+    setChosen(null)
+  }
+
+  const cutAt = (w: Wall, at: number) => {
+    setCuts([...shownCuts, { ax: w.ax, c: w.c, at }])
+    setTool("edit")
+    setGhost(null)
+    setChosen({ kind: "wall", ax: w.ax, c: w.c, at: (at + w.b) / 2 })
+  }
+
+  // ---------- The pointer ----------
+
+  const at = (e: { clientX: number; clientY: number }): Point => {
+    const m = svg.current!.getScreenCTM()!.inverse()
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m)
+    return [p.x, p.y]
+  }
+
+  /** On a corner already there, or every 10 cm; straight after the last point. */
+  const snap = (p: Point): Point => {
+    const corners = [...level.rooms, ...(under?.rooms ?? [])].flatMap(
+      (r) => r.poly
+    )
+    const last = points.at(-1)
+    return [0, 1].map((i) => {
+      if (last && Math.abs(p[i] - last[i]) < 0.3) return last[i]
+      const near = corners
+        .map((c) => c[i])
+        .find((v) => Math.abs(v - p[i]) < 0.2)
+      return near ?? round(p[i], 0.1)
+    }) as Point
+  }
+
+  const findGhost = (p: Point): Ghost => {
+    if (tool === "door" || tool === "window") {
+      const spot = openingSpot(
+        indoor,
+        level.openings,
+        p,
+        tool === "window" ? 1.2 : 0.9
+      )
+      if (!spot) return null
+      const [x, y] = openingMiddle(spot)
+      const beyond: Point = spot.axis === "x" ? [x, y + 0.05] : [x + 0.05, y]
+      const before: Point = spot.axis === "x" ? [x, y - 0.05] : [x - 0.05, y]
+      const has = (q: Point) => indoor.some((r) => inside(r.poly, q))
+      return {
+        kind: "opening",
+        o: {
+          id: "new",
+          kind: tool,
+          ...spot,
+          // A door of the outside opens towards the inside.
+          ...(tool === "door" && has(beyond) && !has(before) && { flip: true }),
+        },
+      }
+    }
+    if (tool === "cut") {
+      let best: { ghost: Ghost; d: number } | null = null
+      for (const w of walls) {
+        const d = Math.abs(p[1 - w.ax] - w.c)
+        const place = d < 0.3 ? cutPlace(w, p[w.ax]) : null
+        if (place !== null && (!best || d < best.d))
+          best = { ghost: { kind: "cut", w, at: place }, d }
+      }
+      return best?.ghost ?? null
+    }
+    if (tool === "wall") {
+      const r = rooms.find((x) => inside(x.poly, p))
+      const b = r && boxOf(r.poly)
+      if (!r || !b) return null
+      const dx = Math.min(p[0] - b.x0, b.x1 - p[0])
+      const dy = Math.min(p[1] - b.y0, b.y1 - p[1])
+      // The new wall starts from the side it is near.
+      const ax = dy < dx ? 1 : 0
+      const c = round(p[1 - ax], 0.1)
+      const [lo, hi] = ax ? [b.x0, b.x1] : [b.y0, b.y1]
+      if (c - lo < 0.4 || hi - c < 0.4) return null
+      const on = splitPoly(r.poly, ax, c)[0]
+        .filter((q) => Math.abs(q[1 - ax] - c) < 0.001)
+        .map((q) => q[ax])
+      if (on.length < 2) return null
+      return {
+        kind: "wall",
+        room: r,
+        ax,
+        c,
+        a: Math.min(...on),
+        b: Math.max(...on),
+      }
+    }
+    return null
+  }
+
+  const place = (g: Ghost) => {
+    if (g?.kind === "opening") {
+      const o = { ...g.o, id: newId("o") }
+      onChange({ openings: [...level.openings, o] })
+      setChosen({ kind: "opening", id: o.id })
+    } else if (g?.kind === "wall") {
+      const [a, b] = splitPoly(g.room.poly, g.ax, g.c)
+      const [big, small] = area(a) >= area(b) ? [a, b] : [b, a]
+      const id = newId("r")
+      commit([
+        ...level.rooms.map((r) =>
+          r.id === g.room.id ? { ...r, poly: big } : r
+        ),
+        {
+          id,
+          name: t("Nouvelle pièce"),
+          poly: small,
+          cover: g.room.cover,
+          ...(g.room.out && { out: true }),
+          ...(g.room.floor && { floor: g.room.floor }),
+        },
+      ])
+      setChosen({ kind: "room", id })
+    } else if (g?.kind === "cut") return cutAt(g.w, g.at)
+    else return
+    setGhost(null)
+    setTool("edit")
+  }
+
+  const trace = (p: Point) => {
+    const q = snap(p)
+    const [first] = points
+    const closes =
+      points.length > 2 && Math.hypot(p[0] - first[0], p[1] - first[1]) < 0.4
+    if (!closes) {
+      const last = points.at(-1)
+      if (!last || last[0] !== q[0] || last[1] !== q[1])
+        setPoints([...points, q])
+      setNext(null)
+      return
+    }
+    const id = newId("r")
+    if (area(points) > 0.2) {
+      commit([
+        ...level.rooms,
+        { id, name: t("Nouvelle pièce"), poly: points, cover: "roof" },
+      ])
+      setChosen({ kind: "room", id })
+    }
+    setPoints([])
+    setNext(null)
+    setTool("edit")
+  }
+
+  const onDown = (e: ReactPointerEvent) => {
+    if (e.button || !e.isPrimary) return
+    const p = at(e)
+    if (tool === "room") return trace(p)
+    const {
+      wall: wallKey,
+      opening: id,
+      cut: cutKey,
+    } = (e.target as SVGElement).dataset
+    if (cutKey) {
+      const k = shownCuts[Number(cutKey)]
+      const others = shownCuts.filter((x) => x !== k)
+      const whole = wallsOf(cutRooms(level.rooms, others), others).find(
+        (w) => w.ax === k.ax && w.c === k.c && w.a < k.at && w.b > k.at
+      )
+      if (!whole) return
+      drag.current = {
+        kind: "cut",
+        k,
+        cuts: shownCuts,
+        whole,
+        from: p[k.ax],
+        moved: false,
+      }
+      setChosen({ kind: "cut", k })
+      setGhost(null)
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
+    if (tool !== "edit") return place(findGhost(p))
+    if (id) {
+      const o = level.openings.find((x) => x.id === id)
+      if (!o) return
+      const m = openingMiddle(o)
+      drag.current = { kind: "opening", o, off: [m[0] - p[0], m[1] - p[1]] }
+      setChosen({ kind: "opening", id })
+    } else if (wallKey) {
+      const w = walls[Number(wallKey)]
+      const held = Math.max(w.a, Math.min(w.b, p[w.ax]))
+      drag.current = {
+        kind: "wall",
+        w,
+        rooms,
+        openings: level.openings,
+        cuts: shownCuts,
+        off: w.c - p[1 - w.ax],
+        at: held,
+        range: wallRange(w),
+      }
+      setChosen({ kind: "wall", ax: w.ax, c: w.c, at: held })
+    } else {
+      const r =
+        indoor.find((x) => inside(x.poly, p)) ??
+        rooms.find((x) => inside(x.poly, p))
+      setChosen(r ? { kind: "room", id: r.id } : null)
+      return
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const onMove = (e: ReactPointerEvent) => {
+    const p = at(e)
+    const d = drag.current
+    if (d?.kind === "opening") {
+      const spot = openingSpot(
+        indoor,
+        level.openings,
+        [p[0] + d.off[0], p[1] + d.off[1]],
+        d.o.w,
+        d.o,
+        1
+      )
+      if (spot)
+        setPreview({
+          rooms: level.rooms,
+          cuts,
+          openings: level.openings.map((o) =>
+            o.id === d.o.id ? { ...o, ...spot } : o
+          ),
+        })
+      return
+    }
+    if (d?.kind === "cut") {
+      const { k, whole } = d
+      if (Math.abs(p[k.ax] - d.from) > 0.1) d.moved = true
+      const to = d.moved
+        ? cutPlace(
+            whole,
+            Math.max(whole.a + 0.3, Math.min(whole.b - 0.3, p[k.ax]))
+          )
+        : null
+      if (to !== null) {
+        const moved = { ...k, at: to }
+        setChosen({ kind: "cut", k: moved })
+        setPreview({
+          rooms: level.rooms,
+          openings: level.openings,
+          cuts: d.cuts.map((x) => (x === k ? moved : x)),
+        })
+      }
+      return
+    }
+    if (d) {
+      const { w, range } = d
+      const v = p[1 - w.ax] + d.off
+      const near = wallsOf(d.rooms)
+        .filter((x) => x.ax === w.ax)
+        .map((x) => x.c)
+        .find((c) => Math.abs(c - v) < 0.15)
+      const c = round(
+        Math.max(range[0], Math.min(range[1], near ?? round(v, 0.1)))
+      )
+      setChosen({ kind: "wall", ax: w.ax, c, at: d.at })
+      if (c === w.c) return setPreview(null)
+      setPreview({
+        rooms: moveWall(d.rooms, w, c),
+        openings: moveOpenings(d.openings, w, c),
+        // The cuts at its ends became corners; those of the walls it crosses follow it.
+        cuts: d.cuts
+          .filter(
+            (k) =>
+              k.ax !== w.ax || k.c !== w.c || (k.at !== w.a && k.at !== w.b)
+          )
+          .map((k) =>
+            k.ax !== w.ax && k.at === w.c && k.c >= w.a && k.c <= w.b
+              ? { ...k, at: c }
+              : k
+          ),
+      })
+      return
+    }
+    if (tool === "room") setNext(points.length ? snap(p) : null)
+    else if (tool !== "edit") setGhost(findGhost(p))
+  }
+
+  const onUp = () => {
+    const d = drag.current
+    drag.current = null
+    if (d?.kind === "cut") {
+      if (preview) setCuts(preview.cuts)
+      // A click, not a move.
+      else if (tool === "cut" && !d.moved) {
+        setCuts(d.cuts.filter((x) => x !== d.k))
+        setChosen(null)
+      }
+      setPreview(null)
+      return
+    }
+    if (!d || !preview) return
+    if (d.kind === "opening") onChange({ openings: preview.openings })
+    else commit(preview.rooms, preview.openings, preview.cuts)
+    setPreview(null)
+  }
+
+  const onCancel = () => {
+    drag.current = null
+    setPreview(null)
+  }
+
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {})
+  useEffect(() => {
+    keys.current = (e) => {
+      const el = e.target as HTMLElement
+      if (el.closest("input, textarea, select, [role=dialog], [role=listbox]"))
+        return
+      if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey)) {
+        // The last corner first, while a room is being traced; nothing during a move.
+        if (points.length) setPoints(points.slice(0, -1))
+        if (points.length || drag.current) e.preventDefault()
+        return
+      }
+      if (e.key === "Escape") pick("edit")
+      if (e.key === "Delete" || e.key === "Backspace") removeChosen()
+    }
+  })
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e)
+    // Before the page, which undoes the last change.
+    addEventListener("keydown", on, true)
+    return () => removeEventListener("keydown", on, true)
+  }, [])
+
+  const metres = (v: number) => t("{n} m", { n: number(v, 1) })
+  const outline = (r: PlanRoom) => r.poly.map((p) => p.join()).join(" ")
+
+  return (
+    <>
+      <div className="relative h-[70dvh] min-h-0 min-w-0 overflow-hidden rounded-3xl border bg-card lg:h-auto">
+        <svg
+          ref={svg}
+          viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
+          role="img"
+          aria-label={t("Plan de {name}", { name: level.name })}
+          className={cn(
+            "absolute inset-x-3 top-14 bottom-14 h-[calc(100%-7rem)] w-[calc(100%-1.5rem)] touch-none overflow-visible select-none",
+            tool === "edit" ? "cursor-default" : "cursor-crosshair"
+          )}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onCancel}
+          onPointerLeave={() => setGhost(null)}
+        >
+          <Grid x={frame.x} y={frame.y} w={frame.w} h={frame.h} />
+          {backdrop && <g pointerEvents="none">{behind}</g>}
+          {under?.rooms
+            .filter((r) => !r.out)
+            .map((r) => (
+              <polygon
+                key={r.id}
+                points={outline(r)}
+                fill="none"
+                stroke="var(--muted-foreground)"
+                strokeOpacity={0.35}
+                strokeWidth={0.06}
+                strokeDasharray=".25 .15"
+              />
+            ))}
+          {/* The terraces first: a room may stand on one. */}
+          {[...rooms.filter((r) => r.out), ...indoor].map((r) => {
+            const on = room?.id === r.id
+            return (
+              <polygon
+                key={r.id}
+                points={outline(r)}
+                fill={
+                  on
+                    ? "var(--primary)"
+                    : r.out
+                      ? "var(--success)"
+                      : "var(--foreground)"
+                }
+                fillOpacity={on ? 0.28 : r.out ? 0.12 : 0.05}
+              />
+            )
+          })}
+          {rooms.map((r) => {
+            const [x, y] = middle(r.poly)
+            return (
+              <text
+                key={r.id}
+                x={x}
+                y={y}
+                textAnchor="middle"
+                fontSize={0.32}
+                fill="var(--foreground)"
+                pointerEvents="none"
+                // Over the names written on an imported plan.
+                stroke={behind && backdrop ? "var(--card)" : undefined}
+                strokeWidth={0.1}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+              >
+                <tspan x={x}>{nameOf(r)}</tspan>
+                <tspan
+                  x={x}
+                  dy={0.4}
+                  fontSize={0.25}
+                  fill="var(--muted-foreground)"
+                >
+                  {t("{n} m²", { n: number(area(r.poly), 1) })}
+                </tspan>
+              </text>
+            )
+          })}
+          {slantedWalls(rooms).map((w) => (
+            <line
+              key={`${w.a}|${w.b}`}
+              x1={w.a[0]}
+              y1={w.a[1]}
+              x2={w.b[0]}
+              y2={w.b[1]}
+              stroke={WALL}
+              strokeWidth={0.12}
+            />
+          ))}
+          {/* A wall may go on along a terrace, where nothing is built. */}
+          {walls
+            .flatMap((w) => w.segs)
+            .map((s) => {
+              const out = s.rooms.every((r) => r.out)
+              return (
+                <line
+                  key={[s.ax, s.c, s.a].join()}
+                  {...ends(s)}
+                  stroke={out ? "var(--success)" : WALL}
+                  strokeOpacity={out ? 0.6 : 1}
+                  strokeWidth={out ? 0.05 : 0.12}
+                  strokeDasharray={out ? ".2 .12" : undefined}
+                  strokeLinecap="square"
+                />
+              )
+            })}
+          {wall && (
+            <line
+              {...ends(wall)}
+              stroke="var(--primary)"
+              strokeWidth={0.2}
+              strokeLinecap="round"
+            />
+          )}
+          {openings &&
+            list.map((o) => (
+              <Opening
+                key={o.id}
+                o={o}
+                color={o === opening ? "var(--primary)" : "var(--foreground)"}
+              />
+            ))}
+          {tool === "edit" &&
+            walls.map((w, i) => (
+              <line
+                key={[w.ax, w.c, w.a].join()}
+                {...ends(w)}
+                data-wall={i}
+                stroke="transparent"
+                strokeWidth={0.45}
+                className={w.ax ? "cursor-ew-resize" : "cursor-ns-resize"}
+              />
+            ))}
+          {tool === "edit" &&
+            openings &&
+            list.map((o) => (
+              <rect
+                key={o.id}
+                data-opening={o.id}
+                x={o.axis === "x" ? o.from : o.at - 0.28}
+                y={o.axis === "x" ? o.at - 0.28 : o.from}
+                width={o.axis === "x" ? o.w : 0.56}
+                height={o.axis === "x" ? 0.56 : o.w}
+                fill="transparent"
+                className="cursor-move"
+              />
+            ))}
+          {shownCuts.map((k, i) => {
+            const [cx, cy] = cutPoint(k)
+            return (
+              <g key={i}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={0.13}
+                  fill={k === cut ? "var(--warning)" : "var(--card)"}
+                  stroke="var(--warning)"
+                  strokeWidth={0.06}
+                />
+                {/* Easier to take hold of than the point itself. */}
+                {(tool === "edit" || tool === "cut") && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={0.28}
+                    data-cut={i}
+                    fill="transparent"
+                    className={k.ax ? "cursor-ns-resize" : "cursor-ew-resize"}
+                  />
+                )}
+              </g>
+            )
+          })}
+          <g pointerEvents="none">
+            {ghost?.kind === "opening" && (
+              <Opening o={ghost.o} color="var(--warning)" ghost />
+            )}
+            {ghost?.kind === "wall" && (
+              <line
+                {...ends(ghost)}
+                stroke="var(--warning)"
+                strokeWidth={0.12}
+                strokeDasharray=".22 .16"
+              />
+            )}
+            {ghost?.kind === "cut" && (
+              <circle
+                cx={ghost.w.ax ? ghost.w.c : ghost.at}
+                cy={ghost.w.ax ? ghost.at : ghost.w.c}
+                r={0.2}
+                fill="var(--warning)"
+              />
+            )}
+            {points.length > 0 && (
+              <>
+                <polyline
+                  points={[...points, next ?? points.at(-1)!]
+                    .map((p) => p.join())
+                    .join(" ")}
+                  fill="var(--warning)"
+                  fillOpacity={0.15}
+                  stroke="var(--warning)"
+                  strokeWidth={0.08}
+                />
+                {points.map((p, i) => (
+                  <circle
+                    key={i}
+                    cx={p[0]}
+                    cy={p[1]}
+                    r={i ? 0.1 : 0.2}
+                    fill="var(--warning)"
+                  />
+                ))}
+              </>
+            )}
+          </g>
+        </svg>
+        <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl border bg-popover p-1">
+          {TOOLS.map(({ id, label, icon: Icon }) => (
+            <Button
+              key={id}
+              size="sm"
+              variant={tool === id ? "default" : "ghost"}
+              aria-pressed={tool === id}
+              onClick={() => pick(id)}
+            >
+              <Icon /> {label}
+            </Button>
+          ))}
+        </div>
+        <div className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-2">
+          {behind && (
+            <Button
+              size="sm"
+              className={EYE}
+              aria-pressed={backdrop}
+              onClick={() => setBackdrop(!backdrop)}
+            >
+              {backdrop ? <Eye /> : <EyeOff />}
+              {t("Plan importé")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            className={EYE}
+            aria-pressed={openings}
+            onClick={() => {
+              setOpenings(!openings)
+              if (chosen?.kind === "opening") setChosen(null)
+              if (tool === "door" || tool === "window") pick("edit")
+            }}
+          >
+            {openings ? <Eye /> : <EyeOff />}
+            {t("Portes et fenêtres")}
+          </Button>
+        </div>
+        {children}
+      </div>
+      <Panel>
+        <p className="text-sm text-muted-foreground">
+          {TOOLS.find((x) => x.id === tool)!.help}
+        </p>
+        {wall && (
+          <>
+            <PanelTitle>{t("Mur")}</PanelTitle>
+            <ChoiceRow
+              icon={wall.ax ? <MoveHorizontal /> : <MoveVertical />}
+              title={metres(wall.b - wall.a)}
+              detail={wall.rooms.map(nameOf).join(", ")}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                disabled={wall.b - wall.a < 0.8}
+                onClick={() => {
+                  const place = cutPlace(wall, (wall.a + wall.b) / 2)
+                  if (place !== null) cutAt(wall, place)
+                }}
+              >
+                <Scissors /> {t("Séparer")}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={typeof joined !== "object"}
+                onClick={removeChosen}
+              >
+                <Trash2 /> {t("Supprimer")}
+              </Button>
+            </div>
+            {joined && (
+              <p className="text-xs text-muted-foreground">
+                {joined === "outer"
+                  ? t(
+                      "Un mur extérieur ne se supprime pas : déplacez-le, ou supprimez la pièce."
+                    )
+                  : joined === "apart"
+                    ? t("Ces deux pièces ne peuvent pas être réunies.")
+                    : t("Supprimer ce mur réunit {a} et {b}.", {
+                        a: nameOf(joined.keep),
+                        b: nameOf(joined.gone),
+                      })}
+              </p>
+            )}
+          </>
+        )}
+        {cut && (
+          <>
+            <PanelTitle>{t("Point de séparation")}</PanelTitle>
+            <Button variant="outline" onClick={removeChosen}>
+              <Trash2 /> {t("Supprimer")}
+            </Button>
+          </>
+        )}
+        {opening && (
+          <OpeningSettings
+            key={opening.id}
+            o={opening}
+            onWidth={(w) => {
+              const spot = openingSpot(
+                indoor,
+                level.openings,
+                openingMiddle(opening),
+                w,
+                opening,
+                0.1
+              )
+              if (spot) setOpening({ ...opening, ...spot })
+            }}
+            onChange={setOpening}
+            onRemove={removeChosen}
+          />
+        )}
+        {level.rooms.length > 0 && !wall && !cut && !opening && (
+          <PanelTitle>{t("Pièces")}</PanelTitle>
+        )}
+        {!wall &&
+          !cut &&
+          !opening &&
+          level.rooms.map((r) => (
+            <div key={r.id} className="grid gap-3">
+              <ChoiceRow
+                icon={<SquareDashed />}
+                title={nameOf(r)}
+                detail={t("{n} m²", { n: number(area(r.poly), 1) })}
+                on={room?.id === r.id}
+                onClick={() => {
+                  setTool("edit")
+                  setChosen({ kind: "room", id: r.id })
+                }}
+              />
+              {room?.id === r.id && (
+                <div className="grid gap-3 px-1 pb-2">
+                  {roomSettings(room)}
+                  <Button variant="outline" onClick={removeChosen}>
+                    <Trash2 /> {t("Effacer le tracé")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+      </Panel>
+    </>
+  )
+}
+
+function OpeningSettings({
+  o,
+  onWidth,
+  onChange,
+  onRemove,
+}: {
+  o: PlanOpening
+  onWidth: (w: number) => void
+  onChange: (o: PlanOpening) => void
+  onRemove: () => void
+}) {
+  const title =
+    o.kind === "door"
+      ? t("Porte")
+      : o.kind === "gate"
+        ? t("Porte de garage")
+        : o.full
+          ? t("Porte-fenêtre")
+          : t("Fenêtre")
+  return (
+    <>
+      <PanelTitle>{title}</PanelTitle>
+      <Field label={t("Largeur (m)")}>
+        <MetresInput value={o.w} min={0.5} max={6} onChange={onWidth} />
+      </Field>
+      {o.kind === "window" && (
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          {t("Jusqu’au sol")}
+          <Switch
+            checked={!!o.full}
+            onCheckedChange={(full) => onChange({ ...o, full })}
+          />
+        </label>
+      )}
+      {o.kind !== "window" && (
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          {t("Porte de garage")}
+          <Switch
+            checked={o.kind === "gate"}
+            onCheckedChange={(on) =>
+              onChange({ ...o, kind: on ? "gate" : "door" })
+            }
+          />
+        </label>
+      )}
+      {o.kind === "door" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            onClick={() => onChange({ ...o, hinge: !o.hinge })}
+          >
+            <ArrowLeftRight /> {t("Charnières")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => onChange({ ...o, flip: !o.flip })}
+          >
+            <ArrowUpDown /> {t("Ouverture")}
+          </Button>
+        </div>
+      )}
+      <Button variant="outline" onClick={onRemove}>
+        <Trash2 /> {t("Supprimer")}
+      </Button>
+    </>
+  )
+}

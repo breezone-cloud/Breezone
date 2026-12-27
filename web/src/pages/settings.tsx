@@ -9,6 +9,7 @@ import {
   CloudOff,
   DoorOpen,
   House,
+  PanelLeft,
   Loader2,
   LogOut,
   Network,
@@ -55,6 +56,7 @@ import {
   settingsTabs,
 } from "@/lib/settings-tabs"
 import { HomeTab } from "@/components/home-tab"
+import { MenuSettings } from "@/components/menu-settings"
 import { SideMenu, SideMenuItem } from "@/components/side-menu"
 import { useChosenInstallation } from "@/lib/selected-installation"
 import { ConnectionBadge, ConnectionDot } from "@/components/connection-badge"
@@ -1176,11 +1178,12 @@ const homePart = (id: string | null) => HOME_PARTS.find((p) => p === id)
 
 const HOME_MENU: { id: HomePart; icon: LucideIcon; name: string }[] = [
   { id: "general", icon: House, name: t("Général") },
+  { id: "menu", icon: PanelLeft, name: t("Menu") },
   { id: "rooms", icon: DoorOpen, name: t("Pièces") },
   { id: "electricity", icon: Zap, name: t("Électricité") },
 ]
 
-/** What describes the home: where it is, its rooms and its electricity. */
+/** What describes the home: where it is, its menu, its rooms and its electricity. */
 function HomeSettings({
   part,
   onChange,
@@ -1202,6 +1205,7 @@ function HomeSettings({
       ))}
     >
       {part === "general" && <HomeTab />}
+      {part === "menu" && <MenuSettings />}
       {part === "rooms" && <RoomsCard />}
       {part === "electricity" && <ElectricityTab />}
     </SideMenu>

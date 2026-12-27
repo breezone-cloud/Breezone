@@ -344,6 +344,24 @@ class Hub(
         }
     }
 
+    private val _menus = MutableStateFlow<Map<CurrentInstallation, InstallationMenu>>(emptyMap())
+    /** The menus of the installations shown (read by [refreshMenu]). */
+    val menus: StateFlow<Map<CurrentInstallation, InstallationMenu>> = _menus.asStateFlow()
+
+    /** `false` when the server did not answer; one from before the menus leaves the usual one. */
+    suspend fun refreshMenu(of: CurrentInstallation): Boolean {
+        val api = apis[of.serverId] ?: return false
+        val menu = try {
+            api.menu(of.installationId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is ApiException && e.status == 404) InstallationMenu() else return false
+        }
+        _menus.update { it + (of to menu) }
+        return true
+    }
+
     /**
      * Reads everything again now (pull to refresh): the installations, the devices of the modules
      * and their scenes, of one server or of all, and the live channel where it was lost.
@@ -355,6 +373,7 @@ class Hub(
                 launch { resync(s.account.id) }
                 launch { refreshDevices(s.account.id, withScenes = true) }
                 launch { refreshNodes(s.account.id) }
+                _current.value?.takeIf { it.serverId == s.account.id }?.let { launch { refreshMenu(it) } }
             }
         }
     }

@@ -793,6 +793,8 @@
     <string name="home_arrange">Organizar</string>
     <string name="home_arrange_hint">Mueva, amplíe o quite las tarjetas y luego confirme. Esta vista es suya, solo en el teléfono.</string>
     <string name="home_done">Listo</string>
+    <string name="board_arrange_hint">Mueva, amplíe o quite las tarjetas y luego confirme. Este panel es el mismo en la web.</string>
+    <string name="board_empty">Este panel está vacío.</string>
     <string name="home_add_card">Añadir una tarjeta</string>
     <string name="home_move_up">Subir</string>
     <string name="home_move_down">Bajar</string>

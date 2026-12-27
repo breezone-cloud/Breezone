@@ -17,6 +17,8 @@ const LIBRARY: &str = "library";
 const QUEUE_MAX: i64 = 100;
 /// The favourites are read again after this, in seconds.
 const FAVORITES_S: i64 = 600;
+/// After this when the library did not answer.
+const FAVORITES_RETRY_S: i64 = 60;
 /// Those of each kind.
 const FAVORITES_MAX: i64 = 30;
 
@@ -28,6 +30,8 @@ pub struct Server {
 }
 
 struct Favorite {
+    /// "playlists", "radios" or "albums".
+    kind: &'static str,
     title: String,
     uri: String,
     art: String,
@@ -42,7 +46,7 @@ struct Titles {
 
 pub struct MusicAssistant {
     server: Server,
-    /// The favourites, and when they were read.
+    /// The favourites, and when to read them again.
     favorites: RefCell<Option<(i64, Vec<Favorite>)>>,
     /// The titles of each queue, and what it was made of then: they are heavy to read.
     titles: RefCell<HashMap<String, (String, Titles)>>,
@@ -222,22 +226,42 @@ impl MusicAssistant {
     }
 
     /// The favourite playlists, radios and albums. Read again now and then.
+    /// The kinds the server does not give keep those they had.
     fn load_favorites(&self) {
         let now = host::now();
-        if self.favorites.borrow().as_ref().is_some_and(|(at, _)| now - at < FAVORITES_S) {
+        if self.favorites.borrow().as_ref().is_some_and(|(again, _)| now < *again) {
             return;
         }
+        let mut known = self.favorites.take().map(|(_, f)| f).unwrap_or_default();
         let mut all: Vec<Favorite> = vec![];
+        let (mut again, mut answers) = (now + FAVORITES_S, true);
         for kind in ["playlists", "radios", "albums"] {
-            let found = self.call(&format!("music/{kind}/library_items"), json!({"favorite": true, "limit": FAVORITES_MAX, "offset": 0}));
-            for i in found.as_ref().ok().into_iter().flat_map(list) {
-                let (title, uri) = (text(i, "name").to_string(), text(i, "uri").to_string());
-                if !title.is_empty() && !uri.is_empty() && !all.iter().any(|f| f.title == title) {
-                    all.push(Favorite { title, uri, art: self.server.cover(i).unwrap_or_default() });
+            // A server that does not answer is not waited for three times.
+            let found = if answers {
+                self.call(&format!("music/{kind}/library_items"), json!({"favorite": true, "limit": FAVORITES_MAX, "offset": 0}))
+            } else {
+                Err(Error::Unreachable(String::new()))
+            };
+            let given: Vec<Favorite> = match found {
+                Ok(v) => list(&v)
+                    .map(|i| Favorite { kind, title: text(i, "name").to_string(), uri: text(i, "uri").to_string(), art: self.server.cover(i).unwrap_or_default() })
+                    .collect(),
+                Err(e) => {
+                    if answers {
+                        host::log("info", &format!("the favourite {kind} are not given: {e:?}"));
+                    }
+                    answers &= !matches!(e, Error::Unreachable(_));
+                    again = now + FAVORITES_RETRY_S;
+                    known.extract_if(.., |f| f.kind == kind).collect()
+                }
+            };
+            for f in given {
+                if !f.title.is_empty() && !f.uri.is_empty() && !all.iter().any(|o| o.title == f.title) {
+                    all.push(f);
                 }
             }
         }
-        *self.favorites.borrow_mut() = Some((now, all));
+        *self.favorites.borrow_mut() = Some((again, all));
     }
 
     fn state(&self, p: &Value, players: &[Value], queues: &[Value]) -> State {
@@ -434,7 +458,9 @@ impl MusicAssistant {
                 let find = || self.favorites.borrow().as_ref().and_then(|(_, f)| f.iter().find(|f| f.title == title).map(|f| f.uri.clone()));
                 let uri = find().or_else(|| {
                     // Added since the last reading.
-                    self.favorites.replace(None);
+                    if let Some((again, _)) = self.favorites.borrow_mut().as_mut() {
+                        *again = 0;
+                    }
                     self.load_favorites();
                     find()
                 });

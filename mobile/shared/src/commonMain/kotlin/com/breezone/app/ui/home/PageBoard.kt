@@ -2,15 +2,18 @@ package com.breezone.app.ui.home
 
 import com.breezone.app.data.devicesOf
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +29,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.breezone.app.data.BlockTypes
 import com.breezone.app.data.DashboardBlock
 import com.breezone.app.data.DashboardLayout
+import com.breezone.app.data.DashboardView
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Routine
 import com.breezone.app.data.installation
@@ -42,6 +47,7 @@ import com.breezone.app.ui.screens.FzTopBar
 import com.breezone.app.ui.screens.LocalCardFillsHeight
 import com.breezone.app.ui.screens.Muted
 import com.breezone.app.ui.screens.rememberEnergy
+import com.breezone.app.ui.theme.Fz
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -70,6 +76,8 @@ fun PageBoard(
     readsEnergy: Boolean = false,
     actions: @Composable () -> Unit = {},
     header: (LazyListScope.(HomeContext) -> Unit)? = null,
+    /** A dashboard added to the menu: the same on the web, filled for everyone by the administrators. */
+    own: Boolean = false,
 ) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
@@ -82,10 +90,13 @@ fun PageBoard(
 
     var saved by remember(serverId, installationId, page) { mutableStateOf<DashboardLayout?>(null) }
     var loaded by remember(serverId, installationId, page) { mutableStateOf(installationId == null) }
+    var view by remember(serverId, installationId, page) { mutableStateOf<DashboardView?>(null) }
     LaunchedEffect(serverId, installationId, page) {
         if (installationId == null) return@LaunchedEffect
-        saved = runCatching { hub.api(serverId)?.dashboard(installationId, page) }.getOrNull()?.layout
-        loaded = true
+        view = runCatching { hub.api(serverId)?.dashboard(installationId, page) }.getOrNull()
+        saved = view?.layout
+        // Not arranged over what could not be read: everyone would lose it.
+        loaded = view != null || !own
     }
     var draft by remember { mutableStateOf<List<DashboardBlock>?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -108,6 +119,7 @@ fun PageBoard(
         hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
         server = serverDevices, pages = pages, live = null, day = null, weather = null,
         routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+        hidden = hiddenPages(serverId, installationId),
     )
     // The energy is read only while a card of the page shows it.
     val reads = { list: List<DashboardBlock> -> list.any { it.type in ENERGY_BLOCKS || it.type.startsWith("energy_") || it.type.startsWith("solar_") } }
@@ -140,8 +152,8 @@ fun PageBoard(
                 resetting = false
                 draft = null
                 hub.launchAttempt(scope) {
-                    hub.api(serverId)?.resetDashboard(installationId, page)
-                    saved = null
+                    view = hub.api(serverId)?.resetDashboard(installationId, page)
+                    saved = view?.layout.takeIf { own }
                 }
             },
             onDismiss = { resetting = false },
@@ -151,16 +163,20 @@ fun PageBoard(
     Scaffold(topBar = {
         FzTopBar(title, subtitle, onBack) {
             if (editing && installationId != null) {
-                IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
+                if (!own || view?.source == "mine") IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
                 IconButton(onClick = {
                     val next = DashboardLayout(blocks = draft.orEmpty())
                     draft = null
                     saved = next
-                    hub.launchAttempt(scope) { hub.api(serverId)?.saveDashboard(installationId, page, next) }
+                    hub.launchAttempt(scope) {
+                        val api = hub.api(serverId)
+                        val kept = if (own && view?.canSetDefault == true) api?.saveDefaultDashboard(installationId, page, next) else api?.saveDashboard(installationId, page, next)
+                        view = kept ?: view
+                    }
                 }) { Icon(FzIcons.Check, stringResource(Res.string.home_done), tint = MaterialTheme.colorScheme.primary) }
             } else {
                 actions()
-                if (canArrange) IconButton(onClick = { draft = blocks }) { Icon(FzIcons.Pencil, stringResource(Res.string.home_arrange)) }
+                if (canArrange && !(own && blocks.isEmpty())) IconButton(onClick = { draft = blocks }) { Icon(FzIcons.Pencil, stringResource(Res.string.home_arrange)) }
             }
         }
     }) { padding ->
@@ -171,7 +187,7 @@ fun PageBoard(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (editing) {
-                    item(key = "hint", contentType = "note") { Muted(stringResource(Res.string.home_arrange_hint)) }
+                    item(key = "hint", contentType = "note") { Muted(stringResource(if (own) Res.string.board_arrange_hint else Res.string.home_arrange_hint)) }
                     val list = draft.orEmpty()
                     items(list, key = { "edit-${it.id}" }, contentType = { "edit" }) { b ->
                         val i = list.indexOf(b)
@@ -195,7 +211,25 @@ fun PageBoard(
                     }
                 } else {
                     header?.invoke(this, ctx)
-                    items(rows(blocks), key = { row -> row.first().id }, contentType = { row -> if (row.size == 2) "pair" else row.first().type }) { row ->
+                    // The web has cards the app does not know: they take no room here.
+                    val drawn = if (own) blocks.filter { BlockKind.of(it) != null } else blocks
+                    if (own && loaded && blocks.isEmpty()) {
+                        item(key = "empty", contentType = "note") {
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Icon(FzIcons.LayoutDashboard, null, Modifier.size(40.dp), tint = Fz.colors.muted)
+                                Muted(stringResource(Res.string.board_empty))
+                                Button(onClick = {
+                                    draft = emptyList()
+                                    adding = true
+                                }) { Text(stringResource(Res.string.home_add_card)) }
+                            }
+                        }
+                    }
+                    items(rows(drawn), key = { row -> row.first().id }, contentType = { row -> if (row.size == 2) "pair" else row.first().type }) { row ->
                         if (row.size == 1) {
                             BlockContent(row.first(), ctx, editing = false)
                         } else {

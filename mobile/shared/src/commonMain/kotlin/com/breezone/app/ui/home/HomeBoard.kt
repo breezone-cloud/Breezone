@@ -145,6 +145,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
         hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
         server = serverDevices, pages = pages, live = live, day = day, weather = weather,
         routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+        hidden = hiddenPages(serverId, installationId),
     )
     val editing = draft != null
 

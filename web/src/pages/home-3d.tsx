@@ -1,0 +1,519 @@
+import { useMemo, useState } from "react"
+import { Link } from "react-router"
+import {
+  ArrowLeft,
+  Box,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Moon,
+  Palette,
+  Pencil,
+  Power,
+  Sun,
+} from "lucide-react"
+import type { DeviceView } from "@/lib/api"
+import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
+import { errorText, formatTemp } from "@/lib/format"
+import { levelOf, type HomePlan } from "@/lib/home-plan"
+import { t, tn } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/app-shell"
+import { ConfirmDialog } from "@/components/confirm"
+import {
+  DevicePanel,
+  DeviceSwitch,
+  litOf,
+  offable,
+  useLights,
+} from "@/components/home3d/device-panel"
+import { HomeView, Tag, TAG } from "@/components/home3d/home-view"
+import { isLight, TONE, type LiveLook } from "@/components/home3d/looks"
+import {
+  ChoiceRow,
+  Choices,
+  FLOATING,
+  Panel,
+  PanelTitle,
+} from "@/components/home3d/parts"
+import { DropFile } from "@/components/home3d/import-dialog"
+import type { HomeScene } from "@/components/home3d/scene"
+import { storedStyle } from "@/components/home3d/styles"
+import {
+  floorsOf,
+  placeOf,
+  useHomePlan,
+  useIsNight,
+  useOwnDevices,
+  useRoomName,
+} from "@/components/home3d/use-home"
+import { OverviewContext } from "@/components/overview/context"
+import { look } from "@/components/overview/device-look"
+import { useHomeData } from "@/components/overview/home-data"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+
+/** The height left under the title of the page. */
+export const WORK =
+  "grid gap-4 lg:h-[calc(100dvh-11rem)] lg:min-h-[30rem] *:min-h-0"
+
+/** The home in 3D, with what its devices do now. */
+export function Home3dPage() {
+  const plan = useHomePlan()
+  const unreadable = !!plan.data?.unreadable
+  const canEdit = !!plan.data?.can_edit && !unreadable
+  if (plan.data?.plan?.buildings.length)
+    return <Home3d plan={plan.data.plan} canEdit={canEdit} />
+  return (
+    <>
+      <PageHeader title={t("Maison 3D")} />
+      {plan.isPending ? (
+        <Skeleton className="h-96 w-full rounded-3xl" />
+      ) : (
+        <div className="grid justify-items-center gap-4 rounded-3xl border border-dashed px-6 py-16 text-center">
+          <Box className="size-10 text-muted-foreground" aria-hidden />
+          <p className="max-w-md text-sm text-muted-foreground">
+            {plan.error
+              ? errorText(plan.error)
+              : unreadable
+                ? t(
+                    "Ce plan a été dessiné par une version plus récente de Breezone. Mettez Breezone à jour pour le voir."
+                  )
+                : canEdit
+                  ? t(
+                      "Dessinez les pièces, puis placez vos modules : la maison montre leur état en direct."
+                    )
+                  : t("La maison n’a pas encore été dessinée.")}
+          </p>
+          {canEdit && (
+            <>
+              <Button asChild>
+                <Link to="/maison-3d/modifier/pieces">
+                  <Pencil /> {t("Dessiner la maison")}
+                </Link>
+              </Button>
+              <DropFile className="w-full max-w-xl" />
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+const temperatureOf = (devices: DeviceView[]) => {
+  const all = devices.flatMap((d) => {
+    const s = (d.available ? (d.state ?? {}) : {}) as Record<string, unknown>
+    const v = s.room_temp ?? s.temperature
+    return typeof v === "number" &&
+      ["climate", "sensor"].includes(deviceType(d).id)
+      ? [v]
+      : []
+  })
+  return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null
+}
+
+type Chosen =
+  { kind: "room"; id: string } | { kind: "device"; id: number } | null
+
+function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
+  const home = useHomeData()
+  const { list: devices } = useOwnDevices()
+  const roomName = useRoomName()
+  const lights = useLights()
+  const dark = useIsNight()
+  const [asked, setAsked] = useState<boolean | null>(null)
+  const night = asked ?? dark
+  const first = plan.buildings[0]
+  const [wanted, setView] = useState(first.levels[first.ground].id)
+  const [together, setTogether] = useState(false)
+  const [openings, setOpenings] = useState(true)
+  const [chosen, setChosen] = useState<Chosen>(null)
+  const [asking, setAsking] = useState(false)
+
+  // The plan may have changed since: a floor that is gone shows the land.
+  const building =
+    plan.buildings.find((b) => b.id === wanted) ??
+    levelOf(plan, wanted)?.building
+  const view = building ? wanted : "site"
+  const floors = building ? floorsOf(plan, building.id) : []
+
+  const placed = useMemo(
+    () =>
+      plan.devices.flatMap((p) => {
+        const d = devices.find((x) => x.id === p.device_id)
+        return d ? [{ p, d, at: placeOf(plan, p.level, [p.x, p.y]) }] : []
+      }),
+    [plan, devices]
+  )
+  const where = (x: (typeof placed)[number]) =>
+    [
+      plan.buildings.length > 1 &&
+        x.at?.building.id !== first.id &&
+        x.at?.building.name,
+      x.at?.room ? roomName(x.at.room) : !x.at && t("Terrain"),
+    ]
+      .filter(Boolean)
+      .join(", ")
+
+  const inRoom = (id: string) => {
+    const room = plan.buildings
+      .flatMap((b) => b.levels.flatMap((l) => l.rooms))
+      .find((r) => r.id === id)
+    if (!room) return null
+    const list = devices.filter((d) => {
+      const x = placed.find((y) => y.d.id === d.id)
+      return x
+        ? x.at?.room?.id === id
+        : room.room_id !== undefined && d.room_id === room.room_id
+    })
+    return { room, list }
+  }
+
+  const showDevice = (id: number) => {
+    const x = placed.find((y) => y.d.id === id)
+    if (x && view !== "site" && view !== x.at?.building.id)
+      setView(x.p.level ?? "site")
+    setChosen({ kind: "device", id })
+  }
+
+  const labels = (scene: HomeScene, live: ReadonlyMap<number, LiveLook>) => {
+    const pin = (x: (typeof placed)[number]) => {
+      const s = live.get(x.d.id)
+      const on = chosen?.kind === "device" && chosen.id === x.d.id
+      const tint = s?.alert
+        ? "var(--destructive)"
+        : s?.on && s.family === "climate"
+          ? TONE[s.mode]
+          : s?.on
+            ? "var(--primary)"
+            : undefined
+      return (
+        <Tag
+          key={x.d.id}
+          scene={scene}
+          name={`device:${x.d.id}`}
+          title={x.d.name}
+          onClick={() => showDevice(x.d.id)}
+          className={cn(
+            TAG,
+            "grid size-6 place-items-center rounded-full p-0 text-white/75 sm:size-8",
+            on && "bg-primary"
+          )}
+        >
+          <DeviceTypeIcon
+            of={deviceType(x.d)}
+            className="size-3.5 sm:size-4"
+            style={{ color: on ? "var(--primary-foreground)" : tint }}
+            aria-hidden
+          />
+        </Tag>
+      )
+    }
+    const showsPin = (d: DeviceView) =>
+      !isLight(d) || (chosen?.kind === "device" && chosen.id === d.id)
+    if (view === "site")
+      return (
+        <>
+          {plan.buildings.map((b) => {
+            const lit = litOf(
+              placed.filter((x) => x.at?.building.id === b.id).map((x) => x.d)
+            ).length
+            return (
+              <Tag
+                key={b.id}
+                scene={scene}
+                name={`building:${b.id}`}
+                onClick={() => setView(b.levels[b.ground].id)}
+                className={TAG}
+              >
+                {b.name}
+                {lit > 0 && (
+                  <small className="block font-medium text-white/75">
+                    {tn(lit, "{n} lumière", "{n} lumières")}
+                  </small>
+                )}
+              </Tag>
+            )
+          })}
+          {placed.filter((x) => !x.at && showsPin(x.d)).map(pin)}
+        </>
+      )
+    const level = levelOf(plan, view)?.level
+    if (!level)
+      return placed
+        .filter((x) => x.at?.building.id === view && showsPin(x.d))
+        .map(pin)
+    return (
+      <>
+        {level.rooms.map((r) => {
+          const list = inRoom(r.id)?.list ?? []
+          const lit = litOf(list).length
+          const temp = temperatureOf(list)
+          const sub = [
+            temp !== null && formatTemp(temp),
+            lit > 0 && tn(lit, "{n} lumière", "{n} lumières"),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+          return (
+            <Tag
+              key={r.id}
+              scene={scene}
+              name={`room:${r.id}`}
+              onClick={() => setChosen({ kind: "room", id: r.id })}
+              className={cn(
+                TAG,
+                chosen?.kind === "room" &&
+                  chosen.id === r.id &&
+                  "border-primary"
+              )}
+            >
+              {roomName(r)}
+              {sub && (
+                <small className="block font-medium text-white/75">{sub}</small>
+              )}
+            </Tag>
+          )
+        })}
+        {placed.filter((x) => x.p.level === view && showsPin(x.d)).map(pin)}
+      </>
+    )
+  }
+
+  const all = placed.map((x) => x.d)
+  const line = (d: DeviceView, place?: string) => {
+    const words = look(d, home.page.traits)
+    const state = [words.text, words.value].filter(Boolean).join(" · ")
+    return (
+      <ChoiceRow
+        key={d.id}
+        icon={
+          <DeviceTypeIcon
+            of={deviceType(d)}
+            className={words.tone ?? undefined}
+            aria-hidden
+          />
+        }
+        title={d.name}
+        detail={[place, state].filter(Boolean).join(" · ")}
+        onClick={() => showDevice(d.id)}
+        end={<DeviceSwitch d={d} />}
+      />
+    )
+  }
+
+  const back = (title: string, detail?: string) => (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t("Retour")}
+        onClick={() => setChosen(null)}
+      >
+        <ArrowLeft />
+      </Button>
+      <div className="min-w-0">
+        <h2 className="truncate font-semibold">{title}</h2>
+        {detail && (
+          <p className="truncate text-xs text-muted-foreground">{detail}</p>
+        )}
+      </div>
+    </div>
+  )
+
+  const side = () => {
+    if (chosen?.kind === "device") {
+      const d = devices.find((x) => x.id === chosen.id)
+      const x = placed.find((y) => y.d.id === chosen.id)
+      if (d)
+        return (
+          <>
+            {back(d.name, x && where(x))}
+            <DevicePanel key={d.id} d={d} />
+          </>
+        )
+    }
+    if (chosen?.kind === "room") {
+      const found = inRoom(chosen.id)
+      if (found) {
+        const off = offable(found.list)
+        return (
+          <>
+            {back(roomName(found.room))}
+            {off.length > 0 && (
+              <Button
+                variant="outline"
+                disabled={lights.isPending}
+                onClick={() => lights.mutate({ lights: off, on: false })}
+              >
+                <Power /> {t("Éteindre les lumières")}
+              </Button>
+            )}
+            {found.list.map((d) => line(d))}
+            {!found.list.length && (
+              <p className="text-sm text-muted-foreground">
+                {t("Aucun module dans cette pièce.")}
+              </p>
+            )}
+            {found.room.room_id !== undefined && (
+              <Button asChild variant="ghost">
+                <Link to={`/maison/pieces/${found.room.room_id}`}>
+                  {t("Mesures de la pièce")}
+                </Link>
+              </Button>
+            )}
+          </>
+        )
+      }
+    }
+    const lit = litOf(all)
+    const others = placed.filter((x) => !isLight(x.d))
+    return (
+      <>
+        <PanelTitle>{t("En ce moment")}</PanelTitle>
+        {!placed.length && (
+          <p className="text-sm text-muted-foreground">
+            {t("Aucun module n’est placé dans la maison.")}
+          </p>
+        )}
+        {placed.length > 0 && (
+          <h3 className="text-sm font-medium text-muted-foreground">
+            {lit.length
+              ? tn(lit.length, "{n} lumière allumée", "{n} lumières allumées")
+              : t("Aucune lumière allumée")}
+          </h3>
+        )}
+        {placed
+          .filter((x) => lit.includes(x.d))
+          .map((x) => line(x.d, where(x)))}
+        {others.length > 0 && (
+          <h3 className="text-sm font-medium text-muted-foreground">
+            {t("Appareils")}
+          </h3>
+        )}
+        {others.map((x) => line(x.d, where(x)))}
+      </>
+    )
+  }
+
+  const off = offable(all)
+  return (
+    <OverviewContext.Provider value={home.page}>
+      <PageHeader
+        title={t("Maison 3D")}
+        actions={
+          <>
+            {all.some(isLight) && (
+              <Button
+                variant="outline"
+                disabled={!off.length || lights.isPending}
+                onClick={() => setAsking(true)}
+              >
+                <Power /> {t("Tout éteindre")}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link to="/maison-3d/style">
+                <Palette /> {t("Style")}
+              </Link>
+            </Button>
+            {canEdit && (
+              <Button asChild variant="outline">
+                <Link to="/maison-3d/modifier">
+                  <Pencil /> {t("Modifier")}
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
+      <div className={cn(WORK, "lg:grid-cols-[minmax(0,1fr)_22rem]")}>
+        <HomeView
+          plan={plan}
+          devices={devices}
+          style={storedStyle()}
+          view={view}
+          night={night}
+          together={together}
+          openings={openings}
+          onOpenings={setOpenings}
+          events={{
+            onBuilding: (id) => {
+              const b = plan.buildings.find((x) => x.id === id)
+              if (b) setView(b.levels[b.ground].id)
+            },
+            onRoom: (id) => setChosen({ kind: "room", id }),
+            onDevice: showDevice,
+          }}
+          labels={labels}
+          className="h-[70dvh] lg:h-auto"
+        >
+          <Choices
+            floating
+            label={t("Bâtiment")}
+            value={building?.id ?? "site"}
+            choices={[
+              { id: "site", label: t("Terrain") },
+              ...plan.buildings.map((b) => ({ id: b.id, label: b.name })),
+            ]}
+            onChange={(id) => {
+              const b = plan.buildings.find((x) => x.id === id)
+              setView(b ? b.levels[b.ground].id : "site")
+            }}
+            className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] sm:max-w-[55%]"
+          />
+          <div className="absolute top-14 right-3 flex flex-col items-end gap-2 sm:top-3">
+            <Choices
+              floating
+              label={t("Lumière du jour")}
+              value={night ? "night" : "day"}
+              choices={[
+                { id: "night", label: t("Nuit"), icon: Moon },
+                { id: "day", label: t("Jour"), icon: Sun },
+              ]}
+              onChange={(v) => setAsked(v === "night")}
+            />
+            {building && view === building.id && (
+              <Button
+                size="sm"
+                className={cn(FLOATING, "hover:bg-[oklch(0.25_0.03_262)]")}
+                onClick={() => setTogether(!together)}
+              >
+                {together ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                {together
+                  ? t("Écarter les étages")
+                  : t("Rassembler les étages")}
+              </Button>
+            )}
+          </div>
+          {floors.length > 0 && (
+            <Choices
+              floating
+              vertical
+              label={t("Étage")}
+              value={view}
+              choices={floors}
+              onChange={setView}
+              className="absolute bottom-3 left-3 max-h-[60%]"
+            />
+          )}
+        </HomeView>
+        <Panel>{side()}</Panel>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title={t("Éteindre toutes les lumières ?")}
+        description={tn(
+          off.length,
+          "{n} lumière allumée sera éteinte.",
+          "{n} lumières allumées seront éteintes."
+        )}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false)
+          lights.mutate({ lights: off, on: false })
+        }}
+      />
+    </OverviewContext.Provider>
+  )
+}

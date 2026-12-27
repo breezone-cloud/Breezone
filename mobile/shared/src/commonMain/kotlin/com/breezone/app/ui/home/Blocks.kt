@@ -161,6 +161,8 @@ data class HomeContext(
     val deviceStatus: Map<String, CommandStatus>,
     val commandStatus: Map<String, CommandStatus>,
     val nav: HomeNav,
+    /** Pages the installation has but its menu hides: no shortcut leads there by itself. */
+    val hidden: Set<AppPage> = emptySet(),
 )
 
 /** An energy flow of the home: its name, its icon, its colour. */
@@ -447,7 +449,7 @@ private fun PagesBlock(chosen: List<String>, ctx: HomeContext) {
 }
 
 /** The pages a shortcut can lead to: those of the installation, but the home and the lists. */
-fun shortcutPages(ctx: HomeContext) = ctx.pages.filter { it != AppPage.Home && it != AppPage.Settings && it != AppPage.Routines && it != AppPage.Schedules }
+fun shortcutPages(ctx: HomeContext) = ctx.pages.filter { it !in ctx.hidden && it != AppPage.Home && it != AppPage.Settings && it != AppPage.Routines && it != AppPage.Schedules }
 
 /** What a page's tile says now, and how it looks. */
 @Composable

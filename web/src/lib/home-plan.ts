@@ -1,0 +1,916 @@
+// The plan of the home (`home_plan` on the server): its model, and the geometry its views and its
+// editors share. Lengths in metres, angles in degrees, clockwise.
+
+export type Point = [number, number]
+
+export type PlanItem = {
+  id: string
+  /** A model of the catalogue (`FURNITURE`). */
+  kind: string
+  x: number
+  y: number
+  rot: number
+  /** Width, height and depth over those of the model. */
+  scale?: [number, number, number]
+}
+
+export type Cover = "roof" | "terrace" | "open"
+export type FloorKind = "wood" | "tile" | "concrete" | "deck" | "grass"
+
+export type PlanRoom = {
+  id: string
+  name: string
+  /** The room of Breezone it is. */
+  room_id?: number
+  poly: Point[]
+  /** Without walls: a terrace, a garden. */
+  out?: boolean
+  floor?: FloorKind
+  /** Over its part the floor above does not cover. */
+  cover: Cover
+}
+
+export type PlanOpening = {
+  id: string
+  kind: "door" | "window" | "gate"
+  /** "x": its wall goes from left to right, "y": from back to front. */
+  axis: "x" | "y"
+  /** Where its wall is, on the other axis. */
+  at: number
+  from: number
+  w: number
+  full?: boolean
+  hinge?: boolean
+  flip?: boolean
+}
+
+/** A picture of the plan of a floor, laid in the frame of its building: its middle, its size before
+ * it is turned. */
+export type PlanImage = {
+  id: string
+  x: number
+  y: number
+  w: number
+  d: number
+  rot: number
+  /** Mirrored, left to right, before it is turned. */
+  flip?: boolean
+}
+
+export type PlanLevel = {
+  id: string
+  name: string
+  h: number
+  /** How thick its floor is. */
+  slab: number
+  rooms: PlanRoom[]
+  openings: PlanOpening[]
+  items: PlanItem[]
+  /** Its 3D model, shown instead of the walls its rooms draw. */
+  model?: string
+  /** What its rooms are traced over. */
+  image?: PlanImage
+}
+
+export type PlanBuilding = {
+  id: string
+  name: string
+  /** The origin of its frame, on the land. */
+  x: number
+  y: number
+  rot: number
+  roof: "flat" | "gable"
+  /** The floor on the ground, in `levels`. */
+  ground: number
+  /** From the lowest to the highest. */
+  levels: PlanLevel[]
+}
+
+export type PlacedDevice = {
+  device_id: number
+  /** Its floor; none: on the land. */
+  level?: string
+  x: number
+  y: number
+  h: number
+  rot: number
+  look?: string
+}
+
+export type HomePlan = {
+  version: 1
+  site: { w: number; d: number; north: number; items: PlanItem[] }
+  buildings: PlanBuilding[]
+  devices: PlacedDevice[]
+}
+
+export type HomePlanView = {
+  /** None: not drawn yet, or `unreadable`. */
+  plan: HomePlan | null
+  /** Drawn by a newer version of the server: neither shown nor replaced. */
+  unreadable: boolean
+  revision: number
+  can_edit: boolean
+}
+
+export type Box = { x0: number; y0: number; x1: number; y1: number }
+
+let seed = 0
+/** An id not used yet in a plan: the server refuses one used twice. */
+export const newId = (kind: string) =>
+  `${kind}${Date.now().toString(36)}${(seed++).toString(36)}`
+
+export const round = (v: number, step = 0.01) =>
+  Math.round(Math.round(v / step) * step * 1000) / 1000
+
+export const turn = (deg: number) => ((deg % 360) + 360) % 360
+
+const edges = (poly: Point[]): [Point, Point][] =>
+  poly.map((p, i) => [p, poly[(i + 1) % poly.length]])
+
+const signedArea = (poly: Point[]) =>
+  edges(poly).reduce((s, [a, b]) => s + a[0] * b[1] - b[0] * a[1], 0) / 2
+
+export const area = (poly: Point[]) => Math.abs(signedArea(poly))
+
+export function inside(poly: Point[], [x, y]: Point) {
+  let hit = false
+  for (const [[ax, ay], [bx, by]] of edges(poly))
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax)
+      hit = !hit
+  return hit
+}
+
+/** What the points span; none without a point. */
+export function boxOf(points: Point[]): Box | null {
+  if (!points.length) return null
+  const xs = points.map((p) => p[0])
+  const ys = points.map((p) => p[1])
+  return {
+    x0: Math.min(...xs),
+    y0: Math.min(...ys),
+    x1: Math.max(...xs),
+    y1: Math.max(...ys),
+  }
+}
+
+/** Where to write the name of a room: its middle, or the middle of its widest part. */
+export function middle(poly: Point[]): Point {
+  const b = boxOf(poly)!
+  const c: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]
+  if (inside(poly, c)) return c
+  let best: { p: Point; w: number } = { p: poly[0], w: -1 }
+  for (const k of [0.25, 0.5, 0.75]) {
+    const y = b.y0 + (b.y1 - b.y0) * k
+    const xs = edges(poly)
+      .filter(([p, q]) => p[1] > y !== q[1] > y)
+      .map(([p, q]) => p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]))
+      .sort((p, q) => p - q)
+    for (let i = 0; i + 1 < xs.length; i += 2)
+      if (xs[i + 1] - xs[i] > best.w)
+        best = { p: [(xs[i] + xs[i + 1]) / 2, y], w: xs[i + 1] - xs[i] }
+  }
+  return best.p
+}
+
+export const indoor = (l: PlanLevel) => l.rooms.filter((r) => !r.out)
+
+/** The footprint of a floor, without its terraces. */
+export const levelBox = (l: PlanLevel) =>
+  boxOf(indoor(l).flatMap((r) => r.poly))
+
+/** What a building stands on: its ground floor, or the nearest floor that is drawn. */
+export function buildingBox(b: PlanBuilding): Box {
+  const order = [...b.levels.keys()].sort(
+    (i, j) => Math.abs(i - b.ground) - Math.abs(j - b.ground)
+  )
+  for (const i of order) {
+    const box = levelBox(b.levels[i])
+    if (box) return box
+  }
+  return { x0: 0, y0: 0, x1: 6, y1: 4 }
+}
+
+/** The height of the floor of each level, 0 on the ground. */
+export function altitudes(b: PlanBuilding): number[] {
+  const z = b.levels.map(() => 0)
+  for (let i = b.ground + 1; i < z.length; i++)
+    z[i] = z[i - 1] + b.levels[i - 1].h + b.levels[i].slab
+  for (let i = b.ground - 1; i >= 0; i--)
+    z[i] = z[i + 1] - b.levels[i + 1].slab - b.levels[i].h
+  return z.map((v) => round(v))
+}
+
+/** A point of a building, on the land. */
+export function toSite(b: PlanBuilding, [x, y]: Point): Point {
+  const a = (b.rot * Math.PI) / 180
+  return [
+    b.x + x * Math.cos(a) - y * Math.sin(a),
+    b.y + x * Math.sin(a) + y * Math.cos(a),
+  ]
+}
+
+const centreOf = (b: PlanBuilding): Point => {
+  const f = buildingBox(b)
+  return [(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2]
+}
+
+/** The middle of a building on the land. */
+export const buildingCentre = (b: PlanBuilding) => toSite(b, centreOf(b))
+
+/** The building with its middle there, turned so. */
+export function stand(
+  b: PlanBuilding,
+  [x, y]: Point,
+  rot = b.rot
+): PlanBuilding {
+  const at = toSite({ ...b, x: 0, y: 0, rot }, centreOf(b))
+  return { ...b, x: round(x - at[0]), y: round(y - at[1]), rot: turn(rot) }
+}
+
+/** A part of the building is out of the land. */
+export function spills(b: PlanBuilding, site: HomePlan["site"]) {
+  const f = buildingBox(b)
+  const corners: Point[] = [
+    [f.x0, f.y0],
+    [f.x1, f.y0],
+    [f.x1, f.y1],
+    [f.x0, f.y1],
+  ]
+  return corners
+    .map((p) => toSite(b, p))
+    .some(
+      ([x, y]) =>
+        x < -0.01 || y < -0.01 || x > site.w + 0.01 || y > site.d + 0.01
+    )
+}
+
+/** Where the front of a building looks, from 0 (north) to 7 (north-west), by eighths of a turn. */
+export const facing = (rot: number, north: number) =>
+  Math.round(turn(180 + rot - north) / 45) % 8
+
+export const levelOf = (plan: HomePlan, id: string | undefined) => {
+  for (const building of plan.buildings) {
+    const level = building.levels.find((l) => l.id === id)
+    if (level) return { building, level }
+  }
+  return null
+}
+
+/** The room of a floor at this point: an indoor one first. */
+export const roomAt = (l: PlanLevel, p: Point) =>
+  l.rooms.find((r) => !r.out && inside(r.poly, p)) ??
+  l.rooms.find((r) => inside(r.poly, p)) ??
+  null
+
+/** The plan with this building changed. */
+export const withBuilding = (
+  plan: HomePlan,
+  id: string,
+  change: (b: PlanBuilding) => PlanBuilding
+): HomePlan => ({
+  ...plan,
+  buildings: plan.buildings.map((b) => (b.id === id ? change(b) : b)),
+})
+
+/** The plan with this floor changed. */
+export const withLevel = (
+  plan: HomePlan,
+  id: string,
+  change: (l: PlanLevel) => PlanLevel
+): HomePlan => ({
+  ...plan,
+  buildings: plan.buildings.map((b) =>
+    b.levels.some((l) => l.id === id)
+      ? { ...b, levels: b.levels.map((l) => (l.id === id ? change(l) : l)) }
+      : b
+  ),
+})
+
+/** The plan without devices on floors that are gone. */
+export function tidy(plan: HomePlan): HomePlan {
+  const levels = new Set(
+    plan.buildings.flatMap((b) => b.levels.map((l) => l.id))
+  )
+  const devices = plan.devices.filter((d) => !d.level || levels.has(d.level))
+  return devices.length === plan.devices.length ? plan : { ...plan, devices }
+}
+
+export const rectangle = (
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number
+): Point[] => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+]
+
+export function newLevel(name: string, rooms: PlanRoom[] = []): PlanLevel {
+  return {
+    id: newId("l"),
+    name,
+    h: 2.5,
+    slab: 0.2,
+    rooms,
+    openings: [],
+    items: [],
+  }
+}
+
+/** A building of one room, its middle at this point of the land. */
+export function newBuilding(
+  name: string,
+  words: { level: string; room: string },
+  at: Point,
+  w = 6,
+  d = 4
+): PlanBuilding {
+  const level = newLevel(words.level, [
+    {
+      id: newId("r"),
+      name: words.room,
+      poly: rectangle(0, 0, w, d),
+      cover: "roof",
+    },
+  ])
+  level.openings.push({
+    id: newId("o"),
+    kind: "door",
+    axis: "x",
+    at: d,
+    from: round(w / 2 - 0.45),
+    w: 0.9,
+  })
+  return stand(
+    {
+      id: newId("b"),
+      name,
+      x: 0,
+      y: 0,
+      rot: 0,
+      roof: "flat",
+      ground: 0,
+      levels: [level],
+    },
+    at
+  )
+}
+
+// ---------- The walls ----------
+// They come from the outlines of the rooms: a wall two rooms share moves for both. A wall is a run
+// of aligned segments, stopped by the cuts.
+
+export type Cut = { ax: 0 | 1; c: number; at: number }
+type Segment = {
+  /** 0: from left to right, 1: from back to front. */
+  ax: 0 | 1
+  /** Where it is, on the other axis. */
+  c: number
+  a: number
+  b: number
+  rooms: PlanRoom[]
+}
+export type Wall = Segment & { segs: Segment[] }
+
+const same = (p: Point, q: Point) => p[0] === q[0] && p[1] === q[1]
+
+const between = (p: Point, a: Point, b: Point) =>
+  Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) <
+    1e-6 &&
+  (p[0] - a[0]) * (p[0] - b[0]) + (p[1] - a[1]) * (p[1] - b[1]) < -1e-9
+
+/** The outlines without useless points, each given the corners of the others that are on its edges. */
+export function normalize(rooms: PlanRoom[]): PlanRoom[] {
+  const clean = rooms
+    .map((r) => {
+      let q = r.poly.map(([x, y]): Point => [round(x), round(y)])
+      let n: number
+      do {
+        n = q.length
+        q = q.filter((p, i) => !same(p, q[(i + 1) % q.length]))
+        q = q.filter((p, i) => {
+          const a = q.at(i - 1)!
+          const b = q[(i + 1) % q.length]
+          return (
+            Math.abs(
+              (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])
+            ) > 1e-6
+          )
+        })
+      } while (q.length < n)
+      return { ...r, poly: signedArea(q) < 0 ? q.reverse() : q }
+    })
+    .filter((r) => r.poly.length > 2)
+  const all = clean.flatMap((r) => r.poly)
+  return clean.map((r) => ({
+    ...r,
+    poly: edges(r.poly).flatMap(([a, b]) => {
+      const far = (p: Point) => Math.hypot(p[0] - a[0], p[1] - a[1])
+      return [
+        a,
+        ...all
+          .filter((p) => between(p, a, b))
+          .sort((p, q) => far(p) - far(q))
+          .filter((p, i, l) => !i || !same(p, l[i - 1])),
+      ]
+    }),
+  }))
+}
+
+/** The straight walls of normalized rooms. */
+export function wallsOf(rooms: PlanRoom[], cuts: Cut[] = []): Wall[] {
+  const segments = new Map<string, Segment>()
+  for (const r of rooms)
+    for (const [p, q] of edges(r.poly)) {
+      const ax = p[1] === q[1] ? 0 : p[0] === q[0] ? 1 : null
+      if (ax === null) continue
+      const s: Segment = {
+        ax,
+        c: p[1 - ax],
+        a: Math.min(p[ax], q[ax]),
+        b: Math.max(p[ax], q[ax]),
+        rooms: [r],
+      }
+      const key = [ax, s.c, s.a, s.b].join()
+      const known = segments.get(key)
+      if (known) known.rooms.push(r)
+      else segments.set(key, s)
+    }
+  const walls: Wall[] = []
+  for (const s of [...segments.values()].sort(
+    (x, y) => x.ax - y.ax || x.c - y.c || x.a - y.a
+  )) {
+    const last = walls.at(-1)
+    const cut = cuts.some((k) => k.ax === s.ax && k.c === s.c && k.at === s.a)
+    if (last && last.ax === s.ax && last.c === s.c && last.b === s.a && !cut) {
+      last.b = s.b
+      last.segs.push(s)
+      for (const r of s.rooms) if (!last.rooms.includes(r)) last.rooms.push(r)
+    } else walls.push({ ...s, rooms: [...s.rooms], segs: [s] })
+  }
+  return walls
+}
+
+/** The walls that go neither from left to right nor from back to front. */
+export function slantedWalls(rooms: PlanRoom[]) {
+  const walls = new Map<string, { a: Point; b: Point; rooms: number }>()
+  for (const r of rooms)
+    for (const [a, b] of edges(r.poly)) {
+      if (a[0] === b[0] || a[1] === b[1]) continue
+      const back = walls.get(`${b}|${a}`)
+      if (back) back.rooms++
+      else walls.set(`${a}|${b}`, { a, b, rooms: 1 })
+    }
+  return [...walls.values()]
+}
+
+const onWall = (w: Segment, p: Point, q: Point) =>
+  p[1 - w.ax] === w.c &&
+  q[1 - w.ax] === w.c &&
+  Math.min(p[w.ax], q[w.ax]) >= w.a &&
+  Math.max(p[w.ax], q[w.ax]) <= w.b
+
+/** How far a wall may go: 40 cm at least are left before the one across the room. */
+export function wallRange(w: Wall): [number, number] {
+  let lo = w.c - 3
+  let hi = w.c + 3
+  for (const r of w.rooms) {
+    const mine = edges(r.poly).filter((e) => onWall(w, ...e))
+    for (const [p, q] of edges(r.poly)) {
+      if (p[1 - w.ax] !== q[1 - w.ax] || p[1 - w.ax] === w.c) continue
+      const a = Math.min(p[w.ax], q[w.ax])
+      const b = Math.max(p[w.ax], q[w.ax])
+      const c = p[1 - w.ax]
+      const across = mine.some(
+        ([s, t]) =>
+          Math.min(b, Math.max(s[w.ax], t[w.ax])) -
+            Math.max(a, Math.min(s[w.ax], t[w.ax])) >
+          0.01
+      )
+      if (!across) continue
+      if (c < w.c) lo = Math.max(lo, c + 0.4)
+      else hi = Math.min(hi, c - 0.4)
+    }
+  }
+  return [Math.min(lo, w.c), Math.max(hi, w.c)]
+}
+
+/** The rooms with this wall moved to `c`. */
+export function moveWall(rooms: PlanRoom[], w: Wall, c: number): PlanRoom[] {
+  const to = (p: Point): Point => (w.ax ? [c, p[1]] : [p[0], c])
+  return normalize(
+    rooms.map((r) => ({
+      ...r,
+      poly: r.poly.flatMap((p, i) => {
+        const a = r.poly.at(i - 1)!
+        const b = r.poly[(i + 1) % r.poly.length]
+        const before = onWall(w, a, p)
+        const after = onWall(w, p, b)
+        if (before && after) return [to(p)]
+        if (!before && !after) return [p]
+        const other = before ? b : a
+        if (other[1 - w.ax] !== w.c) return [to(p)]
+        return before ? [to(p), p] : [p, to(p)]
+      }),
+    }))
+  )
+}
+
+/** A room shared by a straight line (`ax` 1: from back to front). */
+export function splitPoly(
+  poly: Point[],
+  ax: 0 | 1,
+  c: number
+): [Point[], Point[]] {
+  const half = (s: number) =>
+    edges(poly).flatMap(([p, q]) => {
+      const u = s * (p[1 - ax] - c)
+      const v = s * (q[1 - ax] - c)
+      const out: Point[] = u >= 0 ? [p] : []
+      if (u * v < 0) {
+        const t = u / (u - v)
+        out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])])
+      }
+      return out
+    })
+  return [half(-1), half(1)]
+}
+
+/** Two normalized rooms as one: the edges they share go; none when they do not make one outline. */
+export function unite(a: Point[], b: Point[]): Point[] | null {
+  const all = [...edges(a), ...edges(b)]
+  const key = (p: Point, q: Point) => `${p}|${q}`
+  const known = new Set(all.map(([p, q]) => key(p, q)))
+  const left = all.filter(([p, q]) => !known.has(key(q, p)))
+  if (left.length === all.length || !left.length) return null
+  const out = [left[0][0]]
+  let e = left[0]
+  while (out.length <= left.length) {
+    const next = left.find((f) => same(f[0], e[1]))
+    if (!next || next === left[0]) break
+    out.push(next[0])
+    e = next
+  }
+  return out.length === left.length ? out : null
+}
+
+/** The two rooms that become one, under the larger one, when their wall goes at a place of it. */
+export function withoutWall(
+  rooms: PlanRoom[],
+  w: Wall,
+  at: number
+): { keep: PlanRoom; gone: PlanRoom; poly: Point[] } | "outer" | "apart" {
+  const beside = w.segs.find((s) => s.a <= at && s.b >= at)?.rooms ?? []
+  const indoor = beside.filter((r) => !r.out)
+  const pair = indoor.length ? indoor : beside
+  if (pair.length !== 2) return "outer"
+  const [keep, gone] = normalize(rooms)
+    .filter((r) => pair.some((x) => x.id === r.id))
+    .sort((a, b) => area(b.poly) - area(a.poly))
+  const poly = keep && gone && unite(keep.poly, gone.poly)
+  return poly ? { keep, gone, poly } : "apart"
+}
+
+/** The rooms with a wall cut there, so that each of its parts moves alone. */
+export function cutWall(rooms: PlanRoom[], w: Wall, at: number): PlanRoom[] {
+  const p: Point = w.ax ? [w.c, at] : [at, w.c]
+  return rooms.map((r) => ({
+    ...r,
+    poly: edges(r.poly).flatMap(([a, b]) =>
+      onWall(w, a, b) && (a[w.ax] - at) * (b[w.ax] - at) < 0 ? [a, p] : [a]
+    ),
+  }))
+}
+
+/** Normalized rooms with a corner at each cut that still falls within a wall. */
+export function cutRooms(rooms: PlanRoom[], cuts: Cut[]): PlanRoom[] {
+  let all = normalize(rooms)
+  for (const k of cuts) {
+    const w = wallsOf(all).find(
+      (x) => x.ax === k.ax && x.c === k.c && x.a < k.at && x.b > k.at
+    )
+    if (w) all = cutWall(all, w, k.at)
+  }
+  return all
+}
+
+/** Where a wall may be cut near a place: at one of its corners when one is near. */
+export function cutPlace(w: Pick<Wall, "a" | "b" | "segs">, near: number) {
+  const v = round(near, 0.1)
+  const at =
+    w.segs
+      .flatMap((s) => [s.a, s.b])
+      .find((x) => Math.abs(x - v) < 0.3 && x > w.a && x < w.b) ?? v
+  return at - w.a > 0.299 && w.b - at > 0.299 ? at : null
+}
+
+// ---------- The openings ----------
+
+const axisOf = (o: Pick<PlanOpening, "axis">): 0 | 1 => (o.axis === "x" ? 0 : 1)
+
+export const openingMiddle = (
+  o: Pick<PlanOpening, "axis" | "at" | "from" | "w">
+): Point =>
+  o.axis === "x" ? [o.from + o.w / 2, o.at] : [o.at, o.from + o.w / 2]
+
+/** The opening is in a wall, all along. */
+export function openingHolds(rooms: PlanRoom[], o: PlanOpening) {
+  const ax = axisOf(o)
+  let end = o.from
+  let any = false
+  for (const s of wallsOf(rooms)
+    .flatMap((w) => w.segs)
+    .filter((s) => s.ax === ax && s.c === o.at)
+    .sort((a, b) => a.a - b.a))
+    if (s.a <= end + 0.001 && s.b > o.from) {
+      any = true
+      end = Math.max(end, s.b)
+    }
+  return any && end >= o.from + o.w - 0.001
+}
+
+const overlaps = (
+  a: Pick<PlanOpening, "axis" | "at" | "from" | "w">,
+  b: PlanOpening
+) =>
+  a.axis === b.axis &&
+  a.at === b.at &&
+  b.from < a.from + a.w + 0.05 &&
+  a.from < b.from + b.w + 0.05
+
+/**
+ * The place for an opening of this width nearest to a point: on one wall, over no other. A shorter
+ * wall takes a narrower new one (`moved` keeps its width).
+ */
+export function openingSpot(
+  rooms: PlanRoom[],
+  openings: PlanOpening[],
+  p: Point,
+  w: number,
+  moved?: PlanOpening,
+  far = 0.5
+): Pick<PlanOpening, "axis" | "at" | "from" | "w"> | null {
+  let best: {
+    o: Pick<PlanOpening, "axis" | "at" | "from" | "w">
+    d: number
+  } | null = null
+  for (const s of wallsOf(rooms).flatMap((x) => x.segs)) {
+    const width = Math.min(w, round(s.b - s.a - 0.2))
+    const from = Math.max(
+      s.a + 0.1,
+      Math.min(s.b - 0.1 - width, round(p[s.ax] - width / 2, 0.05))
+    )
+    const d =
+      Math.abs(p[1 - s.ax] - s.c) + Math.max(0, s.a - p[s.ax], p[s.ax] - s.b)
+    const o = {
+      axis: s.ax ? ("y" as const) : ("x" as const),
+      at: s.c,
+      from: round(from),
+      w: width,
+    }
+    if (d >= far || width < 0.5 || (moved && width < w - 0.001)) continue
+    if (openings.some((x) => x.id !== moved?.id && overlaps(o, x))) continue
+    if (!best || d < best.d) best = { o, d }
+  }
+  return best?.o ?? null
+}
+
+/** The openings that follow a wall moved to `c`. */
+export const moveOpenings = (openings: PlanOpening[], w: Wall, c: number) =>
+  openings.map((o) =>
+    axisOf(o) === w.ax &&
+    o.at === w.c &&
+    o.from + o.w / 2 > w.a &&
+    o.from + o.w / 2 < w.b
+      ? { ...o, at: c }
+      : o
+  )
+
+// ---------- What a floor does not cover of the one under it ----------
+
+export type Uncovered = { room: PlanRoom; boxes: Box[]; area: number }
+
+/** The parts of a floor without a floor above, by room, as boxes. */
+export function uncovered(
+  level: PlanLevel,
+  above: PlanLevel | undefined
+): Uncovered[] {
+  const over = above ? indoor(above) : []
+  const cuts = (i: 0 | 1, polys: Point[][]) =>
+    [...new Set(polys.flat().map((p) => p[i]))].sort((a, b) => a - b)
+  return indoor(level)
+    .map((room) => {
+      const own = boxOf(room.poly)!
+      const polys = [room.poly, ...over.map((r) => r.poly)]
+      const xs = cuts(0, polys).filter((v) => v >= own.x0 && v <= own.x1)
+      const ys = cuts(1, polys).filter((v) => v >= own.y0 && v <= own.y1)
+      const boxes: Box[] = []
+      for (let j = 0; j + 1 < ys.length; j++) {
+        let run: Box | null = null
+        for (let i = 0; i + 1 < xs.length; i++) {
+          const c: Point = [(xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2]
+          if (inside(room.poly, c) && !over.some((r) => inside(r.poly, c))) {
+            if (run) run.x1 = xs[i + 1]
+            else {
+              run = { x0: xs[i], y0: ys[j], x1: xs[i + 1], y1: ys[j + 1] }
+              boxes.push(run)
+            }
+          } else run = null
+        }
+      }
+      // Rows of the same width become one box.
+      const merged: Box[] = []
+      for (const b of boxes) {
+        const up = merged.find(
+          (m) => m.y1 === b.y0 && m.x0 === b.x0 && m.x1 === b.x1
+        )
+        if (up) up.y1 = b.y1
+        else merged.push({ ...b })
+      }
+      return {
+        room,
+        boxes: merged,
+        area: merged.reduce((s, b) => s + (b.x1 - b.x0) * (b.y1 - b.y0), 0),
+      }
+    })
+    .filter((u) => u.area > 0.2)
+}
+
+export type Rail = { a: Point; b: Point }
+
+/** The edges of a terrace where one may fall: neither along the house nor inside the terrace. */
+export function railsOf(boxes: Box[], house: Point[][]): Rail[] {
+  const polys = [
+    ...house,
+    ...boxes.map((b) => rectangle(b.x0, b.y0, b.x1, b.y1)),
+  ]
+  const xs = polys.flat().map((p) => p[0])
+  const ys = polys.flat().map((p) => p[1])
+  const rails: Rail[] = []
+  const side = (
+    ax: 0 | 1,
+    c: number,
+    from: number,
+    to: number,
+    away: number
+  ) => {
+    const cuts = [...new Set([from, to, ...(ax ? ys : xs)])]
+      .filter((v) => v >= from && v <= to)
+      .sort((p, q) => p - q)
+    let run: [number, number] | null = null
+    const point = (v: number, o = 0): Point => (ax ? [c + o, v] : [v, c + o])
+    const flush = () => {
+      if (run) rails.push({ a: point(run[0]), b: point(run[1]) })
+      run = null
+    }
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const next = point((cuts[i] + cuts[i + 1]) / 2, away * 0.05)
+      if (polys.some((poly) => inside(poly, next))) flush()
+      else if (run) run[1] = cuts[i + 1]
+      else run = [cuts[i], cuts[i + 1]]
+    }
+    flush()
+  }
+  for (const b of boxes) {
+    side(0, b.y0, b.x0, b.x1, -1)
+    side(0, b.y1, b.x0, b.x1, 1)
+    side(1, b.x0, b.y0, b.y1, -1)
+    side(1, b.x1, b.y0, b.y1, 1)
+  }
+  return rails
+}
+
+/** A piece of wall as it is built: outside or between rooms, with its openings. */
+export type WallRun = {
+  a: Point
+  b: Point
+  /** None for a slanted wall, which takes no opening. */
+  ax: 0 | 1 | null
+  /** Towards the outside; none between two rooms. */
+  out: Point | null
+  openings: PlanOpening[]
+}
+
+/** The walls of normalized rooms, cut where they go from outside to between rooms. */
+export function wallRuns(
+  rooms: PlanRoom[],
+  openings: PlanOpening[]
+): WallRun[] {
+  const runs: WallRun[] = []
+  const outside = (s: Segment): number => {
+    if (s.rooms.length > 1) return 0
+    const m = (s.a + s.b) / 2
+    const p: Point = s.ax ? [s.c + 0.01, m] : [m, s.c + 0.01]
+    return inside(s.rooms[0].poly, p) ? -1 : 1
+  }
+  for (const w of wallsOf(rooms)) {
+    let last: { side: number; a: number; b: number } | null = null
+    const flush = () => {
+      if (!last) return
+      const { side, a, b } = last
+      runs.push({
+        a: w.ax ? [w.c, a] : [a, w.c],
+        b: w.ax ? [w.c, b] : [b, w.c],
+        ax: w.ax,
+        out: side ? (w.ax ? [side, 0] : [0, side]) : null,
+        openings: openings
+          .filter((o) => {
+            const m = o.from + o.w / 2
+            return axisOf(o) === w.ax && o.at === w.c && m > a && m < b
+          })
+          .sort((p, q) => p.from - q.from),
+      })
+    }
+    for (const s of w.segs) {
+      const side = outside(s)
+      if (last && last.side === side) last.b = s.b
+      else {
+        flush()
+        last = { side, a: s.a, b: s.b }
+      }
+    }
+    flush()
+  }
+  for (const { a, b, rooms: n } of slantedWalls(rooms)) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    // The outlines all turn the same way: outside is always on the same side.
+    const out: Point = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]
+    runs.push({ a, b, ax: null, out: n > 1 ? null : out, openings: [] })
+  }
+  return runs
+}
+
+/** Against the nearest wall of its room, its back to it; none when no wall is near. */
+export function againstWall(
+  level: PlanLevel,
+  p: Point,
+  far = 0.6
+): { x: number; y: number; rot: number } | null {
+  const rooms = normalize(indoor(level))
+  const room = rooms.find((r) => inside(r.poly, p))
+  if (!room) return null
+  let best: { d: number; at: { x: number; y: number; rot: number } } | null =
+    null
+  for (const [a, b] of edges(room.poly)) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const u: Point = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    const k = Math.max(
+      0,
+      Math.min(l, (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1])
+    )
+    const q: Point = [a[0] + u[0] * k, a[1] + u[1] * k]
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1])
+    if (d > far || (best && d >= best.d)) continue
+    const shared = rooms.some(
+      (r) =>
+        r !== room && edges(r.poly).some((e) => same(e[0], b) && same(e[1], a))
+    )
+    // Towards the inside of the room.
+    const n: Point = [-u[1], u[0]]
+    const off = shared ? 0.08 : 0.13
+    best = {
+      d,
+      at: {
+        x: round(q[0] + n[0] * off),
+        y: round(q[1] + n[1] * off),
+        rot: turn(Math.round((-Math.atan2(n[0], n[1]) * 180) / Math.PI)),
+      },
+    }
+  }
+  return best?.at ?? null
+}
+
+/** The opening nearest to a point, for what goes on one. */
+export function nearestOpening(level: PlanLevel, p: Point, far = 1.5) {
+  let best: { o: PlanOpening; d: number } | null = null
+  for (const o of level.openings) {
+    const m = openingMiddle(o)
+    const d = Math.hypot(m[0] - p[0], m[1] - p[1])
+    if (d < far && (!best || d < best.d)) best = { o, d }
+  }
+  return best?.o ?? null
+}
+
+/** A place in a room away from what is already there: its middle first, then around it. */
+export function freeSpot(poly: Point[], taken: Point[], apart = 0.9): Point {
+  const c = middle(poly)
+  const free = (p: Point) =>
+    inside(poly, p) &&
+    taken.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > apart * 0.9)
+  if (free(c)) return c
+  for (let ring = 1; ring < 12; ring++) {
+    const n = ring * 6
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI
+      const p: Point = [
+        round(c[0] + Math.cos(a) * ring * apart),
+        round(c[1] + Math.sin(a) * ring * apart),
+      ]
+      if (free(p)) return p
+    }
+  }
+  return c
+}

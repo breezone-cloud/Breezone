@@ -6,6 +6,23 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home (web): draw the land, the buildings, their floors and their rooms, place furniture and your modules at their
+  height, and see lights, shutters, heating and sensors live. A tap on a room or a device opens its controls. Six
+  drawing styles, by day and by night.
+- 3D home: import a 3D file, the whole home or a single floor (KMZ from SketchUp, GLB, DAE, OBJ, FBX, 3DS, USDZ, 3MF,
+  STL). Floors, roofs, furniture and rooms are sorted from its groups or its heights, then placed on the plan.
+- 3D home: trace the rooms over an image or a page of a PDF, one for each floor. Keep the part you want, give a known
+  length for its scale, then align it with the floor next to it, on two common points if you like.
+- 3D home: 71 more pieces of furniture, trees and plants, from the Furniture Kit and Nature Kit of Kenney (CC0).
+- Settings › Home › Menu: hide sections, change their order, and add empty dashboards to fill with the blocks of your
+  choice. The menu is the same for everyone in the installation, on the web and in the app.
+
+### Fixed
+
+- Music Assistant: the favourites stay when its library does not answer, and are read again a minute later.
+
 ## [0.20.0-beta.19] - 2026-12-27
 
 ### Added

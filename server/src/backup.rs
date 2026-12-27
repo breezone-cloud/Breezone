@@ -50,6 +50,9 @@ const TABLES: &[Table] = &[
     Table { name: "electricity_prices", filter: LOCAL, without: &[] },
     // The overviews the administrators set (those of each user go with users matched by name).
     Table { name: "dashboards", filter: "user_id IS NULL AND installation_id IN (SELECT id FROM installations WHERE node_id IS NULL)", without: &[] },
+    Table { name: "menus", filter: LOCAL, without: &[] },
+    // The plan of the home: its rooms and devices are told by the ids of the file.
+    Table { name: "home_plan", filter: "1", without: &[] },
     // The linked accounts without their secrets: what they are, to connect again.
     Table { name: "accounts", filter: "1", without: &["secret", "state", "last_error", "last_ok", "expires_at"] },
 ];

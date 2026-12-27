@@ -1,4 +1,5 @@
 // Typed client for the Breezone server API (see docs/API.md).
+import type { HomePlan, HomePlanView } from "@/lib/home-plan"
 import type { WeatherView } from "@/lib/weather"
 import type { Palette } from "@/lib/palette"
 
@@ -945,6 +946,24 @@ export async function devicePicture(id: number): Promise<Blob> {
   return res.blob()
 }
 
+async function homeFile(path: string): Promise<Response | null> {
+  const token = await getAccessToken()
+  const res = await fetch(appUrl(`/api/home/${path}`), {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (res.status === 404) return null
+  if (!res.ok) throw new ApiError(res.status, res.statusText, {})
+  return res
+}
+
+/** The 3D model of a floor (binary glTF); none: it is gone. */
+export const homeModel = async (id: string) =>
+  (await homeFile(`models/${id}`))?.arrayBuffer() ?? null
+
+/** The image the rooms of a floor are traced over (JPEG); none: it is gone. */
+export const homeImage = async (id: string) =>
+  (await homeFile(`images/${id}`))?.blob() ?? null
+
 /**
  * How loud a song this server serves is along its length (`track_url` of a speaker): ten values a
  * second, 0 to 255. `null` while the server works it out (ask again a little later).
@@ -1766,6 +1785,17 @@ export type DashboardPage =
   | "shutters"
   | "solar"
   | "plugs"
+  /** One added to the menu (`MenuItem`). */
+  | `board_${string}`
+
+/** An entry of the menu of an installation: a section, or a dashboard added to it. */
+export type MenuItem = {
+  id: string
+  hidden: boolean
+  board?: MenuBoard
+}
+export type MenuBoard = { name: string; icon: string }
+export type MenuView = { items: MenuItem[]; can_edit: boolean }
 
 export type DashboardSize = "quarter" | "half" | "full"
 
@@ -2437,6 +2467,30 @@ export const api = {
       `/api/installations/${installationId}/dashboard/default?page=${page}`,
       layout
     ),
+  /** The menu of an installation, the same for everyone. */
+  menu: (installationId: number) =>
+    request<MenuView>("GET", `/api/installations/${installationId}/menu`),
+  saveMenu: (installationId: number, items: MenuItem[]) =>
+    request<MenuView>("PUT", `/api/installations/${installationId}/menu`, {
+      items: items.map(({ id, hidden }) => ({ id, hidden })),
+    }),
+  addBoard: (installationId: number, board: MenuBoard) =>
+    request<MenuItem>(
+      "POST",
+      `/api/installations/${installationId}/menu/boards`,
+      board
+    ),
+  updateBoard: (installationId: number, id: string, board: MenuBoard) =>
+    request<MenuItem>(
+      "PUT",
+      `/api/installations/${installationId}/menu/boards/${id}`,
+      board
+    ),
+  deleteBoard: (installationId: number, id: string) =>
+    request<void>(
+      "DELETE",
+      `/api/installations/${installationId}/menu/boards/${id}`
+    ),
   automations: () => request<Automation[]>("GET", "/api/automations"),
   moduleConditions: () =>
     request<ModuleConditions[]>("GET", "/api/automations/conditions"),
@@ -2633,6 +2687,17 @@ export const api = {
     request<{ first_day: string | null }>("GET", "/api/energy/range"),
   updateDevice: (id: number, input: DeviceInput) =>
     request<DeviceView>("PUT", `/api/devices/${id}`, input),
+  /** The plan of the home, for its 3D view. */
+  homePlan: () => request<HomePlanView>("GET", "/api/home/plan"),
+  /** `revision`: the one the change was made over; refused (409) when another came since. */
+  saveHomePlan: (plan: HomePlan, revision: number) =>
+    request<HomePlanView>("PUT", "/api/home/plan", { plan, revision }),
+  /** The 3D model of a floor, kept once a plan refers to it. */
+  sendHomeModel: (model: Blob) =>
+    request<{ id: string }>("POST", "/api/home/models", model),
+  /** The image (JPEG) the rooms of a floor are traced over, kept once a plan refers to it. */
+  sendHomeImage: (image: Blob) =>
+    request<{ id: string }>("POST", "/api/home/images", image),
   rooms: () => request<Room[]>("GET", "/api/rooms"),
   createRoom: (input: { name: string; position: number }) =>
     request<Room>("POST", "/api/rooms", input),

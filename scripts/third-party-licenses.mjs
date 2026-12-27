@@ -91,7 +91,11 @@ function packages() {
             manifest.license ??
             "unknown",
           url: repo ?? manifest.homepage ?? null,
-          texts: texts(dir),
+          texts: [
+            ...texts(dir),
+            // The decoders pdf.js comes with (OpenJPEG, JBIG2…) are not its own.
+            ...(path.endsWith("/pdfjs-dist") ? texts(join(dir, "wasm")) : []),
+          ],
         };
       })
   );
@@ -110,7 +114,7 @@ function section(title, list, shared) {
     if (seen.has(key)) continue;
     seen.add(key);
     lines.push(
-      `${p.name} ${p.version} — ${p.license}${p.url ? `\n  ${p.url}` : ""}`,
+      `${[p.name, p.version].filter(Boolean).join(" ")} — ${p.license}${p.url ? `\n  ${p.url}` : ""}`,
     );
     if (p.texts.length === 0)
       lines.push("  (no licence file in the package: see its licence above)");
@@ -127,6 +131,15 @@ function section(title, list, shared) {
   return lines.join("\n");
 }
 
+/** Packed by web/scripts/kenney.mjs. */
+const MODELS = ["Furniture Kit", "Nature Kit"].map((name) => ({
+  name: `${name}, by Kenney`,
+  version: "",
+  license: "CC0-1.0",
+  url: `https://kenney.nl/assets/${name.toLowerCase().replace(" ", "-")}`,
+  texts: [],
+}));
+
 const shared = new Map();
 const body = [
   "Breezone — licences of the third-party software it includes",
@@ -137,6 +150,7 @@ const body = [
   "",
   section("Server (Rust crates)", crates(), shared),
   section("Web interface (npm packages)", packages(), shared),
+  section("Web interface (3D models)", MODELS, shared),
   `${"=".repeat(78)}\nLicence texts\n${"=".repeat(78)}\n`,
   ...[...shared].map(
     ([hash, text]) => `--- text ${hash} ${"-".repeat(60)}\n\n${text}\n`,

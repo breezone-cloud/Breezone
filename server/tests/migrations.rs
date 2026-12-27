@@ -77,6 +77,8 @@ const APPLIED: &[(&str, &str)] = &[
     ("0070_comfort_profiles.sql", "94063d08b9448997479033e7ddcdb7363562c5da41522533bf75f65b85fc88af"),
     ("0071_heater_modes.sql", "7dcff960cad1f21cdf65e4610da3e4c6eb7199a697f565624b534143b86dc882"),
     ("0072_node_public_key.sql", "fc0e6e127ab1feed3f0b4331609559c9880a1f6aab203e951d6b0b97d6aaca7f"),
+    ("0073_home_plan.sql", "be7a75765cd5cbbdbfa845c8bfc217286fb14a24e14a41af9955801a221cba4b"),
+    ("0074_menus.sql", "02bb184a5ae115ca9f096220d619ac89d27ff09008ec07d87cdda92148d63dbe"),
 ];
 
 #[test]

@@ -222,8 +222,9 @@ pub async fn set_installation_geo(db: &Db, id: i64, key: &str, coords: Option<(f
 }
 
 pub async fn delete_installation(db: &Db, id: i64) -> sqlx::Result<()> {
+    let devices: Vec<i64> = sqlx::query_scalar("SELECT id FROM devices WHERE installation_id = ?").bind(id).fetch_all(db).await?;
     sqlx::query("DELETE FROM installations WHERE id = ?").bind(id).execute(db).await?;
-    Ok(())
+    super::drop_placed_devices(db, &devices).await
 }
 
 #[derive(Debug, Clone, FromRow, Serialize, Default)]

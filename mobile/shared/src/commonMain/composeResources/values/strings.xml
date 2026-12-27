@@ -812,6 +812,8 @@
     <string name="home_arrange">Arranger</string>
     <string name="home_arrange_hint">Déplacez, agrandissez ou retirez les cartes, puis validez. Cette vue est la vôtre, sur le téléphone seulement.</string>
     <string name="home_done">Terminé</string>
+    <string name="board_arrange_hint">Déplacez, agrandissez ou retirez les cartes, puis validez. Ce tableau de bord est le même sur le web.</string>
+    <string name="board_empty">Ce tableau de bord est vide.</string>
     <string name="home_add_card">Ajouter une carte</string>
     <string name="home_move_up">Monter</string>
     <string name="home_move_down">Descendre</string>

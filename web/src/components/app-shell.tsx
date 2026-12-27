@@ -9,40 +9,24 @@ import {
 import { Link, NavLink, useLocation, useNavigate } from "react-router"
 import { PageNotices } from "@/components/page-notices"
 import {
-  Activity,
-  CalendarClock,
-  House,
   LayoutGrid,
-  Blinds,
-  Fan,
-  Lightbulb,
-  Power,
-  Thermometer,
   LogOut,
   Maximize,
   Minimize,
   Moon,
-  PlugZap,
   Puzzle,
   Settings,
-  SolarPanel,
   Smartphone,
   Sparkles,
   Sun,
-  Timer,
-  Zap,
-  Cctv,
 } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import type { LiveState } from "@/hooks/use-live"
-import { ANDROID_APP_URL, api, currentUser, hasLiveFigure } from "@/lib/api"
+import { ANDROID_APP_URL, api, currentUser } from "@/lib/api"
 import { appUrl } from "@/lib/base"
 import { cn } from "@/lib/utils"
 import { useLogout } from "@/lib/use-logout"
-import {
-  useGoesWithChosen,
-  useSelectedInstallationId,
-} from "@/lib/selected-installation"
+import { useSelectedInstallationId } from "@/lib/selected-installation"
 import { useTheme } from "@/components/theme-provider"
 import { Brand, BrandMark } from "@/components/brand"
 import { Button } from "@/components/ui/button"
@@ -54,11 +38,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { lang, t } from "@/lib/i18n"
-import { uiIcon } from "@/lib/ui-icons"
-import { givesPage } from "@/lib/device-icons"
-import { onPlugsPage } from "@/lib/plug-kinds"
-import { isThermal } from "@/components/overview/model"
+import { t } from "@/lib/i18n"
+import { useMenu, type MenuEntry } from "@/hooks/use-menu"
 import { useProfileLanguage } from "@/hooks/use-profile-language"
 import { useProfilePalette } from "@/hooks/use-profile-palette"
 import {
@@ -67,120 +48,24 @@ import {
   useUnseenNews,
 } from "@/components/whats-new"
 
-type NavItem = {
-  to: string
-  label: string
-  icon: typeof Zap
-  end: boolean
-  /** Shown only when a module provides it (`page:` a page of `PAGE_TRAITS`), or to
-   * administrators. */
-  when?: "climate" | "energy" | "plug" | `page:${string}` | "admin"
-}
+type NavItem = Pick<MenuEntry, "to" | "label" | "icon"> & { end?: boolean }
 
-/** The menu, in sections as in the mockups; a section without an item is not shown. */
-const NAV: { title: string | null; items: NavItem[] }[] = [
-  {
-    title: null,
-    items: [
-      { to: "/", label: t("Installations"), icon: LayoutGrid, end: true },
-    ],
-  },
-  {
-    title: t("Maison"),
-    items: [
-      { to: "/maison", label: t("Vue d'ensemble"), icon: House, end: false },
-      {
-        to: "/climatisation",
-        label: t("Confort thermique"),
-        icon: Thermometer,
-        end: false,
-        when: "climate",
-      },
-      {
-        to: "/energie",
-        label: t("Énergie"),
-        icon: Zap,
-        end: false,
-        when: "energy",
-      },
-      {
-        to: "/lumieres",
-        label: t("Lumières"),
-        icon: Lightbulb,
-        end: false,
-        when: "page:lights",
-      },
-      {
-        to: "/volets",
-        label: t("Ouvertures"),
-        icon: Blinds,
-        end: false,
-        when: "page:shutters",
-      },
-      {
-        to: "/prises",
-        label: t("Prises et télécommandes"),
-        icon: Power,
-        end: false,
-        when: "plug",
-      },
-      {
-        to: "/ventilation",
-        label: t("Ventilation"),
-        icon: Fan,
-        end: false,
-        when: "page:ventilation",
-      },
-      {
-        to: "/cameras",
-        label: t("Caméras"),
-        icon: Cctv,
-        end: false,
-        when: "page:cameras",
-      },
-      {
-        to: "/solaire",
-        label: t("Solaire"),
-        icon: SolarPanel,
-        end: false,
-        when: "page:solar",
-      },
-      {
-        to: "/recharge",
-        label: t("Recharge"),
-        icon: PlugZap,
-        end: false,
-        when: "page:charging",
-      },
-    ],
-  },
-  {
-    title: t("Automatismes"),
-    items: [
-      {
-        to: "/programmations",
-        label: t("Programmations"),
-        icon: CalendarClock,
-        end: false,
-      },
-      { to: "/routines", label: t("Routines"), icon: Timer, end: false },
-      { to: "/activity", label: t("Activité"), icon: Activity, end: false },
-    ],
-  },
-  {
-    title: t("Serveur"),
-    items: [
-      {
-        to: "/settings?tab=modules",
-        label: t("Modules"),
-        icon: Puzzle,
-        end: false,
-        when: "admin",
-      },
-      { to: "/settings", label: t("Réglages"), icon: Settings, end: false },
-    ],
-  },
-]
+const INSTALLATIONS: NavItem = {
+  to: "/",
+  label: t("Installations"),
+  icon: LayoutGrid,
+  end: true,
+}
+const MODULES: NavItem = {
+  to: "/settings?tab=modules",
+  label: t("Modules"),
+  icon: Puzzle,
+}
+const SETTINGS: NavItem = {
+  to: "/settings",
+  label: t("Réglages"),
+  icon: Settings,
+}
 
 /** Beyond this many entries under « Maison », the menu drops its Modules entry. */
 const CROWDED_HOME = 8
@@ -203,42 +88,6 @@ function LiveIndicator({ state }: { state: LiveState }) {
       {label}
     </span>
   )
-}
-
-/** The energy page is shown once a measure has a role (Settings › Modules) and something to show:
- * a live figure, or a day measured. */
-function useEnergy() {
-  const live = useQuery({
-    queryKey: ["energy-live"],
-    queryFn: api.energyLive,
-    staleTime: 60_000,
-  }).data
-  const range = useQuery({
-    queryKey: ["energy-range"],
-    queryFn: api.energyRange,
-    staleTime: 3_600_000,
-  }).data
-  return (
-    !!live &&
-    Object.values(live.roles).some(Boolean) &&
-    (hasLiveFigure(live) || !!range?.first_day)
-  )
-}
-
-/** The pages the devices of the installation chosen give (see [goesWith], `PAGE_TRAITS`), and
- * whether this server's modules go with it. */
-function useModules() {
-  const goes = useGoesWithChosen()
-  const devices = useQuery({
-    queryKey: ["devices"],
-    queryFn: api.devices,
-    staleTime: 60_000,
-  }).data?.filter(goes)
-  return {
-    ours: goes({ installation_id: null }),
-    gives: (page: string) => givesPage(devices, page),
-    plug: !!devices?.some(onPlugsPage),
-  }
 }
 
 /** A newer Breezone, for administrators (the server checks once a day). */
@@ -365,62 +214,26 @@ export function AppShell({
   const update = useAvailableUpdate(user?.role === "admin")
   useProfileLanguage()
   useProfilePalette()
-  const energy = useEnergy()
-  const modules = useModules()
+  const menu = useMenu()
   const presentation = usePresentation()
   const [whatsNew, setWhatsNew] = useState(false)
   const unseenNews = useUnseenNews()
   useEffect(() => onWhatsNewAsked(() => setWhatsNew(true)), [])
-  const pages = useQuery({
-    queryKey: ["ui-pages"],
-    queryFn: api.uiPages,
-    staleTime: 60_000,
-  }).data
-  // Confort thermique as soon as an installation has Airzone (its own or through another server),
-  // or a module has a device that heats or cools (a pellet stove, an electric heater).
-  const airzone = !!useQuery({
-    queryKey: ["status"],
-    queryFn: api.status,
-    staleTime: 60_000,
-  }).data?.some((i) => i.airzone && (i.zones.length > 0 || i.rights.admin))
-  const heaters = !!useQuery({
-    queryKey: ["devices"],
-    queryFn: api.devices,
-    staleTime: 60_000,
-  }).data?.some(isThermal)
-  const climate = airzone || heaters
   const location = useLocation()
-  const shown = (n: NavItem) =>
-    n.when === undefined ||
-    (n.when === "climate" && climate) ||
-    (n.when === "energy" && modules.ours && energy) ||
-    (!!n.when?.startsWith("page:") && modules.gives(n.when.slice(5))) ||
-    (n.when === "plug" && modules.plug) ||
-    // This server's modules, only while the installation chosen is its own.
-    (n.when === "admin" && user?.role === "admin" && modules.ours)
-  // The pages of this server's modules (an « Ambiance » page…), with its installations.
-  const modulePages: NavItem[] = modules.ours
-    ? (pages ?? []).map((p) => ({
-        to: `/m/${p.module}/${p.id}`,
-        label: p.label[lang()],
-        icon: uiIcon(p.icon),
-        end: false,
-      }))
-    : []
-  const withPages = NAV.map((s, i) => ({
-    ...s,
-    items: [...s.items.filter(shown), ...(i === 1 ? modulePages : [])],
-  }))
-  // A home with many pages leaves no height for Modules, also reached from the settings.
-  const crowded = withPages[1].items.length > CROWDED_HOME
-  const sections = withPages
-    .map((s) => ({
-      ...s,
-      items: crowded
-        ? s.items.filter((n) => !n.to.includes("tab=modules"))
-        : s.items,
-    }))
-    .filter((s) => s.items.length > 0)
+  // A home with many pages leaves no height for Modules, also reached from the settings; and it
+  // is this server's, only while the installation chosen is its own.
+  const withModules =
+    user?.role === "admin" && menu.ours && menu.home.length <= CROWDED_HOME
+  // The menu in sections; one without an entry is not shown.
+  const sections: { title: string | null; items: NavItem[] }[] = [
+    { title: null, items: [INSTALLATIONS] },
+    { title: t("Maison"), items: menu.home },
+    { title: t("Automatismes"), items: menu.automations },
+    {
+      title: t("Serveur"),
+      items: withModules ? [MODULES, SETTINGS] : [SETTINGS],
+    },
+  ].filter((s) => s.items.length > 0)
   // Modules is a tab of the settings: each of the two entries is active on its own.
   const onModules =
     location.pathname === "/settings" &&
@@ -625,7 +438,7 @@ export function AppShell({
               : "px-4 pt-6 pb-28 md:px-8 md:pb-12",
             // The pages of the modules (a mixing console) take the width of the screen.
             !presentation.on &&
-              (location.pathname.startsWith("/m/")
+              (/^\/(m\/|maison-3d)/.test(location.pathname)
                 ? "max-w-[1800px]"
                 : "max-w-7xl")
           )}

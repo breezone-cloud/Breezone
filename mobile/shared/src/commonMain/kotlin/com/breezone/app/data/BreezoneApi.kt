@@ -309,6 +309,10 @@ class BreezoneApi(
         call(HttpMethod.Get, "/api/installations/$installationId/dashboard?page=$page")
     suspend fun saveDashboard(installationId: Long, page: String, layout: DashboardLayout): DashboardView =
         call(HttpMethod.Put, "/api/installations/$installationId/dashboard?page=$page", FzJson.encodeToString(DashboardLayout.serializer(), layout))
+    /** The layout everyone sees on the page (administrators of the installation). */
+    suspend fun saveDefaultDashboard(installationId: Long, page: String, layout: DashboardLayout): DashboardView =
+        call(HttpMethod.Put, "/api/installations/$installationId/dashboard/default?page=$page", FzJson.encodeToString(DashboardLayout.serializer(), layout))
+    suspend fun menu(installationId: Long): InstallationMenu = call(HttpMethod.Get, "/api/installations/$installationId/menu")
     suspend fun resetDashboard(installationId: Long, page: String): DashboardView =
         call(HttpMethod.Delete, "/api/installations/$installationId/dashboard?page=$page")
     /** The folders and songs of the folder a module offers (none before Breezone 0.14). */

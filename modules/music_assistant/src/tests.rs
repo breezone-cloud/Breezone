@@ -6,6 +6,11 @@ const MANIFEST: &str = include_str!("../manifest.json");
 const API: &str = "http://192.168.1.20:8095/api";
 const INFO: &str = "http://192.168.1.20:8095/info";
 
+thread_local! {
+    /// The library answers an error, the players still answer.
+    static LIBRARY_DOWN: Cell<bool> = const { Cell::new(false) };
+}
+
 type Calls = Rc<RefCell<Vec<(String, Value)>>>;
 
 fn player(id: &str, name: &str, more: Value) -> Value {
@@ -38,6 +43,7 @@ fn track(n: i64) -> Value {
 fn serve() -> Calls {
     testing::reset();
     testing::set_now(1_000);
+    LIBRARY_DOWN.set(false);
     testing::answer_json(
         "GET",
         INFO,
@@ -53,6 +59,9 @@ fn serve() -> Calls {
         let m: Value = breezone_module_sdk::serde_json::from_slice(body).unwrap();
         let (command, args) = (m["command"].as_str().unwrap().to_string(), m["args"].clone());
         seen.borrow_mut().push((command.clone(), args.clone()));
+        if LIBRARY_DOWN.get() && command.ends_with("/library_items") {
+            return status(500, json!({"details": "scanning"}));
+        }
         status(
             200,
             match command.as_str() {
@@ -173,6 +182,32 @@ fn the_queue_is_read_when_it_changes() {
     me.on_message(1, json!({"event": "queue_items_updated", "object_id": "a"}).to_string().as_bytes()).unwrap();
     me.read().unwrap();
     assert_eq!(count(&calls), 2);
+}
+
+#[test]
+fn favorites_outlive_a_library_that_does_not_answer() {
+    let calls = serve();
+    let m = open();
+    let favorites = || m.read().unwrap().into_iter().find(|(r, _)| r == "a").unwrap().1.get("favorites").cloned();
+    let asked = || calls.borrow_mut().drain(..).filter(|(c, _)| c.ends_with("/library_items")).count();
+    let before = favorites();
+    assert!(before.is_some());
+    LIBRARY_DOWN.set(true);
+    testing::set_now(1_000 + FAVORITES_S);
+    asked();
+    assert_eq!(favorites(), before);
+    assert_eq!(asked(), 3);
+    // Asked again soon, not at each reading.
+    assert_eq!(favorites(), before);
+    assert_eq!(asked(), 0);
+    // A favourite that is not known does not lose the others.
+    assert!(m.act("a", "media.player", "play_favorite", &params(json!({"favorite": "Nope"}))).is_err());
+    assert_eq!(favorites(), before);
+    asked();
+    LIBRARY_DOWN.set(false);
+    testing::set_now(1_000 + FAVORITES_S + FAVORITES_RETRY_S);
+    assert_eq!(favorites(), before);
+    assert_eq!(asked(), 3);
 }
 
 #[test]

@@ -17,7 +17,14 @@ import {
   useSortable,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { GripVertical, Pencil, Plus, Settings2, X } from "lucide-react"
+import {
+  GripVertical,
+  LayoutDashboard,
+  Pencil,
+  Plus,
+  Settings2,
+  X,
+} from "lucide-react"
 import { toast } from "sonner"
 import type {
   DashboardBlock,
@@ -157,6 +164,7 @@ export function Board({
   loading,
   aside,
   intro,
+  own = false,
 }: {
   page: DashboardPage
   title: string
@@ -175,6 +183,8 @@ export function Board({
   aside?: ReactNode
   /** Between the title and the blocks (the installation of the climate page, its modes). */
   intro?: ReactNode
+  /** A dashboard added to the menu: empty at first, the administrators fill it for everyone. */
+  own?: boolean
 }) {
   const qc = useQueryClient()
   // Without an installation there is nowhere to keep a layout: the page as it comes.
@@ -250,7 +260,7 @@ export function Board({
     <OverviewContext.Provider value={data}>
       <PageHeader
         title={title}
-        description={[...(description ?? []), source]
+        description={[...(description ?? []), own ? null : source]
           .filter(Boolean)
           .join(" · ")}
         actions={
@@ -267,7 +277,7 @@ export function Board({
               >
                 {t("Annuler")}
               </Button>
-              {view?.can_set_default && (
+              {!own && view?.can_set_default && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -279,10 +289,14 @@ export function Board({
               )}
               <Button
                 size="sm"
-                onClick={() => saveMine.mutate()}
+                onClick={() =>
+                  own && view?.can_set_default
+                    ? saveDefault.mutate()
+                    : saveMine.mutate()
+                }
                 disabled={busy}
               >
-                {t("Enregistrer pour moi")}
+                {own ? t("Terminé") : t("Enregistrer pour moi")}
               </Button>
             </div>
           ) : (
@@ -298,7 +312,7 @@ export function Board({
                   {t("Revenir à la vue de l'installation")}
                 </Button>
               )}
-              {data.installation && (
+              {data.installation && !(own && blocks.length === 0) && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -352,6 +366,22 @@ export function Board({
             </div>
           </SortableContext>
         </DndContext>
+      )}
+      {own && !editing && view && blocks.length === 0 && (
+        <div className="grid justify-items-center gap-4 rounded-3xl border border-dashed p-12 text-center">
+          <LayoutDashboard className="size-10 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            {t("Ce tableau de bord est vide.")}
+          </p>
+          <Button
+            onClick={() => {
+              setDraft([])
+              setDialog({})
+            }}
+          >
+            <Plus /> {t("Ajouter un bloc")}
+          </Button>
+        </div>
       )}
       {editing && blocks.length === 0 && (
         <p className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">

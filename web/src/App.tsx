@@ -13,6 +13,7 @@ import { useLive } from "@/hooks/use-live"
 import { AppShell } from "@/components/app-shell"
 import { LoginPage, SetupPage } from "@/pages/auth"
 import { DashboardPage } from "@/pages/dashboard"
+import { BoardPage } from "@/pages/board"
 import { OverviewPage } from "@/pages/overview"
 
 // Secondary pages are loaded on demand (the charts library is heavy).
@@ -74,6 +75,23 @@ const WelcomePage = lazy(() =>
 const RoomPage = lazy(() =>
   import("@/pages/room").then((m) => ({ default: m.RoomPage }))
 )
+const Home3dPage = lazy(() =>
+  import("@/pages/home-3d").then((m) => ({ default: m.Home3dPage }))
+)
+const Home3dStylePage = lazy(() =>
+  import("@/pages/home-3d-style").then((m) => ({ default: m.Home3dStylePage }))
+)
+const Home3dImportPage = lazy(() =>
+  import("@/pages/home-3d-import").then((m) => ({
+    default: m.Home3dImportPage,
+  }))
+)
+const Home3dImagePage = lazy(() =>
+  import("@/pages/home-3d-image").then((m) => ({ default: m.Home3dImagePage }))
+)
+const Home3dEditPage = lazy(() =>
+  import("@/pages/home-3d-edit").then((m) => ({ default: m.Home3dEditPage }))
+)
 const ImportPage = lazy(() =>
   import("@/pages/import").then((m) => ({ default: m.ImportPage }))
 )
@@ -104,6 +122,14 @@ function Protected() {
           <Route path="/installations/:id" element={<DashboardPage />} />
           <Route path="/maison" element={<OverviewPage />} />
           <Route path="/maison/pieces/:id" element={<RoomPage />} />
+          <Route path="/maison-3d" element={<Home3dPage />} />
+          <Route path="/maison-3d/style" element={<Home3dStylePage />} />
+          <Route path="/maison-3d/importer" element={<Home3dImportPage />} />
+          <Route path="/maison-3d/caler" element={<Home3dImagePage />} />
+          <Route
+            path="/maison-3d/modifier/:tab?"
+            element={<Home3dEditPage />}
+          />
           <Route
             path="/climatisation"
             element={<DashboardPage view="climate" />}
@@ -126,6 +152,7 @@ function Protected() {
           <Route path="/prises" element={<PlugsPage />} />
           <Route path="/cameras" element={<CamerasPage />} />
           <Route path="/ventilation" element={<VentilationPage />} />
+          <Route path="/tableaux/:id" element={<BoardPage />} />
           <Route path="/m/:module/:page" element={<ModulePage />} />
           <Route path="/programmations" element={<SchedulesPage />} />
           <Route path="/routines" element={<RoutinesPage />} />

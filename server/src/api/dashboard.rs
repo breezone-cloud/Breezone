@@ -5,7 +5,7 @@ use crate::auth::AuthUser;
 use crate::dashboard::{self, Layout, Source};
 use crate::db;
 use crate::error::{ApiError, ApiResult};
-use crate::AppState;
+use crate::{menu, AppState};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
@@ -39,8 +39,11 @@ fn overview() -> String {
 }
 
 impl PageQuery {
-    fn checked(self) -> ApiResult<String> {
-        dashboard::check_page(&self.page)?;
+    /// A page of every installation, or a dashboard added to the menu of this one.
+    async fn checked(self, state: &AppState, id: i64) -> ApiResult<String> {
+        if !menu::is_board(&self.page) || !db::menu(&state.db, id).await?.iter().any(|i| i.id == self.page) {
+            dashboard::check_page(&self.page)?;
+        }
         Ok(self.page)
     }
 }
@@ -58,9 +61,9 @@ async fn view_of(state: &AppState, access: &Access, user: &AuthUser, id: i64, pa
 }
 
 pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
-    let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
+    let page = q.checked(&state, id).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
@@ -72,18 +75,18 @@ pub(super) async fn save_mine(
     Query(q): Query<PageQuery>,
     Json(layout): Json<Layout>,
 ) -> ApiResult<Json<DashboardView>> {
-    let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
+    let page = q.checked(&state, id).await?;
     db::set_dashboard(&state.db, id, &page, Some(user.id), &dashboard::validate(&layout)?).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
 /// Back to the installation's default.
 pub(super) async fn delete_mine(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
-    let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
+    let page = q.checked(&state, id).await?;
     db::delete_dashboard(&state.db, id, &page, Some(user.id)).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
@@ -96,9 +99,9 @@ pub(super) async fn save_default(
     Query(q): Query<PageQuery>,
     Json(layout): Json<Layout>,
 ) -> ApiResult<Json<DashboardView>> {
-    let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.manage(id)?;
+    let page = q.checked(&state, id).await?;
     db::set_dashboard(&state.db, id, &page, None, &dashboard::validate(&layout)?).await?;
     // The one just set is what this user sees from now on.
     db::delete_dashboard(&state.db, id, &page, Some(user.id)).await?;
@@ -106,9 +109,9 @@ pub(super) async fn save_default(
 }
 
 pub(super) async fn delete_default(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<StatusCode> {
-    let page = q.checked()?;
     let access = Access::of(&state.db, &user).await?;
     access.manage(id)?;
+    let page = q.checked(&state, id).await?;
     if !db::delete_dashboard(&state.db, id, &page, None).await? {
         return Err(ApiError::not_found("no default overview"));
     }

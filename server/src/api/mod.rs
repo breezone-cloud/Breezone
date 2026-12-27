@@ -11,6 +11,8 @@ mod dashboard;
 pub(crate) mod energy;
 mod federation;
 pub(crate) mod home;
+mod home_models;
+mod home_plan;
 mod hvac;
 mod import;
 mod linked;
@@ -18,6 +20,7 @@ mod live;
 mod matter;
 mod mcp;
 pub mod media;
+mod menu;
 mod modules;
 pub mod moving;
 mod mqtt;
@@ -137,6 +140,9 @@ pub fn router() -> Router<AppState> {
         .route("/api/installations/{id}/refresh", post(hvac::refresh_installation))
         .route("/api/installations/{id}/dashboard", get(dashboard::get).put(dashboard::save_mine).delete(dashboard::delete_mine))
         .route("/api/installations/{id}/dashboard/default", put(dashboard::save_default).delete(dashboard::delete_default))
+        .route("/api/installations/{id}/menu", get(menu::get).put(menu::save))
+        .route("/api/installations/{id}/menu/boards", post(menu::add_board))
+        .route("/api/installations/{id}/menu/boards/{board}", put(menu::update_board).delete(menu::delete_board))
         .route("/api/installations/{id}/cloud", put(hvac::link_cloud))
         .route("/api/installations/{id}/zones/{system_id}/{zone_id}", patch(hvac::control_zone))
         .route("/api/installations/{id}/zones/{system_id}/{zone_id}/meta", put(hvac::update_zone_meta))
@@ -287,6 +293,11 @@ pub fn router() -> Router<AppState> {
         .route("/api/scenes/{source_id}/{scene}", post(sources::activate_scene))
         .route("/api/discovery/products", post(sources::scan))
         .route("/api/discovery/matter", get(matter::here))
+        .route("/api/home/models", post(home_models::upload).layer(axum::extract::DefaultBodyLimit::disable()))
+        .route("/api/home/models/{id}", get(home_models::get))
+        .route("/api/home/images", post(home_models::upload_image).layer(axum::extract::DefaultBodyLimit::disable()))
+        .route("/api/home/images/{id}", get(home_models::get_image))
+        .route("/api/home/plan", get(home_plan::get).put(home_plan::save).delete(home_plan::delete))
         .route("/api/rooms", get(home::list_rooms).post(home::create_room))
         .route("/api/rooms/{id}", put(home::update_room).delete(home::delete_room))
         .route("/api/system/update", get(system::update_status).post(system::install))

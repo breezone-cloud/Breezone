@@ -84,4 +84,25 @@ class InstallationNavigationTest {
             visit(next)
         }
     }
+
+    @Test
+    fun aDashboardDoesNotComeBackInPlaceOfAnother() = runComposeUiTest {
+        lateinit var nav: NavHostController
+        setContent {
+            InstallationNavigation(house) { controller ->
+                nav = controller
+                NavHost(controller, startDestination = remember { startRoute(servers, house) }) {
+                    composable<HouseRoute> { Text("home") }
+                    composable<BoardRoute> { Text("board ${it.toRoute<BoardRoute>().board}") }
+                }
+            }
+        }
+        for (board in listOf("a", "b", "a")) {
+            runOnIdle { switchTo(nav, BoardRoute("a", 1, board)) }
+            onNodeWithText("board $board").assertExists()
+        }
+        runOnIdle { switchTo(nav, AppPage.Home.route(house)) }
+        runOnIdle { switchTo(nav, BoardRoute("a", 1, "b")) }
+        onNodeWithText("board b").assertExists()
+    }
 }

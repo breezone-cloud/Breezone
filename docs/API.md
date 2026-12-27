@@ -1051,6 +1051,77 @@ champs (ce qu'un graphique peut montrer). L'historique d'une zone Airzone se lit
 `generic.sensor` qui dit oui ou non a une série `code` (1 : oui, 0 : non ; la moyenne est la part du
 temps à oui), que `charted` ne liste pas.
 
+## Menu de l'installation
+
+Le menu d'une installation est le même pour tout le monde : ses administrateurs en rangent les sections, en masquent, et
+y ajoutent des tableaux de bord vides à remplir. Masquer une section la retire du menu, sans changer aucun droit.
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET 🔒 | `/api/installations/{id}/menu` | `{items, can_edit}` : `items` est vide tant que rien n'a été rangé |
+| PUT 🔒 | `/api/installations/{id}/menu` | `{items: [{id, hidden}]}`, dans l'ordre voulu → la même réponse que GET. Un tableau de bord oublié n'est pas supprimé : il passe à la fin |
+| POST 🔒 | `/api/installations/{id}/menu/boards` | `{name, icon}` → 201, l'entrée ajoutée, à la fin du menu (30 au plus) |
+| PUT 🔒 | `/api/installations/{id}/menu/boards/{board}` | `{name, icon}` → l'entrée |
+| DELETE 🔒 | `/api/installations/{id}/menu/boards/{board}` | Supprime le tableau de bord et ses blocs, pour tout le monde → 204 |
+
+Toutes ces écritures sont réservées aux administrateurs de l'installation. Une entrée : `{id, hidden, board?}`. Les
+sections : `overview`, `home_3d`, `climate`, `energy`, `lights`, `shutters`, `plugs`, `ventilation`, `cameras`, `solar`,
+`charging`, `schedules`, `routines`, `activity`, et `module:{module}/{page}` pour la page d'un module. Une section absente
+de la liste se place après celle qu'elle suit d'habitude. L'app garde toujours son accueil et ses réglages.
+
+Un tableau de bord ajouté (`board` : `{name, icon}`, `icon` ∈ `dashboard`, `moon`, `sun`, `tv`, `heart`, `star`, `baby`,
+`tree`) a pour `id` `board_…` : c'est aussi sa `page` dans `/api/installations/{id}/dashboard?page=`, la même sur le web
+et dans l'app.
+
+## Plan de la maison (vue 3D)
+
+Un plan par serveur : terrain, bâtiments, étages, pièces, meubles et place des appareils. Longueurs en mètres, angles en
+degrés dans le sens horaire.
+
+| Route | Accès | |
+|---|---|---|
+| GET 🔒 | `/api/home/plan` | `{plan, unreadable, revision, can_edit}` (`plan` : `null` tant que rien n'est dessiné, ou si `unreadable` : dessiné par une version plus récente, il n'est alors pas remplaçable ; seuls les appareils que la personne voit y sont) |
+| PUT 👑 | `/api/home/plan` | `{plan, revision}` : `revision` est celle du plan modifié (0 pour le premier) → la même réponse que GET ; 409 si le plan a changé entre-temps, 400 s'il est incohérent |
+| DELETE 👑 | `/api/home/plan` | Efface le plan → 204, 404 sans plan |
+| POST 👑 | `/api/home/models` | Envoie le modèle 3D d'un étage : un fichier GLB (corps brut, 60 Mo au plus, sans référence à un autre fichier) → 201 `{id}` ; 400 s'il n'est pas lisible, 413 s'il est trop lourd |
+| GET 🔒 | `/api/home/models/{id}` | Le fichier GLB ; il ne change jamais (`id` : son empreinte), 404 s'il n'est plus là |
+| POST 👑 | `/api/home/images` | Envoie l'image du plan d'un étage : un fichier JPEG (corps brut, 15 Mo au plus) → 201 `{id}` ; 400 pour un autre format, 413 s'il est trop lourd |
+| GET 👑 | `/api/home/images/{id}` | Cette image ; comme les modèles, elle ne change jamais, et part un jour après avoir quitté le plan |
+
+```jsonc
+{
+  "version": 1,
+  "site": {"w": 24, "d": 18, "north": 0, "items": []}, // largeur, profondeur, direction du nord, meubles et arbres
+  "buildings": [{
+    "id": "b1", "name": "Maison", "x": 7, "y": 5, "rot": 0, // origine sur le terrain, orientation
+    "roof": "flat",                                          // flat | gable
+    "ground": 0,                                             // rang de l'étage au niveau du sol
+    "levels": [{                                             // du plus bas au plus haut
+      "id": "l1", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2, // hauteur, épaisseur du sol
+      "rooms": [{"id": "r1", "name": "Salon", "room_id": 3, "poly": [[0, 0], [5, 0], [5, 4], [0, 4]],
+                 "cover": "roof", "floor": "wood", "out": false}], // cover : roof | terrace | open ; out : sans murs
+      "openings": [{"id": "o1", "kind": "door", "axis": "x", "at": 4, "from": 2, "w": 0.9}], // door | window | gate
+      "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 1, "rot": 0, "scale": [1, 1, 1]}]
+    }]
+  }],
+  "devices": [{"device_id": 12, "level": "l1", "x": 2.5, "y": 2, "h": 2.46, "rot": 0, "look": "ceiling"}] // sans level : sur le terrain
+}
+```
+
+- Un identifiant (`id`) ne sert qu'une fois dans tout le plan : lettres, chiffres, `_` et `-`.
+- Une ouverture d'axe `x` est dans un mur qui va de gauche à droite, à `at` du fond ; d'axe `y`, dans un mur qui va du
+  fond vers l'avant, à `at` de la gauche. Une porte s'ouvre vers les petites valeurs, sauf avec `flip`.
+- Un appareil ou une pièce supprimés de Breezone quittent aussi le plan (la pièce y reste, sans lien).
+- Un étage peut avoir un `model` : l'`id` d'un modèle envoyé, montré à la place des murs dessinés. Le fichier est en
+  mètres, Y vers le haut, le sol de l'étage à 0, avec trois groupes : `shell` (murs et sols), `furniture` et `roof`. Les
+  autres formats (KMZ, DAE, OBJ, FBX, 3DS, STL, 3MF, USDZ) sont lus et convertis par le web avant l'envoi.
+- Un modèle qui n'est plus dans le plan est effacé au premier enregistrement fait plus d'un jour après.
+- Un étage peut avoir une `image` : `{id, x, y, w, d, rot, flip?}`, l'image du plan que ses pièces suivent, montrée
+  seulement pendant le dessin. `x`, `y` : son milieu ; `w`, `d` : sa taille en mètres avant d'être tournée de `rot`
+  degrés ; `flip` : retournée de gauche à droite, avant de tourner. Le web en tire un JPEG, depuis une image ou un PDF.
+- Le plan fait partie de la sauvegarde, pas les modèles 3D ni les images : sans son fichier, un modèle laisse la place
+  aux murs dessinés, et une image ne s'affiche plus.
+
 ## Routines (scènes, exécutées par Breezone)
 
 Lancées à la demande seulement ; les programmations à heure fixe sont celles d'Airzone (voir

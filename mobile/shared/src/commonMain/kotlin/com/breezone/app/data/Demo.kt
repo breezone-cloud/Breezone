@@ -290,6 +290,7 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
                 val mine = dashboards[key]
                 ok(DashboardView.serializer(), DashboardView(mine, if (mine != null) "mine" else "generated"))
             }
+            parts.size == 4 && parts[1] == "installations" && parts[3] == "menu" -> ok(InstallationMenu.serializer(), InstallationMenu())
             parts.size == 4 && parts[1] == "installations" && parts[3] == "trends" -> {
                 val inst = installations?.firstOrNull { it.id == parts[2].toLongOrNull() }
                     ?: return@withLock json("""{"error":"installation not found"}""", HttpStatusCode.NotFound)

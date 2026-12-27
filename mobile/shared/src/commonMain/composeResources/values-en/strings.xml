@@ -797,6 +797,8 @@
     <string name="home_arrange">Arrange</string>
     <string name="home_arrange_hint">Move, resize or remove the cards, then confirm. This view is yours, on the phone only.</string>
     <string name="home_done">Done</string>
+    <string name="board_arrange_hint">Move, resize or remove the cards, then confirm. This dashboard is the same on the web.</string>
+    <string name="board_empty">This dashboard is empty.</string>
     <string name="home_add_card">Add a card</string>
     <string name="home_move_up">Move up</string>
     <string name="home_move_down">Move down</string>

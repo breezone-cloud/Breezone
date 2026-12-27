@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.breezone.app.data.CurrentInstallation
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Installation
 import com.breezone.app.data.devicesOf
@@ -55,20 +56,22 @@ enum class AppPage(
     val icon: ImageVector,
     /** Its page in `PAGE_TRAITS` (`contracts/ui.json`): shown once a device has one of its traits. */
     val pageId: String? = null,
+    /** How the menu of the installation names it, when it can be hidden. */
+    val menuId: String? = pageId,
     /** Whether the installation has this page otherwise (the home and the settings always). */
     val shown: (PageContext) -> Boolean = { false },
 ) {
     Home(Res.string.house_title, FzIcons.House, shown = { true }),
-    Climate(Res.string.house_climate, FzIcons.Thermometer, "climate", { it.installation?.airzone == true }),
-    Energy(Res.string.house_energy, FzIcons.Zap, shown = { it.devices.modules.any { d -> d.role != null } || it.devices.linkyGrid }),
+    Climate(Res.string.house_climate, FzIcons.Thermometer, "climate", shown = { it.installation?.airzone == true }),
+    Energy(Res.string.house_energy, FzIcons.Zap, menuId = "energy", shown = { it.devices.modules.any { d -> d.role != null } || it.devices.linkyGrid }),
     Solar(Res.string.house_solar, FzIcons.SolarPanel, "solar"),
     Charging(Res.string.house_charging, FzIcons.PlugZap, "charging"),
-    Lights(Res.string.house_lights, FzIcons.Lightbulb, "lights", { it.devices.modules.any { d -> d.isLampPlug } }),
+    Lights(Res.string.house_lights, FzIcons.Lightbulb, "lights", shown = { it.devices.modules.any { d -> d.isLampPlug } }),
     Shutters(Res.string.house_shutters, FzIcons.Blinds, "shutters"),
-    Plugs(Res.string.kind_switches, FzIcons.Power, shown = { ctx -> ctx.devices.modules.any { isPlugsDevice(it) } }),
+    Plugs(Res.string.kind_switches, FzIcons.Power, menuId = "plugs", shown = { ctx -> ctx.devices.modules.any { isPlugsDevice(it) } }),
     Ventilation(Res.string.house_ventilation, FzIcons.Fan, "ventilation"),
     Cameras(Res.string.house_cameras, FzIcons.Cctv, "cameras"),
-    Routines(Res.string.installation_tab_routines, FzIcons.Sparkles, shown = { it.installation != null }),
+    Routines(Res.string.installation_tab_routines, FzIcons.Sparkles, menuId = "routines", shown = { it.installation != null }),
     Schedules(Res.string.installation_tab_schedules, FzIcons.CalendarClock, shown = { it.installation != null }),
     Settings(Res.string.tab_settings, FzIcons.Settings, shown = { true }),
     ;
@@ -76,6 +79,26 @@ enum class AppPage(
     companion object {
         fun of(ctx: PageContext) = entries.filter { page -> page.shown(ctx) || page.pageId?.let(ctx::gives) == true }
     }
+}
+
+/** The pages the menu of the installation hides: still reached from their devices, not offered. */
+@Composable
+fun hiddenPages(serverId: String, installationId: Long?): Set<AppPage> {
+    val menus by koinInject<Hub>().menus.collectAsState()
+    val menu = installationId?.let { menus[CurrentInstallation(serverId, it)] } ?: return emptySet()
+    return AppPage.entries.filter { menu.hides(it.menuId) }.toSet()
+}
+
+/** The icon of a dashboard added to the menu (the web has the same). */
+fun boardIcon(name: String): ImageVector = when (name) {
+    "moon" -> FzIcons.Moon
+    "sun" -> FzIcons.Sun
+    "tv" -> FzIcons.Tv
+    "heart" -> FzIcons.Heart
+    "star" -> FzIcons.Star
+    "baby" -> FzIcons.Baby
+    "tree" -> FzIcons.TreePine
+    else -> FzIcons.LayoutDashboard
 }
 
 /** Whether a device of a module has a trait of the page, whatever its version. */

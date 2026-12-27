@@ -17,7 +17,7 @@ export function serverSettingsApply(
 }
 
 /** The parts of the tab of the home; the old links to their own tabs lead there. */
-export const HOME_PARTS = ["general", "rooms", "electricity"] as const
+export const HOME_PARTS = ["general", "menu", "rooms", "electricity"] as const
 
 /**
  * The tabs of the settings: those of this server only when they apply to the installation chosen

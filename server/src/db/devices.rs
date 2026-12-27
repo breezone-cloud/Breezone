@@ -37,7 +37,11 @@ pub async fn set_room_icon(db: &Db, id: i64, icon: Option<&str>) -> sqlx::Result
 
 /// The devices of the room stay, without a room.
 pub async fn delete_room(db: &Db, id: i64) -> sqlx::Result<bool> {
-    Ok(sqlx::query("DELETE FROM rooms WHERE id = ?").bind(id).execute(db).await?.rows_affected() > 0)
+    let deleted = sqlx::query("DELETE FROM rooms WHERE id = ?").bind(id).execute(db).await?.rows_affected() > 0;
+    if deleted {
+        super::drop_plan_room(db, id).await?;
+    }
+    Ok(deleted)
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -192,6 +196,7 @@ pub async fn delete_source(db: &Db, id: i64) -> sqlx::Result<bool> {
     let deleted = sqlx::query("DELETE FROM sources WHERE id = ?").bind(id).execute(db).await?.rows_affected() > 0;
     if deleted {
         super::drop_device_blocks(db, &devices).await?;
+        super::drop_placed_devices(db, &devices).await?;
     }
     Ok(deleted)
 }
@@ -242,5 +247,6 @@ pub async fn delete_source_devices(db: &Db, source_id: i64, references: &[String
         n += sqlx::query("DELETE FROM devices WHERE source_id = ? AND source_ref = ?").bind(source_id).bind(&source_ref).execute(db).await?.rows_affected();
     }
     super::drop_device_blocks(db, &gone).await?;
+    super::drop_placed_devices(db, &gone).await?;
     Ok(n)
 }

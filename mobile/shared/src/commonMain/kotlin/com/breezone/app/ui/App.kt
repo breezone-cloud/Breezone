@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import com.breezone.app.ui.screens.LocalBarPage
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import com.breezone.app.resources.demo_label
@@ -73,6 +74,7 @@ import com.breezone.app.data.CameraState
 import com.breezone.app.data.CurrentInstallation
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.Hub
+import com.breezone.app.data.InstallationMenu
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.first
@@ -101,7 +103,9 @@ import com.breezone.app.ui.home.RoomScreen
 import com.breezone.app.ui.home.page
 import com.breezone.app.ui.home.HomeBoard
 import com.breezone.app.ui.home.HomeNav
+import com.breezone.app.ui.home.PageBoard
 import com.breezone.app.ui.home.PageContext
+import com.breezone.app.ui.home.boardIcon
 import com.breezone.app.ui.home.deviceKind
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.AddServerScreen
@@ -163,6 +167,8 @@ import org.koin.compose.koinInject
 @Serializable data class CamerasRoute(val serverId: String)
 @Serializable data class CameraLiveRoute(val serverId: String, val deviceId: Long)
 @Serializable data class ModulePageRoute(val serverId: String, val installationId: Long, val module: String, val page: String)
+/** A dashboard added to the menu of the installation. */
+@Serializable data class BoardRoute(val serverId: String, val installationId: Long, val board: String)
 @Serializable data class DeviceRoute(val serverId: String, val deviceId: Long)
 @Serializable data class RoomRoute(val serverId: String, val installationId: Long, val roomId: Long)
 @Serializable data class HeaterRoomRoute(val serverId: String, val key: String)
@@ -223,9 +229,11 @@ fun App() {
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(Unit) { hub.messages.collect { snackbar.showSnackbar(it) } }
         val phoneHome = koinInject<PhoneHome>()
+        val resumed = rememberCoroutineScope()
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
             hub.refresh()
             phoneHome.checkSoon()
+            resumed.launch { hub.current.value?.let { hub.refreshMenu(it) } }
         }
         // Created here: it tells the servers of a new token or of a server that left.
         koinInject<Push>()
@@ -240,21 +248,31 @@ fun App() {
             // Computed once per installation: the saved servers are loaded synchronously by the Hub.
             val start: Any = remember { startRoute(servers, current, onboarding.welcomed.value) }
 
+            val menus by hub.menus.collectAsState()
+            LaunchedEffect(current) {
+                while (current?.let { hub.refreshMenu(it) } == false) delay(15_000)
+            }
+
             // The pages of the installation shown; without one, its list and the settings.
             val items = current?.let { c ->
                 val inst = servers.installation(c.serverId, c.installationId)
                 val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
                 // The schedules are opened from the settings.
                 val pages = AppPage.of(ctx).filter { it != AppPage.Schedules }
-                // The pages of the modules go before the routines, else before the settings.
-                val at = pages.indexOf(AppPage.Routines).takeIf { it >= 0 } ?: (pages.size - 1)
-                val fromModules = ctx.devices.pages.map { p ->
-                    BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
-                }
-                val bar = pages.map { BarItem(it.route(c), it.label, it.icon) }
-                bar.take(at) + fromModules + bar.drop(at)
+                val item = { p: AppPage -> BarItem(p.route(c), p.label, p.icon) }
+                // The home and the settings stay whatever the menu hides: the app starts from them.
+                val sections = pages.filter { it.menuId != null && it != AppPage.Routines }.map { it.menuId!! to item(it) } +
+                    ctx.devices.pages.map { p ->
+                        "module:${p.module}/${p.id}" to BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
+                    }
+                val menu = menus[c] ?: InstallationMenu()
+                val arranged = menu.arrange(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
+                val routines = pages.filter { it == AppPage.Routines && !menu.hides(it.menuId) }
+                listOf(item(AppPage.Home)) + arranged + (routines + AppPage.Settings).map(item)
             } ?: listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon))
-            val onRoot = items.any { destination?.hasRoute(it.route::class) == true } && !(current != null && destination?.hasRoute<HomeRoute>() == true)
+            // A page the menu hides, opened from a device, keeps the bar: there is no other way out of it.
+            val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } }.orEmpty()
+            val onRoot = roots.any { destination?.hasRoute(it) == true } && !(current != null && destination?.hasRoute<HomeRoute>() == true)
 
             LaunchedEffect(nav) {
                 ConnectLinks.pending.filterNotNull().collect { link ->
@@ -407,6 +425,11 @@ fun App() {
                         val r = entry.toRoute<ModulePageRoute>()
                         ModulePageScreen(r.serverId, r.installationId, r.module, r.page, homeNav(r.serverId))
                     }
+                    composable<BoardRoute> { entry ->
+                        val r = entry.toRoute<BoardRoute>()
+                        val name = menus[CurrentInstallation(r.serverId, r.installationId)]?.items?.firstOrNull { it.id == r.board }?.board?.name
+                        PageBoard(r.serverId, r.installationId, r.board, name.orEmpty(), null, onBack = null, nav = homeNav(r.serverId), generated = { emptyList() }, own = true)
+                    }
                     composable<VentilationRoute> { entry ->
                         val r = entry.toRoute<VentilationRoute>()
                         VentilationScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
@@ -525,7 +548,8 @@ internal fun switchTo(nav: NavHostController, route: Any) {
     nav.navigate(route) {
         if (home) popUpTo<HouseRoute> { saveState = true } else popUpTo<HomeRoute> { saveState = true }
         launchSingleTop = true
-        restoreState = true
+        // The state is kept by route, not by its arguments: another dashboard would come back instead.
+        restoreState = route !is BoardRoute
     }
 }
 
@@ -551,6 +575,8 @@ private fun PageBar(nav: NavHostController, destination: NavDestination?, items:
                 val selected = when (val route = item.route) {
                     is ModulePageRoute -> destination?.hasRoute<ModulePageRoute>() == true &&
                         runCatching { nav.currentBackStackEntry?.toRoute<ModulePageRoute>() }.getOrNull() == route
+                    is BoardRoute -> destination?.hasRoute<BoardRoute>() == true &&
+                        runCatching { nav.currentBackStackEntry?.toRoute<BoardRoute>() }.getOrNull() == route
                     else -> destination?.hasRoute(route::class) == true
                 }
                 val color = if (selected) MaterialTheme.colorScheme.primary else Fz.colors.muted
