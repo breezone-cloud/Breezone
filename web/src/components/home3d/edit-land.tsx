@@ -13,9 +13,6 @@ import {
   buildingCentre,
   facing,
   newBuilding,
-  openingHolds,
-  rectangle,
-  round,
   spills,
   stand,
   tidy,
@@ -23,6 +20,7 @@ import {
   type PlanBuilding,
 } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
+import { resized } from "@/lib/model-walls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/confirm"
@@ -60,24 +58,6 @@ function plainSize(b: PlanBuilding) {
     poly.every(([x, y]) => (x === x0 || x === x1) && (y === y0 || y === y1))
     ? { w: x1 - x0, d: y1 - y0 }
     : null
-}
-
-/** The building with its only room of this size: its doors follow the walls. */
-function resized(b: PlanBuilding, w: number, d: number): PlanBuilding {
-  const box = buildingBox(b)
-  const [l] = b.levels
-  const [x1, y1] = [round(box.x0 + w), round(box.y0 + d)]
-  const rooms = [{ ...l.rooms[0], poly: rectangle(box.x0, box.y0, x1, y1) }]
-  const openings = l.openings
-    .map((o) =>
-      o.axis === "x" && o.at === box.y1
-        ? { ...o, at: y1 }
-        : o.axis === "y" && o.at === box.x1
-          ? { ...o, at: x1 }
-          : o
-    )
-    .filter((o) => openingHolds(rooms, o))
-  return stand({ ...b, levels: [{ ...l, rooms, openings }] }, buildingCentre(b))
 }
 
 export function EditLand() {
@@ -146,7 +126,7 @@ export function EditLand() {
                 key={k}
                 scene={scene}
                 name={`site:${k}`}
-                className="text-xs font-medium text-[#26335c]"
+                className="text-xs font-medium text-foreground"
               >
                 {t("{n} m", { n: number(site[k], 1) })}
               </Tag>

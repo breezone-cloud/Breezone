@@ -16,6 +16,17 @@ describe("the menu of an installation", () => {
     expect(ids(wholeMenu([], known))).toEqual(known)
   })
 
+  it("hides the 3D home until it is turned on", () => {
+    const shown = (list: MenuItem[]) => ids(list.filter((x) => !x.hidden))
+    expect(shown(wholeMenu([], known))).toEqual([
+      "overview",
+      "climate",
+      "lights",
+    ])
+    expect(shown(wholeMenu([item("lights")], known))).not.toContain("home_3d")
+    expect(shown(wholeMenu([item("home_3d")], known))).toContain("home_3d")
+  })
+
   it("keeps a dashboard just added after the sections", () => {
     expect(ids(wholeMenu([board], known))).toEqual([...known, "board_1"])
   })

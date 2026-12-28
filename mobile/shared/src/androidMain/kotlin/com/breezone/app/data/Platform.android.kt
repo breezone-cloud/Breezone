@@ -88,3 +88,5 @@ actual fun logError(what: String, error: Throwable) {
 
 actual fun cacheDirectory(): String? =
     runCatching { org.koin.core.context.GlobalContext.get().get<Context>().cacheDir.absolutePath }.getOrNull()
+
+actual val shadowsWork = true

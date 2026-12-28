@@ -131,6 +131,8 @@ kotlin {
             // Covers of the music on the ambience page.
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // The home in 3D.
+            implementation(libs.filament.compose)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

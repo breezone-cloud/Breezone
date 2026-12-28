@@ -133,7 +133,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** Where a card leads: a page of the bar, a device's own screen, a zone. */
-class HomeNav(
+data class HomeNav(
     val openPage: (AppPage) -> Unit,
     val openDevice: (DeviceView) -> Unit,
     val openZone: (Zone) -> Unit,
@@ -611,7 +611,7 @@ private fun GroupBlock(b: DashboardBlock, ctx: HomeContext) {
 
 /** A device alone: a zone as on the climate page, anything else on its line. */
 @Composable
-private fun DeviceBlock(id: Long?, ctx: HomeContext) {
+internal fun DeviceBlock(id: Long?, ctx: HomeContext) {
     val d = ctx.devices.firstOrNull { it.id == id }
     if (d == null) {
         SectionCard { Muted(stringResource(Res.string.block_device_gone)) }

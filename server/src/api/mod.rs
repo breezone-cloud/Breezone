@@ -298,6 +298,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/home/images", post(home_models::upload_image).layer(axum::extract::DefaultBodyLimit::disable()))
         .route("/api/home/images/{id}", get(home_models::get_image))
         .route("/api/home/plan", get(home_plan::get).put(home_plan::save).delete(home_plan::delete))
+        .route("/api/home/scene", put(home_plan::set_scene))
         .route("/api/home/plan/proposal", get(home_plan::proposal).post(home_plan::propose))
         .route("/api/home/plan/proposal/{id}", axum::routing::delete(home_plan::refuse))
         .route("/api/rooms", get(home::list_rooms).post(home::create_room))

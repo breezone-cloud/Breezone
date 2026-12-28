@@ -24,6 +24,7 @@ import {
   type PlanLevel,
 } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
+import { withoutPieces } from "@/lib/import-plan"
 import { withFloorAt } from "@/lib/plan-image"
 import { cn } from "@/lib/utils"
 import { Confirm } from "@/components/confirm"
@@ -203,7 +204,13 @@ export function EditFloors() {
                 size="icon"
                 aria-label={t("Retirer le modèle 3D")}
                 title={t("Retirer le modèle 3D")}
-                onClick={() => set({ model: undefined })}
+                onClick={() =>
+                  set({
+                    model: undefined,
+                    built: undefined,
+                    items: withoutPieces(level.items),
+                  })
+                }
               >
                 <Trash2 />
               </Button>

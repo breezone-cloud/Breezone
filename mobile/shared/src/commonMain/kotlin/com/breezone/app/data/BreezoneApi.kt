@@ -254,6 +254,15 @@ class BreezoneApi(
         return response.bodyAsBytes()
     }
 
+    /** The plan of the home, for its 3D view. */
+    suspend fun homePlan(): HomePlanView = call(HttpMethod.Get, "/api/home/plan")
+
+    suspend fun homeModel(id: String): ByteArray {
+        val response = send(HttpMethod.Get, "/api/home/models/${id.encodeURLPathPart()}", null)
+        if (!response.status.isSuccess()) throw ApiException(response.status.value, errorMessage(response.bodyAsText(), response.status))
+        return response.bodyAsBytes()
+    }
+
     /** Opens (or joins) the live view of a camera, once its first seconds are there. */
     suspend fun openLive(deviceId: Long): LiveOpened = call(HttpMethod.Post, "/api/devices/$deviceId/live")
 

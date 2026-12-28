@@ -24,6 +24,19 @@ pub(super) struct PlanView {
     pub revision: i64,
     /// This user may change it.
     pub can_edit: bool,
+    /// The home in one 3D file, once the web has made it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scene: Option<Scene>,
+}
+
+/// The home in one file, that the mobile app draws. It says neither the names nor the devices: whoever
+/// reads the plan reads it.
+#[derive(Serialize, Deserialize)]
+pub(super) struct Scene {
+    /// A model of `/api/home/models`.
+    pub model: String,
+    /// What it shows, told by the web: it makes the file again when the plan gives another key.
+    pub key: String,
 }
 
 #[derive(Deserialize)]
@@ -48,8 +61,15 @@ async fn view_of(state: &AppState, access: &Access) -> ApiResult<PlanView> {
     if let Some(plan) = plan.as_mut().filter(|_| !access.is_admin()) {
         let seen: HashSet<i64> = devices::for_user(devices::list(state).await?, access).into_iter().map(|d| d.id).collect();
         plan.devices.retain(|p| seen.contains(&p.device_id));
+        for i in plan.items_mut() {
+            i.device_id = i.device_id.filter(|d| seen.contains(d));
+        }
     }
-    Ok(PlanView { plan, unreadable, revision, can_edit: access.is_admin() })
+    let scene = match db::home_scene(&state.db).await? {
+        Some((model, key)) if plan.is_some() && home_models::kept(state, &model).await => Some(Scene { model, key }),
+        _ => None,
+    };
+    Ok(PlanView { plan, unreadable, revision, can_edit: access.is_admin(), scene })
 }
 
 pub(super) async fn get(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<PlanView>> {
@@ -78,11 +98,31 @@ pub(super) async fn save(State(state): State<AppState>, AdminUser(user): AdminUs
     if let Some(id) = input.proposal {
         db::delete_home_proposal(&state.db, id).await?;
     }
-    let proposed = db::home_proposal(&state.db).await?.and_then(|p| read(&p.plan));
-    let shown: Vec<&Plan> = std::iter::once(&plan).chain(&proposed).collect();
-    home_models::sweep(&state, &shown, before.flatten().as_ref()).await;
+    sweep(&state, Some(&plan), before.flatten().as_ref()).await?;
     let access = Access::of(&state.db, &user).await?;
     Ok(Json(view_of(&state, &access).await?))
+}
+
+async fn sweep(state: &AppState, plan: Option<&Plan>, before: Option<&Plan>) -> ApiResult<()> {
+    let proposed = db::home_proposal(&state.db).await?.and_then(|p| read(&p.plan));
+    let scene = db::home_scene(&state.db).await?.map(|(model, _)| model);
+    let shown: Vec<&Plan> = plan.into_iter().chain(&proposed).collect();
+    home_models::sweep(state, &shown, scene, before).await;
+    Ok(())
+}
+
+pub(super) async fn set_scene(State(state): State<AppState>, _admin: AdminUser, Json(scene): Json<Scene>) -> ApiResult<StatusCode> {
+    if scene.key.is_empty() || scene.key.len() > 80 || !home_models::kept(&state, &scene.model).await {
+        return Err(ApiError::bad_request("scene: unknown model or wrong key"));
+    }
+    if !db::set_home_scene(&state.db, &scene.model, &scene.key).await? {
+        return Err(ApiError::not_found("no plan"));
+    }
+    // The one before goes.
+    if let Some(plan) = db::home_plan(&state.db).await?.and_then(|(stored, _)| read(&stored)) {
+        sweep(&state, Some(&plan), None).await?;
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) async fn delete(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<StatusCode> {
@@ -152,7 +192,7 @@ pub(super) async fn propose(State(state): State<AppState>, _admin: AdminUser, Js
     let notes = home_plan::validate_notes(input.notes, &plan)?;
     // An assistant may make up an id.
     let devices: HashSet<i64> = devices::list(&state).await?.into_iter().map(|d| d.id).collect();
-    let wrong: Vec<i64> = plan.devices.iter().map(|p| p.device_id).filter(|d| !devices.contains(d)).collect();
+    let wrong: Vec<i64> = plan.devices.iter().map(|p| p.device_id).chain(plan.items().filter_map(|i| i.device_id)).filter(|d| !devices.contains(d)).collect();
     if !wrong.is_empty() {
         return Err(unknown("device_id", &wrong, "/api/devices"));
     }

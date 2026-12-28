@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,7 +87,7 @@ internal val ENERGY_BLOCKS = setOf(BlockTypes.ENERGY, BlockTypes.ENERGY_FLOW, Bl
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallations: () -> Unit) {
+fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallations: () -> Unit, onReauth: () -> Unit) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
     val all by hub.devices.collectAsState()
@@ -239,7 +240,14 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
             ) {
                 if (inst == null) {
                     item(key = "missing", contentType = "note") {
-                        Muted(server?.error?.takeIf { !server.loaded } ?: stringResource(Res.string.installation_not_found))
+                        if (server?.authRequired == true) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Muted(stringResource(if (server.signedOut) Res.string.settings_signed_out else Res.string.settings_session_expired))
+                                Button(onClick = onReauth) { Text(stringResource(Res.string.settings_reconnect)) }
+                            }
+                        } else {
+                            Muted(server?.error?.takeIf { !server.loaded } ?: stringResource(Res.string.installation_not_found))
+                        }
                     }
                 } else if (editing) {
                     item(key = "hint", contentType = "note") { Muted(stringResource(Res.string.home_arrange_hint)) }

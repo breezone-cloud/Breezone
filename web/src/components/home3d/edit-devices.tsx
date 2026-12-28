@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { GripVertical } from "lucide-react"
+import { toast } from "sonner"
 import type { DeviceView } from "@/lib/api"
 import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
 import { number } from "@/lib/format"
@@ -7,6 +8,7 @@ import {
   freeSpot,
   inside,
   levelOf,
+  linkedItems,
   openingMiddle,
   round,
   type PlacedDevice,
@@ -66,7 +68,11 @@ export function EditDevices() {
   const on = land || !level ? undefined : level.id
   const known = (id: number) => devices.find((d) => d.id === id)
   const placed = new Set(plan.devices.map((p) => p.device_id))
-  const left = devices.filter((d) => !placed.has(d.id))
+  /** Already seen on a piece of furniture: placing them too is a choice. */
+  const linked = new Set(linkedItems(plan).map((i) => i.device_id))
+  const left = devices
+    .filter((d) => !placed.has(d.id))
+    .sort((a, b) => Number(linked.has(a.id)) - Number(linked.has(b.id)))
   const here = plan.devices.flatMap((p) => {
     const d = p.level === on ? known(p.device_id) : undefined
     return d ? [{ p, d }] : []
@@ -126,6 +132,12 @@ export function EditDevices() {
     }
     return freeSpot(r.poly, taken)
   }
+  const nowhere = () =>
+    toast.error(
+      on
+        ? t("Déposez-le dans la maison, ou choisissez « Terrain ».")
+        : t("Déposez-le sur le terrain.")
+    )
   /** Without a place chosen: its room in the plan, else the largest of this floor. */
   const press = (d: DeviceView) => {
     let own: { r: PlanRoom; level: PlanLevel } | undefined
@@ -142,6 +154,7 @@ export function EditDevices() {
     const main = on && mainRoom(plan, on)
     if (main) place(d, spotIn(d, main, level!), on)
     else if (!on) place(d, [plan.site.w / 2, plan.site.d - 2], undefined)
+    else nowhere()
   }
 
   const icon = (d: DeviceView) => (
@@ -271,8 +284,10 @@ export function EditDevices() {
             }
             onPress={() => press(d)}
             onDrop={(x, y) => {
-              const spot = scene?.spotAt(x, y)
+              if (!scene?.covers(x, y)) return
+              const spot = scene.spotAt(x, y, true)
               if (spot) place(d, [spot.x, spot.y], spot.level)
+              else nowhere()
             }}
             className="flex shrink-0 cursor-grab items-center gap-3 rounded-2xl border px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -284,8 +299,10 @@ export function EditDevices() {
                 {d.name}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {rooms?.find((r) => r.id === d.room_id)?.name ??
-                  t("Sans pièce")}
+                {linked.has(d.id)
+                  ? t("Associé à un meuble")
+                  : (rooms?.find((r) => r.id === d.room_id)?.name ??
+                    t("Sans pièce"))}
               </span>
             </span>
             <GripVertical
@@ -339,7 +356,7 @@ export function EditDevices() {
                   key={r.id}
                   scene={scene}
                   name={`room:${r.id}`}
-                  className="text-xs font-medium text-[#26335c]"
+                  className="text-xs font-medium text-foreground"
                 >
                   {roomName(r)}
                 </Tag>

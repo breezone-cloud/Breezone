@@ -14,6 +14,7 @@ import {
   middle,
   moveOpenings,
   moveWall,
+  nearestInside,
   newBuilding,
   newLevel,
   normalize,
@@ -292,6 +293,15 @@ describe("as they are built", () => {
     expect(againstWall(level, [5.8, 2])).toEqual({ x: 5.92, y: 2, rot: 90 })
     expect(againstWall(level, [3, 0.4])).toEqual({ x: 3, y: 0.13, rot: 0 })
     expect(againstWall(level, [3, 2.5])).toBeNull()
+  })
+
+  it("what is let go on a wall goes in the nearest room", () => {
+    const level = newLevel("RDC", flat())
+    expect(nearestInside(level, [-0.4, 2])).toEqual([0.15, 2])
+    expect(nearestInside(level, [3, -0.6])).toEqual([3, 0.15])
+    const corner = nearestInside(level, [-0.3, -0.3])!
+    expect(level.rooms.some((r) => inside(r.poly, corner))).toBe(true)
+    expect(nearestInside(level, [-3, 2])).toBeNull()
   })
 
   it("a terrace has rails, not along the house", () => {

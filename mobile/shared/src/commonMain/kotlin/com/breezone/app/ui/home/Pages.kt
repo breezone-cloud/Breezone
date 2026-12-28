@@ -8,11 +8,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.breezone.app.data.CurrentInstallation
 import com.breezone.app.data.Hub
+import com.breezone.app.data.InstallationMenu
 import com.breezone.app.data.Installation
 import com.breezone.app.data.devicesOf
 import com.breezone.app.data.ServerDevices
 import com.breezone.app.data.PAGE_TRAITS
 import com.breezone.app.resources.Res
+import com.breezone.app.resources.home3d_title
 import com.breezone.app.resources.house_cameras
 import com.breezone.app.resources.house_charging
 import com.breezone.app.resources.house_climate
@@ -62,6 +64,7 @@ enum class AppPage(
     val shown: (PageContext) -> Boolean = { false },
 ) {
     Home(Res.string.house_title, FzIcons.House, shown = { true }),
+    Home3d(Res.string.home3d_title, FzIcons.Rotate3d, menuId = "home_3d", shown = { it.devices.home != null }),
     Climate(Res.string.house_climate, FzIcons.Thermometer, "climate", shown = { it.installation?.airzone == true }),
     Energy(Res.string.house_energy, FzIcons.Zap, menuId = "energy", shown = { it.devices.modules.any { d -> d.role != null } || it.devices.linkyGrid }),
     Solar(Res.string.house_solar, FzIcons.SolarPanel, "solar"),
@@ -72,7 +75,7 @@ enum class AppPage(
     Ventilation(Res.string.house_ventilation, FzIcons.Fan, "ventilation"),
     Cameras(Res.string.house_cameras, FzIcons.Cctv, "cameras"),
     Routines(Res.string.installation_tab_routines, FzIcons.Sparkles, menuId = "routines", shown = { it.installation != null }),
-    Schedules(Res.string.installation_tab_schedules, FzIcons.CalendarClock, shown = { it.installation != null }),
+    Schedules(Res.string.installation_tab_schedules, FzIcons.CalendarClock, menuId = "schedules", shown = { it.installation != null }),
     Settings(Res.string.tab_settings, FzIcons.Settings, shown = { true }),
     ;
 
@@ -85,7 +88,7 @@ enum class AppPage(
 @Composable
 fun hiddenPages(serverId: String, installationId: Long?): Set<AppPage> {
     val menus by koinInject<Hub>().menus.collectAsState()
-    val menu = installationId?.let { menus[CurrentInstallation(serverId, it)] } ?: return emptySet()
+    val menu = installationId?.let { menus[CurrentInstallation(serverId, it)] } ?: InstallationMenu()
     return AppPage.entries.filter { menu.hides(it.menuId) }.toSet()
 }
 

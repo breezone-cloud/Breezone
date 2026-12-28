@@ -6,7 +6,9 @@ import {
   inside,
   levelBox,
   levelOf,
+  nearestInside,
   nearestOpening,
+  openingHeights,
   openingMiddle,
   round,
   roomAt,
@@ -19,7 +21,7 @@ import {
   type Point,
 } from "@/lib/home-plan"
 import { CUT, House, type LevelRecord, type RoomRecord } from "./house"
-import type { LiveLook } from "./looks"
+import { CHARGE, type LiveLook } from "./looks"
 import {
   buildDevice,
   showState,
@@ -81,7 +83,8 @@ type DeviceRecord = {
 
 type Held =
   | { kind: "building"; b: PlanBuilding; dx: number; dy: number; spin: boolean }
-  | { kind: "item"; item: PlanItem; dx: number; dy: number }
+  /** `h`: the height it was taken by. */
+  | { kind: "item"; item: PlanItem; dx: number; dy: number; h: number }
   | { kind: "device"; placed: PlacedDevice }
   | { kind: "models"; from: Point; by: Point }
 
@@ -130,6 +133,7 @@ export class HomeScene {
   private plan: HomePlan | null = null
   private o: SceneOptions = { view: "site", night: false, openings: true }
   private lamps: LitLamp[] = []
+  private live: ReadonlyMap<number, LiveLook> = new Map()
   private mark: THREE.Object3D | null = null
   private knob: THREE.Mesh | null = null
   private held: Held | null = null
@@ -233,6 +237,7 @@ export class HomeScene {
     const old = this.o
     this.plan = plan
     this.o = options
+    this.live = live
     const land = this.house.setSite(plan.site)
     const built = this.house.setBuildings(plan.buildings)
     const placed = this.setDevices(plan.devices, live, built, land)
@@ -248,7 +253,7 @@ export class HomeScene {
   // ---------- The labels, drawn by the page ----------
 
   /** The element of a label, kept over what it names: `room:<id>`, `building:<id>`, `device:<id>`,
-   * `site:w`, `site:d`, and `north`, which turns. */
+   * `item:<id>`, `site:w`, `site:d`, and `north`, which turns. */
   tag(key: string, el: HTMLElement | null) {
     if (el) this.tags.set(key, el)
     else this.tags.delete(key)
@@ -277,6 +282,13 @@ export class HomeScene {
       const at = d?.model.o.getWorldPosition(new THREE.Vector3())
       if (at) at.y += d!.live.look === "shutter" ? 1.2 : 0.3
       return at ?? null
+    }
+    if (kind === "item") {
+      const o = this.house.items.get(id)?.o
+      if (!o) return null
+      const box = this.house.boundsOf(o)
+      const at = box.getCenter(new THREE.Vector3())
+      return at.setY(box.max.y + 0.25)
     }
     const land = this.house.land
     const site = this.plan?.site
@@ -356,13 +368,14 @@ export class HomeScene {
       const o = nearestOpening(inLevel, [placed.x, placed.y])
       if (o) {
         const [x, y] = openingMiddle(o)
-        at.set(x, 0, y)
+        const off = o.off ?? 0
+        at.set(o.axis === "x" ? x : x + off, 0, o.axis === "x" ? y + off : y)
         rot = o.axis === "x" ? 0 : 90
-        const bottom = o.kind === "window" && !o.full ? 0.9 : 0
-        frame = { w: o.w, bottom, top: o.kind === "window" ? 2.15 : 2.1 }
+        const [bottom, top] = openingHeights(o)
+        frame = { w: o.w, bottom, top }
       } else at.y = 0
     }
-    if (!room || room.out) at.y -= 0.17
+    if (!inLevel || room?.out) at.y -= 0.17
     const ceiling = inLevel?.h ?? 2.5
     const model = buildDevice(this.paint, live.look, ceiling - placed.h, frame)
     model.o.position.copy(at)
@@ -408,6 +421,20 @@ export class HomeScene {
       if (own) own.push(lamp)
       else lit.set(d.room, [lamp])
     }
+    const linked = [...this.house.items.values()].flatMap((r) => {
+      const live = this.live.get(r.item.device_id ?? -1)
+      return live ? [{ r, live }] : []
+    })
+    for (const { r, live } of linked) {
+      if (live.family !== "light" || !live.on) continue
+      const lamp = this.house.lampOf(r, live)
+      this.lamps.push({ g: r.g, ...lamp })
+      const room = this.house.rooms.get(r.roomId)
+      if (!room) continue
+      const own = lit.get(room)
+      if (own) own.push(lamp)
+      else lit.set(room, [lamp])
+    }
     const night = this.o.night
     for (const r of this.house.rooms.values()) {
       const own = (lit.get(r) ?? []).slice(0, LAMPS)
@@ -429,6 +456,11 @@ export class HomeScene {
             ? 0.2
             : 0.05
       }
+    }
+    for (const r of this.house.items.values()) {
+      const live = this.live.get(r.item.device_id ?? -1)
+      this.house.showLight(r, live)
+      this.house.showCharge(r, live && CHARGE[live.charge ?? ""])
     }
   }
 
@@ -782,7 +814,10 @@ export class HomeScene {
     const r = this.house.items.get(String(this.o.selected))
     if (!r) return
     const g = new THREE.Group()
-    const corners = this.house.footprint(r.item)
+    const corners = this.house.footprint(
+      r.item,
+      this.house.levels.get(r.levelId ?? "")?.level?.model
+    )
     const m = new THREE.MeshBasicMaterial({
       color: ACCENT,
       depthTest: false,
@@ -858,12 +893,64 @@ export class HomeScene {
     return [p.x, p.z]
   }
 
-  /** The place on the floor (or the land) seen under a point of the screen. */
-  spotAt(x: number, y: number): Spot | null {
+  /** Whether a point of the screen is on the view. */
+  covers(x: number, y: number) {
     const r = this.r.domElement.getBoundingClientRect()
-    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+  }
+
+  /** The place on the floor (or the land) seen under a point of the screen. `between`: also where
+   * the floor has no room. */
+  spotAt(x: number, y: number, between = false): Spot | null {
     this.point(x, y)
-    return this.spot()
+    return this.spot() ?? this.wallSpot(between)
+  }
+
+  /** Aimed at a wall, the pointer meets the ground behind it: the room is on this side. */
+  private wallSpot(between: boolean): Spot | null {
+    const { view } = this.o
+    const l = this.house.levels.get(view)
+    if (!l?.level) return null
+    const { level } = l
+    const p = this.meet(l.g, 0)
+    // A part of an imported floor that was not found to be a room.
+    if (between && p && !nearestInside(level, p, 0.3) && this.onFloor(l, p))
+      return { level: view, x: p[0], y: p[1] }
+    const high = level.model ? Math.min(CUT, level.h) : level.h
+    for (let h = 0.15; h <= high; h += 0.15) {
+      const spot = this.spot(h)
+      if (spot) return spot
+    }
+    const near = p && nearestInside(level, p)
+    if (near) return { level: view, x: near[0], y: near[1] }
+    const box = between && levelBox(level)
+    return p &&
+      box &&
+      p[0] > box.x0 &&
+      p[0] < box.x1 &&
+      p[1] > box.y0 &&
+      p[1] < box.y1
+      ? { level: view, x: p[0], y: p[1] }
+      : null
+  }
+
+  /** Whether an imported floor has its ground there. */
+  private onFloor(l: LevelRecord, [x, y]: Point) {
+    const model = this.house.models.find((m) => m.levelId === l.id)
+    if (!model) return false
+    l.g.updateWorldMatrix(true, true)
+    const down = new THREE.Raycaster(
+      l.g.localToWorld(new THREE.Vector3(x, 0.1, y)),
+      new THREE.Vector3(0, -1, 0),
+      0,
+      0.3
+    )
+    const hits: THREE.Intersection[] = []
+    // The pointer goes through these: they are asked by hand.
+    for (const m of model.groups[0].children)
+      if (m instanceof THREE.Mesh)
+        THREE.Mesh.prototype.raycast.call(m, down, hits)
+    return hits.length > 0
   }
 
   private spot(h = 0): Spot | null {
@@ -892,7 +979,7 @@ export class HomeScene {
     return { level: view, x: p[0], y: p[1] }
   }
 
-  private under(): PlanItem | null {
+  private under(): { item: PlanItem; at: THREE.Vector3 } | null {
     const level = this.o.view === "site" ? null : this.o.view
     const near = [...this.house.items.values()].filter(
       (i) => i.levelId === level
@@ -903,7 +990,7 @@ export class HomeScene {
     )[0]
     for (let o: THREE.Object3D | null = hit?.object ?? null; o; o = o.parent) {
       const found = near.find((i) => i.o === o)
-      if (found) return found.item
+      if (found) return { item: found.item, at: hit.point.clone() }
     }
     return null
   }
@@ -934,12 +1021,34 @@ export class HomeScene {
     return hit ? near.find((d) => d.hit === hit.object) : undefined
   }
 
+  /** The device shown by the piece of furniture under the pointer. */
+  private onLinkedHit() {
+    const { view } = this.o
+    const near = [...this.house.items.values()].filter((i) => {
+      if (!this.live.has(i.item.device_id ?? -1)) return false
+      if (view === "site" || !i.levelId) return view === "site" && !i.levelId
+      const level = this.house.levels.get(i.levelId)
+      return i.levelId === view || level?.buildingId === view
+    })
+    const hit = this.ray.intersectObjects(
+      near.map((i) => i.o),
+      true
+    )[0]
+    for (let o: THREE.Object3D | null = hit?.object ?? null; o; o = o.parent) {
+      const found = near.find((i) => i.o === o)
+      if (found) return found.item.device_id
+    }
+    return undefined
+  }
+
   private tap() {
     const { view, edit } = this.o
     if (edit === "furniture")
-      return this.events.onItem?.(this.under()?.id ?? null)
+      return this.events.onItem?.(this.under()?.item.id ?? null)
     const device = edit === "buildings" ? undefined : this.onDeviceHit()
     if (device) return this.events.onDevice?.(device.placed.device_id)
+    const linked = edit ? undefined : this.onLinkedHit()
+    if (linked) return this.events.onDevice?.(linked)
     if (view === "site")
       return this.events.onBuilding?.(this.onBuildingHit()?.b.id ?? null)
     const seen = this.seen
@@ -965,10 +1074,11 @@ export class HomeScene {
     if (!edit || !e.isPrimary) return
     this.point(e.clientX, e.clientY)
     if (edit === "furniture") {
-      const item = this.under()
-      const p = item && this.spot()
-      if (!p) return
-      this.held = { kind: "item", item, dx: item.x - p.x, dy: item.y - p.y }
+      const { item, at } = this.under() ?? {}
+      const g = item && this.house.items.get(item.id)?.g
+      if (!at || !g) return
+      const { x, y: h, z } = g.worldToLocal(at)
+      this.held = { kind: "item", item, dx: item.x - x, dy: item.y - z, h }
       this.events.onItem?.(item.id)
     } else if (edit === "devices") {
       const d = this.onDeviceHit()
@@ -1044,19 +1154,20 @@ export class HomeScene {
   }
 
   private dragItem(held: Extract<Held, { kind: "item" }>) {
-    const p = this.spot()
+    const r = this.house.items.get(held.item.id)
+    // At the height it was taken by: it stays under the pointer.
+    const p = r && this.meet(r.g, held.h)
     if (!p) return
-    const level = levelOf(this.plan!, this.o.view)?.level ?? null
+    const l = this.house.levels.get(this.o.view)
+    const level = l?.level ?? null
     const at = {
       ...held.item,
-      x: round(p.x + held.dx, 0.05),
-      y: round(p.y + held.dy, 0.05),
+      x: round(p[0] + held.dx, 0.05),
+      y: round(p[1] + held.dy, 0.05),
     }
     const room = level && roomAt(level, [at.x, at.y])
-    if (level && !room) return
+    if (l && !room && !this.onFloor(l, [at.x, at.y])) return
     held.item = this.house.hold(at, level)
-    const r = this.house.items.get(at.id)
-    if (!r) return
     r.item = held.item
     this.house.pose(r.o, held.item, !!room && !room.out)
     this.marks()
@@ -1067,7 +1178,9 @@ export class HomeScene {
     const d = this.devices.get(held.placed.device_id)
     if (!d) return
     // At its height: it stays under the pointer.
-    const p = this.spot(d.live.look === "shutter" ? 1 : held.placed.h)
+    const p =
+      this.spot(d.live.look === "shutter" ? 1 : held.placed.h) ??
+      this.wallSpot(true)
     if (!p) return
     held.placed = this.fit(
       { ...held.placed, x: round(p.x, 0.05), y: round(p.y, 0.05) },
@@ -1083,14 +1196,19 @@ export class HomeScene {
   /** A device against the wall it is near, when its look hangs on walls. */
   fit(placed: PlacedDevice, look: LiveLook["look"]): PlacedDevice {
     const level = levelOf(this.plan!, placed.level)?.level
+    if (!level) return placed
+    const at: Point = [placed.x, placed.y]
+    // An imported floor may have no window there for a shutter.
     const near =
-      level && ON_WALL.has(look) && againstWall(level, [placed.x, placed.y])
+      look === "shutter"
+        ? !nearestOpening(level, at) && againstWall(level, at, 1)
+        : ON_WALL.has(look) && againstWall(level, at)
     return near ? { ...placed, ...near } : placed
   }
 
   /** Width, height and depth of a model, in metres. */
-  sizeOf(kind: string): [number, number, number] {
-    const s = this.house.size(kind).getSize(new THREE.Vector3())
+  sizeOf(kind: string, model?: string): [number, number, number] {
+    const s = this.house.size(kind, model).getSize(new THREE.Vector3())
     return [s.x || 1, s.y || 1, s.z || 1]
   }
 

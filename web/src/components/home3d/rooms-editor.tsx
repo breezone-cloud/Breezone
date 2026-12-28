@@ -10,28 +10,33 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
   DoorOpen,
+  Eraser,
   Eye,
   EyeOff,
+  FoldVertical,
   Grid2x2,
   MousePointer2,
   MoveHorizontal,
   MoveVertical,
   Plus,
+  RotateCcw,
   Scissors,
   SquareDashed,
   Trash2,
   type LucideIcon,
 } from "lucide-react"
+import { toast } from "sonner"
 import { number } from "@/lib/format"
 import {
   area,
   boxOf,
   cutPlace,
   cutRooms,
+  facesRange,
   inside,
+  joinFaces,
   middle,
-  moveOpenings,
-  moveWall,
+  moveFaces,
   newId,
   normalize,
   openingHolds,
@@ -40,8 +45,9 @@ import {
   round,
   slantedWalls,
   splitPoly,
-  wallRange,
+  wallFaces,
   wallsOf,
+  withoutFaces,
   withoutWall,
   type Cut,
   type PlanLevel,
@@ -51,6 +57,7 @@ import {
   type Wall,
 } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
+import { erasedWith } from "@/lib/model-walls"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -64,7 +71,9 @@ import {
   PanelTitle,
 } from "./parts"
 
-type Tool = "edit" | "room" | "wall" | "cut" | "door" | "window"
+type Tool = "edit" | "room" | "wall" | "cut" | "door" | "window" | "erase"
+
+type Rubbed = [number, number, number, number]
 
 const TOOLS: { id: Tool; label: string; icon: LucideIcon; help: string }[] = [
   {
@@ -107,6 +116,12 @@ const TOOLS: { id: Tool; label: string; icon: LucideIcon; help: string }[] = [
     icon: Grid2x2,
     help: t("Cliquez sur un mur pour poser une fenêtre."),
   },
+  {
+    id: "erase",
+    label: t("Gomme"),
+    icon: Eraser,
+    help: t("Tracez un rectangle sur un mur du plan importé pour l’effacer."),
+  },
 ]
 
 type Chosen =
@@ -127,12 +142,15 @@ type Drag =
   | {
       kind: "wall"
       w: Wall
+      /** With those of the same wall in an imported floor. */
+      faces: Wall[]
       rooms: PlanRoom[]
       openings: PlanOpening[]
       cuts: Cut[]
       off: number
       /** Where it was taken hold of, along it. */
       at: number
+      /** How far it may go, from where it is. */
       range: [number, number]
     }
   | { kind: "opening"; o: PlanOpening; off: Point }
@@ -145,6 +163,16 @@ type Drag =
       from: number
       moved: boolean
     }
+
+const rubbedFrom = (p: Point, q: Point): Rubbed => [
+  round(Math.min(p[0], q[0])),
+  round(Math.min(p[1], q[1])),
+  round(Math.max(p[0], q[0])),
+  round(Math.max(p[1], q[1])),
+]
+
+const rubOutline = ([x, y]: Point, [u, v]: Point) =>
+  `${x},${y} ${u},${y} ${u},${v} ${x},${v}`
 
 type Preview = { rooms: PlanRoom[]; openings: PlanOpening[]; cuts: Cut[] }
 
@@ -221,8 +249,11 @@ export function RoomsEditor({
   around,
   nameOf,
   cuts = NO_CUTS,
+  erased,
+  onErased,
   onChange,
   roomSettings,
+  actions,
   children,
 }: {
   level: PlanLevel
@@ -235,8 +266,13 @@ export function RoomsEditor({
   nameOf: (r: PlanRoom) => string
   /** Where its walls are cut. */
   cuts?: Cut[]
+  /** What was rubbed out of its imported model; none without a model. */
+  erased?: Rubbed[]
+  onErased?: (erased: Rubbed[]) => void
   onChange: (change: Partial<PlanLevel> | null, cuts?: Cut[]) => void
   roomSettings: (r: PlanRoom) => ReactNode
+  /** Over the list of the rooms. */
+  actions?: ReactNode
   /** Over the drawing. */
   children?: ReactNode
 }) {
@@ -253,6 +289,8 @@ export function RoomsEditor({
   const [openings, setOpenings] = useState(true)
   const [backdrop, setBackdrop] = useState(true)
   const drag = useRef<Drag | null>(null)
+  /** The rectangle being rubbed out: where it started, where it is. */
+  const [rub, setRub] = useState<[Point, Point] | null>(null)
   const svg = useRef<SVGSVGElement>(null)
 
   const kept = preview?.cuts ?? cuts
@@ -292,6 +330,15 @@ export function RoomsEditor({
             w.b >= chosen.at
         )
       : undefined
+  const facesOf = (w: Wall) => (level.model ? wallFaces(rooms, walls, w) : [w])
+  const faces = wall ? facesOf(wall) : []
+  /** This cut, and the same one on the other face of an imported wall. */
+  const twins = (k: Cut) =>
+    level.model
+      ? shownCuts.filter(
+          (x) => x.ax === k.ax && x.at === k.at && Math.abs(x.c - k.c) <= 0.6
+        )
+      : [k]
   const room =
     chosen?.kind === "room"
       ? level.rooms.find((r) => r.id === chosen.id)
@@ -309,6 +356,8 @@ export function RoomsEditor({
     setPoints([])
     setNext(null)
     setGhost(null)
+    setRub(null)
+    if (to === "erase") setBackdrop(true)
     if (to === "door" || to === "window") setOpenings(true)
   }
 
@@ -331,20 +380,36 @@ export function RoomsEditor({
   const setOpening = (o: PlanOpening) =>
     onChange({ openings: level.openings.map((x) => (x.id === o.id ? o : x)) })
 
-  const joined = useMemo(
-    () =>
-      wall && chosen?.kind === "wall"
-        ? withoutWall(level.rooms, wall, chosen.at)
-        : null,
-    [wall, chosen, level.rooms]
-  )
+  /** Its two faces as one line. */
+  const thin =
+    wall &&
+    joinFaces(
+      { rooms, openings: level.openings, cuts: shownCuts },
+      wallFaces(rooms, walls, wall)
+    )
+  const thinned = () => {
+    if (!wall || !thin || chosen?.kind !== "wall") return
+    commit(thin.rooms, thin.openings, thin.cuts)
+    setChosen({ kind: "wall", ax: wall.ax, c: thin.c, at: chosen.at })
+  }
+
+  const joinedBy = () => {
+    if (!wall || chosen?.kind !== "wall") return null
+    const one = withoutWall(level.rooms, wall, chosen.at)
+    return one === "outer" && level.model
+      ? withoutFaces(rooms, wall, walls, chosen.at)
+      : one
+  }
+  const joined = joinedBy()
 
   const removeChosen = () => {
     if (room) commit(level.rooms.filter((r) => r.id !== room.id))
     else if (opening)
       onChange({ openings: level.openings.filter((o) => o.id !== opening.id) })
-    else if (cut) setCuts(shownCuts.filter((k) => k !== cut))
-    else if (joined && typeof joined === "object") {
+    else if (cut) {
+      const gone = twins(cut)
+      setCuts(shownCuts.filter((k) => !gone.includes(k)))
+    } else if (joined && typeof joined === "object") {
       const { keep, gone, poly } = joined
       commit(
         level.rooms
@@ -357,7 +422,12 @@ export function RoomsEditor({
   }
 
   const cutAt = (w: Wall, at: number) => {
-    setCuts([...shownCuts, { ax: w.ax, c: w.c, at }])
+    setCuts([
+      ...shownCuts,
+      ...facesOf(w)
+        .filter((x) => x === w || (x.a < at - 0.05 && x.b > at + 0.05))
+        .map((x) => ({ ax: x.ax, c: x.c, at })),
+    ])
     setTool("edit")
     setGhost(null)
     setChosen({ kind: "wall", ax: w.ax, c: w.c, at: (at + w.b) / 2 })
@@ -505,6 +575,11 @@ export function RoomsEditor({
     if (e.button || !e.isPrimary) return
     const p = at(e)
     if (tool === "room") return trace(p)
+    if (tool === "erase") {
+      setRub([p, p])
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
     const {
       wall: wallKey,
       opening: id,
@@ -543,12 +618,13 @@ export function RoomsEditor({
       drag.current = {
         kind: "wall",
         w,
+        faces: facesOf(w),
         rooms,
         openings: level.openings,
         cuts: shownCuts,
         off: w.c - p[1 - w.ax],
         at: held,
-        range: wallRange(w),
+        range: facesRange(facesOf(w)),
       }
       setChosen({ kind: "wall", ax: w.ax, c: w.c, at: held })
     } else {
@@ -563,6 +639,7 @@ export function RoomsEditor({
 
   const onMove = (e: ReactPointerEvent) => {
     const p = at(e)
+    if (rub) return setRub([rub[0], p])
     const d = drag.current
     if (d?.kind === "opening") {
       const spot = openingSpot(
@@ -578,7 +655,14 @@ export function RoomsEditor({
           rooms: level.rooms,
           cuts,
           openings: level.openings.map((o) =>
-            o.id === d.o.id ? { ...o, ...spot } : o
+            o.id === d.o.id
+              ? {
+                  ...o,
+                  ...spot,
+                  // Measured in the wall it leaves.
+                  ...(spot.at !== o.at && { off: undefined }),
+                }
+              : o
           ),
         })
       return
@@ -594,11 +678,14 @@ export function RoomsEditor({
         : null
       if (to !== null) {
         const moved = { ...k, at: to }
+        const pair = twins(k)
         setChosen({ kind: "cut", k: moved })
         setPreview({
           rooms: level.rooms,
           openings: level.openings,
-          cuts: d.cuts.map((x) => (x === k ? moved : x)),
+          cuts: d.cuts.map((x) =>
+            x === k ? moved : pair.includes(x) ? { ...x, at: to } : x
+          ),
         })
       }
       return
@@ -607,29 +694,18 @@ export function RoomsEditor({
       const { w, range } = d
       const v = p[1 - w.ax] + d.off
       const near = wallsOf(d.rooms)
-        .filter((x) => x.ax === w.ax)
+        .filter(
+          (x) => x.ax === w.ax && !d.faces.some((f) => f !== w && f.c === x.c)
+        )
         .map((x) => x.c)
         .find((c) => Math.abs(c - v) < 0.15)
       const c = round(
-        Math.max(range[0], Math.min(range[1], near ?? round(v, 0.1)))
+        w.c +
+          Math.max(range[0], Math.min(range[1], (near ?? round(v, 0.1)) - w.c))
       )
       setChosen({ kind: "wall", ax: w.ax, c, at: d.at })
       if (c === w.c) return setPreview(null)
-      setPreview({
-        rooms: moveWall(d.rooms, w, c),
-        openings: moveOpenings(d.openings, w, c),
-        // The cuts at its ends became corners; those of the walls it crosses follow it.
-        cuts: d.cuts
-          .filter(
-            (k) =>
-              k.ax !== w.ax || k.c !== w.c || (k.at !== w.a && k.at !== w.b)
-          )
-          .map((k) =>
-            k.ax !== w.ax && k.at === w.c && k.c >= w.a && k.c <= w.b
-              ? { ...k, at: c }
-              : k
-          ),
-      })
+      setPreview(moveFaces(d, d.faces, round(c - w.c)))
       return
     }
     if (tool === "room") setNext(points.length ? snap(p) : null)
@@ -637,13 +713,29 @@ export function RoomsEditor({
   }
 
   const onUp = () => {
+    if (rub) {
+      const box = rubbedFrom(...rub)
+      setRub(null)
+      if (box[2] - box[0] > 0.04 && box[3] - box[1] > 0.04) {
+        const all = erasedWith(erased ?? [], box)
+        if (all) onErased?.(all)
+        else
+          toast.error(
+            t(
+              "Le nombre maximal de parties effacées est atteint sur cet étage."
+            )
+          )
+      }
+      return
+    }
     const d = drag.current
     drag.current = null
     if (d?.kind === "cut") {
       if (preview) setCuts(preview.cuts)
       // A click, not a move.
       else if (tool === "cut" && !d.moved) {
-        setCuts(d.cuts.filter((x) => x !== d.k))
+        const gone = twins(d.k)
+        setCuts(d.cuts.filter((x) => !gone.includes(x)))
         setChosen(null)
       }
       setPreview(null)
@@ -658,6 +750,7 @@ export function RoomsEditor({
   const onCancel = () => {
     drag.current = null
     setPreview(null)
+    setRub(null)
   }
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -669,7 +762,7 @@ export function RoomsEditor({
       if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey)) {
         // The last corner first, while a room is being traced; nothing during a move.
         if (points.length) setPoints(points.slice(0, -1))
-        if (points.length || drag.current) e.preventDefault()
+        if (points.length || drag.current || rub) e.preventDefault()
         return
       }
       if (e.key === "Escape") pick("edit")
@@ -794,14 +887,15 @@ export function RoomsEditor({
                 />
               )
             })}
-          {wall && (
+          {faces.map((w) => (
             <line
-              {...ends(wall)}
+              key={[w.ax, w.c, w.a].join()}
+              {...ends(w)}
               stroke="var(--primary)"
               strokeWidth={0.2}
               strokeLinecap="round"
             />
-          )}
+          ))}
           {openings &&
             list.map((o) => (
               <Opening
@@ -881,6 +975,16 @@ export function RoomsEditor({
                 fill="var(--warning)"
               />
             )}
+            {rub && (
+              <polygon
+                points={rubOutline(...rub)}
+                fill="var(--warning)"
+                fillOpacity={0.25}
+                stroke="var(--warning)"
+                strokeWidth={0.05}
+                strokeDasharray=".15 .1"
+              />
+            )}
             {points.length > 0 && (
               <>
                 <polyline
@@ -906,17 +1010,19 @@ export function RoomsEditor({
           </g>
         </svg>
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl border bg-popover p-1">
-          {TOOLS.map(({ id, label, icon: Icon }) => (
-            <Button
-              key={id}
-              size="sm"
-              variant={tool === id ? "default" : "ghost"}
-              aria-pressed={tool === id}
-              onClick={() => pick(id)}
-            >
-              <Icon /> {label}
-            </Button>
-          ))}
+          {TOOLS.filter((x) => x.id !== "erase" || erased).map(
+            ({ id, label, icon: Icon }) => (
+              <Button
+                key={id}
+                size="sm"
+                variant={tool === id ? "default" : "ghost"}
+                aria-pressed={tool === id}
+                onClick={() => pick(id)}
+              >
+                <Icon /> {label}
+              </Button>
+            )
+          )}
         </div>
         <div className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-2">
           {behind && (
@@ -950,6 +1056,11 @@ export function RoomsEditor({
         <p className="text-sm text-muted-foreground">
           {TOOLS.find((x) => x.id === tool)!.help}
         </p>
+        {tool === "erase" && !!erased?.length && (
+          <Button variant="outline" onClick={() => onErased?.([])}>
+            <RotateCcw /> {t("Rétablir ce qui a été effacé")}
+          </Button>
+        )}
         {wall && (
           <>
             <PanelTitle>{t("Mur")}</PanelTitle>
@@ -977,6 +1088,17 @@ export function RoomsEditor({
                 <Trash2 /> {t("Supprimer")}
               </Button>
             </div>
+            {thin && (
+              <>
+                <Button variant="outline" onClick={thinned}>
+                  <FoldVertical className={wall.ax ? "rotate-90" : undefined} />{" "}
+                  {t("Regrouper les deux murs")}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  {t("Les deux traits n’en font plus qu’un, entre les pièces.")}
+                </p>
+              </>
+            )}
             {joined && (
               <p className="text-xs text-muted-foreground">
                 {joined === "outer"
@@ -1020,6 +1142,7 @@ export function RoomsEditor({
             onRemove={removeChosen}
           />
         )}
+        {!wall && !cut && !opening && actions}
         {level.rooms.length > 0 && !wall && !cut && !opening && (
           <PanelTitle>{t("Pièces")}</PanelTitle>
         )}
@@ -1083,7 +1206,9 @@ function OpeningSettings({
           {t("Jusqu’au sol")}
           <Switch
             checked={!!o.full}
-            onCheckedChange={(full) => onChange({ ...o, full })}
+            onCheckedChange={(full) =>
+              onChange({ ...o, full, sill: undefined })
+            }
           />
         </label>
       )}

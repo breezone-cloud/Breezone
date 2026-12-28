@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Bot,
   Box,
+  Car,
   ChevronsDownUp,
   ChevronsUpDown,
   Moon,
@@ -13,9 +14,10 @@ import {
   Sun,
 } from "lucide-react"
 import type { DeviceView } from "@/lib/api"
+import { CHARGER_STATUS } from "@/lib/charger"
 import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
-import { errorText, formatTemp } from "@/lib/format"
-import { levelOf, type HomePlan } from "@/lib/home-plan"
+import { errorText, formatTemp, watts } from "@/lib/format"
+import { levelOf, linkedItems, type HomePlan } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/app-shell"
@@ -28,7 +30,7 @@ import {
   useLights,
 } from "@/components/home3d/device-panel"
 import { HomeView, Tag, TAG } from "@/components/home3d/home-view"
-import { isLight, TONE, type LiveLook } from "@/components/home3d/looks"
+import { CHARGE, isLight, TONE, type LiveLook } from "@/components/home3d/looks"
 import {
   ChoiceRow,
   Choices,
@@ -40,6 +42,7 @@ import { DropFile } from "@/components/home3d/import-dialog"
 import { ProposalRow } from "@/components/home3d/proposal-row"
 import type { HomeScene } from "@/components/home3d/scene"
 import { storedStyle } from "@/components/home3d/styles"
+import { useSendScene } from "@/components/home3d/use-send-scene"
 import {
   floorsOf,
   placeOf,
@@ -63,6 +66,7 @@ export function Home3dPage() {
   const plan = useHomePlan()
   const unreadable = !!plan.data?.unreadable
   const canEdit = !!plan.data?.can_edit && !unreadable
+  useSendScene(plan.data)
   if (plan.data?.plan?.buildings.length)
     return <Home3d plan={plan.data.plan} canEdit={canEdit} />
   return (
@@ -150,14 +154,32 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
   const view = building ? wanted : "site"
   const floors = building ? floorsOf(plan, building.id) : []
 
-  const placed = useMemo(
+  /** The furniture that shows a device. */
+  const linked = useMemo(
     () =>
-      plan.devices.flatMap((p) => {
-        const d = devices.find((x) => x.id === p.device_id)
-        return d ? [{ p, d, at: placeOf(plan, p.level, [p.x, p.y]) }] : []
+      linkedItems(plan).flatMap(({ item, level }) => {
+        const d = devices.find((x) => x.id === item.device_id)
+        const at = placeOf(plan, level, [item.x, item.y])
+        return d ? [{ item, p: { level }, d, at }] : []
       }),
     [plan, devices]
   )
+  const placed = useMemo(() => {
+    const own = plan.devices.flatMap((p) => {
+      const d = devices.find((x) => x.id === p.device_id)
+      return d
+        ? [{ p: { level: p.level }, d, at: placeOf(plan, p.level, [p.x, p.y]) }]
+        : []
+    })
+    // Those without a place of their own are where the furniture is.
+    const seen = new Set(own.map((x) => x.d.id))
+    for (const { p, d, at } of linked)
+      if (!seen.has(d.id)) {
+        seen.add(d.id)
+        own.push({ p, d, at })
+      }
+    return own
+  }, [plan, devices, linked])
   const where = (x: (typeof placed)[number]) =>
     [
       plan.buildings.length > 1 &&
@@ -190,6 +212,7 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
   }
 
   const labels = (scene: HomeScene, live: ReadonlyMap<number, LiveLook>) => {
+    const stands = new Set(plan.devices.map((p) => p.device_id))
     const pin = (x: (typeof placed)[number]) => {
       const s = live.get(x.d.id)
       const on = chosen?.kind === "device" && chosen.id === x.d.id
@@ -224,6 +247,63 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
     }
     const showsPin = (d: DeviceView) =>
       !isLight(d) || (chosen?.kind === "device" && chosen.id === d.id)
+    const own = (x: (typeof placed)[number]) =>
+      stands.has(x.d.id) && showsPin(x.d)
+    /** Over a car, what its charger does; over the rest, the device. */
+    const over = ({ item, d }: (typeof linked)[number]) => {
+      const s = live.get(d.id)
+      const on = chosen?.kind === "device" && chosen.id === d.id
+      const car = item.kind === "car" && s?.charge !== undefined
+      const power = (d.state as { power?: unknown } | null)?.power
+      const text = [
+        CHARGER_STATUS[s?.charge ?? ""],
+        typeof power === "number" && power > 0 && watts(power),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+      const tint = s?.alert
+        ? "var(--destructive)"
+        : s?.charge
+          ? CHARGE[s.charge]
+          : s?.on
+            ? s.family === "climate"
+              ? TONE[s.mode]
+              : "var(--primary)"
+            : undefined
+      const style = { color: on ? "var(--primary-foreground)" : tint }
+      return (
+        <Tag
+          key={item.id}
+          scene={scene}
+          name={`item:${item.id}`}
+          title={d.name}
+          onClick={() => showDevice(d.id)}
+          className={cn(
+            TAG,
+            car
+              ? "flex items-center gap-1.5"
+              : "grid size-6 place-items-center rounded-full p-0 text-white/75 sm:size-8",
+            on && "bg-primary text-primary-foreground"
+          )}
+        >
+          {car ? (
+            <>
+              <Car className="size-4" style={style} aria-hidden />
+              {text}
+            </>
+          ) : (
+            <DeviceTypeIcon
+              of={deviceType(d)}
+              className="size-3.5 sm:size-4"
+              style={style}
+              aria-hidden
+            />
+          )}
+        </Tag>
+      )
+    }
+    const overs = (shown: (x: (typeof linked)[number]) => boolean) =>
+      linked.filter((x) => shown(x) && showsPin(x.d)).map(over)
     if (view === "site")
       return (
         <>
@@ -248,14 +328,18 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
               </Tag>
             )
           })}
-          {placed.filter((x) => !x.at && showsPin(x.d)).map(pin)}
+          {placed.filter((x) => !x.at && own(x)).map(pin)}
+          {overs((x) => !x.at)}
         </>
       )
     const level = levelOf(plan, view)?.level
     if (!level)
-      return placed
-        .filter((x) => x.at?.building.id === view && showsPin(x.d))
-        .map(pin)
+      return (
+        <>
+          {placed.filter((x) => x.at?.building.id === view && own(x)).map(pin)}
+          {overs((x) => x.at?.building.id === view)}
+        </>
+      )
     return (
       <>
         {level.rooms.map((r) => {
@@ -288,7 +372,8 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
             </Tag>
           )
         })}
-        {placed.filter((x) => x.p.level === view && showsPin(x.d)).map(pin)}
+        {placed.filter((x) => x.p.level === view && own(x)).map(pin)}
+        {overs((x) => x.p.level === view)}
       </>
     )
   }

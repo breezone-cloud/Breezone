@@ -32,6 +32,9 @@ expect fun localNetworkBlocked(): Boolean
 /** Writes a failure to the system log (logcat, the iOS console), for whom debugs the app. */
 expect fun logError(what: String, error: Throwable)
 
+/** Shadows can be drawn in 3D: the simulator of iOS shows a black view with them. */
+expect val shadowsWork: Boolean
+
 /** The app's cache directory (files the system may delete when short of space), or null. */
 expect fun cacheDirectory(): String?
 

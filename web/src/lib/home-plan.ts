@@ -12,6 +12,8 @@ export type PlanItem = {
   rot: number
   /** Width, height and depth over those of the model. */
   scale?: [number, number, number]
+  /** The device whose state it shows. */
+  device_id?: number
 }
 
 export type Cover = "roof" | "terrace" | "open"
@@ -42,6 +44,10 @@ export type PlanOpening = {
   full?: boolean
   hinge?: boolean
   flip?: boolean
+  /** Its own heights over the floor, and how far it is from the line of its wall, when measured. */
+  sill?: number
+  top?: number
+  off?: number
 }
 
 /** A picture of the plan of a floor, laid in the frame of its building: its middle, its size before
@@ -68,6 +74,14 @@ export type PlanLevel = {
   items: PlanItem[]
   /** Its 3D model, shown instead of the walls its rooms draw. */
   model?: string
+  /** The outlines and the openings its model was made with, once a wall is changed: the model is
+   * drawn again where the rooms differ. */
+  built?: {
+    rooms: Point[][]
+    openings: PlanOpening[]
+    /** What was rubbed out of the model, down to its floor: x0, y0, x1, y1. */
+    erased?: [number, number, number, number][]
+  }
   /** What its rooms are traced over. */
   image?: PlanImage
 }
@@ -111,6 +125,8 @@ export type HomePlanView = {
   unreadable: boolean
   revision: number
   can_edit: boolean
+  /** The home in one file, for the mobile app: the id of the file and what it shows (`sceneKey`). */
+  scene?: { model: string; key: string }
 }
 
 /** Something the sender of a proposal is not sure of. */
@@ -538,6 +554,147 @@ export function moveWall(rooms: PlanRoom[], w: Wall, c: number): PlanRoom[] {
   )
 }
 
+// Around the rooms of an imported floor, a wall is what is left between two outlines: its two faces
+// go together.
+
+/** The two faces of one wall are not further apart. */
+const THICKEST = 0.6
+
+const overlap = (v: Segment, w: Segment) =>
+  [Math.max(v.a, w.a), Math.min(v.b, w.b)] as const
+
+/** Both are the faces of a wall: nothing but the wall between them. */
+function faceToFace(rooms: PlanRoom[], v: Wall, w: Wall) {
+  const [a, b] = overlap(v, w)
+  const gap = Math.abs(v.c - w.c)
+  if (v.ax !== w.ax || gap < 0.001 || gap > THICKEST || b - a < 0.05)
+    return false
+  const has = (c: number) => {
+    const m = (a + b) / 2
+    const p: Point = v.ax ? [c, m] : [m, c]
+    return rooms.some((r) => !r.out && inside(r.poly, p))
+  }
+  const side = Math.sign(w.c - v.c) * 0.05
+  return !has((v.c + w.c) / 2) && has(v.c - side) && has(w.c + side)
+}
+
+/** This wall with its other faces, and theirs. */
+export function wallFaces(rooms: PlanRoom[], walls: Wall[], w: Wall): Wall[] {
+  const found = [w]
+  for (const v of found)
+    found.push(
+      ...walls.filter((x) => !found.includes(x) && faceToFace(rooms, v, x))
+    )
+  return found
+}
+
+/** How far all these faces may go together, from where they are. */
+export function facesRange(faces: Wall[]): [number, number] {
+  const ranges = faces.map((w) => wallRange(w).map((v) => v - w.c))
+  return [
+    Math.max(...ranges.map((r) => r[0])),
+    Math.min(...ranges.map((r) => r[1])),
+  ]
+}
+
+/** The rooms, openings and cuts with these faces moved by the same distance. */
+export function moveFaces(
+  from: { rooms: PlanRoom[]; openings: PlanOpening[]; cuts: Cut[] },
+  faces: Wall[],
+  by: number
+) {
+  let { rooms, openings, cuts } = from
+  // The one ahead first: the next may take its place.
+  for (const w of [...faces].sort((v, x) => (x.c - v.c) * by)) {
+    const c = round(w.c + by)
+    rooms = moveWall(rooms, w, c)
+    openings = moveOpenings(openings, w, c)
+    // The cuts at its ends became corners; those of the walls it crosses follow it.
+    cuts = cuts
+      .filter(
+        (k) => k.ax !== w.ax || k.c !== w.c || (k.at !== w.a && k.at !== w.b)
+      )
+      .map((k) =>
+        k.ax !== w.ax && k.at === w.c && k.c >= w.a && k.c <= w.b
+          ? { ...k, at: c }
+          : k
+      )
+  }
+  return { rooms, openings, cuts }
+}
+
+/** These faces on one line, halfway: a wall their rooms share. `null` for a wall that has only one. */
+export function joinFaces(
+  from: { rooms: PlanRoom[]; openings: PlanOpening[]; cuts: Cut[] },
+  faces: Wall[]
+) {
+  const at = faces.map((w) => w.c)
+  const [lo, hi] = [Math.min(...at), Math.max(...at)]
+  if (lo === hi) return null
+  const c = round((lo + hi) / 2)
+  let to = from
+  for (const w of faces) {
+    const kept = new Set(to.openings)
+    to = moveFaces(to, [w], round(c - w.c))
+    to.openings = to.openings.map((o) =>
+      // Measured in the wall it leaves.
+      kept.has(o) ? o : { ...o, off: undefined }
+    )
+  }
+  // A door that each face had of its own is one now.
+  const axis = faces[0].ax ? "y" : "x"
+  const openings = to.openings.filter(
+    (o, i, all) =>
+      o.axis !== axis ||
+      o.at !== c ||
+      !all
+        .slice(0, i)
+        .some(
+          (x) =>
+            x.axis === axis &&
+            x.at === c &&
+            x.from < o.from + o.w &&
+            o.from < x.from + x.w
+        )
+  )
+  return { ...to, openings, c }
+}
+
+/** The two rooms on both sides of a wall with two faces as one, over the wall too. */
+export function withoutFaces(
+  rooms: PlanRoom[],
+  w: Wall,
+  faces: Wall[],
+  at: number
+): { keep: PlanRoom; gone: PlanRoom; poly: Point[] } | "outer" | "apart" {
+  const over = (x: Wall) => x.a <= at && x.b >= at
+  const own = (x: Wall) =>
+    x.segs.find((s) => s.a <= at && s.b >= at)?.rooms.find((r) => !r.out)
+  const other = faces.find((x) => over(x) && faceToFace(rooms, w, x))
+  const [r, s] = [own(w), other && own(other)]
+  if (!other || !r || !s) return "outer"
+  if (r.id === s.id) return "apart"
+  const [a, b] = overlap(w, other)
+  const gap: PlanRoom = {
+    id: "gap",
+    name: "",
+    cover: "open",
+    poly: w.ax
+      ? rectangle(Math.min(w.c, other.c), a, Math.max(w.c, other.c), b)
+      : rectangle(a, Math.min(w.c, other.c), b, Math.max(w.c, other.c)),
+  }
+  const three = normalize([r, s, gap])
+  const half = unite(three[0].poly, three[2].poly)
+  // Their corners again: the first two made an outline of their own.
+  const [first, second] = half
+    ? normalize([{ ...r, poly: half }, s])
+    : [null, null]
+  const poly = first && second && unite(first.poly, second.poly)
+  if (!poly) return "apart"
+  const [keep, gone] = [r, s].sort((x, y) => area(y.poly) - area(x.poly))
+  return { keep, gone, poly }
+}
+
 /** A room shared by a straight line (`ax` 1: from back to front). */
 export function splitPoly(
   poly: Point[],
@@ -626,6 +783,21 @@ export function cutPlace(w: Pick<Wall, "a" | "b" | "segs">, near: number) {
   return at - w.a > 0.299 && w.b - at > 0.299 ? at : null
 }
 
+/** The furniture that shows a device, with its floor (none: on the land). */
+export const linkedItems = (plan: HomePlan) =>
+  [
+    { level: undefined, items: plan.site.items },
+    ...plan.buildings.flatMap((b) =>
+      b.levels.map((l) => ({ level: l.id, items: l.items }))
+    ),
+  ].flatMap(({ level, items }) =>
+    items.flatMap((item) =>
+      item.device_id === undefined
+        ? []
+        : [{ item, level, device_id: item.device_id }]
+    )
+  )
+
 // ---------- The openings ----------
 
 const axisOf = (o: Pick<PlanOpening, "axis">): 0 | 1 => (o.axis === "x" ? 0 : 1)
@@ -634,6 +806,15 @@ export const openingMiddle = (
   o: Pick<PlanOpening, "axis" | "at" | "from" | "w">
 ): Point =>
   o.axis === "x" ? [o.from + o.w / 2, o.at] : [o.at, o.from + o.w / 2]
+
+/** From which height to which one it goes. */
+export const openingHeights = (o: PlanOpening): [number, number] => {
+  const window = o.kind === "window"
+  return [
+    window ? (o.sill ?? (o.full ? 0 : 0.9)) : 0,
+    o.top ?? (window ? 2.15 : 2.1),
+  ]
+}
 
 /** The opening is in a wall, all along. */
 export function openingHolds(rooms: PlanRoom[], o: PlanOpening) {
@@ -899,6 +1080,33 @@ export function againstWall(
       },
     }
   }
+  return best?.at ?? null
+}
+
+/** Just inside the nearest room, for what is let go on a wall or beside it; none when all are far. */
+export function nearestInside(
+  level: PlanLevel,
+  [x, y]: Point,
+  far = 1
+): Point | null {
+  let best: { d: number; at: Point } | null = null
+  for (const r of level.rooms)
+    for (const [a, b] of edges(r.poly)) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (!l) continue
+      const u: Point = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+      const along = (x - a[0]) * u[0] + (y - a[1]) * u[1]
+      // Away from the corners, where one step would lead into another wall.
+      const edge = Math.min(0.15, l / 2)
+      const k = Math.max(edge, Math.min(l - edge, along))
+      const q: Point = [a[0] + u[0] * k, a[1] + u[1] * k]
+      const d = Math.hypot(x - q[0], y - q[1])
+      if (d > far || (best && d >= best.d)) continue
+      const at = [0.15, -0.15]
+        .map((s): Point => [round(q[0] - u[1] * s), round(q[1] + u[0] * s)])
+        .find((p) => inside(r.poly, p))
+      if (at) best = { d, at }
+    }
   return best?.at ?? null
 }
 

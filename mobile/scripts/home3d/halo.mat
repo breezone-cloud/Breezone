@@ -1,0 +1,34 @@
+// The halo of the lamps on the walls of their room (`haloMaterial` in web/src/components/home3d/paint.ts).
+material {
+    name : halo,
+    shadingModel : unlit,
+    blending : add,
+    depthWrite : false,
+    variables : [ { name : at, precision : high } ],
+    parameters : [
+        { type : float4[6], name : lampAt, precision : high },
+        { type : float4[6], name : lampColor },
+        { type : float, name : reach, precision : high },
+        { type : float, name : gain }
+    ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.at = vec4(getPosition().xyz, 1.0);
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec3 c = vec3(0.0);
+        for (int i = 0; i < 6; i++) {
+            highp vec3 d = materialParams.lampAt[i].xyz - variable_at.xyz;
+            highp float q = dot(d, d);
+            c += materialParams.lampColor[i].rgb / (1.0 + q * 0.42) * max(0.0, 1.0 - q / materialParams.reach);
+        }
+        // It adds no matter: the view, see-through, would read the walls twice as solid.
+        material.baseColor = vec4(c * materialParams.gain, 0.0);
+    }
+}

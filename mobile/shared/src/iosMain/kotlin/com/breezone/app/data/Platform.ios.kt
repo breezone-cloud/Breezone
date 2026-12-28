@@ -88,3 +88,5 @@ actual fun logError(what: String, error: Throwable) {
 
 actual fun cacheDirectory(): String? =
     platform.Foundation.NSSearchPathForDirectoriesInDomains(platform.Foundation.NSCachesDirectory, platform.Foundation.NSUserDomainMask, true).firstOrNull() as? String
+
+actual val shadowsWork = platform.Foundation.NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] == null

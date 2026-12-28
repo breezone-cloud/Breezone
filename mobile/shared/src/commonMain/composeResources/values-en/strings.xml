@@ -268,7 +268,6 @@
     <string name="later_at_sunset">%1$s at sunset</string>
     <string name="routine_editor_other_installations">This scene also drives zones of other installations: they are left unchanged.</string>
     <string name="routine_editor_devices_kept">This scene also drives devices of the modules: they stay unchanged (edit them on the web).</string>
-    <string name="schedules_hint">The automations of the home: what happens on its own, and when.</string>
 
     <!-- Versions -->
     <string name="error_app_too_old">This server needs a newer version of the Breezone app: update it from the store.</string>
@@ -1450,4 +1449,25 @@
     <string name="detail_room_gone">This room is not in this home.</string>
     <string name="detail_no_measure">No device in this room gives a measure to draw.</string>
     <string name="detail_also_show">Also show</string>
+    <string name="home3d_title">3D home</string>
+    <string name="home3d_all">All</string>
+    <string name="home3d_land">Land</string>
+    <string name="home3d_not_ready">The 3D view is not ready yet. Open the 3D home page in a browser with an administrator account: it is prepared within seconds.</string>
+    <string name="home3d_failed">The 3D view could not be read.</string>
+    <string name="home3d_full">Full screen</string>
+    <string name="home3d_reduce">Exit full screen</string>
+    <string name="home3d_climate">Heating &amp; cooling</string>
+    <plurals name="home3d_lights">
+        <item quantity="one">%1$d light</item>
+        <item quantity="other">%1$d lights</item>
+    </plurals>
+    <plurals name="home3d_lit">
+        <item quantity="one">%1$d on</item>
+        <item quantity="other">%1$d on</item>
+    </plurals>
+    <string name="home3d_running">%1$d running</string>
+    <string name="home3d_detail">Details</string>
+    <string name="settings_pages">Pages</string>
+    <string name="settings_pages_hint">Choose those of the bar, or open one.</string>
+    <string name="pages_note">These choices are for this device only. Tap a page to open it, even when hidden.</string>
 </resources>

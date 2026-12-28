@@ -1,24 +1,41 @@
 import { useEffect, useState } from "react"
 import * as THREE from "three"
-import { homeModel } from "@/lib/api"
-import { inside, type HomePlan, type Point } from "@/lib/home-plan"
+import { api, homeModel } from "@/lib/api"
+import {
+  inside,
+  newId,
+  type HomePlan,
+  type PlanItem,
+  type PlanLevel,
+  type PlanRoom,
+  type Point,
+} from "@/lib/home-plan"
 import {
   LAYERS,
+  isPiece,
+  pieceKind,
+  separated,
   type Layer,
   type LevelParts,
   type Part,
 } from "@/lib/model-import"
+import { windowsOf } from "@/lib/model-openings"
+import { reshaped } from "@/lib/model-walls"
 import { fromKit, kitReady, loadKit } from "./kit"
 
 /** What a floor imported from a 3D file shows, by material. */
 export type ModelPiece = {
-  layer: Layer
+  layer: Layer | "piece"
+  /** The piece of furniture it is a part of, around its own middle: its kind and its name. */
+  piece?: { kind: string; name: string }
   color: string
   opacity: number
   map: THREE.Texture | null
   geometry: THREE.BufferGeometry
   /** Its faces close it: once cut, it is seen full. */
   solid: boolean
+  /** It closes an opening of a wall drawn again, when they are hidden. */
+  plug?: boolean
 }
 
 /** The models read, kept for the next page; null: gone from the server. */
@@ -57,20 +74,130 @@ export function renameModel(from: string, to: string) {
   if (model) known.set(to, model)
 }
 
+/** The last floors whose walls were changed. */
+const changed = new Map<string, { key: string; pieces: ModelPiece[] }>()
+
+/** What a floor shows with the walls of its plan. */
+export function modelFor(level: PlanLevel): ModelPiece[] | null {
+  const model = modelOf(level.model)
+  if (!model || !level.built) return model
+  const { built, h, openings, rooms } = level
+  const key = JSON.stringify([
+    level.model,
+    h,
+    built,
+    openings,
+    rooms.map((r) => [r.out, r.poly]),
+  ])
+  const last = changed.get(level.id)
+  if (last?.key === key) return last.pieces
+  const own = model.filter((p) => p.layer === "shell")
+  const made = reshaped(own.map(partOf), level)
+  if (!made) return model
+  const solids = new Set(own.filter((p) => p.solid).map((p) => p.color))
+  const piece = (p: Part, solid: boolean, plug = false): ModelPiece => ({
+    layer: "shell",
+    color: p.color,
+    opacity: p.opacity,
+    map: p.map,
+    geometry: geometryOf(p),
+    solid,
+    ...(plug && { plug }),
+  })
+  const pieces = [
+    ...model.filter((p) => p.layer !== "shell"),
+    ...made.shell.map((p) => piece(p, solids.has(p.color))),
+    ...made.walls.map((p) => piece(p, true)),
+    ...made.fittings.map((p) => piece(p, p.opacity === 1)),
+    ...made.plugs.map((p) => piece(p, true, true)),
+  ]
+  changed.set(level.id, { key, pieces })
+  return pieces
+}
+
 function pieces(parts: LevelParts): ModelPiece[] {
-  return LAYERS.flatMap((layer) =>
-    parts[layer].map((p) => {
-      const geometry = geometryOf(p)
-      return {
-        layer,
-        color: p.color,
-        opacity: p.opacity,
-        map: p.map,
-        geometry,
-        solid: layer === "shell" && closed(geometry),
-      }
-    })
+  const piece = (layer: ModelPiece["layer"], p: Part): ModelPiece => {
+    const geometry = geometryOf(p)
+    return {
+      layer,
+      color: p.color,
+      opacity: p.opacity,
+      map: p.map,
+      geometry,
+      solid: layer === "shell" && closed(geometry),
+    }
+  }
+  return [
+    ...LAYERS.flatMap((layer) => parts[layer].map((p) => piece(layer, p))),
+    ...parts.pieces.flatMap(({ name, parts }, n) =>
+      parts.map((p) => ({
+        ...piece("piece", p),
+        piece: { kind: pieceKind(n), name },
+      }))
+    ),
+  ]
+}
+
+/** The furniture a floor starts with: what its file holds, where it is there. */
+export const itemsOf = (parts: LevelParts): PlanItem[] =>
+  parts.pieces.map(({ at: [x, y] }, n) => ({
+    id: newId("i"),
+    kind: pieceKind(n),
+    x,
+    y,
+    rot: 0,
+  }))
+
+/** Its furniture was imported in one block. */
+export function inOneBlock(id: string | undefined) {
+  const model = modelOf(id)
+  return (
+    !!model?.some((p) => p.layer === "furniture") &&
+    !model.some((p) => p.layer === "piece")
   )
+}
+
+/** The model of a floor with its furniture piece by piece, sent to the server. */
+export async function separateFurniture(id: string) {
+  const of = (layer: Layer) =>
+    (modelOf(id) ?? []).filter((p) => p.layer === layer).map(partOf)
+  const parts = separated({
+    shell: of("shell"),
+    furniture: of("furniture"),
+    roof: of("roof"),
+    pieces: [],
+  })
+  const { id: model } = await api.sendHomeModel(await fileOf(parts))
+  showModel(model, parts)
+  return { model, items: itemsOf(parts) }
+}
+
+/** The windows of an imported floor. */
+export const windowsIn = (id: string, rooms: PlanRoom[]) =>
+  windowsOf(
+    (modelOf(id) ?? []).filter((p) => p.layer === "shell").map(partOf),
+    rooms
+  )
+
+function partOf({ color, opacity, map, geometry }: ModelPiece): Part {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry
+  const read = (name: string) => {
+    const a = g.getAttribute(name) as THREE.BufferAttribute | undefined
+    if (!a) return null
+    const out = new Float32Array(a.count * a.itemSize)
+    for (let i = 0; i < a.count; i++)
+      for (let k = 0; k < a.itemSize; k++)
+        out[i * a.itemSize + k] = a.getComponent(i, k)
+    return out
+  }
+  return {
+    color,
+    opacity,
+    map,
+    position: read("position")!,
+    normal: read("normal")!,
+    uv: read("uv"),
+  }
 }
 
 function geometryOf(p: Part) {
@@ -160,11 +287,11 @@ export async function fileOf(parts: LevelParts): Promise<Blob> {
     import("three/addons/utils/BufferGeometryUtils.js"),
   ])
   const root = new THREE.Group()
-  for (const layer of LAYERS) {
+  const put = (name: string, own: Part[]) => {
     const g = new THREE.Group()
-    g.name = layer
+    g.name = name
     root.add(g)
-    for (const p of parts[layer])
+    for (const p of own)
       g.add(
         new THREE.Mesh(
           mergeVertices(geometryOf(p), 1e-4),
@@ -178,7 +305,12 @@ export async function fileOf(parts: LevelParts): Promise<Blob> {
           })
         )
       )
+    return g
   }
+  for (const layer of LAYERS) put(layer, parts[layer])
+  parts.pieces.forEach((p, n) => {
+    put(pieceKind(n), p.parts).userData = { title: p.name }
+  })
   const file = await new GLTFExporter().parseAsync(root, {
     binary: true,
     maxTextureSize: 1024,
@@ -193,8 +325,12 @@ async function read(id: string) {
   const { scene } = await new GLTFLoader().parseAsync(file, "")
   scene.updateMatrixWorld(true)
   const found: ModelPiece[] = []
-  for (const layer of LAYERS)
-    scene.getObjectByName(layer)?.traverse((o) => {
+  const keep = (
+    root: THREE.Object3D | undefined,
+    layer: ModelPiece["layer"],
+    piece?: ModelPiece["piece"]
+  ) =>
+    root?.traverse((o) => {
       const m = o as THREE.Mesh<
         THREE.BufferGeometry,
         THREE.MeshStandardMaterial
@@ -207,8 +343,17 @@ async function read(id: string) {
         map: m.material.map,
         geometry: m.geometry,
         solid: layer === "shell" && closed(m.geometry),
+        ...(piece && { piece }),
       })
     })
+  for (const layer of LAYERS) keep(scene.getObjectByName(layer), layer)
+  scene.traverse((o) => {
+    if (isPiece(o.name))
+      keep(o, "piece", {
+        kind: o.name,
+        name: String((o.userData as { title?: string }).title ?? ""),
+      })
+  })
   known.set(id, found)
 }
 
@@ -220,6 +365,12 @@ function wantedBy(plan: HomePlan | null | undefined) {
   )
   const models = levels.flatMap((l) => (l.model ? [l.model] : []))
   return { kit, models }
+}
+
+/** What the plan shows is there, all of it. */
+export function allRead(plan: HomePlan) {
+  const { kit, models } = wantedBy(plan)
+  return (!kit || kitReady()) && models.every((id) => modelOf(id))
 }
 
 /** What the plan shows is read, or will not be. */

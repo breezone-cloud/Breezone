@@ -1067,7 +1067,9 @@ y ajoutent des tableaux de bord vides à remplir. Masquer une section la retire 
 Toutes ces écritures sont réservées aux administrateurs de l'installation. Une entrée : `{id, hidden, board?}`. Les
 sections : `overview`, `home_3d`, `climate`, `energy`, `lights`, `shutters`, `plugs`, `ventilation`, `cameras`, `solar`,
 `charging`, `schedules`, `routines`, `activity`, et `module:{module}/{page}` pour la page d'un module. Une section absente
-de la liste se place après celle qu'elle suit d'habitude. L'app garde toujours son accueil et ses réglages.
+de la liste se place après celle qu'elle suit d'habitude, affichée sauf `home_3d`, masquée tant qu'on ne l'active pas.
+L'app garde toujours son accueil et ses réglages ; chaque téléphone peut y afficher ou masquer d'autres pages (choix gardé
+sur le téléphone, jamais envoyé au serveur), et `schedules` y est masquée tant qu'on ne l'y a pas choisie.
 
 Un tableau de bord ajouté (`board` : `{name, icon}`, `icon` ∈ `dashboard`, `moon`, `sun`, `tv`, `heart`, `star`, `baby`,
 `tree`) a pour `id` `board_…` : c'est aussi sa `page` dans `/api/installations/{id}/dashboard?page=`, la même sur le web
@@ -1080,7 +1082,7 @@ degrés dans le sens horaire.
 
 | Route | Accès | |
 |---|---|---|
-| GET 🔒 | `/api/home/plan` | `{plan, unreadable, revision, can_edit}` (`plan` : `null` tant que rien n'est dessiné, ou si `unreadable` : dessiné par une version plus récente, il n'est alors pas remplaçable ; seuls les appareils que la personne voit y sont) |
+| GET 🔒 | `/api/home/plan` | `{plan, unreadable, revision, can_edit, scene?}` (`plan` : `null` tant que rien n'est dessiné, ou si `unreadable` : dessiné par une version plus récente, il n'est alors pas remplaçable ; seuls les appareils que la personne voit y sont ; `scene` : la maison en un fichier, voir plus bas) |
 | PUT 👑 | `/api/home/plan` | `{plan, revision}` : `revision` est celle du plan modifié (0 pour le premier) → la même réponse que GET ; `proposal` (facultatif) : l'`id` de la proposition acceptée ; 409 si le plan a changé entre-temps, 400 s'il est incohérent |
 | DELETE 👑 | `/api/home/plan` | Efface le plan → 204, 404 sans plan |
 | GET 👑 | `/api/home/plan/proposal` | `{proposal}` : le plan envoyé par un assistant, en attente d'accord, ou `null` ; `{id, plan, notes, from, sent_at, outdated}` (`outdated` : le plan a changé depuis l'envoi) |
@@ -1088,6 +1090,7 @@ degrés dans le sens horaire.
 | DELETE 👑 | `/api/home/plan/proposal/{id}` | Refuse cette proposition → 204, 404 si une autre l'a remplacée |
 | POST 👑 | `/api/home/models` | Envoie le modèle 3D d'un étage : un fichier GLB (corps brut, 60 Mo au plus, sans référence à un autre fichier) → 201 `{id}` ; 400 s'il n'est pas lisible, 413 s'il est trop lourd |
 | GET 🔒 | `/api/home/models/{id}` | Le fichier GLB ; il ne change jamais (`id` : son empreinte), 404 s'il n'est plus là |
+| PUT 👑 | `/api/home/scene` | `{model, key}` : la maison en un seul fichier 3D pour l'app mobile (`model` : un fichier envoyé par `/api/home/models` ; `key` : ce qu'il montre) → 204, 400 si le fichier n'est pas là, 404 sans plan |
 | POST 👑 | `/api/home/images` | Envoie l'image du plan d'un étage : un fichier JPEG (corps brut, 15 Mo au plus) → 201 `{id}` ; 400 pour un autre format, 413 s'il est trop lourd |
 | GET 👑 | `/api/home/images/{id}` | Cette image ; comme les modèles, elle ne change jamais, et part un jour après avoir quitté le plan |
 
@@ -1114,10 +1117,26 @@ degrés dans le sens horaire.
 - Un identifiant (`id`) ne sert qu'une fois dans tout le plan : lettres, chiffres, `_` et `-`.
 - Une ouverture d'axe `x` est dans un mur qui va de gauche à droite, à `at` du fond ; d'axe `y`, dans un mur qui va du
   fond vers l'avant, à `at` de la gauche. Une porte s'ouvre vers les petites valeurs, sauf avec `flip`.
+  Facultatifs, mesurés dans un modèle 3D : `sill` et `top`, ses hauteurs depuis le sol, et `off`, son écart avec la
+  ligne du mur sur l'autre axe.
 - Un appareil ou une pièce supprimés de Breezone quittent aussi le plan (la pièce y reste, sans lien).
 - Un étage peut avoir un `model` : l'`id` d'un modèle envoyé, montré à la place des murs dessinés. Le fichier est en
   mètres, Y vers le haut, le sol de l'étage à 0, avec trois groupes : `shell` (murs et sols), `furniture` et `roof`. Les
   autres formats (KMZ, DAE, OBJ, FBX, 3DS, STL, 3MF, USDZ) sont lus et convertis par le web avant l'envoi.
+- Un étage importé dont les murs ont été modifiés a un `built` : `{"rooms": [[[x, y], …], …], "openings": […]}`, les
+  contours et les ouvertures avec lesquels son modèle a été fait. Là où ses `rooms` et ses `openings` en diffèrent, le
+  web retire les murs du modèle et les redessine ; le fichier envoyé ne change pas. `erased` (facultatif) :
+  `[[x0, y0, x1, y1], …]`, ce qui a été effacé du modèle, sol excepté.
+- `scene` est faite et envoyée par le web dès qu'un administrateur y voit la maison et que le plan montre autre chose
+  (`key` différente). C'est un GLB en mètres : chaque nœud dit dans `extras` son étage (`frame`), sa pièce, sa matière
+  et son rôle (mur, toit, ouverture…) ; `asset.extras` donne la place des bâtiments, des étages et des pièces. Il ne
+  contient ni nom ni appareil : l'app les prend dans `plan`.
+- Les meubles qui viennent de ce fichier sont des groupes `piece-<n>` du modèle, chacun autour de son milieu, et des
+  meubles du plan de même `kind` (`"piece-12"`), à leur place. Sans ce meuble dans `items`, le groupe n'est pas montré.
+  Le groupe `furniture` ne garde que ce qui n'est pas séparé.
+- Un meuble, un arbre ou une voiture (`items`) peut montrer l'état d'un appareil : `device_id`, facultatif. L'appareil peut
+  aussi être placé dans `devices`. Un utilisateur qui ne voit pas l'appareil reçoit le meuble sans ce lien ; un appareil
+  supprimé ne laisse que le meuble.
 - Un modèle qui n'est plus dans le plan est effacé au premier enregistrement fait plus d'un jour après.
 - Un étage peut avoir une `image` : `{id, x, y, w, d, rot, flip?}`, l'image du plan que ses pièces suivent, montrée
   seulement pendant le dessin. `x`, `y` : son milieu ; `w`, `d` : sa taille en mètres avant d'être tournée de `rot`

@@ -13,38 +13,10 @@ import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useModels } from "./level-models"
-import { liveLook, type LiveLook } from "./looks"
+import { liveLooks, type LiveLook } from "./looks"
 import { FLOATING } from "./parts"
 import { HomeScene, type SceneEvents, type SceneOptions } from "./scene"
 import { styleOf, type StyleId } from "./styles"
-
-/** Behind the home, by day and by night. */
-const BACKDROP: Record<StyleId, [string, string]> = {
-  soft: [
-    "bg-[radial-gradient(circle_at_50%_30%,#dbe8fb,#93abd2_90%)]",
-    "bg-[radial-gradient(circle_at_50%_38%,oklch(0.27_0.055_266),oklch(0.16_0.03_264)_75%)]",
-  ],
-  real: [
-    "bg-[linear-gradient(#b9d3ea,#eef0ea)]",
-    "bg-[linear-gradient(#0c1322,#1d2740)]",
-  ],
-  photo: [
-    "bg-[linear-gradient(#d5dbe1,#f1efeb)]",
-    "bg-[linear-gradient(#0d0f14,#1c1f26)]",
-  ],
-  model: [
-    "bg-[radial-gradient(circle_at_50%_35%,#faf9f6,#d5d1c8_95%)]",
-    "bg-[radial-gradient(circle_at_50%_35%,#3a3733,#171614_85%)]",
-  ],
-  drawing: ["bg-[#fdf1d6]", "bg-[#232c52]"],
-  wire: [
-    "bg-[radial-gradient(circle_at_50%_35%,#ffffff,#dbe7fb_95%)]",
-    "bg-[radial-gradient(circle_at_50%_35%,#0e2a55,#061126_90%)]",
-  ],
-}
-
-export const backdrop = (style: StyleId, night: boolean) =>
-  BACKDROP[style][night ? 1 : 0]
 
 /** A label kept by the scene over what it names. */
 export function Tag({
@@ -99,12 +71,7 @@ export const TAG =
 
 /** What the placed devices show now. The same object while nothing changes: the picture stays. */
 function useLiveLooks(plan: HomePlan, devices: DeviceView[]) {
-  const text = JSON.stringify(
-    plan.devices.flatMap((p) => {
-      const d = devices.find((x) => x.id === p.device_id)
-      return d ? [[d.id, liveLook(d, p)]] : []
-    })
-  )
+  const text = JSON.stringify(liveLooks(plan, devices))
   return useMemo(
     () => new Map(JSON.parse(text) as [number, LiveLook][]),
     [text]
@@ -134,7 +101,7 @@ function Shown({
   )
 }
 
-/** The home in 3D, as large as its place, with what the page puts over it. */
+/** The home in 3D, as large as its place and on the background of the page, with what the page puts over it. */
 export function HomeView({
   plan,
   devices,
@@ -239,12 +206,15 @@ export function HomeView({
   return (
     <div
       className={cn(
-        "relative min-h-0 min-w-0 overflow-hidden rounded-3xl border",
-        backdrop(style, night),
+        "relative min-h-0 min-w-0 overflow-hidden rounded-3xl",
         className
       )}
     >
-      <div ref={mount} className="absolute inset-0" />
+      {/* The land melts into the page where the view ends. */}
+      <div
+        ref={mount}
+        className="absolute inset-0 mask-y-from-[calc(100%-3rem)] mask-x-from-[calc(100%-3rem)]"
+      />
       {!ready && !failed && (
         <Loader2
           className="absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-muted-foreground"
@@ -252,7 +222,7 @@ export function HomeView({
         />
       )}
       {failed && (
-        <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white">
+        <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm">
           <span className={cn(FLOATING, "rounded-xl px-4 py-3")}>
             {t(
               "Ce navigateur ne peut pas afficher la 3D. Vérifiez que l’accélération graphique est activée."

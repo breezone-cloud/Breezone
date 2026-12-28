@@ -91,9 +91,25 @@ pub struct Level {
     /// the rooms draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// What that model was made with, once its walls are changed: the clients draw it again where
+    /// the rooms and the openings differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built: Option<Built>,
     /// The drawing its rooms are traced over, shown while they are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<Image>,
+}
+
+/// The outlines and the openings of an imported floor, as its file has them.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Built {
+    #[serde(default)]
+    pub rooms: Vec<Vec<[f64; 2]>>,
+    #[serde(default)]
+    pub openings: Vec<Opening>,
+    /// What was rubbed out of the model, down to its floor: `x0`, `y0`, `x1`, `y1`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub erased: Vec<[f64; 4]>,
 }
 
 /// A picture of the plan of a floor (`api::home_models`), laid in the frame of its building.
@@ -161,6 +177,14 @@ pub struct Opening {
     /// It opens to the other side.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flip: bool,
+    /// Measured in a 3D model: from which height to which one it goes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sill: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<f64>,
+    /// How far it is from the line of its wall, on the other axis.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub off: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -191,6 +215,9 @@ pub struct Item {
     /// Its width, height and depth over those of the model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scale: Option<[f64; 3]>,
+    /// The device whose state it shows: a car and its charger, a lamp of an imported floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_id: Option<i64>,
 }
 
 /// Where a device is: on a floor of a building, or on the land.
@@ -237,6 +264,15 @@ impl Plan {
 
     pub fn rooms(&self) -> impl Iterator<Item = &Room> {
         self.buildings.iter().flat_map(|b| &b.levels).flat_map(|l| &l.rooms)
+    }
+
+    /// The furniture and the trees, of the land and of every floor.
+    pub fn items(&self) -> impl Iterator<Item = &Item> {
+        self.site.items.iter().chain(self.buildings.iter().flat_map(|b| &b.levels).flat_map(|l| &l.items))
+    }
+
+    pub fn items_mut(&mut self) -> impl Iterator<Item = &mut Item> {
+        self.site.items.iter_mut().chain(self.buildings.iter_mut().flat_map(|b| &mut b.levels).flat_map(|l| &mut l.items))
     }
 
     /// The images its rooms are traced over.
@@ -293,6 +329,27 @@ fn items(list: &[Item], ids: &mut Ids) -> ApiResult<()> {
     Ok(())
 }
 
+fn outline(poly: &[[f64; 2]]) -> ApiResult<()> {
+    if !(3..=MAX_POINTS).contains(&poly.len()) || poly.iter().flatten().any(|v| !within(*v, -FAR, FAR)) {
+        return Err(refuse("a wrong outline of a room"));
+    }
+    Ok(())
+}
+
+fn opening(o: &Opening) -> ApiResult<()> {
+    let wrong = |v: Option<f64>, min: f64, max: f64| v.is_some_and(|v| !within(v, min, max));
+    if !within(o.at, -FAR, FAR)
+        || !within(o.from, -FAR, FAR)
+        || !within(o.w, 0.1, 30.0)
+        || wrong(o.sill, 0.0, 20.0)
+        || wrong(o.top, o.sill.unwrap_or(0.0), 20.0)
+        || wrong(o.off, -5.0, 5.0)
+    {
+        return Err(refuse("a wrong opening"));
+    }
+    Ok(())
+}
+
 fn level(l: &mut Level, ids: &mut Ids) -> ApiResult<()> {
     ids.add(&l.id)?;
     name(&mut l.name)?;
@@ -314,17 +371,29 @@ fn level(l: &mut Level, ids: &mut Ids) -> ApiResult<()> {
     for r in &mut l.rooms {
         ids.add(&r.id)?;
         name(&mut r.name)?;
-        if !(3..=MAX_POINTS).contains(&r.poly.len()) || r.poly.iter().flatten().any(|v| !within(*v, -FAR, FAR)) {
-            return Err(refuse("a wrong outline of a room"));
-        }
+        outline(&r.poly)?;
         if r.floor.as_deref().is_some_and(|f| !word(f)) {
             return Err(refuse("a wrong floor covering"));
         }
     }
     for o in &l.openings {
         ids.add(&o.id)?;
-        if !within(o.at, -FAR, FAR) || !within(o.from, -FAR, FAR) || !within(o.w, 0.1, 30.0) {
-            return Err(refuse("a wrong opening"));
+        opening(o)?;
+    }
+    if let Some(b) = &l.built {
+        if b.rooms.len() > MAX_ROOMS || b.openings.len() > MAX_OPENINGS || b.erased.len() > MAX_OPENINGS {
+            return Err(refuse("too many rooms or openings"));
+        }
+        if b.erased.iter().any(|[x0, y0, x1, y1]| !within(*x0, -FAR, *x1) || !within(*y0, -FAR, *y1) || !within(*x1, -FAR, FAR) || !within(*y1, -FAR, FAR)) {
+            return Err(refuse("a wrong part of a 3D model"));
+        }
+        b.rooms.iter().try_for_each(|r| outline(r))?;
+        // The same ones as those of the floor: their ids are not their own.
+        for o in &b.openings {
+            if !word(&o.id) {
+                return Err(refuse("a wrong id"));
+            }
+            opening(o)?;
         }
     }
     items(&l.items, ids)
@@ -503,9 +572,10 @@ mod tests {
             "buildings": [{"id": "b1", "name": " Maison ", "x": 8, "y": 6, "rot": -10, "ground": 0, "levels": [{
                 "id": "l1", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2,
                 "rooms": [{"id": "r1", "name": "Salon", "poly": [[0, 0], [6, 0], [6, 5], [0, 5]]}],
-                "openings": [{"id": "o1", "kind": "door", "axis": "x", "at": 5, "from": 1, "w": 0.9}],
+                "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 5, "from": 1, "w": 0.9, "sill": 0.9, "top": 2.1, "off": 0.15}],
                 "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 2, "rot": 90, "scale": [1, 1, 1.2]}],
                 "model": "ab".repeat(32),
+                "built": {"rooms": [[[0, 0], [6, 0], [6, 4], [0, 4]]], "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 4, "from": 1, "w": 0.9}], "erased": [[1, 1, 2, 1.5]]},
                 "image": {"id": "cd".repeat(32), "x": 3, "y": 2.5, "w": 8, "d": 6, "rot": 90, "flip": true}
             }]}],
             "devices": [{"device_id": 7, "level": "l1", "x": 3, "y": 2, "h": 2.4}, {"device_id": 8, "x": 1, "y": 1, "h": 0}]
@@ -559,8 +629,13 @@ mod tests {
             ("/buildings/0/levels/0/h", json!(0.2)),
             ("/buildings/0/levels/0/rooms/0/poly", json!([[0, 0], [1, 1]])),
             ("/buildings/0/levels/0/rooms/0/poly/0/0", json!(1e9)),
+            ("/buildings/0/levels/0/built/rooms/0", json!([[0, 0], [1, 1]])),
+            ("/buildings/0/levels/0/built/openings/0/w", json!(0)),
+            ("/buildings/0/levels/0/built/erased/0/0", json!(3)),
             ("/buildings/0/levels/0/openings/0/kind", json!("hole")),
             ("/buildings/0/levels/0/openings/0/w", json!(0)),
+            ("/buildings/0/levels/0/openings/0/sill", json!(-1)),
+            ("/buildings/0/levels/0/openings/0/top", json!(0.5)),
             ("/buildings/0/levels/0/items/0/scale", json!([1, 0, 1])),
             ("/buildings/0/levels/0/model", json!("../../breezone.db")),
             ("/buildings/0/levels/0/image/id", json!("../../breezone.db")),

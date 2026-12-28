@@ -70,6 +70,81 @@ const fineBed = (double: boolean) => (p: Paint, o: THREE.Group) => {
     )
 }
 
+const PAINT = "#4a68b8"
+const TYRE = "#1b1d24"
+
+/** A side view, front on the right, made this wide. */
+function slab(
+  p: Paint,
+  o: THREE.Group,
+  shape: THREE.Shape,
+  wide: number,
+  color: string,
+  options = {}
+) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: wide - 0.08,
+    bevelSize: 0.04,
+    bevelThickness: 0.04,
+    bevelSegments: 3,
+    curveSegments: 20,
+  })
+  g.translate(0, 0, 0.04 - wide / 2).rotateY(-Math.PI / 2)
+  const m = new THREE.Mesh(g, p.material(color, options))
+  m.castShadow = m.receiveShadow = true
+  o.add(m)
+}
+
+/** 4.2 m long, its front ahead. */
+function car(p: Paint, o: THREE.Group) {
+  const shiny = { roughness: 0.28, metalness: 0.25 }
+  const wheels = [-1.28, 1.3]
+  const body = new THREE.Shape()
+  body.moveTo(-2.02, 0.32)
+  for (const z of wheels) {
+    body.lineTo(z - 0.38, 0.24)
+    body.absarc(z, 0.33, 0.38, Math.PI, 0, true)
+    body.lineTo(z + 0.38, 0.24)
+  }
+  body.lineTo(2.02, 0.3)
+  body.quadraticCurveTo(2.1, 0.55, 1.98, 0.68)
+  body.quadraticCurveTo(1.6, 0.86, 0.95, 0.9)
+  body.lineTo(-1.9, 0.94)
+  body.quadraticCurveTo(-2.1, 0.8, -2.02, 0.32)
+  slab(p, o, body, 1.78, PAINT, shiny)
+  const cabin = new THREE.Shape()
+  cabin.moveTo(1, 0.88)
+  cabin.quadraticCurveTo(0.45, 1.3, 0.2, 1.4)
+  cabin.lineTo(-1.15, 1.4)
+  cabin.quadraticCurveTo(-1.6, 1.25, -1.85, 0.9)
+  slab(p, o, cabin, 1.52, "#1a2130", { roughness: 0.12, metalness: 0.2 })
+  const roof = new THREE.Shape()
+  roof.moveTo(0.3, 1.38)
+  roof.quadraticCurveTo(-0.45, 1.5, -1.3, 1.38)
+  slab(p, o, roof, 1.5, PAINT, shiny)
+  for (const x of SIDES) {
+    // Between the two doors.
+    p.box(o, [0.03, 0.46, 0.08], [x * 0.765, 0.92, -0.42], PAINT, shiny)
+    p.box(o, [0.16, 0.1, 0.1], [x * 0.92, 0.92, 0.62], PAINT, shiny)
+    p.box(o, [0.42, 0.09, 0.05], [x * 0.6, 0.62, 2.03], WHITE, {
+      roughness: 0.15,
+    })
+    p.box(o, [0.42, 0.09, 0.05], [x * 0.6, 0.72, -2.05], "#c9584f", {
+      roughness: 0.15,
+    })
+    for (const z of wheels) {
+      const wheel = (r: number, thick: number, out: number, color: string) => {
+        const m = p.cylinder(o, [r, r, thick], [0, 0, 0], color)
+        m.rotation.z = Math.PI / 2
+        m.position.set(x * out, 0.33, z)
+      }
+      wheel(0.33, 0.2, 0.78, TYRE)
+      wheel(0.21, 0.02, 0.89, "#c9d0e4")
+      wheel(0.06, 0.03, 0.9, TYRE)
+    }
+  }
+}
+
 const list: Furniture[] = [
   {
     id: "sofa",
@@ -526,26 +601,7 @@ const list: Furniture[] = [
     room: "other",
     build: (p, o) => void p.cylinder(o, [0.3, 0.3, 1.5], [0, 0, 0], "#e6eaf6"),
   },
-  {
-    id: "car",
-    label: t("Voiture"),
-    room: "other",
-    build(p, o) {
-      p.box(o, [1.8, 0.55, 4.2], [0, 0.28, 0], "#5b78c9", {
-        roughness: 0.3,
-        metalness: 0.3,
-      })
-      p.box(o, [1.6, 0.5, 2.2], [0, 0.8, 0.2], "#22305e", { roughness: 0.2 })
-      for (const i of SIDES)
-        for (const j of SIDES)
-          p.cylinder(
-            o,
-            [0.33, 0.33, 0.2],
-            [i * 0.8, 0.23, j * 1.3],
-            "#12172b"
-          ).rotation.z = Math.PI / 2
-    },
-  },
+  { id: "car", label: t("Voiture"), room: "outside", build: car },
 ]
 
 export const FURNITURE: ReadonlyMap<string, Furniture> = new Map(

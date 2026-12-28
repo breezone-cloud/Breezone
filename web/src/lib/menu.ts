@@ -1,5 +1,8 @@
 import type { MenuItem } from "@/lib/api"
 
+/** The sections hidden until the menu says otherwise (the same in the app, `Menu.kt`). */
+const OFF = new Set(["home_3d"])
+
 /**
  * The menu of an installation in full: the entries arranged, then each section not listed there
  * (one its devices give since, one of a newer version) after the one it usually follows.
@@ -13,7 +16,7 @@ export function wholeMenu(kept: MenuItem[], known: string[]): MenuItem[] {
       .reverse()
       .map((k) => all.findIndex((x) => x.id === k))
       .find((at) => at >= 0)
-    all.splice((before ?? -1) + 1, 0, { id, hidden: false })
+    all.splice((before ?? -1) + 1, 0, { id, hidden: OFF.has(id) })
   })
   return all
 }

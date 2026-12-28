@@ -52,7 +52,7 @@ const TABLES: &[Table] = &[
     Table { name: "dashboards", filter: "user_id IS NULL AND installation_id IN (SELECT id FROM installations WHERE node_id IS NULL)", without: &[] },
     Table { name: "menus", filter: LOCAL, without: &[] },
     // The plan of the home: its rooms and devices are told by the ids of the file.
-    Table { name: "home_plan", filter: "1", without: &[] },
+    Table { name: "home_plan", filter: "1", without: &["scene", "scene_key"] },
     // The linked accounts without their secrets: what they are, to connect again.
     Table { name: "accounts", filter: "1", without: &["secret", "state", "last_error", "last_ok", "expires_at"] },
 ];

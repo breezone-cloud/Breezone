@@ -35,8 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.breezone.app.ui.screens.LocalBarPage
+import com.breezone.app.ui.screens.PageChoice
+import com.breezone.app.ui.screens.PagesScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -107,6 +110,7 @@ import com.breezone.app.ui.home.PageBoard
 import com.breezone.app.ui.home.PageContext
 import com.breezone.app.ui.home.boardIcon
 import com.breezone.app.ui.home.deviceKind
+import com.breezone.app.ui.home3d.Home3dScreen
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.AddServerScreen
 import com.breezone.app.data.ConnectLinks
@@ -151,6 +155,8 @@ import org.koin.compose.koinInject
 @Serializable data class InstallationRoute(val serverId: String, val installationId: Long)
 @Serializable data class RoutinesRoute(val serverId: String, val installationId: Long)
 @Serializable data class SchedulesRoute(val serverId: String, val installationId: Long)
+@Serializable data class Home3dRoute(val serverId: String, val installationId: Long)
+@Serializable object PagesRoute
 @Serializable data class LightsRoute(val serverId: String)
 @Serializable data class EnergyRoute(val serverId: String)
 @Serializable data class SolarRoute(val serverId: String)
@@ -177,6 +183,7 @@ import org.koin.compose.koinInject
 /** The screen of a page of the bar, for the installation shown. */
 internal fun AppPage.route(c: CurrentInstallation): Any = when (this) {
     AppPage.Home -> HouseRoute(c.serverId, c.installationId)
+    AppPage.Home3d -> Home3dRoute(c.serverId, c.installationId)
     AppPage.Climate -> InstallationRoute(c.serverId, c.installationId)
     AppPage.Routines -> RoutinesRoute(c.serverId, c.installationId)
     AppPage.Schedules -> SchedulesRoute(c.serverId, c.installationId)
@@ -252,13 +259,16 @@ fun App() {
             LaunchedEffect(current) {
                 while (current?.let { hub.refreshMenu(it) } == false) delay(15_000)
             }
+            LaunchedEffect(current) {
+                while (current?.let { hub.refreshHome(it.serverId) } == false) delay(15_000)
+            }
 
             // The pages of the installation shown; without one, its list and the settings.
+            var choices = emptyList<PageChoice>()
             val items = current?.let { c ->
                 val inst = servers.installation(c.serverId, c.installationId)
                 val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
-                // The schedules are opened from the settings.
-                val pages = AppPage.of(ctx).filter { it != AppPage.Schedules }
+                val pages = AppPage.of(ctx)
                 val item = { p: AppPage -> BarItem(p.route(c), p.label, p.icon) }
                 // The home and the settings stay whatever the menu hides: the app starts from them.
                 val sections = pages.filter { it.menuId != null && it != AppPage.Routines }.map { it.menuId!! to item(it) } +
@@ -266,12 +276,16 @@ fun App() {
                         "module:${p.module}/${p.id}" to BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
                     }
                 val menu = menus[c] ?: InstallationMenu()
-                val arranged = menu.arrange(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
-                val routines = pages.filter { it == AppPage.Routines && !menu.hides(it.menuId) }
-                listOf(item(AppPage.Home)) + arranged + (routines + AppPage.Settings).map(item)
+                val arranged = menu.ordered(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
+                val all = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
+                choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route) }
+                listOf(item(AppPage.Home)) + all.filterNot { menu.hides(it.first) }.map { it.second } + item(AppPage.Settings)
             } ?: listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon))
-            // A page the menu hides, opened from a device, keeps the bar: there is no other way out of it.
-            val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } }.orEmpty()
+            // As states: the graph of the navigation is not built again when they change.
+            val pageChoices by rememberUpdatedState(choices)
+            val schedulesInBar by rememberUpdatedState(items.any { it.route is SchedulesRoute })
+            // A page hidden, opened from a device or from the settings, keeps the bar: there is no other way out of it.
+            val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } + ModulePageRoute::class + BoardRoute::class }.orEmpty()
             val onRoot = roots.any { destination?.hasRoute(it) == true } && !(current != null && destination?.hasRoute<HomeRoute>() == true)
 
             LaunchedEffect(nav) {
@@ -343,7 +357,8 @@ fun App() {
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = { if (onRoot) PageBar(nav, destination, items) },
             ) { padding ->
-                CompositionLocalProvider(LocalBarPage provides onRoot) {
+                // A page that is not in the bar shows its own name.
+                CompositionLocalProvider(LocalBarPage provides items.any { it.isShown(nav, destination) }) {
                 NavHost(
                     navController = nav,
                     startDestination = start,
@@ -365,7 +380,12 @@ fun App() {
                             installationId = r.installationId,
                             nav = homeNav(r.serverId),
                             onInstallations = { nav.navigate(HomeRoute) },
+                            onReauth = { nav.navigate(AddServerRoute(r.serverId)) },
                         )
+                    }
+                    composable<Home3dRoute> { entry ->
+                        val r = entry.toRoute<Home3dRoute>()
+                        Home3dScreen(r.serverId, r.installationId, homeNav(r.serverId))
                     }
                     composable<InstallationRoute> { entry ->
                         val r = entry.toRoute<InstallationRoute>()
@@ -377,7 +397,7 @@ fun App() {
                     }
                     composable<SchedulesRoute> { entry ->
                         val r = entry.toRoute<SchedulesRoute>()
-                        InstallationScreen(r.serverId, r.installationId, section = 2, onBack = { nav.popBackStack() }, nav = homeNav(r.serverId))
+                        InstallationScreen(r.serverId, r.installationId, section = 2, onBack = { nav.popBackStack(); Unit }.takeIf { !schedulesInBar }, nav = homeNav(r.serverId))
                     }
                     composable<EnergyRoute> { entry ->
                         val id = entry.toRoute<EnergyRoute>().serverId
@@ -474,9 +494,16 @@ fun App() {
                             onAddServer = { nav.navigate(AddServerRoute()) },
                             onReauth = { nav.navigate(AddServerRoute(it)) },
                             onLicenses = { nav.navigate(LicensesRoute) },
-                            onSchedules = current?.takeIf { c -> servers.installation(c.serverId, c.installationId) != null }?.let { c ->
-                                { nav.navigate(SchedulesRoute(c.serverId, c.installationId)) }
-                            },
+                            onPages = { nav.navigate(PagesRoute) }.takeIf { pageChoices.isNotEmpty() },
+                        )
+                    }
+                    composable<PagesRoute> {
+                        PagesScreen(
+                            pageChoices,
+                            onShow = { id, shown -> current?.let { hub.showPage(it, id, shown) } },
+                            // The schedules keep a way back while they are not in the bar.
+                            onOpen = { p -> if (p.route is SchedulesRoute && !p.shown) nav.navigate(p.route) else switchTo(nav, p.route) },
+                            onBack = { nav.popBackStack() },
                         )
                     }
                     composable<LicensesRoute> { LicensesScreen(onBack = { nav.popBackStack() }) }
@@ -553,6 +580,15 @@ internal fun switchTo(nav: NavHostController, route: Any) {
     }
 }
 
+/** The pages of the modules share a route, and so do the dashboards: told apart by its arguments. */
+private fun BarItem.isShown(nav: NavHostController, destination: NavDestination?): Boolean = when (route) {
+    is ModulePageRoute -> destination?.hasRoute<ModulePageRoute>() == true &&
+        runCatching { nav.currentBackStackEntry?.toRoute<ModulePageRoute>() }.getOrNull() == route
+    is BoardRoute -> destination?.hasRoute<BoardRoute>() == true &&
+        runCatching { nav.currentBackStackEntry?.toRoute<BoardRoute>() }.getOrNull() == route
+    else -> destination?.hasRoute(route::class) == true
+}
+
 /**
  * The bottom bar: every page of the installation, in a row that scrolls sideways when they do not
  * all fit, the one shown highlighted.
@@ -571,14 +607,7 @@ private fun PageBar(nav: NavHostController, destination: NavDestination?, items:
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
             items.forEach { item ->
-                // The pages of the modules share a route: told apart by its arguments.
-                val selected = when (val route = item.route) {
-                    is ModulePageRoute -> destination?.hasRoute<ModulePageRoute>() == true &&
-                        runCatching { nav.currentBackStackEntry?.toRoute<ModulePageRoute>() }.getOrNull() == route
-                    is BoardRoute -> destination?.hasRoute<BoardRoute>() == true &&
-                        runCatching { nav.currentBackStackEntry?.toRoute<BoardRoute>() }.getOrNull() == route
-                    else -> destination?.hasRoute(route::class) == true
-                }
+                val selected = item.isShown(nav, destination)
                 val color = if (selected) MaterialTheme.colorScheme.primary else Fz.colors.muted
                 Column(
                     Modifier

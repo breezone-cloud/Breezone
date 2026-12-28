@@ -2,6 +2,7 @@ package com.breezone.app.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A server with its own house (Hue lights, scenes, rooms, a module page) and an office another server shares. */
@@ -27,6 +28,7 @@ class InstallationDevicesTest {
                 SceneView(20, "focus", "Concentration", deviceIds = listOf(5)),
             ),
             pages = listOf(UiPage(module = "hue", id = "ambiance")),
+            home = HomePlanView(HomePlan(buildings = listOf(PlanBuilding("m", "Maison"))), HomeSceneRef("abc")),
             loaded = true,
         ),
     )
@@ -39,6 +41,7 @@ class InstallationDevicesTest {
         assertEquals(listOf("focus"), shown.scenes.map { it.id }, "the house's scenes are not offered")
         assertEquals(listOf(200L), shown.rooms.map { it.id })
         assertTrue(shown.pages.isEmpty(), "the house's module pages are not in the bar")
+        assertNull(shown.home, "nor its 3D plan")
         assertTrue(shown.withTrait(TraitIds.CAMERA).isEmpty())
         assertTrue(shown.withTrait(TraitIds.COVER_POSITION).isEmpty())
     }
@@ -50,13 +53,14 @@ class InstallationDevicesTest {
         assertEquals(listOf("aurora", "hills"), shown.scenes.map { it.id })
         assertEquals(listOf(100L, 300L), shown.rooms.map { it.id }, "its rooms and the empty ones, not the office's")
         assertEquals(1, shown.pages.size)
+        assertEquals("abc", shown.home?.scene?.model)
     }
 
     @Test
     fun anInstallationNotLoadedYetShowsNothing() {
         val loading = listOf(servers.single().copy(installations = emptyList(), loaded = false))
         val shown = loading.devicesOf(all, "s", office.id)
-        assertTrue(shown.devices.isEmpty() && shown.scenes.isEmpty() && shown.pages.isEmpty() && shown.rooms.isEmpty())
+        assertTrue(shown.devices.isEmpty() && shown.scenes.isEmpty() && shown.pages.isEmpty() && shown.rooms.isEmpty() && shown.home == null)
     }
 
     @Test

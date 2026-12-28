@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -65,6 +66,11 @@ fun List<ServerState>.installation(serverId: String, installationId: Long): Inst
 
 private const val SERVERS_KEY = "servers"
 private const val CURRENT_KEY = "current_installation"
+private const val PAGES_KEY = "pages"
+
+/** The pages shown or hidden on this phone, for an installation. */
+@Serializable
+private class OwnPages(val of: CurrentInstallation, val shown: Map<String, Boolean>)
 
 /** The installation the app shows: its pages make the bottom bar. */
 @kotlinx.serialization.Serializable
@@ -224,11 +230,14 @@ class Hub(
         _servers.update { list -> list.filterNot { it.account.id == id } }
         _devices.update { it - id }
         CameraPictures.forget(id)
+        HomeScenes.forget(id)
         if (_current.value?.serverId == id) {
             _current.value = null
             store.remove(CURRENT_KEY)
         }
         persist()
+        _menus.update { menus -> menus.filterKeys { it.serverId != id } }
+        keepPages()
         scope.launch { api?.logout() }
     }
 
@@ -238,6 +247,7 @@ class Hub(
         jobs.remove(id)?.cancel()
         _devices.update { it - id }
         CameraPictures.forget(id)
+        HomeScenes.forget(id)
         updateAccount(id) { it.copy(refreshToken = null) }
         updateServer(id) { it.copy(authRequired = true, signedOut = true, live = Live.Offline, user = null, installations = emptyList()) }
         scope.launch { api?.logout() }
@@ -344,7 +354,10 @@ class Hub(
         }
     }
 
-    private val _menus = MutableStateFlow<Map<CurrentInstallation, InstallationMenu>>(emptyMap())
+    private val _menus = MutableStateFlow(
+        store.get(PAGES_KEY)?.let { runCatching { FzJson.decodeFromString(ListSerializer(OwnPages.serializer()), it) }.getOrNull() }.orEmpty()
+            .associate { it.of to InstallationMenu(own = it.shown) },
+    )
     /** The menus of the installations shown (read by [refreshMenu]). */
     val menus: StateFlow<Map<CurrentInstallation, InstallationMenu>> = _menus.asStateFlow()
 
@@ -358,8 +371,19 @@ class Hub(
         } catch (e: Exception) {
             if (e is ApiException && e.status == 404) InstallationMenu() else return false
         }
-        _menus.update { it + (of to menu) }
+        _menus.update { it + (of to menu.copy(own = it[of]?.own.orEmpty())) }
         return true
+    }
+
+    /** Shows or hides a page on this phone only. */
+    fun showPage(of: CurrentInstallation, id: String, shown: Boolean) {
+        _menus.update { it + (of to (it[of] ?: InstallationMenu()).choosing(id, shown)) }
+        keepPages()
+    }
+
+    private fun keepPages() {
+        val own = _menus.value.filterValues { it.own.isNotEmpty() }.map { (of, menu) -> OwnPages(of, menu.own) }
+        store.set(PAGES_KEY, FzJson.encodeToString(ListSerializer(OwnPages.serializer()), own))
     }
 
     /**
@@ -373,7 +397,7 @@ class Hub(
                 launch { resync(s.account.id) }
                 launch { refreshDevices(s.account.id, withScenes = true) }
                 launch { refreshNodes(s.account.id) }
-                _current.value?.takeIf { it.serverId == s.account.id }?.let { launch { refreshMenu(it) } }
+                _current.value?.takeIf { it.serverId == s.account.id }?.let { launch { refreshMenu(it); refreshHome(it.serverId) } }
             }
         }
     }
@@ -458,6 +482,21 @@ class Hub(
                 linkyGrid = linkyGrid ?: (devices == null && d.linkyGrid),
             )
         }
+    }
+
+    /** Reads the plan of the home; `false` when the server did not answer. */
+    suspend fun refreshHome(serverId: String): Boolean {
+        val api = apis[serverId] ?: return false
+        val home = try {
+            api.homePlan().takeIf { !it.plan?.buildings.isNullOrEmpty() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A server from before the 3D home has none.
+            if (e is ApiException && e.status == 404) null else return false
+        }
+        updateDevices(serverId) { it.copy(home = home) }
+        return true
     }
 
     /** Reads the devices every [everyMs] while the caller (a screen) is active. */

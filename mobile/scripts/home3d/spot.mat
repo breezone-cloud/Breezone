@@ -1,0 +1,17 @@
+// A soft round spot: the shadow under a piece of furniture, what a charger does around its car.
+material {
+    name : spot,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    requires : [ uv0 ],
+    parameters : [ { type : float4, name : color } ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float a = materialParams.color.a * clamp(1.0 - 2.0 * distance(getUV0(), vec2(0.5)), 0.0, 1.0);
+        material.baseColor = vec4(materialParams.color.rgb * a, a);
+    }
+}

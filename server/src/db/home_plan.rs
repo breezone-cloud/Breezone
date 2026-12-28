@@ -9,13 +9,24 @@ pub async fn home_plan(db: &Db) -> sqlx::Result<Option<(String, i64)>> {
 }
 
 /// Keeps the plan over the one of this revision (0: none yet). `false` when another came between.
+/// The first revision is the time: a page still open on a plan deleted since does not replace the new one.
 pub async fn set_home_plan(db: &Db, plan: &str, over: i64) -> sqlx::Result<bool> {
     let done = if over == 0 {
-        sqlx::query("INSERT INTO home_plan (id, plan, revision, updated_at) VALUES (1, ?, 1, ?) ON CONFLICT (id) DO NOTHING").bind(plan).bind(now()).execute(db).await?
+        sqlx::query("INSERT INTO home_plan (id, plan, revision, updated_at) VALUES (1, ?, ?, ?) ON CONFLICT (id) DO NOTHING").bind(plan).bind(now()).bind(now()).execute(db).await?
     } else {
         sqlx::query("UPDATE home_plan SET plan = ?, revision = revision + 1, updated_at = ? WHERE id = 1 AND revision = ?").bind(plan).bind(now()).bind(over).execute(db).await?
     };
     Ok(done.rows_affected() > 0)
+}
+
+/// The home in one 3D file, for the mobile app: its id, and what it shows.
+pub async fn home_scene(db: &Db) -> sqlx::Result<Option<(String, String)>> {
+    sqlx::query_as("SELECT scene, scene_key FROM home_plan WHERE id = 1 AND scene IS NOT NULL AND scene_key IS NOT NULL").fetch_optional(db).await
+}
+
+/// `false` without a plan.
+pub async fn set_home_scene(db: &Db, model: &str, key: &str) -> sqlx::Result<bool> {
+    Ok(sqlx::query("UPDATE home_plan SET scene = ?, scene_key = ? WHERE id = 1").bind(model).bind(key).execute(db).await?.rows_affected() > 0)
 }
 
 pub async fn delete_home_plan(db: &Db) -> sqlx::Result<bool> {
@@ -66,7 +77,8 @@ async fn edit(db: &Db, change: impl Fn(&mut serde_json::Value) -> bool) -> sqlx:
         let mut plan = serde_json::from_str::<serde_json::Value>(&kept?).ok()?;
         change(&mut plan).then(|| plan.to_string())
     };
-    let mut tx = db.begin().await?;
+    // Read then written: nobody saves a plan in between.
+    let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
     if let Some(plan) = changed(sqlx::query_scalar("SELECT plan FROM home_plan WHERE id = 1").fetch_optional(&mut *tx).await?) {
         // A proposal made over this plan still is.
         tx.execute("UPDATE home_proposal SET revision = revision + 1 WHERE revision = (SELECT revision FROM home_plan WHERE id = 1)").await?;
@@ -78,16 +90,32 @@ async fn edit(db: &Db, change: impl Fn(&mut serde_json::Value) -> bool) -> sqlx:
     tx.commit().await
 }
 
-/// Takes devices that are gone out of the plan.
+/// Takes devices that are gone out of the plan; the furniture that showed them stays.
 pub async fn drop_placed_devices(db: &Db, devices: &[i64]) -> sqlx::Result<()> {
     if devices.is_empty() {
         return Ok(());
     }
+    let gone = |v: &serde_json::Value| v["device_id"].as_i64().is_some_and(|d| devices.contains(&d));
+    let unlink = |items: &mut serde_json::Value| {
+        let mut changed = false;
+        for i in items.as_array_mut().into_iter().flatten().filter(|i| gone(i)) {
+            changed |= i.as_object_mut().and_then(|i| i.remove("device_id")).is_some();
+        }
+        changed
+    };
     edit(db, |plan| {
-        let Some(placed) = plan["devices"].as_array_mut() else { return false };
-        let before = placed.len();
-        placed.retain(|p| !p["device_id"].as_i64().is_some_and(|d| devices.contains(&d)));
-        placed.len() != before
+        let mut changed = unlink(&mut plan["site"]["items"]);
+        for b in plan["buildings"].as_array_mut().into_iter().flatten() {
+            for l in b["levels"].as_array_mut().into_iter().flatten() {
+                changed |= unlink(&mut l["items"]);
+            }
+        }
+        if let Some(placed) = plan["devices"].as_array_mut() {
+            let before = placed.len();
+            placed.retain(|p| !gone(p));
+            changed |= placed.len() != before;
+        }
+        changed
     })
     .await
 }

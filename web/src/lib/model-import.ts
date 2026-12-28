@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { round, type Point } from "@/lib/home-plan"
+import { piecesOf, type FileObject } from "@/lib/model-pieces"
 
 // What a 3D file says of a home: its groups, its floors, its rooms, and the model of each floor.
 // In the model, x goes to the right, y up and z to the front: x and z are the x and y of a plan.
@@ -19,6 +20,8 @@ export type ModelGroup = {
   parts: Part[]
   /** What it holds that has a name: its rooms, maybe. */
   named: { name: string; position: Float32Array }[]
+  /** What it is made of, read when it is furniture. */
+  objects: () => FileObject[]
 }
 
 export type Role = "floor" | "roof" | "furniture" | "rooms" | "ignore"
@@ -29,7 +32,19 @@ export type Floor = { base: number; top: number; groups: number[] }
 export const LAYERS = ["shell", "furniture", "roof"] as const
 export type Layer = (typeof LAYERS)[number]
 /** What stands on a floor, in its frame. */
-export type LevelParts = Record<Layer, Part[]>
+export type LevelParts = Record<Layer, Part[]> & { pieces: Piece[] }
+
+/** A piece of furniture of its own: it can be moved. Its parts are around its middle, its heights
+ * over the floor; `at` is that middle on the floor. */
+export type Piece = { name: string; at: Point; parts: Part[] }
+
+/** The furniture a plan can hold on a floor is limited by the server, and some is left for the
+ * catalogue: the smallest ones over this stay where they are. */
+const MAX_PIECES = 300
+
+/** How a plan names the piece `n` of the model of a floor (`PlanItem.kind`). */
+export const pieceKind = (n: number) => `piece-${n}`
+export const isPiece = (kind: string) => /^piece-\d+$/.test(kind)
 
 export type LevelFound = {
   h: number
@@ -143,6 +158,32 @@ const MAX_GROUPS = 40
 const UNNAMED =
   /^$|^(group|instance|component|mesh|node|object|geom)[_\s-]?\d*$/i
 
+/** The things a group holds: those made of several, or named, are whole. */
+function objectsUnder(root: THREE.Object3D): FileObject[] {
+  const own = (o: THREE.Object3D): FileObject[] => {
+    const kids = o.children.filter(holds)
+    return kids.flatMap((c): FileObject[] => {
+      const inner = c.children.filter(holds)
+      // A folder of furniture rather than one piece.
+      const folder =
+        (kids.length === 1 && inner.length > 1) ||
+        inner.filter((x) => x.children.some(holds)).length > 8
+      if (folder && !isMesh(c)) return own(c)
+      return [
+        {
+          name: UNNAMED.test(c.name) ? "" : c.name,
+          parts: partsUnder(c),
+          whole: inner.length > 1 || !UNNAMED.test(c.name),
+        },
+      ]
+    })
+  }
+  if (!isMesh(root)) return own(root)
+  const alone = root.clone(false)
+  alone.matrixWorld.copy(root.matrixWorld)
+  return [{ name: "", parts: partsUnder(alone), whole: false }, ...own(root)]
+}
+
 /** The groups of a file, as its author sorted them. */
 export function groupsOf(root: THREE.Object3D): ModelGroup[] {
   let top = root
@@ -153,7 +194,12 @@ export function groupsOf(root: THREE.Object3D): ModelGroup[] {
     kids = top.children.filter(holds)
   }
   const whole = () => [
-    { name: root.name || top.name, parts: partsUnder(root), named: [] },
+    {
+      name: root.name || top.name,
+      parts: partsUnder(root),
+      named: [],
+      objects: () => objectsUnder(root),
+    },
   ]
   if (kids.length < 2 || kids.length > MAX_GROUPS) return whole()
   const groups = kids.map((k) => ({
@@ -162,11 +208,17 @@ export function groupsOf(root: THREE.Object3D): ModelGroup[] {
     named: k.children
       .filter((c) => holds(c) && !UNNAMED.test(c.name))
       .map((c) => ({ name: c.name, position: positions(partsUnder(c)) })),
+    objects: () => objectsUnder(k),
   }))
   if (isMesh(top)) {
     const own = top.clone(false)
     own.matrixWorld.copy(top.matrixWorld)
-    groups.push({ name: top.name, parts: partsUnder(own), named: [] })
+    groups.push({
+      name: top.name,
+      parts: partsUnder(own),
+      named: [],
+      objects: () => objectsUnder(own),
+    })
   }
   return groups.filter((g) => g.parts.length)
 }
@@ -229,7 +281,7 @@ type Triangle = {
   area: number
 }
 
-function eachTriangle(parts: Part[], visit: (t: Triangle) => void) {
+export function eachTriangle(parts: Part[], visit: (t: Triangle) => void) {
   const t = {
     a: new THREE.Vector3(),
     b: new THREE.Vector3(),
@@ -283,13 +335,16 @@ export function settle(
     return out
   }
   const place = (list: Float32Array) => move(list, (p) => p.applyMatrix4(m))
-  return groups.map((g) => ({
-    ...g,
-    parts: g.parts.map((p) => ({
+  const settled = (parts: Part[]) =>
+    parts.map((p) => ({
       ...p,
       position: place(p.position),
       normal: move(p.normal, (n) => n.applyMatrix3(turned).normalize()),
-    })),
+    }))
+  return groups.map((g) => ({
+    ...g,
+    parts: settled(g.parts),
+    objects: () => g.objects().map((o) => ({ ...o, parts: settled(o.parts) })),
     named: g.named.map((n) => ({ ...n, position: place(n.position) })),
   }))
 }
@@ -485,28 +540,6 @@ export function slice(p: Part, lo: number, hi: number): Part {
   }
 }
 
-/** The triangles sorted by floor, each going whole to the one its middle is on. */
-function sorted(p: Part, floors: Floor[]): Part[] {
-  const own: number[][] = floors.map(() => [])
-  for (let i = 0; i < p.position.length; i += 9) {
-    const y = (p.position[i + 1] + p.position[i + 4] + p.position[i + 7]) / 3
-    own[floorUnder(floors, y + 0.05)].push(i / 9)
-  }
-  const pick = (list: Float32Array, size: number, which: number[]) => {
-    const out = new Float32Array(which.length * size)
-    which.forEach((t, k) =>
-      out.set(list.subarray(t * size, (t + 1) * size), k * size)
-    )
-    return out
-  }
-  return own.map((which) => ({
-    ...p,
-    position: pick(p.position, 9, which),
-    normal: pick(p.normal, 9, which),
-    uv: p.uv && pick(p.uv, 6, which),
-  }))
-}
-
 /** The highest floor whose ground is under this height; the lowest one under them all. */
 const floorUnder = (floors: Floor[], y: number) =>
   Math.max(
@@ -521,6 +554,54 @@ const shifted = (p: Part, by: THREE.Vector3Like): Part => ({
   ),
 })
 
+type Found = { name: string; parts: Part[] }
+let last: { groups: ModelGroup[]; found: Found[] } | null = null
+
+/** The pieces of these groups; the same as before while they do not change. */
+function separate(groups: ModelGroup[]): Found[] {
+  if (
+    last?.groups.length !== groups.length ||
+    last.groups.some((g, i) => g !== groups[i])
+  )
+    last = { groups, found: piecesOf(groups.flatMap((g) => g.objects())) }
+  return last.found
+}
+
+/** Each piece around its own middle; `fixed`: those too many to be moved. */
+function placed(found: Found[], by: THREE.Vector3Like) {
+  const sized = found
+    .map((p) => {
+      const { min, max } = spanOf(p.parts)
+      const size = max.clone().sub(min)
+      return { p, min, max, size: size.x + size.y + size.z }
+    })
+    .sort((a, b) => b.size - a.size)
+  return {
+    pieces: sized.slice(0, MAX_PIECES).map(({ p, min, max }): Piece => {
+      const [x, z] = [(min.x + max.x) / 2, (min.z + max.z) / 2]
+      return {
+        name: p.name.replace(/[_\s]+/g, " ").trim(),
+        at: [round(x + by.x), round(z + by.z)],
+        parts: merge(p.parts.map((q) => shifted(q, { x: -x, y: by.y, z: -z }))),
+      }
+    }),
+    fixed: merge(
+      sized
+        .slice(MAX_PIECES)
+        .flatMap(({ p }) => p.parts.map((q) => shifted(q, by)))
+    ),
+  }
+}
+
+/** The furniture of a floor imported in one block, piece by piece. */
+export function separated(parts: LevelParts): LevelParts {
+  const { pieces, fixed } = placed(
+    piecesOf([{ name: "", parts: parts.furniture, whole: false }]),
+    { x: 0, y: 0, z: 0 }
+  )
+  return { ...parts, furniture: fixed, pieces: [...parts.pieces, ...pieces] }
+}
+
 /**
  * The floors with their model and their rooms, in a frame whose origin is the back left corner of
  * the home. `split`: the floors are cut out of the groups by their heights.
@@ -532,15 +613,22 @@ export function levelsOf(
   split: boolean
 ): LevelFound[] {
   if (!floors.length) return []
-  const parts: LevelParts[] = floors.map(() => ({
-    shell: [],
-    furniture: [],
-    roof: [],
-  }))
+  const parts: (Record<Layer, Part[]> & { pieces: Found[] })[] = floors.map(
+    () => ({
+      shell: [],
+      furniture: [],
+      roof: [],
+      pieces: [],
+    })
+  )
+  const furniture = groups.filter((_, i) => roles[i] === "furniture")
+  for (const p of separate(furniture)) {
+    const { min, max } = spanOf(p.parts)
+    // One that goes a little into the floor stands on it.
+    const over = min.y + Math.min(0.3, (max.y - min.y) / 2)
+    parts[floorUnder(floors, over + 0.05)].pieces.push(p)
+  }
   groups.forEach((g, i) => {
-    if (roles[i] === "furniture")
-      for (const p of g.parts)
-        sorted(p, floors).forEach((own, k) => parts[k].furniture.push(own))
     if (roles[i] === "roof") {
       const { min, max } = spanOf(g.parts)
       const over = floorUnder(floors, (min.y + max.y) / 2 - 1.5)
@@ -573,6 +661,7 @@ export function levelsOf(
       : roomsOfWalls(parts[k].shell, f).map((poly) => ({ name: "", poly }))
     const by = { x: -corner[0], y: -f.base, z: -corner[1] }
     const put = (list: Part[]) => merge(list.map((p) => shifted(p, by)))
+    const { pieces, fixed } = placed(parts[k].pieces, by)
     return {
       h: Math.min(20, Math.max(1, round(f.top - f.base))),
       rooms: rooms.map((r) => ({
@@ -584,8 +673,9 @@ export function levelsOf(
       })),
       parts: {
         shell: put(parts[k].shell),
-        furniture: put(parts[k].furniture),
+        furniture: fixed,
         roof: put(parts[k].roof),
+        pieces,
       },
     }
   })
@@ -594,13 +684,24 @@ export function levelsOf(
 /** The model of a floor moved on its plan. */
 export const movedParts = (l: LevelParts, x: number, z: number): LevelParts => {
   const go = (list: Part[]) => list.map((p) => shifted(p, { x, y: 0, z }))
-  return { shell: go(l.shell), furniture: go(l.furniture), roof: go(l.roof) }
+  return {
+    shell: go(l.shell),
+    furniture: go(l.furniture),
+    roof: go(l.roof),
+    pieces: l.pieces.map((p) => ({ ...p, at: [p.at[0] + x, p.at[1] + z] })),
+  }
 }
 
 // ---------- The rooms ----------
 
 /** A grid over a part of the plan; its cells are 0 or 1. */
-type Grid = { x0: number; y0: number; w: number; h: number; cell: number }
+export type Grid = {
+  x0: number
+  y0: number
+  w: number
+  h: number
+  cell: number
+}
 
 const MAX_CELLS = 4e6
 
@@ -656,7 +757,7 @@ const EMPTY: Part = {
 }
 
 /** The cells the triangles cover, seen from above. */
-function filled(position: Float32Array, g: Grid) {
+export function filled(position: Float32Array, g: Grid) {
   const mask = new Uint8Array(g.w * g.h)
   for (let i = 0; i < position.length; i += 9) {
     const [ax, ay, bx, by, cx, cy] = [0, 2, 3, 5, 6, 8].map(

@@ -5,9 +5,8 @@ import type { HomePlan } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/app-shell"
-import { backdrop } from "@/components/home3d/home-view"
 import { useModels } from "@/components/home3d/level-models"
-import { liveLook } from "@/components/home3d/looks"
+import { liveLooks } from "@/components/home3d/looks"
 import { Choices } from "@/components/home3d/parts"
 import { HomeScene } from "@/components/home3d/scene"
 import { STYLES, storedStyle, storeStyle } from "@/components/home3d/styles"
@@ -32,12 +31,7 @@ function usePictures(plan: HomePlan | null | undefined, night: boolean) {
     box.style.cssText =
       "position:fixed;left:-3000px;top:0;width:720px;height:540px"
     document.body.append(box)
-    const live = new Map(
-      plan.devices.flatMap((p) => {
-        const d = devices.find((x) => x.id === p.device_id)
-        return d ? [[d.id, liveLook(d, p)] as const] : []
-      })
-    )
+    const live = new Map(liveLooks(plan, devices))
     const b = plan.buildings[0]
     const draw = async () => {
       for (const style of STYLES) {
@@ -122,7 +116,7 @@ export function Home3dStylePage() {
               <span
                 className={cn(
                   "relative block aspect-4/3 overflow-hidden rounded-2xl",
-                  backdrop(s.id, night)
+                  "bg-background"
                 )}
               >
                 {picture ? (

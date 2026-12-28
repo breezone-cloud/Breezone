@@ -268,7 +268,6 @@
     <string name="later_at_sunset">%1$s al atardecer</string>
     <string name="routine_editor_other_installations">Esta escena también controla zonas de otras instalaciones: no se modifican.</string>
     <string name="routine_editor_devices_kept">Esta escena también controla dispositivos de los módulos: no cambian (modifíquelos en la web).</string>
-    <string name="schedules_hint">Los automatismos de la casa: lo que ocurre solo, y cuándo.</string>
 
     <!-- Versions -->
     <string name="error_app_too_old">Este servidor necesita una versión más reciente de la aplicación Breezone: actualícela desde la tienda.</string>
@@ -1366,4 +1365,27 @@
     <string name="detail_room_gone">Esta habitación no está en esta casa.</string>
     <string name="detail_no_measure">Ningún aparato de esta habitación da una medida que dibujar.</string>
     <string name="detail_also_show">Mostrar también</string>
+    <string name="home3d_title">Casa 3D</string>
+    <string name="home3d_all">Todo</string>
+    <string name="home3d_land">Terreno</string>
+    <string name="home3d_not_ready">La vista 3D aún no está lista. Abra la página Casa 3D en un navegador con una cuenta de administrador: se prepara en unos segundos.</string>
+    <string name="home3d_failed">No se ha podido leer la vista 3D.</string>
+    <string name="home3d_full">Pantalla completa</string>
+    <string name="home3d_reduce">Reducir</string>
+    <string name="home3d_climate">Climatización</string>
+    <plurals name="home3d_lights">
+        <item quantity="one">%1$d luz</item>
+        <item quantity="many">%1$d luces</item>
+        <item quantity="other">%1$d luces</item>
+    </plurals>
+    <plurals name="home3d_lit">
+        <item quantity="one">%1$d encendida</item>
+        <item quantity="many">%1$d encendidas</item>
+        <item quantity="other">%1$d encendidas</item>
+    </plurals>
+    <string name="home3d_running">%1$d en marcha</string>
+    <string name="home3d_detail">Detalles</string>
+    <string name="settings_pages">Páginas</string>
+    <string name="settings_pages_hint">Elegir las de la barra o abrir una.</string>
+    <string name="pages_note">Estas opciones solo valen para este dispositivo. Toque una página para abrirla, aunque esté oculta.</string>
 </resources>

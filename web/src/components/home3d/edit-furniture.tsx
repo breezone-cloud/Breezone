@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react"
-import { Armchair, Copy, Trash2 } from "lucide-react"
-import { number } from "@/lib/format"
+import { useMutation } from "@tanstack/react-query"
+import { Armchair, Copy, Loader2, Trash2, Ungroup } from "lucide-react"
+import { toast } from "sonner"
+import { errorText, number } from "@/lib/format"
 import {
   freeSpot,
   newId,
@@ -10,6 +12,7 @@ import {
   type PlanItem,
 } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
+import { isPiece } from "@/lib/model-import"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,6 +20,12 @@ import { DragIn } from "./drag-in"
 import { useEditing } from "./edit-context"
 import { FURNITURE, FURNITURE_ROOMS } from "./furniture"
 import { HomeView } from "./home-view"
+import {
+  inOneBlock,
+  modelOf,
+  separateFurniture,
+  useModels,
+} from "./level-models"
 import {
   ChoiceRow,
   Choices,
@@ -26,6 +35,7 @@ import {
   PanelTitle,
   Turn,
 } from "./parts"
+import { DeviceSelect } from "./device-select"
 import type { HomeScene } from "./scene"
 import { useFurniturePictures } from "./thumbnails"
 import { mainRoom, placeOf, useRoomName } from "./use-home"
@@ -50,6 +60,8 @@ export function EditFurniture() {
   const { plan, change, building, level, choose, devices, style } = useEditing()
   const roomName = useRoomName()
   const pictures = useFurniturePictures()
+  // Drawn again once they are read: the names, the sizes and the button below come from them.
+  useModels(plan)
   const [scene, setScene] = useState<HomeScene | null>(null)
   const [room, setRoom] = useState("all")
   const [search, setSearch] = useState("")
@@ -71,7 +83,26 @@ export function EditFurniture() {
     [room, search]
   )
 
-  const label = (i: PlanItem) => FURNITURE.get(i.kind)?.label ?? t("Meuble")
+  const label = (i: PlanItem) => {
+    if (!isPiece(i.kind)) return FURNITURE.get(i.kind)?.label ?? t("Meuble")
+    const own = modelOf(level?.model)?.find((p) => p.piece?.kind === i.kind)
+    return own?.piece?.name || t("Meuble importé")
+  }
+  const boxOf = (i: PlanItem) =>
+    scene?.sizeOf(i.kind, level?.model) ?? [1, 1, 1]
+  const detail = (i: PlanItem) => {
+    const [w, , d] = boxOf(i)
+    const [sx, , sz] = i.scale ?? [1, 1, 1]
+    return [
+      where(i),
+      devices.find((d) => d.id === i.device_id)?.name,
+      isPiece(i.kind) &&
+        t("{w} × {d} m", { w: number(w * sx, 1), d: number(d * sz, 1) }),
+      i.rot && `${number(i.rot, 0)}°`,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+  }
   const where = (i: PlanItem) => {
     const r = placeOf(plan, on, [i.x, i.y])?.room
     return r ? roomName(r) : on ? level!.name : t("Terrain")
@@ -87,6 +118,20 @@ export function EditFurniture() {
     change((p) => withItems(p, on, (all) => [...all, held(i)]))
     setChosen(i.id)
   }
+  const separate = useMutation({
+    mutationFn: async ({ on, model }: { on: string; model: string }) => {
+      // The button says it works before the browser is busy with it.
+      await new Promise((r) => setTimeout(r, 50))
+      return { on, from: model, ...(await separateFurniture(model)) }
+    },
+    onSuccess: ({ on, from, model, items }) =>
+      change((p) =>
+        withLevel(p, on, (l) =>
+          l.model === from ? { ...l, model, items: [...l.items, ...items] } : l
+        )
+      ),
+    onError: (e) => toast.error(errorText(e)),
+  })
   const make = (kind: string, x: number, y: number): PlanItem => ({
     id: newId("i"),
     kind,
@@ -121,7 +166,7 @@ export function EditFurniture() {
   }
 
   const settings = (i: PlanItem) => {
-    const box = scene?.sizeOf(i.kind) ?? [1, 1, 1]
+    const box = boxOf(i)
     const scale = i.scale ?? [1, 1, 1]
     const size = (axis: 0 | 1 | 2, text: string) => (
       <Field label={text}>
@@ -160,11 +205,23 @@ export function EditFurniture() {
         <p className="text-xs text-muted-foreground">
           {t("Dimensions en mètres.")}
         </p>
+        <DeviceSelect
+          devices={devices}
+          car={i.kind === "car"}
+          value={i.device_id}
+          onChange={(device_id) => set({ ...i, device_id })}
+        />
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
             onClick={() =>
-              add({ ...i, id: newId("i"), x: i.x + 0.6, y: i.y + 0.6 })
+              add({
+                ...i,
+                id: newId("i"),
+                x: i.x + 0.6,
+                y: i.y + 0.6,
+                device_id: undefined,
+              })
             }
           >
             <Copy /> {t("Dupliquer")}
@@ -220,8 +277,17 @@ export function EditFurniture() {
               ghost={picture(f.id, "w-28")}
               onPress={() => press(f.id)}
               onDrop={(x, y) => {
-                const spot = scene?.spotAt(x, y)
+                if (!scene?.covers(x, y)) return
+                const spot = scene.spotAt(x, y)
                 if (spot) add(make(f.id, spot.x, spot.y))
+                else
+                  toast.error(
+                    on
+                      ? t(
+                          "Déposez-le dans la maison, ou choisissez « Terrain »."
+                        )
+                      : t("Déposez-le sur le terrain.")
+                  )
               }}
               className="grid cursor-grab gap-1 rounded-xl border bg-muted/30 p-1.5 text-center text-xs outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -289,12 +355,26 @@ export function EditFurniture() {
           settings(item)
         ) : (
           <>
+            {on && inOneBlock(level!.model) && (
+              <Button
+                variant="outline"
+                disabled={separate.isPending}
+                onClick={() => separate.mutate({ on, model: level!.model! })}
+              >
+                {separate.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Ungroup />
+                )}
+                {t("Séparer les meubles importés")}
+              </Button>
+            )}
             <PanelTitle>{t("Placés ici")}</PanelTitle>
             {items.map((i) => (
               <ChoiceRow
                 key={i.id}
                 title={label(i)}
-                detail={`${where(i)}${i.rot ? ` · ${number(i.rot, 0)}°` : ""}`}
+                detail={detail(i)}
                 onClick={() => setChosen(i.id)}
               />
             ))}

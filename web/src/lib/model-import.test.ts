@@ -102,8 +102,12 @@ describe("a 3D file", () => {
     expect(high.rooms.some((r) => inside(r.poly, [2, 3]))).toBe(true)
 
     // Each has its own furniture, and stands on its own ground.
-    expect(spanOf(low.parts.furniture).max.y).toBeCloseTo(0.8)
-    expect(spanOf(high.parts.furniture).max.y).toBeCloseTo(0.5)
+    expect(spanOf(low.parts.pieces.flatMap((p) => p.parts)).max.y).toBeCloseTo(
+      0.8
+    )
+    expect(spanOf(high.parts.pieces.flatMap((p) => p.parts)).max.y).toBeCloseTo(
+      0.5
+    )
     expect([low.parts.roof.length, high.parts.roof.length]).toEqual([0, 1])
     expect(spanOf(high.parts.shell).min.y).toBeCloseTo(-0.2)
   })

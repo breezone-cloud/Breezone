@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react"
 import * as THREE from "three"
-import type { Box, HomePlan } from "@/lib/home-plan"
-import { modelOf, useModels } from "./level-models"
+import type { Box, HomePlan, PlanLevel } from "@/lib/home-plan"
+import { modelFor, useModels } from "./level-models"
 
 export type ModelPicture = { url: string; box: Box }
 
 /** An imported floor seen from above, its walls cut: what its rooms are drawn over. */
-function draw(id: string): ModelPicture | null {
-  const pieces = modelOf(id)?.filter((p) => p.layer !== "roof")
+function draw(level: PlanLevel): ModelPicture | null {
+  const pieces = modelFor(level)?.filter(
+    (p) => p.layer !== "roof" && p.layer !== "piece" && !p.plug
+  )
   if (!pieces?.length) return null
   const scene = new THREE.Scene()
   scene.background = new THREE.Color("#ffffff")
@@ -57,24 +59,25 @@ function draw(id: string): ModelPicture | null {
   }
 }
 
-export function useModelPicture(plan: HomePlan, id: string | undefined) {
+export function useModelPicture(plan: HomePlan, level: PlanLevel | null) {
+  const id = level?.model
   const ready = useModels(plan)
   const [made, setMade] = useState<{
     id: string
     picture: ModelPicture | null
   } | null>(null)
   useEffect(() => {
-    if (!ready || !id) return
+    if (!ready || !id || !level) return
     const wait = setTimeout(() => {
       let picture: ModelPicture | null = null
       try {
-        picture = draw(id)
+        picture = draw(level)
       } catch {
         // Without WebGL the rooms remain.
       }
       setMade({ id, picture })
     })
     return () => clearTimeout(wait)
-  }, [ready, id])
+  }, [ready, id, level])
   return made && made.id === id ? made.picture : null
 }

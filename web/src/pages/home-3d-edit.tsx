@@ -110,9 +110,13 @@ function Editor({ draft, dirty }: { draft: Draft; dirty: boolean }) {
       toast.success(t("Maison enregistrée"))
     },
     onError: async (e) => {
-      if (e instanceof ApiError && e.status === 409)
-        return setOther(await api.homePlan())
-      toast.error(errorText(e))
+      if (!(e instanceof ApiError && e.status === 409))
+        return void toast.error(errorText(e))
+      try {
+        setOther(await api.homePlan())
+      } catch (e) {
+        toast.error(errorText(e))
+      }
     },
   })
 

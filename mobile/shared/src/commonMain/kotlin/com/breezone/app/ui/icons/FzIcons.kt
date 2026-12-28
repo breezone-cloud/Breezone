@@ -1207,4 +1207,20 @@ object FzIcons {
             "M12 22v-3",
         )
     }
+
+    val Rotate3d: ImageVector by lazy {
+        lucide(
+            "Rotate3d",
+            "m15.194 13.707 3.814 1.86-1.86 3.814",
+            "M16.472 7.528A5 10 0 1 0 13 21.798",
+            "M21.798 11A10 5 0 1 0 19 15.57",
+        )
+    }
+
+    val Navigation: ImageVector by lazy {
+        lucide(
+            "Navigation",
+            "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z",
+        )
+    }
 }

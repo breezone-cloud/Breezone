@@ -233,6 +233,16 @@ io.coil-kt.coil3:coil-network-core 3.7.0 — The Apache License, Version 2.0
 io.coil-kt.coil3:coil-network-core-android 3.7.0 — The Apache License, Version 2.0
 io.coil-kt.coil3:coil-network-ktor3 3.7.0 — The Apache License, Version 2.0
 io.coil-kt.coil3:coil-network-ktor3-android 3.7.0 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-android 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-compose 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-compose-android 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-jni 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-jni-android 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-utils 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:filament-utils-android 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:gltfio 0.12.1 — The Apache License, Version 2.0
+io.github.erkko68.filament:gltfio-android 0.12.1 — The Apache License, Version 2.0
 io.insert-koin:koin-android 4.2.2 — The Apache Software License, Version 2.0
 io.insert-koin:koin-compose 4.2.2 — The Apache Software License, Version 2.0
 io.insert-koin:koin-compose-android 4.2.2 — The Apache Software License, Version 2.0

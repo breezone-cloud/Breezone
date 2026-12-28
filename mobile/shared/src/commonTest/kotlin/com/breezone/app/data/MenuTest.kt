@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class MenuTest {
     private val sections = listOf("climate", "energy", "lights", "module:ambiance/ambiance").map { it to it }
 
-    private fun InstallationMenu.shown() = arrange(sections) { _, b -> b.name }
+    private fun InstallationMenu.shown() = ordered(sections) { _, b -> b.name }.filterNot { hides(it.first) }.map { it.second }
 
     @Test
     fun withoutAMenuTheSectionsStayAsTheyAre() {
@@ -22,6 +22,28 @@ class MenuTest {
         )
         assertEquals(listOf("lights", "module:ambiance/ambiance", "Soirée", "energy"), menu.shown())
         assertEquals(listOf(true, false, false), listOf("climate", "lights", null).map(menu::hides))
+    }
+
+    @Test
+    fun the3dHomeIsHiddenUntilItIsTurnedOn() {
+        assertEquals(true, InstallationMenu().hides("home_3d"))
+        assertEquals(true, InstallationMenu(listOf(MenuItem("lights"))).hides("home_3d"))
+        assertEquals(false, InstallationMenu(listOf(MenuItem("home_3d"))).hides("home_3d"))
+    }
+
+    @Test
+    fun aPhoneChoosesItsPagesOverTheMenu() {
+        val menu = InstallationMenu(listOf(MenuItem("lights"), MenuItem("climate", hidden = true)))
+        val own = menu.choosing("lights", false).choosing("climate", true).choosing("home_3d", true)
+        assertEquals(listOf(true, false, false), listOf("lights", "climate", "home_3d").map(own::hides))
+        assertEquals(menu, own.choosing("lights", true).choosing("climate", false).choosing("home_3d", false), "back to the menu, which it follows again")
+        assertEquals(sections.map { it.first }.toSet(), own.ordered(sections) { _, b -> b.name }.map { it.first }.toSet(), "those hidden are still listed")
+    }
+
+    @Test
+    fun theSchedulesAreHiddenUntilChosenOnThePhone() {
+        val menu = InstallationMenu(listOf(MenuItem("schedules")))
+        assertEquals(listOf(true, true, false), listOf(InstallationMenu(), menu, menu.choosing("schedules", true)).map { it.hides("schedules") })
     }
 
     @Test

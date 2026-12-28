@@ -463,7 +463,7 @@ fn generic_call(args: &Value) -> Result<Call, String> {
     if DENIED.iter().any(|d| route == *d || route.starts_with(&format!("{d}/"))) {
         return Err(format!("{route} is not reachable through MCP (sign-in, accounts and secrets stay in the web UI)"));
     }
-    if method != Method::GET && route.starts_with("/api/home/plan") {
+    if method != Method::GET && route.starts_with("/api/home/") {
         return Err("the plan of the home is only changed by the user: send it with propose_home_plan, they accept it in Breezone".into());
     }
     Ok(Call { method, path: path.into(), body: args.get("body").filter(|b| !b.is_null()).cloned() })
@@ -727,7 +727,14 @@ mod tests {
         }
         // An assistant proposes a plan, it does not replace it nor accept its own.
         assert!(generic_call(&json!({"method": "GET", "path": "/api/home/plan"})).is_ok());
-        for (method, path) in [("PUT", "/api/home/plan"), ("DELETE", "/api/home/plan?x"), ("POST", "/api/home/plan/proposal"), ("DELETE", "/api/home/plan/proposal/1")] {
+        for (method, path) in [
+            ("PUT", "/api/home/plan"),
+            ("DELETE", "/api/home/plan?x"),
+            ("POST", "/api/home/plan/proposal"),
+            ("DELETE", "/api/home/plan/proposal/1"),
+            ("PUT", "/api/home/scene"),
+            ("POST", "/api/home/models"),
+        ] {
             assert!(generic_call(&json!({"method": method, "path": path})).is_err(), "{method} {path}");
         }
         assert!(generic_call(&json!({"method": "TRACE", "path": "/api/devices"})).is_err());

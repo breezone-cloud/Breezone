@@ -38,6 +38,7 @@ import {
   type LevelParts,
   type Role,
 } from "@/lib/model-import"
+import { movedWindows, windowsOf } from "@/lib/model-openings"
 import { changeDraft, type Draft } from "@/lib/plan-draft"
 import { useOwnRooms } from "@/lib/selected-installation"
 import { cn } from "@/lib/utils"
@@ -45,6 +46,7 @@ import { PageHeader } from "@/components/app-shell"
 import { HomeView } from "@/components/home3d/home-view"
 import {
   fileOf,
+  itemsOf,
   keepShown,
   renameModel,
   shownId,
@@ -176,6 +178,16 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
     () => levelsOf(groups, roles, floors, split),
     [groups, roles, floors, split]
   )
+  const windows = useMemo(
+    () =>
+      found.map((f) =>
+        windowsOf(
+          f.parts.shell,
+          f.rooms.map((r, k) => ({ ...r, id: `${k}`, cover: "roof" }))
+        )
+      ),
+    [found]
+  )
   const ground = floors.length ? groundOf(floors) : 0
 
   const [into, setInto] = useState(
@@ -233,6 +245,26 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
         building?.levels.find((l) => l.id === places[i])?.rooms ?? [],
         polys
       )
+      const rooms = f.rooms.flatMap((r, k) => {
+        const old = before[k]
+        const name = r.name || old?.name || t("Pièce {n}", { n: k + 1 })
+        names[`${i}:${k}`] = name
+        if (left.has(`${i}:${k}`)) return []
+        const same =
+          own?.find((o) => plain(o.name) === plain(name) && !taken.has(o.id)) ??
+          own?.find((o) => o.id === old?.room_id && !taken.has(o.id))
+        if (same) taken.add(same.id)
+        return [
+          {
+            id: newId("r"),
+            name: same?.name ?? name,
+            ...(same ? { room_id: same.id } : {}),
+            poly: polys[k],
+            cover: old?.cover ?? ("roof" as const),
+            ...(old?.floor ? { floor: old.floor } : {}),
+          },
+        ]
+      })
       return {
         place: places[i] ?? NEW,
         name: (floors.length === 1 && model.to?.name) || floorName(i - ground),
@@ -240,29 +272,11 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
         slab: under
           ? Math.min(3, Math.max(0.05, round(floors[i].base - under.top)))
           : null,
-        rooms: f.rooms.flatMap((r, k) => {
-          const old = before[k]
-          const name = r.name || old?.name || t("Pièce {n}", { n: k + 1 })
-          names[`${i}:${k}`] = name
-          if (left.has(`${i}:${k}`)) return []
-          const same =
-            own?.find(
-              (o) => plain(o.name) === plain(name) && !taken.has(o.id)
-            ) ?? own?.find((o) => o.id === old?.room_id && !taken.has(o.id))
-          if (same) taken.add(same.id)
-          return [
-            {
-              id: newId("r"),
-              name: same?.name ?? name,
-              ...(same ? { room_id: same.id } : {}),
-              poly: polys[k],
-              cover: old?.cover ?? ("roof" as const),
-              ...(old?.floor ? { floor: old.floor } : {}),
-            },
-          ]
-        }),
+        rooms,
         model: id,
-        furnished: f.parts.furniture.length > 0,
+        furnished: moved.pieces.length + moved.furniture.length > 0,
+        items: itemsOf(moved),
+        openings: movedWindows(windows[i], x, y, rooms),
       }
     })
     const from: Imported = {
@@ -281,6 +295,7 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
   }, [
     plan,
     found,
+    windows,
     floors,
     places,
     x,

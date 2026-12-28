@@ -2707,6 +2707,9 @@ export const api = {
   /** The 3D model of a floor, kept once a plan refers to it. */
   sendHomeModel: (model: Blob) =>
     request<{ id: string }>("POST", "/api/home/models", model),
+  /** The home in one file, sent as a model first. */
+  setHomeScene: (scene: { model: string; key: string }) =>
+    request<void>("PUT", "/api/home/scene", scene),
   /** The image (JPEG) the rooms of a floor are traced over, kept once a plan refers to it. */
   sendHomeImage: (image: Blob) =>
     request<{ id: string }>("POST", "/api/home/images", image),

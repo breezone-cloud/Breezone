@@ -149,6 +149,7 @@ describe("the screens", () => {
     expect(users).toEqual([
       "components/device-access-editor.tsx",
       "components/energy/sections.tsx",
+      "components/home3d/device-select.tsx",
       "components/home3d/edit-devices.tsx",
       "components/home3d/use-home.ts",
       "components/overview/home-data.ts",

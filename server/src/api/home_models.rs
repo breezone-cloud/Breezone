@@ -197,11 +197,17 @@ async fn serve(kind: Kind, state: &AppState, id: &str, request: Request) -> Resp
     }
 }
 
-/// Deletes the files no floor has shown for a day: neither those of the plan just saved nor of the
-/// one proposed (`shown`), nor those it no longer shows (`before`).
-pub(super) async fn sweep(state: &AppState, shown: &[&Plan], before: Option<&Plan>) {
-    let of = |files: fn(&Plan) -> HashSet<String>| shown.iter().flat_map(|p| files(p)).collect();
-    sweep_kind(Kind::Model, state, &of(Plan::models), &before.map(Plan::models).unwrap_or_default()).await;
+/// Whether a model is there.
+pub(super) async fn kept(state: &AppState, id: &str) -> bool {
+    file_id(id) && tokio::fs::try_exists(Kind::Model.dir(state).join(Kind::Model.file(id))).await.unwrap_or(false)
+}
+
+/// Deletes the files nothing has shown for a day: neither those of the plan just saved nor of the
+/// one proposed (`shown`), nor the home in one file (`scene`), nor those it no longer shows (`before`).
+pub(super) async fn sweep(state: &AppState, shown: &[&Plan], scene: Option<String>, before: Option<&Plan>) {
+    let of = |files: fn(&Plan) -> HashSet<String>| -> HashSet<String> { shown.iter().flat_map(|p| files(p)).collect() };
+    let models = of(Plan::models).into_iter().chain(scene).collect();
+    sweep_kind(Kind::Model, state, &models, &before.map(Plan::models).unwrap_or_default()).await;
     sweep_kind(Kind::Image, state, &of(Plan::images), &before.map(Plan::images).unwrap_or_default()).await;
 }
 

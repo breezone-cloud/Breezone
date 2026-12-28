@@ -9,10 +9,13 @@ import {
   toSite,
   type HomePlan,
   type PlanBuilding,
+  type PlanItem,
   type PlanLevel,
+  type PlanOpening,
   type PlanRoom,
   type Point,
 } from "@/lib/home-plan"
+import { isPiece } from "@/lib/model-import"
 
 // Puts the floors of a 3D file in the plan of the home.
 
@@ -29,6 +32,10 @@ export type ImportedLevel = {
   model: string
   /** Its file has its furniture. */
   furnished: boolean
+  /** That furniture, piece by piece. */
+  items?: PlanItem[]
+  /** Its windows. */
+  openings?: PlanOpening[]
 }
 
 export type Imported = {
@@ -89,14 +96,18 @@ export function sameRooms(
   })
 }
 
+/** The furniture that does not come from the 3D model of its floor. */
+export const withoutPieces = (items: PlanItem[]) =>
+  items.filter((i) => !isPiece(i.kind))
+
 const levelFrom = (l: ImportedLevel, old?: PlanLevel): PlanLevel => ({
   id: old?.id ?? newId("l"),
   name: old?.name ?? l.name,
   h: l.h,
   slab: l.slab ?? old?.slab ?? 0.2,
   rooms: l.rooms,
-  openings: [],
-  items: old && !l.furnished ? old.items : [],
+  openings: l.openings ?? [],
+  items: l.furnished ? (l.items ?? []) : withoutPieces(old?.items ?? []),
   model: l.model,
   ...(old?.image ? { image: old.image } : {}),
 })

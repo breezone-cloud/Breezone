@@ -54,6 +54,11 @@ fn placed(view: &Value) -> Vec<i64> {
     view["plan"]["devices"].as_array().unwrap_or_else(|| panic!("{view}")).iter().map(|d| d["device_id"].as_i64().unwrap()).collect()
 }
 
+/// What the furniture of the land, then of the floor, shows.
+fn linked(view: &Value) -> Vec<Option<i64>> {
+    [&view["plan"]["site"], &view["plan"]["buildings"][0]["levels"][0]].iter().flat_map(|x| x["items"].as_array().unwrap()).map(|i| i["device_id"].as_i64()).collect()
+}
+
 #[tokio::test]
 async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() {
     let dir = breezone_server::scratch::dir().join(format!("breezone-home-plan-{}", std::process::id()));
@@ -94,7 +99,11 @@ async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() 
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
 
     // Only an administrator draws it; a wrong one is refused.
-    let drawn = plan(room, &[mine.0, other.0]);
+    let mut drawn = plan(room, &[mine.0, other.0]);
+    // A car and a lamp that show a device each.
+    drawn["site"]["items"] = json!([{"id": "i1", "kind": "car", "x": 2, "y": 2, "device_id": other.0}]);
+    drawn["buildings"][0]["levels"][0]["items"] = json!([{"id": "i2", "kind": "piece-3", "x": 2, "y": 2, "device_id": mine.0}]);
+    let drawn = drawn;
     let (s, _) = user.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0}))).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
     let mut wrong = drawn.clone();
@@ -102,19 +111,21 @@ async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() 
     let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": wrong, "revision": 0}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
     let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0}))).await;
-    assert_eq!((s, v["revision"].clone(), v["can_edit"].clone()), (StatusCode::OK, json!(1), json!(true)), "{v}");
+    assert_eq!((s, v["can_edit"].clone()), (StatusCode::OK, json!(true)), "{v}");
+    let first = v["revision"].as_i64().unwrap();
     assert_eq!(placed(&v), [mine.0, other.0]);
 
     // The user sees the home, with their device only.
     let (_, v) = user.call(Method::GET, "/api/home/plan", None).await;
     assert_eq!(v["plan"]["buildings"][0]["name"], "Maison");
     assert_eq!(placed(&v), [mine.0], "{v}");
+    assert_eq!(linked(&v), [None, Some(mine.0)], "{v}");
 
     // Over an older plan: refused, the one kept stays.
     let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": plan(room, &[]), "revision": 0}))).await;
     assert_eq!(s, StatusCode::CONFLICT);
-    let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 1}))).await;
-    assert_eq!((s, v["revision"].clone()), (StatusCode::OK, json!(2)));
+    let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": first}))).await;
+    assert_eq!((s, v["revision"].clone()), (StatusCode::OK, json!(first + 1)));
 
     // A room and a device that are gone leave the plan.
     let (s, _) = admin.call(Method::DELETE, &format!("/api/rooms/{room}"), None).await;
@@ -124,10 +135,11 @@ async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() 
     let kept = &v["plan"]["buildings"][0]["levels"][0]["rooms"][0];
     assert_eq!((kept["name"].clone(), kept.get("room_id")), (json!("Salon"), None), "{v}");
     assert_eq!(placed(&v), [mine.0]);
-    assert_eq!(v["revision"], 4);
+    assert_eq!(linked(&v), [None, Some(mine.0)], "the furniture stays: {v}");
+    assert_eq!(v["revision"], first + 3);
 
     // So do the devices of an installation that is gone.
-    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": plan(room, &[mine.0, other.0]), "revision": 4}))).await;
+    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": plan(room, &[mine.0, other.0]), "revision": first + 3}))).await;
     assert_eq!(s, StatusCode::OK);
     let (s, _) = admin.call(Method::DELETE, &format!("/api/installations/{}", other.1), None).await;
     assert!(s.is_success());
@@ -152,6 +164,12 @@ async fn the_plan_is_drawn_by_the_administrators_and_shows_each_their_devices() 
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (_, v) = admin.call(Method::GET, "/api/home/plan", None).await;
     assert_eq!(v["plan"], Value::Null);
+
+    // A page still open on the plan deleted does not replace the one drawn since.
+    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0}))).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 1}))).await;
+    assert_eq!(s, StatusCode::CONFLICT);
 }
 
 #[tokio::test]
@@ -188,6 +206,15 @@ async fn a_proposed_plan_waits_for_an_administrator() {
     // An id that is made up is told; nothing is kept.
     for (plan, notes, why) in [
         (plan(room, &[device, 9999]), json!([]), "device_id [9999]"),
+        (
+            {
+                let mut p = plan(room, &[]);
+                p["site"]["items"] = json!([{"id": "i1", "kind": "car", "x": 2, "y": 2, "device_id": 9998}]);
+                p
+            },
+            json!([]),
+            "device_id [9998]",
+        ),
         (plan(9999, &[]), json!([]), "room_id [9999]"),
         (plan(room, &[]), json!([{"text": "?", "device_id": device}]), "not placed"),
         (plan(room, &[]), json!([{"text": "?", "room": "nope"}]), "unknown room"),
@@ -220,7 +247,8 @@ async fn a_proposed_plan_waits_for_an_administrator() {
     assert_eq!((s, waiting().await["outdated"].clone()), (StatusCode::OK, json!(true)));
     let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0, "proposal": second}))).await;
     assert_eq!((s, waiting().await["id"].clone()), (StatusCode::CONFLICT, json!(second)), "refused: it still waits");
-    let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 1, "proposal": second}))).await;
+    let (_, v) = admin.call(Method::GET, "/api/home/plan", None).await;
+    let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": v["revision"], "proposal": second}))).await;
     assert_eq!((s, placed(&v), waiting().await), (StatusCode::OK, vec![device], Value::Null));
 
     // What is deleted leaves the proposal too, which stays up to date with the plan.
@@ -306,7 +334,8 @@ async fn the_models_of_the_floors_are_sent_by_the_administrators_and_go_once_unu
     assert_eq!((s, v["plan"]["buildings"][0]["levels"][0]["model"].clone()), (StatusCode::OK, json!(first)), "{v}");
     assert!(there(&first) && !there(&second));
     drawn["buildings"][0]["levels"][0].as_object_mut().unwrap().remove("model");
-    for (revision, left) in [(1, true), (2, false)] {
+    let first_revision = v["revision"].as_i64().unwrap();
+    for (revision, left) in [(first_revision, true), (first_revision + 1, false)] {
         let (s, _) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": revision}))).await;
         assert_eq!((s, there(&first)), (StatusCode::OK, left));
         if left {
@@ -357,13 +386,63 @@ async fn the_images_the_rooms_are_traced_over_stay_among_the_administrators() {
     let mut drawn = plan(1, &[]);
     drawn["buildings"][0]["levels"][0]["rooms"][0].as_object_mut().unwrap().remove("room_id");
     drawn["buildings"][0]["levels"][0]["image"] = json!({"id": id, "x": 3, "y": 2.5, "w": 8.0, "d": 6, "rot": 1.5});
-    for (revision, left) in [(0, true), (1, true), (2, false)] {
+    let mut revision = json!(0);
+    for (turn, left) in [(0, true), (1, true), (2, false)] {
         age();
-        if revision == 1 {
+        if turn == 1 {
             drawn["buildings"][0]["levels"][0].as_object_mut().unwrap().remove("image");
         }
         let (s, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": revision}))).await;
         assert_eq!((s, file.exists()), (StatusCode::OK, left), "{v}");
-        assert_eq!(v["plan"]["buildings"][0]["levels"][0]["image"]["w"], if revision == 0 { json!(8.0) } else { Value::Null });
+        assert_eq!(v["plan"]["buildings"][0]["levels"][0]["image"]["w"], if turn == 0 { json!(8.0) } else { Value::Null });
+        revision = v["revision"].clone();
     }
+}
+
+#[tokio::test]
+async fn the_home_in_one_file_is_kept_with_the_plan() {
+    let dir = breezone_server::scratch::dir().join(format!("breezone-home-scene-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let state = breezone_server::init_state(support::config(&dir)).await.unwrap();
+    let base = format!("http://127.0.0.1:{}", serve(breezone_server::app(state)).await);
+    let http = reqwest::Client::new();
+    let admin = Client { token: token(&http, &base, "/api/setup", "admin").await, base: base.clone(), http: http.clone() };
+    admin.call(Method::POST, "/api/users", Some(json!({"username": "camille", "password": "motdepasse1", "role": "user", "grants": []}))).await;
+    let user = Client { token: token(&http, &base, "/api/auth/login", "camille").await, base: base.clone(), http: http.clone() };
+    let send = async |scene: u32| {
+        let file = glb(&json!({"asset": {"version": "2.0"}, "scene": scene}).to_string());
+        let r = http.post(format!("{base}/api/home/models")).bearer_auth(&admin.token).body(file).send().await.unwrap();
+        r.json::<Value>().await.unwrap()["id"].as_str().unwrap().to_string()
+    };
+    const PATH: &str = "/api/home/scene";
+    let first = send(1).await;
+
+    // It goes with a plan, and is a file sent by an administrator.
+    assert_eq!(admin.call(Method::PUT, PATH, Some(json!({"model": first, "key": "1-a"}))).await.0, StatusCode::NOT_FOUND);
+    let mut drawn = plan(1, &[]);
+    drawn["buildings"][0]["levels"][0]["rooms"][0].as_object_mut().unwrap().remove("room_id");
+    let (_, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": 0}))).await;
+    assert_eq!(v.get("scene"), None, "{v}");
+    assert_eq!(user.call(Method::PUT, PATH, Some(json!({"model": first, "key": "1-a"}))).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(admin.call(Method::PUT, PATH, Some(json!({"model": "0".repeat(64), "key": "1-a"}))).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(admin.call(Method::PUT, PATH, Some(json!({"model": first, "key": "1-a"}))).await.0, StatusCode::NO_CONTENT);
+    let (_, v) = user.call(Method::GET, "/api/home/plan", None).await;
+    assert_eq!(v["scene"], json!({"model": first, "key": "1-a"}), "{v}");
+
+    // It outlives a change of the plan, until the next one takes its place.
+    let old = |id: &str| {
+        let f = std::fs::File::options().write(true).open(dir.join("home-models").join(format!("{id}.glb"))).unwrap();
+        f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 24 * 3600)).unwrap();
+    };
+    old(&first);
+    let (_, v) = admin.call(Method::PUT, "/api/home/plan", Some(json!({"plan": drawn, "revision": v["revision"]}))).await;
+    assert_eq!(v["scene"]["model"], json!(first), "{v}");
+    let second = send(2).await;
+    assert_eq!(admin.call(Method::PUT, PATH, Some(json!({"model": second, "key": "1-b"}))).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(admin.call(Method::GET, "/api/home/plan", None).await.1["scene"]["key"], json!("1-b"));
+    assert!(!dir.join("home-models").join(format!("{first}.glb")).exists());
+
+    // Not in the configuration file: its model is not there either.
+    let (_, file) = admin.call(Method::GET, "/api/system/config", None).await;
+    assert_eq!(file["tables"]["home_plan"][0].get("scene"), None);
 }

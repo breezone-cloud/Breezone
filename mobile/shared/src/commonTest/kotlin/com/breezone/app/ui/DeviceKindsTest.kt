@@ -1,7 +1,10 @@
 package com.breezone.app.ui
 
 import com.breezone.app.data.DeviceView
+import com.breezone.app.data.HomePlan
+import com.breezone.app.data.HomePlanView
 import com.breezone.app.data.KIND_IDS
+import com.breezone.app.data.PlanBuilding
 import com.breezone.app.data.ServerDevices
 import com.breezone.app.ui.home.AppPage
 import com.breezone.app.ui.home.DeviceKind
@@ -38,6 +41,13 @@ class DeviceKindsTest {
 
     private fun pages(vararg traits: String) =
         AppPage.of(PageContext(null, ServerDevices(devices = listOf(DeviceView(id = 1, sourceId = 1, kind = "x", traits = traits.toList())))))
+
+    @Test
+    fun theHomeIn3dShowsOnceDrawn() {
+        val drawn = ServerDevices(home = HomePlanView(HomePlan(buildings = listOf(PlanBuilding("m")))))
+        assertTrue(AppPage.Home3d in AppPage.of(PageContext(null, drawn)))
+        assertFalse(AppPage.Home3d in pages("light@1"))
+    }
 
     @Test
     fun aPageStaysWhenItsTraitMovesToANewVersion() {

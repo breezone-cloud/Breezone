@@ -3,7 +3,7 @@ import { chargerStatus } from "@/lib/charger"
 import { coverView, isCover } from "@/lib/covers"
 import { deviceType, hasTrait } from "@/lib/device-icons"
 import { heaterMode, isHeater } from "@/lib/heaters"
-import type { PlacedDevice } from "@/lib/home-plan"
+import { linkedItems, type HomePlan, type PlacedDevice } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
 import { glow } from "@/lib/light-color"
 import { isLampPlug } from "@/lib/plug-usage"
@@ -158,16 +158,41 @@ export type LiveLook = {
   /** Openings: 0 closed, 100 open. */
   position: number
   alert: boolean
+  /** Chargers: what they do for the car. */
+  charge?: string
+}
+
+/** What a car shows of its charger; nothing while it is not plugged in. */
+export const CHARGE: Record<string, string> = {
+  charging: "#5be08a",
+  plugged: "#ffb84d",
+  paused: "#9d8cff",
+  fault: "#ff4d4d",
 }
 
 const COOL = "#6cc4ff"
 const HEAT = "#ff9a55"
 export const TONE = { cool: COOL, heat: HEAT }
 
-export function liveLook(d: DeviceView, placed: PlacedDevice): LiveLook {
+/** What the devices of the plan show now, placed or shown by a piece of furniture. */
+export const liveLooks = (plan: HomePlan, devices: DeviceView[]) =>
+  // One that is both keeps the look it was given.
+  [...linkedItems(plan), ...plan.devices].flatMap((p) => {
+    const d = devices.find((x) => x.id === p.device_id)
+    return d ? [[d.id, liveLook(d, "item" in p ? {} : p)] as const] : []
+  })
+
+export function liveLook(
+  d: DeviceView,
+  placed: Pick<PlacedDevice, "look"> = {}
+): LiveLook {
   const s = (d.state ?? {}) as Record<string, unknown>
   const family = familyOf(d)
   const known = placed.look && LOOK.has(placed.look)
+  const charge =
+    d.available && hasTrait(d, "ev.charger")
+      ? chargerStatus(s as Parameters<typeof chargerStatus>[0])
+      : undefined
   const live: LiveLook = {
     id: d.id,
     look: known ? (placed.look as LookId) : guessLook(d),
@@ -178,6 +203,7 @@ export function liveLook(d: DeviceView, placed: PlacedDevice): LiveLook {
     mode: "heat",
     position: 100,
     alert: s.leak === true || s.smoke === true,
+    ...(charge && { charge }),
   }
   if (!d.available) return { ...live, on: false, alert: false }
   if (s.reachable === false) live.on = false
@@ -200,8 +226,7 @@ export function liveLook(d: DeviceView, placed: PlacedDevice): LiveLook {
       s.open === true ||
       s.status === "cleaning" ||
       s.boost === true ||
-      (hasTrait(d, "ev.charger") &&
-        chargerStatus(s as Parameters<typeof chargerStatus>[0]) === "charging")
+      charge === "charging"
   }
   return live
 }

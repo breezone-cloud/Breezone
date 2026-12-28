@@ -90,7 +90,7 @@ import org.koin.compose.koinInject
 
 /** What the detail of a device or of a room needs of its home: only the devices that go with it. */
 @Composable
-private fun rememberDetailContext(serverId: String, installationId: Long?, nav: HomeNav): HomeContext {
+internal fun rememberDetailContext(serverId: String, installationId: Long?, nav: HomeNav): HomeContext {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
     val all by hub.devices.collectAsState()

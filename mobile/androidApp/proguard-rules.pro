@@ -10,3 +10,7 @@
 
 # Widgets: Glance creates the callbacks of their buttons from their class names.
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# 3D home: the native renderer calls these by name, and its library ships no rule for them.
+-keep class io.github.erkko68.filament.jni.FilaCallback { *; }
+-keepclassmembers class * implements io.github.erkko68.filament.jni.FilaCallback { *; }

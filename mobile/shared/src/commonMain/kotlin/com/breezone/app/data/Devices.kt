@@ -134,6 +134,8 @@ data class ServerDevices(
     val loaded: Boolean = false,
     /** No grid measure, Linky stands for it: the energy page exists without a live figure. */
     val linkyGrid: Boolean = false,
+    /** The plan of the home, once it is drawn: this server's, shown with its own installations. */
+    val home: HomePlanView? = null,
 ) {
     /** The devices of modules (not the Airzone zones, shown by the climate screens). */
     val modules: List<DeviceView> get() = devices.filter { it.sourceId != null }
@@ -159,6 +161,7 @@ data class ServerDevices(
             rooms = rooms.filter { it.id in roomIds || (own && it.id !in filled) },
             scenes = scenes.filter { s -> if (s.deviceIds.isEmpty()) own else s.deviceIds.any { it in ids } },
             pages = if (own) pages else emptyList(),
+            home = home.takeIf { own },
         )
     }
 }

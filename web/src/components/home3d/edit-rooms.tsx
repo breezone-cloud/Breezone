@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { ScanSearch } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { api } from "@/lib/api"
@@ -11,9 +12,11 @@ import {
   type FloorKind,
   type PlanRoom,
 } from "@/lib/home-plan"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 import { imageCorners, imageTransform } from "@/lib/plan-image"
+import { builtAfter } from "@/lib/model-walls"
 import { useOwnRooms } from "@/lib/selected-installation"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -24,6 +27,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { useEditing } from "./edit-context"
+import { windowsIn } from "./level-models"
 import { useModelPicture } from "./model-picture"
 import { Choices, Field, NameInput } from "./parts"
 import { imageUrl } from "./read-image"
@@ -44,7 +48,7 @@ const NEW = "new"
 export function EditRooms() {
   const { plan, cuts, change, building, level, choose } = useEditing()
   const roomName = useRoomName()
-  const model = useModelPicture(plan, level?.model)
+  const model = useModelPicture(plan, level)
   const image = level?.image
   const { data: imageAt } = useQuery({
     queryKey: ["home-image", image?.id],
@@ -70,7 +74,8 @@ export function EditRooms() {
         // Without walls: its doors and windows go with them.
         const walled = normalize(indoor({ ...l, rooms }))
         const openings = l.openings.filter((o) => openingHolds(walled, o))
-        return { ...l, rooms, openings }
+        const built = l.built && builtAfter(l, { rooms, openings })
+        return { ...l, rooms, openings, built }
       })
     )
   const taken = new Set(
@@ -78,6 +83,28 @@ export function EditRooms() {
       b.levels.flatMap((l) => l.rooms.map((r) => r.room_id))
     )
   )
+  const detect = () => {
+    const found = windowsIn(level.model!, level.rooms)
+    if (!found.length)
+      return toast.error(
+        t("Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».")
+      )
+    change((p) =>
+      withLevel(p, level.id, (l) => ({
+        ...l,
+        openings: [...l.openings, ...found],
+        ...(l.built && {
+          built: {
+            ...l.built,
+            openings: [...l.built.openings, ...found],
+          },
+        }),
+      }))
+    )
+    toast.success(
+      tn(found.length, "{n} fenêtre trouvée.", "{n} fenêtres trouvées.")
+    )
+  }
   return (
     <RoomsEditor
       // Another floor: nothing chosen yet.
@@ -117,10 +144,34 @@ export function EditRooms() {
       }
       around={around}
       nameOf={roomName}
+      actions={
+        model &&
+        !level.openings.some((o) => o.kind === "window") && (
+          <Button variant="outline" onClick={detect}>
+            <ScanSearch /> {t("Détecter les fenêtres")}
+          </Button>
+        )
+      }
+      erased={level.model ? (level.built?.erased ?? []) : undefined}
+      onErased={(erased) =>
+        change((p) =>
+          withLevel(p, level.id, (l) => ({
+            ...l,
+            built: { ...builtAfter(l, l)!, erased },
+          }))
+        )
+      }
       cuts={cuts[level.id]}
       onChange={(c, left) =>
         change(
-          (p) => (c ? withLevel(p, level.id, (l) => ({ ...l, ...c })) : p),
+          (p) =>
+            c
+              ? withLevel(p, level.id, (l) => ({
+                  ...l,
+                  ...c,
+                  built: builtAfter(l, { ...l, ...c }),
+                }))
+              : p,
           "",
           left && { level: level.id, cuts: left }
         )

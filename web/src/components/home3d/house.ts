@@ -8,6 +8,8 @@ import {
   levelBox,
   middle,
   normalize,
+  openingHeights,
+  openingMiddle,
   railsOf,
   rectangle,
   roomAt,
@@ -23,7 +25,10 @@ import {
   type WallRun,
 } from "@/lib/home-plan"
 import { buildFurniture, FLAT, modelBox } from "./furniture"
-import { modelOf, roofCovered, type ModelPiece } from "./level-models"
+import { isPiece } from "@/lib/model-import"
+import { modelFor, modelOf, roofCovered, type ModelPiece } from "./level-models"
+import type { LiveLook } from "./looks"
+import type { Lamp } from "./models"
 import {
   haloMaterial,
   lampUniforms,
@@ -53,6 +58,13 @@ const FLOOR: Record<string, string> = {
   grass: "#3f7a5c",
 }
 
+/** An opening of the model is still on the plan, where it was. */
+const holds = (l: PlanLevel, o: PlanLevel["openings"][number]) =>
+  l.openings.some(
+    (x) =>
+      x.axis === o.axis && x.at === o.at && x.from === o.from && x.w === o.w
+  )
+
 /** A room as it is built: what its lamps light. */
 export type RoomRecord = {
   id: string
@@ -75,6 +87,9 @@ export type ItemRecord = {
   levelId: string | null
   o: THREE.Group
   g: THREE.Group
+  roomId: string
+  /** The light around a car that charges. */
+  charge?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 }
 
 /** An outside wall: down to its foot while it hides the inside. */
@@ -152,10 +167,39 @@ export class House {
     this.blocker?.dispose()
   }
 
-  size(kind: string) {
-    let box = this.sizes.get(kind)
-    if (!box) this.sizes.set(kind, (box = modelBox(this.p, kind)))
+  /** What a piece of furniture spans before it is scaled; `model`: the 3D model of its floor. */
+  size(kind: string, model?: string) {
+    if (!isPiece(kind)) model = undefined
+    const key = model ? `${model} ${kind}` : kind
+    let box = this.sizes.get(key)
+    if (!box) {
+      if (model) {
+        box = new THREE.Box3()
+        for (const p of this.partsOf(kind, model)) {
+          p.geometry.computeBoundingBox()
+          box.union(p.geometry.boundingBox!)
+        }
+      } else box = modelBox(this.p, kind)
+      // Empty while its model is being read.
+      if (!model || !box.isEmpty()) this.sizes.set(key, box)
+    }
     return box
+  }
+
+  private partsOf(kind: string, model: string | undefined) {
+    return (modelOf(model) ?? []).filter((p) => p.piece?.kind === kind)
+  }
+
+  /** A piece of furniture that came with the 3D file of its floor. */
+  private imported(kind: string, model: string | undefined) {
+    const o = new THREE.Group()
+    for (const { geometry, color, map, opacity } of this.partsOf(kind, model)) {
+      const m = new THREE.Mesh(geometry, this.p.imported(color, map, opacity))
+      m.castShadow = opacity > 0.6
+      m.receiveShadow = true
+      o.add(m)
+    }
+    return o
   }
 
   // ---------- The land ----------
@@ -269,7 +313,7 @@ export class House {
     b.levels.forEach((level, i) => {
       const g = add(level.id, level, i, z[i])
       const rooms = normalize(indoor(level))
-      const model = modelOf(level.model)
+      const model = modelFor(level)
       for (const r of level.rooms)
         this.room(g, level, r, rooms, i !== b.ground, !!model)
       if (!model)
@@ -279,7 +323,7 @@ export class House {
     })
     const over = add(`roof-${b.id}`, null, b.levels.length, top + 0.02)
     b.levels.forEach((level, i) => {
-      const model = modelOf(level.model)
+      const model = modelFor(level)
       // Its roof goes up with the floor above.
       if (!model) return
       const above = b.levels[i + 1] as PlanLevel | undefined
@@ -290,7 +334,7 @@ export class House {
           above.rooms.filter((r) => !r.out).map((r) => r.poly)
         )
       this.model(
-        level.id,
+        level,
         hidden ? model.filter((p) => p.layer !== "roof") : model,
         levels[i],
         levels[i + 1]
@@ -503,17 +547,28 @@ export class House {
 
   /** An imported floor, as its file draws it. */
   private model(
-    levelId: string,
+    level: PlanLevel,
     pieces: ModelPiece[],
     on: LevelRecord,
     over: LevelRecord
   ) {
     const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
     const own = new THREE.Group()
-    const roof = this.roof(levelId, over)
+    const roof = this.roof(level.id, over)
     roof.position.y = on.z - over.z
     on.g.add(own)
-    for (const { layer, geometry, color, map, opacity, solid } of pieces) {
+    const plain = this.fill(level, own, cut)
+    for (const {
+      layer,
+      geometry,
+      color,
+      map,
+      opacity,
+      solid,
+      plug,
+    } of pieces) {
+      // The plan says where each one is.
+      if (layer === "piece") continue
       const m: Painted = new THREE.Mesh(
         geometry,
         this.p.imported(color, map, opacity)
@@ -525,15 +580,42 @@ export class House {
         if (solid && opacity > 0.6 && !this.p.style.wire) {
           m.material.side = THREE.FrontSide
           m.material.shadowSide = THREE.DoubleSide
-          own.add(this.section(geometry, cut))
+          ;(plug ? plain : own).add(this.section(geometry, cut))
         }
       }
       m.castShadow = opacity > 0.6
       m.receiveShadow = true
       m.raycast = () => {}
-      ;(layer === "roof" ? roof : own).add(m)
+      ;(plug ? plain : layer === "roof" ? roof : own).add(m)
     }
-    this.models.push({ levelId, groups: [own, roof], cut })
+    this.models.push({ levelId: level.id, groups: [own, roof], cut })
+  }
+
+  /** What closes the windows of an imported floor when they are hidden. */
+  private fill(level: PlanLevel, own: THREE.Group, cut: THREE.Plane) {
+    const plain = new THREE.Group()
+    own.add(plain)
+    // Those of the walls drawn again come with them.
+    for (const o of level.built?.openings ?? level.openings) {
+      if (o.off === undefined || (level.built && !holds(level, o))) continue
+      const [x, y] = openingMiddle(o)
+      const [sill, top] = openingHeights(o)
+      const across = o.axis === "x"
+      // Over its frame too.
+      const w = o.w + 0.04
+      const m = this.p.box(
+        plain,
+        across ? [w, top - sill + 0.14, 0.16] : [0.16, top - sill + 0.14, w],
+        [x + (across ? 0 : o.off), sill - 0.07, y + (across ? o.off : 0)],
+        WALL
+      )
+      m.material.clippingPlanes = [cut]
+      m.material.clipShadows = true
+      m.userData.cut = cut
+      m.raycast = () => {}
+    }
+    this.holes.push({ levelId: level.id, open: new THREE.Group(), plain })
+    return plain
   }
 
   /** The inside of the walls, only seen where they are cut: one flat colour makes them full. */
@@ -603,21 +685,21 @@ export class House {
       part(open, at, from, 0, H, WALL)
       at = till
       if (o.kind === "window") {
-        const sill = o.full ? 0 : 0.9
+        const [sill, top] = openingHeights(o)
         part(open, from, till, 0, sill, WALL)
-        part(open, from, till, 2.15, H, WALL)
+        part(open, from, till, top, H, WALL)
         const pane = part(
           open,
           from,
           till,
           sill,
-          2.15,
+          top,
           "#9fd0ff",
           { transparent: true, opacity: 0.22, roughness: 0.1 },
           T * 0.15
         )
         if (pane) pane.castShadow = false
-        if (this.p.fine) this.sash(open, from, till, sill, T / 2, part)
+        if (this.p.fine) this.sash(open, from, till, sill, top, T / 2, part)
         continue
       }
       if (out) part(open, from, till, 2.1, H, WALL)
@@ -669,6 +751,7 @@ export class House {
     from: number,
     till: number,
     sill: number,
+    top: number,
     thick: number,
     part: (
       to: THREE.Group,
@@ -683,12 +766,12 @@ export class House {
   ) {
     const bar = (a: number, b: number, y0: number, y1: number) =>
       part(open, a, b, y0, y1, "#3c4568", {}, thick)
-    bar(from, from + 0.05, sill, 2.15)
-    bar(till - 0.05, till, sill, 2.15)
+    bar(from, from + 0.05, sill, top)
+    bar(till - 0.05, till, sill, top)
     bar(from, till, sill, sill + 0.05)
-    bar(from, till, 2.1, 2.15)
+    bar(from, till, top - 0.05, top)
     const m = (from + till) / 2
-    if (till - from > 1.5) bar(m - 0.025, m + 0.025, sill, 2.15)
+    if (till - from > 1.5) bar(m - 0.025, m + 0.025, sill, top)
   }
 
   /** The walls at their full height, for the light of the lamps only. */
@@ -729,8 +812,9 @@ export class House {
     let at = Math.min(start, -0.11)
     for (const h of holes) {
       add(at, h.from, 0, level.h)
-      if (h.o.kind === "window" && !h.o.full) add(h.from, h.till, 0, 0.9)
-      add(h.from, h.till, 2.1, level.h)
+      const [sill, top] = openingHeights(h.o)
+      add(h.from, h.till, 0, sill)
+      add(h.from, h.till, Math.min(top, 2.1), level.h)
       add(h.from, h.till, 0, level.h, true)
       at = h.till
     }
@@ -816,21 +900,30 @@ export class House {
   // ---------- The furniture ----------
 
   private furnish(item: PlanItem, level: PlanLevel | null, g: THREE.Group) {
-    const o = buildFurniture(this.p, item.kind)
+    const piece = isPiece(item.kind)
+    const o = piece
+      ? this.imported(item.kind, level?.model)
+      : buildFurniture(this.p, item.kind)
     const room = level && roomAt(level, [item.x, item.y])
     const indoors = !!room && !room.out
     this.pose(o, item, indoors)
     g.add(o)
-    const record = { item, levelId: level?.id ?? null, o, g }
+    const record: ItemRecord = {
+      item,
+      levelId: level?.id ?? null,
+      o,
+      g,
+      roomId: room?.id ?? (level ? "" : "site"),
+    }
     this.items.set(item.id, record)
-    const lit = this.rooms.get(room?.id ?? (level ? "" : "site"))
+    const lit = this.rooms.get(record.roomId)
     if (lit)
       o.traverse((x) => {
         const m = x as Painted
         if (m.isMesh && m.material.userData.drawn) lit.stuff.push(m)
       })
     const { lush, still } = this.p.style
-    if (!indoors || !lush || still || FLAT.has(item.kind)) return
+    if (piece || !indoors || !lush || still || FLAT.has(item.kind)) return
     // A soft shadow where it touches the floor.
     const b = this.size(item.kind)
     if (b.isEmpty()) return
@@ -854,15 +947,93 @@ export class House {
     o.add(spot)
   }
 
+  /** What a piece of furniture spans in the home. */
+  boundsOf(o: THREE.Object3D) {
+    const box = new THREE.Box3()
+    o.updateWorldMatrix(true, true)
+    o.traverse((x) => {
+      const m = x as THREE.Mesh
+      if (m.isMesh && m.castShadow) box.expandByObject(m)
+    })
+    return box.isEmpty() ? new THREE.Box3().setFromObject(o) : box
+  }
+
+  /** The light of a lamp of the furniture: under one that hangs, else at its top. */
+  lampOf({ o, g }: ItemRecord, live: LiveLook): Lamp {
+    const box = this.boundsOf(o)
+    const at = g.worldToLocal(box.getCenter(new THREE.Vector3()))
+    const low = g.worldToLocal(box.min.clone()).y
+    const high = g.worldToLocal(box.max.clone()).y
+    at.y = low > 1 ? low - 0.05 : high + 0.05
+    // A long one shines along its length.
+    const { x, z } = box.getSize(new THREE.Vector3())
+    const length = Math.max(x, z) > 0.8 ? 0.9 : 0
+    return {
+      at,
+      color: new THREE.Color(live.color).multiplyScalar(
+        (live.bright / 100) * 1.5
+      ),
+      length,
+    }
+  }
+
+  /** A piece of furniture that is a lamp shines. */
+  showLight({ o, item }: ItemRecord, live: LiveLook | undefined) {
+    if (item.device_id === undefined || live?.family !== "light") return
+    o.traverse((x) => {
+      const m = x as Painted
+      if (!m.isMesh || !("emissive" in m.material)) return
+      m.material.emissive.set(live.on ? live.color : "#000000")
+      m.material.emissiveIntensity = live.on ? 0.3 + live.bright / 200 : 0
+    })
+  }
+
+  /** On the ground around a car: what its charger does. */
+  showCharge(r: ItemRecord, color: string | undefined) {
+    if (!color) {
+      if (r.charge) r.charge.visible = false
+      return
+    }
+    if (!r.charge) {
+      const b = this.size(
+        r.item.kind,
+        this.levels.get(r.levelId ?? "")?.level?.model
+      )
+      if (b.isEmpty()) return
+      r.charge = new THREE.Mesh(
+        new THREE.PlaneGeometry(
+          (b.max.x - b.min.x) * 2.6 + 0.4,
+          (b.max.z - b.min.z) * 1.8 + 0.4
+        ),
+        new THREE.MeshBasicMaterial({
+          map: this.p.dot(),
+          transparent: true,
+          depthWrite: false,
+        })
+      )
+      r.charge.rotation.x = -Math.PI / 2
+      r.charge.position.set(
+        (b.min.x + b.max.x) / 2,
+        b.min.y + 0.03,
+        (b.min.z + b.max.z) / 2
+      )
+      r.charge.renderOrder = 2
+      r.charge.raycast = () => {}
+      r.o.add(r.charge)
+    }
+    r.charge.visible = true
+    r.charge.material.color.set(color)
+  }
+
   pose(o: THREE.Object3D, item: PlanItem, indoors: boolean) {
-    o.position.set(item.x, indoors ? 0 : STEP, item.y)
+    o.position.set(item.x, indoors || isPiece(item.kind) ? 0 : STEP, item.y)
     o.rotation.y = (-item.rot * Math.PI) / 180
     if (item.scale) o.scale.set(...item.scale)
   }
 
   /** What a piece of furniture covers around its place, once turned. */
-  footprint(item: PlanItem): Point[] {
-    const b = this.size(item.kind)
+  footprint(item: PlanItem, model?: string): Point[] {
+    const b = this.size(item.kind, model)
     const [sx, , sz] = item.scale ?? [1, 1, 1]
     const a = (item.rot * Math.PI) / 180
     if (b.isEmpty()) return rectangle(-0.3, -0.3, 0.3, 0.3)
@@ -879,7 +1050,7 @@ export class House {
     const box = room
       ? boxOf(room.poly)!
       : { x0: 0, y0: 0, x1: this.site!.w, y1: this.site!.d }
-    const f = boxOf(this.footprint(item))!
+    const f = boxOf(this.footprint(item, level?.model))!
     const keep = (v: number, lo: number, hi: number) =>
       lo > hi ? v : Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100
     const at = {
