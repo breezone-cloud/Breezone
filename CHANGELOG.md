@@ -6,15 +6,44 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.21] - 2026-12-28
+
 ### Added
 
 - 3D home: Claude or ChatGPT trace the plan from a photo of each floor and send it to Breezone. You check it in 3D,
   with what they are not sure of, then accept, correct or refuse it: nothing is saved before.
 - 3D home: a button shows or hides the roofs.
+- 3D home: the furniture of an imported 3D file is separated piece by piece, to be moved, turned, resized, copied or
+  deleted. For a floor already imported: Furniture › Separate the imported furniture.
+- 3D home: the walls of an imported 3D file are moved, cut, added and removed like the others, with their doors and
+  windows. An eraser removes any other part of its walls.
+- 3D home: the two lines of a wall between two rooms are merged into one with a button.
+- 3D home: the windows of an imported 3D file are found, and its shutters take their place and their size. For a floor
+  already imported: Rooms › Detect the windows.
+- 3D home: a new car in the catalogue, that shows what its charger does (charging, plugged in, paused, fault).
+- 3D home: any piece of furniture can be linked to a device: it shows its state and opens its commands. Linked to a
+  light, it shines.
+- Mobile app: the 3D home, drawn by the phone itself. Turn it, zoom, choose a floor or a building, see the lights and
+  the devices live, by day and by night, and touch a room or a device to control it. On a tablet it fills the screen.
+  The plan is still drawn on the web: turn the page on in the menu, then open it once as an administrator to prepare
+  the view of the app.
+
+### Changed
+
+- 3D home: the page is hidden by default. An administrator turns it on in Settings › Home › Menu, for the web and the
+  app.
+- 3D home: it stands on the background of the page, without a sky of its own. Day and night only change the home.
+- Mobile app: Settings › Pages chooses the pages of the bar on this phone, and opens any of them, even hidden. The menu
+  of the installation stays the starting point. The schedules move there, hidden by default.
 
 ### Fixed
 
 - 3D home: while importing a 3D file, choosing a floor now shows it.
+- 3D home: a device or a piece of furniture dropped on a wall goes in the room beside it. It was refused without a word.
+- 3D home: a page still open on a plan deleted since no longer replaces the new one.
+- MCP: an assistant can no longer send files to the 3D home by itself; it only proposes a plan.
+- Mobile app: once its session has expired, the home says so and offers to sign in again, instead of "Installation not
+  found".
 
 ## [0.20.0-beta.20] - 2026-12-27
 
