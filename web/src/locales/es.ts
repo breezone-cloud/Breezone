@@ -5911,6 +5911,7 @@ const es: Record<string, string> = {
   "Il a été modifié depuis l’envoi de la proposition : ces changements seront perdus.": "Se modificó después de enviarse la propuesta: esos cambios se perderán.",
   "La proposition prend sa place.": "La propuesta ocupa su lugar.",
   "Toitures": "Tejados",
+  "Plafonds": "Techos",
   "Déposez-le dans la maison, ou choisissez « Terrain ».": "Suéltelo en la casa o elija «Terreno».",
   "Déposez-le sur le terrain.": "Suéltelo en el terreno.",
   "Meuble importé": "Mueble importado",

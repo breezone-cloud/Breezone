@@ -12,6 +12,7 @@ import {
   roomName,
   settle,
   spanOf,
+  storeyOf,
   wallAngle,
 } from "./model-import"
 
@@ -172,5 +173,91 @@ describe("a 3D file", () => {
   it("gives its rooms names to read", () => {
     expect(roomName("Salle_de_bain__étage")).toBe("Salle de bain")
     expect(roomName("Étage")).toBe("Étage")
+  })
+
+  it("puts together the groups of a floor, whatever they hold", () => {
+    const root = new THREE.Group()
+    const group = (name: string) => {
+      const g = new THREE.Group()
+      g.name = name
+      root.add(g)
+      return g
+    }
+    storey(group("Maison - RDC murs"), 0)
+    // Shutters, whose lowest point is high.
+    box(group("Maison - RDC volets"), [2, 0.4, 0.1], [1, 1.75, 6])
+    const grounds = group("Maison - RDC sols")
+    box(grounds, [8, 0.3, 14], [0, -0.31, 0], "Dalle")
+    box(grounds, [4.8, 0.01, 5.6], [0.2, 0, 0.2], "Salon")
+    storey(group("Maison - Etage murs"), 2.7)
+    // Nothing names the rooms under it: a ceiling all the same.
+    box(group("Maison - Etage plafond"), [8, 0.02, 6], [0, 5.2, 0])
+    const roofs = group("Maison - Toitures")
+    box(roofs, [3, 0.3, 6], [8, 2.6, 0], "Toit bas")
+    box(roofs, [9, 0.3, 7], [-0.5, 5.3, -0.5], "Toit haut")
+    // A pipe goes down to the ground.
+    box(roofs, [0.1, 2.6, 0.1], [11, 0, 0], "Descente")
+    const next = group("Maison - Logement mitoyen")
+    box(next, [8, 4.5, 6], [0, 0, 6.2])
+    box(group("Maison - Vegetation"), [1, 2, 1], [12, 0, 12], "Olivier")
+    box(group("Maison - Jardin"), [0.3, 0.2, 0.3], [14, 0, 12])
+    root.updateMatrixWorld(true)
+
+    const groups = groupsOf(root)
+    const roles = guessRoles(groups)
+    expect(roles).toEqual([
+      "floor",
+      "floor",
+      "floor",
+      "floor",
+      "rooms",
+      "roof",
+      "land",
+      "land",
+      "land",
+    ])
+    const floors = floorsByGroup(groups, roles)
+    expect(floors.map((f) => [f.base, f.groups])).toEqual([
+      [0, [0, 1, 2]],
+      [2.7, [3]],
+    ])
+    const [low, high] = levelsOf(groups, roles, floors, false)
+    expect(spanOf(low.parts.roof).max.y).toBeCloseTo(2.9)
+    expect(spanOf(high.parts.roof).min.y).toBeCloseTo(2.6)
+    // Neither the ceiling nor the house next door is furniture, nor what has no name outside.
+    expect(high.parts.pieces).toHaveLength(0)
+    expect(low.parts.pieces.map((p) => [p.name, p.land])).toEqual([
+      ["Olivier", true],
+    ])
+    expect(spanOf(low.parts.land).max.y).toBeCloseTo(4.5)
+    // The walls make the rooms, the grounds name them; the slab names none.
+    expect(low.rooms.map((r) => r.name)).toEqual(["Salon", ""])
+  })
+
+  it("tells an annexe with rooms from what stands in the garden", () => {
+    const root = new THREE.Group()
+    for (const name of ["RDC - annexe", "Toiture annexe", "Annexe carport"]) {
+      const g = new THREE.Group()
+      g.name = name
+      box(g, [4, 2.5, 4], [0, 0, 0])
+      root.add(g)
+    }
+    expect(guessRoles(groupsOf(root))).toEqual(["floor", "roof", "land"])
+  })
+
+  it("reads the floor in a name", () => {
+    const names =
+      "MAISON_-_RDC_murs|Etage_murs|Etage 2|2nd floor|R+1|Sous-sol|1er étage|Niveau 0|Murs"
+    expect(names.split("|").map(storeyOf)).toEqual([
+      "0",
+      "etage",
+      "2",
+      "2",
+      "1",
+      "sous sol ",
+      "1",
+      "0",
+      null,
+    ])
   })
 })

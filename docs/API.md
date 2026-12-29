@@ -1121,7 +1121,8 @@ degrés dans le sens horaire.
   ligne du mur sur l'autre axe.
 - Un appareil ou une pièce supprimés de Breezone quittent aussi le plan (la pièce y reste, sans lien).
 - Un étage peut avoir un `model` : l'`id` d'un modèle envoyé, montré à la place des murs dessinés. Le fichier est en
-  mètres, Y vers le haut, le sol de l'étage à 0, avec trois groupes : `shell` (murs et sols), `furniture` et `roof`. Les
+  mètres, Y vers le haut, le sol de l'étage à 0, avec quatre groupes : `shell` (murs et sols), `furniture`, `roof` et
+  `land` (ce que le fichier dessine autour de la maison, facultatif). Les
   autres formats (KMZ, DAE, OBJ, FBX, 3DS, STL, 3MF, USDZ) sont lus et convertis par le web avant l'envoi.
 - Un étage importé dont les murs ont été modifiés a un `built` : `{"rooms": [[[x, y], …], …], "openings": […]}`, les
   contours et les ouvertures avec lesquels son modèle a été fait. Là où ses `rooms` et ses `openings` en diffèrent, le

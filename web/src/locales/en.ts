@@ -5855,6 +5855,7 @@ const en: Record<string, string> = {
   "Il a été modifié depuis l’envoi de la proposition : ces changements seront perdus.": "It was changed after the proposal was sent: these changes will be lost.",
   "La proposition prend sa place.": "The proposal takes its place.",
   "Toitures": "Roofs",
+  "Plafonds": "Ceilings",
   "Déposez-le dans la maison, ou choisissez « Terrain ».": "Drop it in the home, or choose “Land”.",
   "Déposez-le sur le terrain.": "Drop it on the land.",
   "Meuble importé": "Imported furniture",

@@ -30,6 +30,7 @@ import {
   groundOf,
   guessRoles,
   guessScale,
+  landBox,
   levelsOf,
   movedParts,
   settle,
@@ -85,7 +86,8 @@ const ROLES: { id: Role; label: string }[] = [
   { id: "floor", label: t("Étage") },
   { id: "roof", label: t("Toit") },
   { id: "furniture", label: t("Meubles") },
-  { id: "rooms", label: t("Pièces") },
+  { id: "rooms", label: t("Plafonds") },
+  { id: "land", label: t("Extérieur") },
   { id: "ignore", label: t("Ignorer") },
 ]
 const NEW = "new"
@@ -285,6 +287,7 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
       rot: turn(start.angle - rot),
       ground,
       levels,
+      land: landBox(parts),
     }
     const next = withImport(plan, from)
     const home =

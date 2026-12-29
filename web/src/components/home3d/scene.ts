@@ -746,6 +746,15 @@ export class HomeScene {
       for (const g of b.gables) g.visible = site || !!together
     }
     for (const r of this.house.roofs) r.g.visible = roofs
+    const garden = site || (!level && !!together)
+    this.house.showLand()
+    for (const x of this.house.gardens) {
+      x.g.visible = garden
+      const b = this.house.buildings.get(x.buildingId)
+      if (b && x.ground && garden) b.lawn.visible = false
+    }
+    for (const i of this.house.items.values())
+      if (i.garden) i.o.visible = garden || edit === "furniture"
     this.energy?.showRoofs(roofs)
     const now = JSON.stringify([
       view,

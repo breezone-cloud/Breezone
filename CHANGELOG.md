@@ -6,6 +6,21 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home: the import of a 3D file tells what stands outside (land, garden, fences, house next door). It is shown around
+  the home and on the land, not over a floor, and the land takes its size.
+
+### Fixed
+
+- 3D home, import of a 3D file: partitions were missing and walls were drawn wrong with files that write each face twice,
+  as SketchUp does.
+- 3D home, import of a 3D file: the walls, doors and shutters of a floor drawn in separate groups make one floor again,
+  each roof goes with the floor it covers, and the ceilings no longer hide the rooms.
+- 3D home, import of a 3D file: all the rooms are found from the walls, even when the file names only a few.
+
+To get these fixes on a home already imported, import its file again.
+
 ## [0.20.0-beta.22] - 2026-12-29
 
 ### Added

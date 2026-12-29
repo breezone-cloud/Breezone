@@ -7,6 +7,7 @@ import {
   round,
   stand,
   toSite,
+  type Box,
   type HomePlan,
   type PlanBuilding,
   type PlanItem,
@@ -47,6 +48,8 @@ export type Imported = {
   /** The one on the ground, in `levels`. */
   ground: number
   levels: ImportedLevel[]
+  /** What the file draws around the home, in the frame of its floors. */
+  land?: Box | null
 }
 
 /** Each floor on the one of the same rank, the others added; a single one replaces the last seen. */
@@ -142,11 +145,61 @@ export function withImport(plan: HomePlan, from: Imported): HomePlan {
     last = at
   })
   const ground = levels.findIndex((l) => l.id === groundId)
+  const next = { ...known, ground, levels }
+  return holding(
+    {
+      ...plan,
+      buildings: plan.buildings.map((b) => (b === known ? next : b)),
+    },
+    next,
+    from.land
+  )
+}
+
+/** The land made large enough for what comes with a building; `alone`: of that size. */
+export function holding(
+  plan: HomePlan,
+  b: PlanBuilding,
+  land: Box | null | undefined,
+  alone = false
+): HomePlan {
+  if (!land) return plan
+  const { x0, y0, x1, y1 } = land
+  const corners = (
+    [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ] as Point[]
+  ).map((p) => toSite(b, p))
+  const { site } = plan
+  const side = (k: 0 | 1, size: number) => {
+    const all = corners.map((p) => p[k])
+    const lo = alone ? Math.min(...all) : Math.min(0, ...all)
+    const hi = alone ? Math.max(...all) : Math.max(size, ...all)
+    return { by: round(-lo), size: Math.min(500, Math.max(4, round(hi - lo))) }
+  }
+  const [w, d] = [side(0, site.w), side(1, site.d)]
+  const moved = <T extends { x: number; y: number }>(o: T): T => ({
+    ...o,
+    x: round(o.x + w.by),
+    y: round(o.y + d.by),
+  })
+  const shift = w.by !== 0 || d.by !== 0
+  if (!shift && w.size === site.w && d.size === site.d) return plan
   return {
     ...plan,
-    buildings: plan.buildings.map((b) =>
-      b === known ? { ...b, ground, levels } : b
-    ),
+    site: {
+      ...site,
+      w: w.size,
+      d: d.size,
+      items: shift ? site.items.map(moved) : site.items,
+    },
+    buildings: shift ? plan.buildings.map(moved) : plan.buildings,
+    devices: shift
+      ? plan.devices.map((x) => (x.level === undefined ? moved(x) : x))
+      : plan.devices,
   }
 }
 
@@ -184,9 +237,9 @@ function withNew(
       ] as Point[]
     ).map((p) => toSite(x, p))
   }
-  const own = corners(b)
+  const around = corners(b)
   const [half, deep] = [0, 1].map((k) =>
-    Math.max(...own.map((p) => Math.abs(p[k as 0 | 1])))
+    Math.max(...around.map((p) => Math.abs(p[k as 0 | 1])))
   )
   const right = Math.max(
     ...plan.buildings.flatMap((x) => corners(x).map((p) => p[0])),
@@ -199,9 +252,15 @@ function withNew(
   )
   const d = Math.max(site.d, Math.ceil(2 * deep + 6))
   const x = others ? right + 2 + half : w / 2
-  return {
-    ...plan,
-    site: { ...site, w: Math.min(500, w), d: Math.min(500, d) },
-    buildings: [...plan.buildings, stand(b, [round(x), round(d / 2)])],
-  }
+  const own = stand(b, [round(x), round(d / 2)])
+  return holding(
+    {
+      ...plan,
+      site: { ...site, w: Math.min(500, w), d: Math.min(500, d) },
+      buildings: [...plan.buildings, own],
+    },
+    own,
+    from.land,
+    !others && !site.items.length
+  )
 }

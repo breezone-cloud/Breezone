@@ -88,6 +88,8 @@ export type ItemRecord = {
   o: THREE.Group
   g: THREE.Group
   roomId: string
+  /** It came with a file, outside its home. */
+  garden: boolean
   /** The light around a car that charges. */
   charge?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 }
@@ -151,9 +153,16 @@ export class House {
   models: ModelRecord[] = []
   /** Those over a part of a floor; what covers the last one is a floor of its own. */
   roofs: { levelId: string; g: THREE.Group }[] = []
+  /** What a file draws around its home; `ground`: with its land. */
+  gardens: {
+    levelId: string
+    buildingId: string
+    g: THREE.Group
+    ground: boolean
+  }[] = []
   /** What the snow and the rain fall on, but the land and its furniture. */
   outside: { levelId: string; o: THREE.Object3D }[] = []
-  land: { g: THREE.Group; room: RoomRecord } | null = null
+  land: { g: THREE.Group; room: RoomRecord; own: Painted[] } | null = null
   site: HomePlan["site"] | null = null
   private sizes = new Map<string, THREE.Box3>()
   private blocker?: THREE.MeshBasicMaterial
@@ -227,9 +236,11 @@ export class House {
     g.add(ground)
     const hedge = (l: number, k: number, x: number, z: number) =>
       this.p.box(g, [l, 0.7, k], [x, -0.21, z], "#2f6b4c")
-    hedge(w, 0.45, w / 2, 0.22)
-    hedge(0.45, d, 0.22, d / 2)
-    hedge(0.45, d, w - 0.22, d / 2)
+    const hedges = [
+      hedge(w, 0.45, w / 2, 0.22),
+      hedge(0.45, d, 0.22, d / 2),
+      hedge(0.45, d, w - 0.22, d / 2),
+    ]
     const room = this.lamplit(
       "site",
       null,
@@ -239,13 +250,37 @@ export class House {
       rectangle(0, 0, w, d),
       []
     )
-    this.land = { g, room }
+    this.land = { g, room, own: [ground, ...hedges] }
     this.rooms.set("site", room)
     for (const i of site.items) this.furnish(i, null, g)
     return true
   }
 
   // ---------- The buildings ----------
+
+  /** The land of a file in the place of the plain one. */
+  showLand() {
+    const drawn = this.gardens.some((x) => x.ground)
+    for (const m of this.land?.own ?? []) m.material.visible = !drawn
+  }
+
+  /** What is around the buildings put on the land, for the file of the mobile app. */
+  settleGardens() {
+    const land = this.land?.g
+    if (!land) return
+    this.showLand()
+    for (const { b, G } of this.buildings.values()) {
+      G.position.set(b.x, 0, b.y)
+      G.rotation.y = (-b.rot * Math.PI) / 180
+      G.updateMatrixWorld(true)
+      for (const x of this.gardens) if (x.buildingId === b.id) land.attach(x.g)
+      for (const i of this.items.values())
+        if (i.garden && i.item.device_id === undefined && i.g.parent === G)
+          land.attach(i.o)
+      G.position.set(0, 0, 0)
+      G.rotation.y = 0
+    }
+  }
 
   /** Builds again the buildings that changed. The floors that are new. */
   setBuildings(buildings: PlanBuilding[]): Set<string> {
@@ -289,6 +324,7 @@ export class House {
     this.models = this.models.filter((x) => !mine(x))
     this.roofs = this.roofs.filter((x) => !mine(x))
     this.outside = this.outside.filter((x) => !mine(x))
+    this.gardens = this.gardens.filter((x) => !mine(x))
   }
 
   private raise(b: PlanBuilding) {
@@ -342,6 +378,7 @@ export class House {
         levels[i],
         levels[i + 1]
       )
+      this.garden(level.id, model, levels[i], b.id, G, box)
     })
     // Under the ground, the earth covers what the floor above does not.
     b.levels.forEach((level, i) => {
@@ -560,6 +597,33 @@ export class House {
     return g
   }
 
+  private garden(
+    levelId: string,
+    model: ModelPiece[],
+    on: LevelRecord,
+    buildingId: string,
+    G: THREE.Group,
+    home: Box
+  ) {
+    const own = model.filter((p) => p.layer === "land")
+    if (!own.length) return
+    const g = new THREE.Group()
+    g.position.y = on.z
+    G.add(g)
+    for (const { geometry, color, map, opacity } of own) {
+      const m = new THREE.Mesh(geometry, this.p.imported(color, map, opacity))
+      m.castShadow = opacity > 0.6
+      m.receiveShadow = true
+      m.raycast = () => {}
+      g.add(m)
+    }
+    const { min, max } = new THREE.Box3().setFromObject(g)
+    const size = (max.x - min.x) * (max.z - min.z)
+    const ground = size > 2 * (home.x1 - home.x0) * (home.y1 - home.y0)
+    this.gardens.push({ levelId, buildingId, g, ground })
+    this.outside.push({ levelId, o: g })
+  }
+
   /** An imported floor, as its file draws it. */
   private model(
     level: PlanLevel,
@@ -583,7 +647,7 @@ export class House {
       plug,
     } of pieces) {
       // The plan says where each one is.
-      if (layer === "piece") continue
+      if (layer === "piece" || layer === "land") continue
       const m: Painted = new THREE.Mesh(
         geometry,
         this.p.imported(color, map, opacity)
@@ -641,6 +705,10 @@ export class House {
         color: SECTION,
         side: THREE.BackSide,
         clippingPlanes: [cut],
+        // Walls that touch share a face: the inside of one wins over the outside of the other.
+        // No slope factor, it would go through thin floors.
+        polygonOffset: true,
+        polygonOffsetUnits: -4,
       })
     )
     m.raycast = () => {}
@@ -929,6 +997,7 @@ export class House {
       o,
       g,
       roomId: room?.id ?? (level ? "" : "site"),
+      garden: piece && !!this.partsOf(item.kind, level?.model)[0]?.piece?.land,
     }
     this.items.set(item.id, record)
     const lit = this.rooms.get(record.roomId)

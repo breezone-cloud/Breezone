@@ -1,5 +1,13 @@
 import * as THREE from "three"
-import { round, type Point } from "@/lib/home-plan"
+import {
+  area,
+  boxOf,
+  inside,
+  round,
+  type Box,
+  type Point,
+} from "@/lib/home-plan"
+import { oneSided } from "@/lib/model-faces"
 import { piecesOf, type FileObject } from "@/lib/model-pieces"
 
 // What a 3D file says of a home: its groups, its floors, its rooms, and the model of each floor.
@@ -13,6 +21,8 @@ export type Part = {
   position: Float32Array
   normal: Float32Array
   uv: Float32Array | null
+  /** Its faces close volumes, and look out of them; unknown in the models of before. */
+  solid?: boolean
 }
 
 export type ModelGroup = {
@@ -24,19 +34,25 @@ export type ModelGroup = {
   objects: () => FileObject[]
 }
 
-export type Role = "floor" | "roof" | "furniture" | "rooms" | "ignore"
+export type Role = "floor" | "roof" | "furniture" | "rooms" | "land" | "ignore"
 
 /** A floor found: the height of its ground and of its ceiling. */
 export type Floor = { base: number; top: number; groups: number[] }
 
-export const LAYERS = ["shell", "furniture", "roof"] as const
+export const LAYERS = ["shell", "furniture", "roof", "land"] as const
 export type Layer = (typeof LAYERS)[number]
 /** What stands on a floor, in its frame. */
 export type LevelParts = Record<Layer, Part[]> & { pieces: Piece[] }
 
 /** A piece of furniture of its own: it can be moved. Its parts are around its middle, its heights
  * over the floor; `at` is that middle on the floor. */
-export type Piece = { name: string; at: Point; parts: Part[] }
+export type Piece = {
+  name: string
+  at: Point
+  parts: Part[]
+  /** It stands in the garden: a single floor does not show it. */
+  land?: boolean
+}
 
 /** The furniture a plan can hold on a floor is limited by the server, and some is left for the
  * catalogue: the smallest ones over this stay where they are. */
@@ -53,6 +69,14 @@ export type LevelFound = {
   parts: LevelParts
 }
 
+/** What the file draws around the home, in the frame of its floors. */
+export const landBox = (found: LevelParts[]): Box | null => {
+  const parts = found.flatMap((f) => f.land)
+  if (!parts.length) return null
+  const { min, max } = spanOf(parts)
+  return { x0: min.x, y0: min.z, x1: max.x, y1: max.z }
+}
+
 /** How thick a floor is, where the file does not tell. */
 const SLAB = 0.2
 /** Two floors are further apart. */
@@ -67,9 +91,12 @@ type Paper = THREE.MeshStandardMaterial | undefined
 
 /** The triangles of an object, by material, where they stand. */
 function partsUnder(root: THREE.Object3D): Part[] {
-  const parts: Part[] = []
+  /** By object of the file: often one mesh for each of its materials. */
+  const objects = new Map<THREE.Object3D, Part[]>()
+  const whole: Part[] = []
   root.traverse((o) => {
     if (!isMesh(o)) return
+    const parts: Part[] = []
     const flat = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry
     const at = flat.getAttribute("position")
     if (!at) return
@@ -111,8 +138,15 @@ function partsUnder(root: THREE.Object3D): Part[] {
       }
       if (part.position.every(Number.isFinite)) parts.push(part)
     }
+    const own = oneSided(parts)
+    const holder = o.parent
+    if (own.closed || !holder) whole.push(...own.parts)
+    else objects.set(holder, [...(objects.get(holder) ?? []), ...parts])
   })
-  return merge(parts)
+  return merge([
+    ...whole,
+    ...[...objects.values()].flatMap((parts) => oneSided(parts).parts),
+  ])
 }
 
 /** One part for each material. */
@@ -120,7 +154,7 @@ export function merge(parts: Part[]): Part[] {
   const by = new Map<string, Part[]>()
   for (const p of parts) {
     if (!p.position.length) continue
-    const key = `${p.color} ${p.opacity} ${p.map?.uuid ?? ""} ${!!p.uv}`
+    const key = `${p.color} ${p.opacity} ${p.map?.uuid ?? ""} ${!!p.uv} ${!!p.solid}`
     const same = by.get(key)
     if (same) same.push(p)
     else by.set(key, [p])
@@ -358,6 +392,10 @@ const plain = (s: string) =>
     .toLowerCase()
 
 const WORDS: [Role, RegExp][] = [
+  [
+    "land",
+    /terrain|exterieur|outdoor|outside|jardin|garden|yard|cloture|fence|\bhaies?\b|hedge|veget|arbre|\btrees?\b|arbol|paysag|landscap|piscine|\bpool|piscina|mitoyen|voisin|neighbou?r|vecino|carport|\bsol ext/,
+  ],
   ["rooms", /plafond|ceiling|piece|\brooms?\b|habitacion|cielo raso/],
   ["furniture", /mobilier|meuble|furni|mueble|deco/],
   ["roof", /toit|roof|tejado|cubierta|techo/],
@@ -365,8 +403,10 @@ const WORDS: [Role, RegExp][] = [
     "floor",
     /etage|\brdc\b|\brez\b|sous.?sol|\bcave|comble|grenier|mezzanine|floor|level|niveau|storey|story|basement|attic|planta|\bpiso|sotano|atico/,
   ],
-  ["ignore", /personn|people|human|figure|silhouette|terrain|\bsol ext/],
+  ["ignore", /personn|people|human|figure|silhouette/],
 ]
+
+const CEILING = /plafond|ceiling|cielo raso/
 
 /** What each group seems to be, from its name, then from its shape. */
 export function guessRoles(groups: ModelGroup[]): Role[] {
@@ -375,7 +415,10 @@ export function guessRoles(groups: ModelGroup[]): Role[] {
   const roles = groups.map((g): Role | null => {
     const name = plain(g.name).replace(/_/g, " ")
     const said = WORDS.find(([, words]) => words.test(name))?.[0]
-    return said === "rooms" && !g.named.length ? null : (said ?? null)
+    // Ceilings are never seen, even when nothing names their rooms.
+    return said === "rooms" && !g.named.length && !CEILING.test(name)
+      ? null
+      : (said ?? null)
   })
   // Once the names tell the floors, what they do not name is something else.
   const told = roles.includes("floor")
@@ -417,24 +460,53 @@ function grounds(parts: Part[], share: number): number[] {
   return []
 }
 
-/** The floors the groups draw: those at about the same height are one. */
+/** The floor a name tells, the same for « RDC murs » and « RDC volets »; null: none. */
+export function storeyOf(name: string): string | null {
+  const s = plain(name).replace(/[_-]+/g, " ")
+  if (/\brdc\b|\brez\b|ground floor|planta baja/.test(s)) return "0"
+  const n =
+    /\br ?\+ ?(\d)\b/.exec(s)?.[1] ??
+    /\b(?:etage|floor|level|niveau|storey|story|planta|piso) ?n?(\d)\b/.exec(
+      s
+    )?.[1] ??
+    /\b(\d) ?(?:er|e|eme|st|nd|rd|th|a)? (?:etage|floor|level|storey|story|planta|piso)\b/.exec(
+      s
+    )?.[1]
+  const word =
+    /sous.?sol|basement|sotano|\bcave|comble|grenier|attic|atico|mezzanine|etage/.exec(
+      s
+    )?.[0]
+  if (word && word !== "etage") return `${word} ${n ?? ""}`
+  return n ?? word ?? null
+}
+
+/** Lower than this, it is a part of a floor: its shutters, its doors. */
+const LOWEST = 1.5
+
+/** The floors the groups draw: those of the same name, or at about the same height, are one. */
 export function floorsByGroup(groups: ModelGroup[], roles: Role[]): Floor[] {
-  const found = groups.flatMap((g, i) => {
-    if (roles[i] !== "floor") return []
-    const { min, max } = spanOf(g.parts)
-    const [first] = grounds(g.parts, 0.4)
+  const by = new Map<string, number[]>()
+  groups.forEach((g, i) => {
+    if (roles[i] !== "floor") return
+    const key = storeyOf(g.name) ?? `group ${i}`
+    by.set(key, [...(by.get(key) ?? []), i])
+  })
+  const found = [...by.values()].map((own) => {
+    const parts = own.flatMap((i) => groups[i].parts)
+    const { min, max } = spanOf(parts)
+    const [first] = grounds(parts, 0.4)
     // A slab high in the group is its ceiling, not its ground.
     const base =
       first !== undefined && first < min.y + (max.y - min.y) * 0.6
         ? first
         : min.y
-    return [{ base, top: max.y, groups: [i] }]
+    return { base, top: max.y, groups: own }
   })
   found.sort((p, q) => p.base - q.base)
   const floors: Floor[] = []
   for (const f of found) {
     const last = floors.at(-1)
-    if (last && f.base - last.base < 1.2) {
+    if (last && (f.base - last.base < 1.2 || f.top - f.base < LOWEST)) {
       last.groups.push(...f.groups)
       last.top = Math.max(last.top, f.top)
     } else floors.push(f)
@@ -547,6 +619,9 @@ const floorUnder = (floors: Floor[], y: number) =>
     floors.findLastIndex((f) => f.base <= y)
   )
 
+/** Whether it is full only matters where it is cut. */
+const plainPart = (p: Part): Part => ({ ...p, solid: undefined })
+
 const shifted = (p: Part, by: THREE.Vector3Like): Part => ({
   ...p,
   position: p.position.map(
@@ -554,42 +629,65 @@ const shifted = (p: Part, by: THREE.Vector3Like): Part => ({
   ),
 })
 
-type Found = { name: string; parts: Part[] }
-let last: { groups: ModelGroup[]; found: Found[] } | null = null
+type Found = { name: string; parts: Part[]; land?: boolean }
+const last = new Map<Role, { groups: ModelGroup[]; found: Found[] }>()
 
-/** The pieces of these groups; the same as before while they do not change. */
-function separate(groups: ModelGroup[]): Found[] {
+/** The pieces of the groups of a role; the same as before while they do not change. */
+function separate(all: ModelGroup[], roles: Role[], role: Role): Found[] {
+  const groups = all.filter((_, i) => roles[i] === role)
+  let known = last.get(role)
   if (
-    last?.groups.length !== groups.length ||
-    last.groups.some((g, i) => g !== groups[i])
-  )
-    last = { groups, found: piecesOf(groups.flatMap((g) => g.objects())) }
-  return last.found
+    known?.groups.length !== groups.length ||
+    known.groups.some((g, i) => g !== groups[i])
+  ) {
+    known = { groups, found: piecesOf(groups.flatMap((g) => g.objects())) }
+    last.set(role, known)
+  }
+  return known.found
+}
+
+/** Larger, what is outside is not furniture: a fence, a pool, the house next door. */
+const LARGEST = 5
+
+const isLarge = ({ parts }: Found) => {
+  const { min, max } = spanOf(parts)
+  return Math.max(max.x - min.x, max.z - min.z) > LARGEST
 }
 
 /** Each piece around its own middle; `fixed`: those too many to be moved. */
-function placed(found: Found[], by: THREE.Vector3Like) {
+function placed(
+  found: Found[],
+  by: THREE.Vector3Like
+): { pieces: Piece[]; fixed: Part[]; land: Part[] } {
   const sized = found
     .map((p) => {
       const { min, max } = spanOf(p.parts)
       const size = max.clone().sub(min)
       return { p, min, max, size: size.x + size.y + size.z }
     })
-    .sort((a, b) => b.size - a.size)
+    // Those of the garden are the first left aside.
+    .sort((a, b) => +!!a.p.land - +!!b.p.land || b.size - a.size)
+  const left = (land: boolean) =>
+    merge(
+      sized
+        .slice(MAX_PIECES)
+        .filter(({ p }) => !!p.land === land)
+        .flatMap(({ p }) => p.parts.map((q) => shifted(plainPart(q), by)))
+    )
   return {
     pieces: sized.slice(0, MAX_PIECES).map(({ p, min, max }): Piece => {
       const [x, z] = [(min.x + max.x) / 2, (min.z + max.z) / 2]
       return {
         name: p.name.replace(/[_\s]+/g, " ").trim(),
         at: [round(x + by.x), round(z + by.z)],
-        parts: merge(p.parts.map((q) => shifted(q, { x: -x, y: by.y, z: -z }))),
+        parts: merge(
+          p.parts.map((q) => shifted(plainPart(q), { x: -x, y: by.y, z: -z }))
+        ),
+        ...(p.land && { land: true }),
       }
     }),
-    fixed: merge(
-      sized
-        .slice(MAX_PIECES)
-        .flatMap(({ p }) => p.parts.map((q) => shifted(q, by)))
-    ),
+    fixed: left(false),
+    land: left(true),
   }
 }
 
@@ -618,22 +716,29 @@ export function levelsOf(
       shell: [],
       furniture: [],
       roof: [],
+      land: [],
       pieces: [],
     })
   )
-  const furniture = groups.filter((_, i) => roles[i] === "furniture")
-  for (const p of separate(furniture)) {
+  const outside = parts[groundOf(floors)]
+  for (const p of separate(groups, roles, "land"))
+    // What has no name there is one of hundreds of plants or stones.
+    if (!p.name.trim() || isLarge(p)) outside.land.push(...p.parts)
+    else outside.pieces.push({ ...p, land: true })
+  for (const p of separate(groups, roles, "furniture")) {
     const { min, max } = spanOf(p.parts)
     // One that goes a little into the floor stands on it.
     const over = min.y + Math.min(0.3, (max.y - min.y) / 2)
     parts[floorUnder(floors, over + 0.05)].pieces.push(p)
   }
   groups.forEach((g, i) => {
-    if (roles[i] === "roof") {
-      const { min, max } = spanOf(g.parts)
-      const over = floorUnder(floors, (min.y + max.y) / 2 - 1.5)
-      parts[over].roof.push(...g.parts)
-    }
+    // Each on the floor it covers.
+    if (roles[i] === "roof")
+      for (const o of g.objects()) {
+        const { min, max } = spanOf(o.parts)
+        const over = floorUnder(floors, (min.y + max.y) / 2 - 1.5)
+        parts[over].roof.push(...o.parts)
+      }
     if (roles[i] !== "floor") return
     if (!split)
       return floors.forEach((f, k) => {
@@ -656,12 +761,17 @@ export function levelsOf(
     ? [shell.min.x, shell.min.z]
     : [0, 0]
   return floors.map((f, k) => {
-    const rooms = told[k].length
-      ? told[k]
-      : roomsOfWalls(parts[k].shell, f).map((poly) => ({ name: "", poly }))
+    const walls = roomsOfWalls(parts[k].shell, f)
+    const total = (list: Point[][]) => list.reduce((n, p) => n + area(p), 0)
+    // Those named are the rooms when they make the floor; else they name what the walls close.
+    const rooms =
+      total(told[k].map((r) => r.poly)) > total(walls) * 0.75
+        ? told[k]
+        : named(walls, [...told[k], ...labelsOf(groups, floors, k)])
     const by = { x: -corner[0], y: -f.base, z: -corner[1] }
     const put = (list: Part[]) => merge(list.map((p) => shifted(p, by)))
-    const { pieces, fixed } = placed(parts[k].pieces, by)
+    const bare = (list: Part[]) => put(list.map(plainPart))
+    const { pieces, fixed, land } = placed(parts[k].pieces, by)
     return {
       h: Math.min(20, Math.max(1, round(f.top - f.base))),
       rooms: rooms.map((r) => ({
@@ -674,7 +784,8 @@ export function levelsOf(
       parts: {
         shell: put(parts[k].shell),
         furniture: fixed,
-        roof: put(parts[k].roof),
+        roof: bare(parts[k].roof),
+        land: merge([...bare(parts[k].land), ...land]),
         pieces,
       },
     }
@@ -688,6 +799,7 @@ export const movedParts = (l: LevelParts, x: number, z: number): LevelParts => {
     shell: go(l.shell),
     furniture: go(l.furniture),
     roof: go(l.roof),
+    land: go(l.land),
     pieces: l.pieces.map((p) => ({ ...p, at: [p.at[0] + x, p.at[1] + z] })),
   }
 }
@@ -719,7 +831,11 @@ function gridOver(b: Span, cell: number): Grid {
 
 /** "Couloir_étage" reads "Couloir": the floor is known. */
 export const roomName = (name: string) => {
-  const words = name.replace(/[_\s]+/g, " ").trim()
+  const words = name
+    .replace(/[_\s]+/g, " ")
+    .replace(/^(plafond|sol|ceiling|floor) (?=\S)/i, "")
+    .replace(/^\p{Ll}/u, (c) => c.toUpperCase())
+    .trim()
   const short = words
     .replace(
       /[\s-]+(rdc|rez-de-chauss[ée]e|[ée]tage|sous-sol|r\+?\d|\d+(st|nd|rd|th) floor|ground floor)$/i,
@@ -745,6 +861,55 @@ function namedRooms(groups: ModelGroup[], roles: Role[], floors: Floor[]) {
     }
   })
   return rooms
+}
+
+/** What does not name a room. */
+const NOT_ROOM =
+  /dalle|slab|chape|plancher|puits|lumiere|skylight|facade|\bmur|cloison|wall|porte|door|fenetre|window|appui|bandeau|loggia/
+
+/** The grounds the groups of a floor name, by room: « Salon », « Chambre ». */
+function labelsOf(groups: ModelGroup[], floors: Floor[], k: number) {
+  const f = floors[k]
+  return f.groups.flatMap((i) =>
+    groups[i].named.flatMap(({ name, position }) => {
+      const { min, max } = spanOf([{ ...EMPTY, position }])
+      const flat = max.y - min.y < 0.1 && Math.abs(max.y - f.base) < 0.15
+      if (!flat) return []
+      const grid = gridOver({ min, max }, 0.05)
+      const [poly] = shapes(filled(position, grid), grid, 1)
+      return poly ? [{ name: roomName(name), poly }] : []
+    })
+  )
+}
+
+/** The rooms the walls close, each with the name of the smallest thing that covers most of it. */
+function named(
+  polys: Point[][],
+  labels: { name: string; poly: Point[] }[]
+): LevelFound["rooms"] {
+  const known = labels
+    .filter((l) => !NOT_ROOM.test(plain(l.name)))
+    .sort((a, b) => area(a.poly) - area(b.poly))
+  const taken = new Map<string, number>()
+  return polys.map((poly) => {
+    const b = boxOf(poly)!
+    const spots: Point[] = []
+    for (let i = 0; i < 24; i++)
+      for (let j = 0; j < 24; j++) {
+        const p: Point = [
+          b.x0 + ((i + 0.5) * (b.x1 - b.x0)) / 24,
+          b.y0 + ((j + 0.5) * (b.y1 - b.y0)) / 24,
+        ]
+        if (inside(poly, p)) spots.push(p)
+      }
+    const own = known.find(
+      (l) => spots.filter((p) => inside(l.poly, p)).length > spots.length / 2
+    )
+    if (!own) return { name: "", poly }
+    const n = (taken.get(own.name) ?? 0) + 1
+    taken.set(own.name, n)
+    return { name: n > 1 ? `${own.name} ${n}` : own.name, poly }
+  })
 }
 
 const EMPTY: Part = {

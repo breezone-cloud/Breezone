@@ -19,6 +19,7 @@ import {
   type LevelParts,
   type Part,
 } from "@/lib/model-import"
+import { oneSided } from "@/lib/model-faces"
 import { windowsOf } from "@/lib/model-openings"
 import { reshaped } from "@/lib/model-walls"
 import { fromKit, kitReady, loadKit } from "./kit"
@@ -27,7 +28,7 @@ import { fromKit, kitReady, loadKit } from "./kit"
 export type ModelPiece = {
   layer: Layer | "piece"
   /** The piece of furniture it is a part of, around its own middle: its kind and its name. */
-  piece?: { kind: string; name: string }
+  piece?: { kind: string; name: string; land?: boolean }
   color: string
   opacity: number
   map: THREE.Texture | null
@@ -77,6 +78,20 @@ export function renameModel(from: string, to: string) {
 /** The last floors whose walls were changed. */
 const changed = new Map<string, { key: string; pieces: ModelPiece[] }>()
 
+/** The walls that are full, told from the others. A model of before does not say it. */
+const fullWalls = (parts: Part[]) =>
+  parts.some((p) => p.solid !== undefined) ? parts : oneSided(parts).parts
+
+const shellPiece = (p: Part, solid: boolean, plug = false): ModelPiece => ({
+  layer: "shell",
+  color: p.color,
+  opacity: p.opacity,
+  map: p.map,
+  geometry: geometryOf(p),
+  solid,
+  ...(plug && { plug }),
+})
+
 /** What a floor shows with the walls of its plan. */
 export function modelFor(level: PlanLevel): ModelPiece[] | null {
   const model = modelOf(level.model)
@@ -94,22 +109,12 @@ export function modelFor(level: PlanLevel): ModelPiece[] | null {
   const own = model.filter((p) => p.layer === "shell")
   const made = reshaped(own.map(partOf), level)
   if (!made) return model
-  const solids = new Set(own.filter((p) => p.solid).map((p) => p.color))
-  const piece = (p: Part, solid: boolean, plug = false): ModelPiece => ({
-    layer: "shell",
-    color: p.color,
-    opacity: p.opacity,
-    map: p.map,
-    geometry: geometryOf(p),
-    solid,
-    ...(plug && { plug }),
-  })
   const pieces = [
     ...model.filter((p) => p.layer !== "shell"),
-    ...made.shell.map((p) => piece(p, solids.has(p.color))),
-    ...made.walls.map((p) => piece(p, true)),
-    ...made.fittings.map((p) => piece(p, p.opacity === 1)),
-    ...made.plugs.map((p) => piece(p, true, true)),
+    ...made.shell.map((p) => shellPiece(p, !!p.solid)),
+    ...made.walls.map((p) => shellPiece(p, true)),
+    ...made.fittings.map((p) => shellPiece(p, p.opacity === 1)),
+    ...made.plugs.map((p) => shellPiece(p, true, true)),
   ]
   changed.set(level.id, { key, pieces })
   return pieces
@@ -124,15 +129,19 @@ function pieces(parts: LevelParts): ModelPiece[] {
       opacity: p.opacity,
       map: p.map,
       geometry,
-      solid: layer === "shell" && closed(geometry),
+      solid: !!p.solid,
     }
   }
   return [
-    ...LAYERS.flatMap((layer) => parts[layer].map((p) => piece(layer, p))),
-    ...parts.pieces.flatMap(({ name, parts }, n) =>
+    ...LAYERS.flatMap((layer) =>
+      (layer === "shell" ? fullWalls(parts[layer]) : parts[layer]).map((p) =>
+        piece(layer, p)
+      )
+    ),
+    ...parts.pieces.flatMap(({ name, parts, land }, n) =>
       parts.map((p) => ({
         ...piece("piece", p),
-        piece: { kind: pieceKind(n), name },
+        piece: { kind: pieceKind(n), name, ...(land && { land }) },
       }))
     ),
   ]
@@ -165,6 +174,7 @@ export async function separateFurniture(id: string) {
     shell: of("shell"),
     furniture: of("furniture"),
     roof: of("roof"),
+    land: of("land"),
     pieces: [],
   })
   const { id: model } = await api.sendHomeModel(await fileOf(parts))
@@ -179,7 +189,7 @@ export const windowsIn = (id: string, rooms: PlanRoom[]) =>
     rooms
   )
 
-function partOf({ color, opacity, map, geometry }: ModelPiece): Part {
+function partOf({ color, opacity, map, geometry, solid }: ModelPiece): Part {
   const g = geometry.index ? geometry.toNonIndexed() : geometry
   const read = (name: string) => {
     const a = g.getAttribute(name) as THREE.BufferAttribute | undefined
@@ -197,6 +207,7 @@ function partOf({ color, opacity, map, geometry }: ModelPiece): Part {
     position: read("position")!,
     normal: read("normal")!,
     uv: read("uv"),
+    solid,
   }
 }
 
@@ -206,47 +217,6 @@ function geometryOf(p: Part) {
   g.setAttribute("normal", new THREE.BufferAttribute(p.normal, 3))
   if (p.uv) g.setAttribute("uv", new THREE.BufferAttribute(p.uv, 2))
   return g
-}
-
-/** Nearly every edge is shared by two faces turned the same way, outwards, as around a volume. */
-export function closed(g: THREE.BufferGeometry): boolean {
-  const { position } = g.attributes
-  const corners = new Map<string, number>()
-  const ids = Array.from({ length: position.count }, (_, i) => {
-    const key = [position.getX(i), position.getY(i), position.getZ(i)]
-      .map((v) => Math.round(v * 1000))
-      .join(" ")
-    const id = corners.get(key) ?? corners.size
-    corners.set(key, id)
-    return id
-  })
-  const count = g.index?.count ?? position.count
-  const at = (i: number) => ids[g.index ? g.index.getX(i) : i]
-  /** By edge, the faces that go along it less those that come back. */
-  const edges = new Map<number, number>()
-  let total = 0
-  let volume = 0
-  const p = [0, 1, 2].map(() => new THREE.Vector3())
-  for (let i = 0; i + 2 < count; i += 3) {
-    p.forEach((v, k) =>
-      v.fromBufferAttribute(position, g.index ? g.index.getX(i + k) : i + k)
-    )
-    volume += p[0].dot(p[1].cross(p[2]))
-    for (const [k, n] of [
-      [0, 1],
-      [1, 2],
-      [2, 0],
-    ]) {
-      const [a, b] = [at(i + k), at(i + n)]
-      if (a === b) continue
-      const key = Math.min(a, b) * corners.size + Math.max(a, b)
-      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1))
-      total++
-    }
-  }
-  let open = 0
-  for (const n of edges.values()) open += Math.abs(n)
-  return volume > 0 && open < total * 0.05
 }
 
 /** Most of its roof is under the rooms of the floor above: they were added over it. */
@@ -291,25 +261,31 @@ export async function fileOf(parts: LevelParts): Promise<Blob> {
     const g = new THREE.Group()
     g.name = name
     root.add(g)
-    for (const p of own)
-      g.add(
-        new THREE.Mesh(
-          mergeVertices(geometryOf(p), 1e-4),
-          new THREE.MeshStandardMaterial({
-            color: p.color,
-            map: drawable(p.map),
-            transparent: p.opacity < 1,
-            opacity: p.opacity,
-            roughness: 0.9,
-            side: THREE.DoubleSide,
-          })
-        )
+    for (const p of own) {
+      const m = new THREE.Mesh(
+        mergeVertices(geometryOf(p), 1e-4),
+        new THREE.MeshStandardMaterial({
+          color: p.color,
+          map: drawable(p.map),
+          transparent: p.opacity < 1,
+          opacity: p.opacity,
+          roughness: 0.9,
+          side: THREE.DoubleSide,
+        })
       )
+      if (p.solid) m.userData = { solid: true }
+      g.add(m)
+    }
     return g
   }
   for (const layer of LAYERS) put(layer, parts[layer])
+  // Its meshes say whether they are full.
+  root.getObjectByName("shell")!.userData = { solids: true }
   parts.pieces.forEach((p, n) => {
-    put(pieceKind(n), p.parts).userData = { title: p.name }
+    put(pieceKind(n), p.parts).userData = {
+      title: p.name,
+      ...(p.land && { land: true }),
+    }
   })
   const file = await new GLTFExporter().parseAsync(root, {
     binary: true,
@@ -342,16 +318,28 @@ async function read(id: string) {
         opacity: m.material.transparent ? m.material.opacity : 1,
         map: m.material.map,
         geometry: m.geometry,
-        solid: layer === "shell" && closed(m.geometry),
+        solid: !!(m.userData as { solid?: boolean }).solid,
         ...(piece && { piece }),
       })
     })
   for (const layer of LAYERS) keep(scene.getObjectByName(layer), layer)
+  const told = !!scene.getObjectByName("shell")?.userData.solids
+  const walls = found
+    .filter((p) => p.layer === "shell")
+    .map((p) => ({ ...partOf(p), solid: told ? p.solid : undefined }))
+  const others = found.filter((p) => p.layer !== "shell")
+  found.splice(
+    0,
+    found.length,
+    ...fullWalls(walls).map((p) => shellPiece(p, !!p.solid)),
+    ...others
+  )
   scene.traverse((o) => {
     if (isPiece(o.name))
       keep(o, "piece", {
         kind: o.name,
         name: String((o.userData as { title?: string }).title ?? ""),
+        ...((o.userData as { land?: boolean }).land && { land: true }),
       })
   })
   known.set(id, found)

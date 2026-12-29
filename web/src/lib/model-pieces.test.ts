@@ -81,6 +81,7 @@ describe("the furniture of a 3D file", () => {
       shell: [box([8, 2.5, 0.2], [0, 0, 0])],
       furniture: [...table(1, 1), ...table(5, 3)],
       roof: [],
+      land: [],
       pieces: [],
     })
     expect(all.shell).toHaveLength(1)

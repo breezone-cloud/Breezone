@@ -11,7 +11,7 @@ import { styleOf } from "./styles"
 // them from the plan, as the user may see them. The app reads it in `ui/home3d/SceneFile.kt`.
 
 /** One more when the app needs the files made again. */
-const FORMAT = 2
+const FORMAT = 3
 const MAX_PICTURE = 1024
 
 /** What a mesh is, for the app. */
@@ -527,6 +527,7 @@ export async function sceneFile(
   const house = new House(new THREE.Scene(), paint)
   house.setSite(plan.site)
   house.setBuildings(plan.buildings)
+  house.settleGardens()
   const energy = wholeEnergyLayout(plan)
   const lumps = [
     ...lumpsOf(house.scene, rolesOf(house)),
