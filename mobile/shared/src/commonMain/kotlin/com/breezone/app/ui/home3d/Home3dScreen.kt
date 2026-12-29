@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -50,24 +52,31 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.ChargerShown
 import com.breezone.app.data.DeviceView
+import com.breezone.app.data.EnergyLive
 import com.breezone.app.data.EnergyPowerState
 import com.breezone.app.data.HomePlan
 import com.breezone.app.data.HomeScenes
 import com.breezone.app.data.HomeSceneRef
 import com.breezone.app.data.Hub
 import com.breezone.app.data.PlanRoom
-import com.breezone.app.data.SunTimes
+import com.breezone.app.data.WeatherReport
+import com.breezone.app.data.WeatherView
 import com.breezone.app.data.logError
 import com.breezone.app.resources.*
 import com.breezone.app.ui.clock
 import com.breezone.app.ui.components.DeviceGroupCard
 import com.breezone.app.ui.components.IconBadge
+import com.breezone.app.ui.components.deg
+import com.breezone.app.ui.components.weatherLook
 import com.breezone.app.ui.formatTemp
 import com.breezone.app.ui.home.DeviceBlock
 import com.breezone.app.ui.home.DeviceEntry
@@ -152,7 +161,27 @@ fun Home3dScreen(serverId: String, installationId: Long, nav: HomeNav) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (!ctx.server.loaded) CircularProgressIndicator() }
         return
     }
-    Home(plan, rememberDrawn(hub, serverId, home.scene), rememberNight(hub, serverId, installationId), ctx)
+    var mode by rememberSaveable { mutableStateOf(Mode.Devices) }
+    val sky = rememberSky(hub, serverId, installationId)
+    Home(plan, rememberDrawn(hub, serverId, home.scene), sky, rememberLive(hub, serverId, mode), mode, { mode = it }, ctx)
+}
+
+private enum class Mode { Devices, Energy }
+
+/** The figures of the energy, read often only while they are looked at. */
+@Composable
+private fun rememberLive(hub: Hub, serverId: String, mode: Mode): EnergyLive? {
+    var live by remember(serverId) { mutableStateOf<EnergyLive?>(null) }
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(serverId, mode, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                runCatching { hub.api(serverId)?.energyLive() }.getOrNull()?.let { live = it }
+                delay(if (mode == Mode.Energy) 5_000 else 60_000)
+            }
+        }
+    }
+    return live
 }
 
 @Composable
@@ -176,21 +205,23 @@ private fun rememberDrawn(hub: Hub, serverId: String, scene: HomeSceneRef?): Dra
     return drawn
 }
 
-/** The sun is down, where the home is. */
+/** The weather and the sun of now, where the home is. */
+private class SkyNow(val view: WeatherView?, val at: Long) {
+    val night get() = view?.sun?.let { s -> s.sunrise != null && s.sunset != null && at !in s.sunrise..s.sunset } == true
+    /** None from a server that does not say where the sun is. */
+    val state get() = view?.sun?.let { s -> if (s.elevation == null || s.azimuth == null) null else SkyState(skyKind(view.weather?.code), s.elevation, s.azimuth) }
+}
+
 @Composable
-private fun rememberNight(hub: Hub, serverId: String, installationId: Long): Boolean {
-    var sun by remember(installationId) { mutableStateOf<SunTimes?>(null) }
-    var now by remember { mutableStateOf(nowSeconds()) }
+private fun rememberSky(hub: Hub, serverId: String, installationId: Long): SkyNow {
+    var now by remember(installationId) { mutableStateOf(SkyNow(null, nowSeconds())) }
     LaunchedEffect(serverId, installationId) {
         while (true) {
-            sun = runCatching { hub.api(serverId)?.weather(installationId) }.getOrNull()?.sun ?: sun
-            now = nowSeconds()
+            now = SkyNow(runCatching { hub.api(serverId)?.weather(installationId) }.getOrNull() ?: now.view, nowSeconds())
             delay(10 * 60_000L)
         }
     }
-    val rise = sun?.sunrise ?: return false
-    val set = sun?.sunset ?: return false
-    return now !in rise..set
+    return now
 }
 
 private fun placedOf(plan: HomePlan, devices: List<DeviceView>): List<Placed> {
@@ -207,13 +238,17 @@ private fun placedOf(plan: HomePlan, devices: List<DeviceView>): List<Placed> {
 private val DeviceView.lit get() = available && isLamp && liveLook(this, null).on
 
 @Composable
-private fun Home(plan: HomePlan, drawn: Drawn, night: Boolean, ctx: HomeContext) {
+private fun Home(plan: HomePlan, drawn: Drawn, sky: SkyNow, live: EnergyLive?, mode: Mode, onMode: (Mode) -> Unit, ctx: HomeContext) {
     var wanted by rememberSaveable { mutableStateOf(plan.buildings.first().entrance?.id ?: SITE) }
     // The plan may have changed since: a floor that is gone shows the land.
     val view = if (plan.building(wanted) != null) wanted else SITE
     var chosen by remember { mutableStateOf<Chosen?>(null) }
     var full by rememberSaveable { mutableStateOf(false) }
     val placed = remember(plan, ctx.devices) { placedOf(plan, ctx.devices) }
+    val energy = remember(plan, live, placed, ctx.devices) { homeEnergy(plan, live, ctx.devices, placed.associate { it.d.id to it.room?.id }) }
+    val powered = energy.takeIf { mode == Mode.Energy }
+    val weather by ctx.hub.homeWeather.collectAsState()
+    val rooms = remember(plan) { plan.buildings.flatMap { b -> b.levels.flatMap { it.rooms } }.associateBy { it.id } }
     val nameOf = { r: PlanRoom -> ctx.rooms.firstOrNull { it.id == r.roomId }?.name ?: r.name }
 
     fun devicesIn(room: PlanRoom): List<DeviceView> {
@@ -233,7 +268,10 @@ private fun Home(plan: HomePlan, drawn: Drawn, night: Boolean, ctx: HomeContext)
 
     val stage: @Composable (Modifier) -> Unit = { modifier ->
         when (drawn) {
-            is Drawn.Ready -> Stage(plan, drawn, view, night, placed, ::devicesIn, nameOf, chosen, modifier, onView = go, onRoom = { chosen = Chosen.Room(it) }, onDevice = show)
+            is Drawn.Ready -> Stage(
+                plan, drawn, view, sky.night, sky.state.takeIf { weather }, powered, placed, ::devicesIn, nameOf, chosen, modifier,
+                onView = go, onRoom = { if (powered == null) chosen = Chosen.Room(it) }, onDevice = show,
+            )
             Drawn.Reading -> Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(
@@ -243,19 +281,33 @@ private fun Home(plan: HomePlan, drawn: Drawn, night: Boolean, ctx: HomeContext)
             }
         }
     }
-    val room = (chosen as? Chosen.Room)?.let { c -> plan.buildings.flatMap { b -> b.levels.flatMap { it.rooms } }.firstOrNull { it.id == c.id } }
+    val room = (chosen as? Chosen.Room)?.let { rooms[it.id] }
     val device = (chosen as? Chosen.Device)?.let { c -> placed.firstOrNull { it.d.id == c.id }?.d ?: ctx.devices.firstOrNull { it.id == c.id } }
     val roomName = device?.let { d -> placed.firstOrNull { it.d.id == d.id }?.room?.let(nameOf) }
+
+    val modes: @Composable (Modifier) -> Unit = { modifier ->
+        if (energy != null) Modes(mode, modifier) {
+            chosen = null
+            onMode(it)
+        }
+    }
+    val chip: @Composable (Modifier) -> Unit = { modifier -> sky.view?.weather?.let { SkyChip(it, weather, modifier) { ctx.hub.showHomeWeather(!weather) } } }
+    val energyPanel: @Composable (HomeEnergy) -> Unit = { now -> EnergyPanel(now, usesFirst = view != SITE) { id -> rooms[id]?.let(nameOf) } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val half = maxHeight * 0.42f
         if (maxWidth >= WIDE) {
             stage(Modifier.fillMaxSize())
-            if (maxHeight >= TALL) Clock(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars).padding(24.dp), night)
+            Column(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (this@BoxWithConstraints.maxHeight >= TALL) Clock()
+                chip(Modifier)
+            }
+            modes(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(16.dp).width(300.dp))
             Places(plan, view, column = true, Modifier.align(Alignment.BottomStart).padding(16.dp), go)
-            Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(340.dp)) {
+            Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(340.dp).heightIn(max = maxHeight * 0.7f)) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     when {
+                        powered != null -> energyPanel(powered)
                         device != null -> DeviceCard(device, roomName, inside, onDetail = { ctx.nav.openDevice(device) })
                         room != null -> RoomCard(nameOf(room), devicesIn(room), inside)
                     }
@@ -269,15 +321,21 @@ private fun Home(plan: HomePlan, drawn: Drawn, night: Boolean, ctx: HomeContext)
                         Icon(if (full) FzIcons.Minimize2 else FzIcons.Maximize2, stringResource(if (full) Res.string.home3d_reduce else Res.string.home3d_full), Modifier.size(20.dp), tint = Fz.colors.muted)
                     }
                 }
+                modes(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp))
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     stage(Modifier.fillMaxSize())
+                    chip(Modifier.align(Alignment.TopStart).padding(12.dp))
                     Places(plan, view, column = false, Modifier.align(Alignment.BottomCenter).padding(10.dp), go)
                 }
                 if (!full) {
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = half).verticalScroll(rememberScrollState()).padding(12.dp),
                     ) {
-                        if (room != null) RoomCard(nameOf(room), devicesIn(room), inside) else Summary(placed.map { it.d })
+                        when {
+                            powered != null -> energyPanel(powered)
+                            room != null -> RoomCard(nameOf(room), devicesIn(room), inside)
+                            else -> Summary(placed.map { it.d })
+                        }
                     }
                 } else Spacer(Modifier.height(12.dp))
             }
@@ -297,6 +355,8 @@ private fun Stage(
     drawn: Drawn.Ready,
     view: String,
     night: Boolean,
+    sky: SkyState?,
+    energy: HomeEnergy?,
     placed: List<Placed>,
     devicesIn: (PlanRoom) -> List<DeviceView>,
     nameOf: (PlanRoom) -> String,
@@ -308,7 +368,13 @@ private fun Stage(
 ) {
     val camera = rememberHomeCamera()
     val layout = remember(plan, drawn, view) { HomeLayout(plan, drawn.home.places, view) }
-    val state = remember(layout, night, placed) {
+    // Without a car on the plan, its line goes to its charger.
+    val charger = remember(layout, placed) {
+        val p = plan.devices.firstOrNull { p -> placed.any { it.d.id == p.deviceId && it.d.hasTrait("ev.charger") } }
+        p?.let { layout.world(it.level ?: SITE, it.x.toFloat(), 1f, it.y.toFloat()) }?.let { (x, y, z) -> listOf(x - layout.land.x, y, z - layout.land.z) }
+    }
+    val staged = energy?.staged()
+    val state = remember(layout, night, sky, staged, placed) {
         val byId = placed.associateBy { it.d.id }
         val items = plan.site.items + plan.buildings.flatMap { b -> b.levels.flatMap { it.items } }
         StageState(
@@ -320,6 +386,8 @@ private fun Stage(
                 StagedDevice(d.id, p.level ?: SITE, if (p.level == null) SITE else level?.roomAt(p.x, p.y)?.id, standOf(p, live.look, level), live)
             },
             items = items.mapNotNull { i -> byId[i.deviceId]?.d?.let { i.id to liveLook(it, null) } }.toMap(),
+            turned = items.filter { it.deviceId in byId }.associate { it.id to it.rot },
+            sky = sky, energy = staged, charger = charger,
         )
     }
     val tap = remember(layout, camera) {
@@ -342,7 +410,7 @@ private fun Stage(
         val places = drawn.home.places
         if (layout.site) {
             val north = plan.site.north
-            Tag(Modifier.align(Alignment.TopStart).padding(12.dp)) {
+            Tag(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(12.dp)) {
                 Icon(
                     FzIcons.Navigation, null,
                     Modifier.size(16.dp).graphicsLayer {
@@ -354,7 +422,7 @@ private fun Stage(
                 )
                 Text("N", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
-            places.buildings.forEach { b ->
+            if (energy == null) places.buildings.forEach { b ->
                 val own = plan.buildings.firstOrNull { it.id == b.id } ?: return@forEach
                 val (x0, z0, x1, z1) = b.box
                 layout.world(b.id, (x0 + x1) / 2, b.high + 1.1f, (z0 + z1) / 2)?.let { p ->
@@ -369,11 +437,24 @@ private fun Stage(
                 val devices = devicesIn(r)
                 val lit = devices.count { it.lit }
                 val temperature = temperatureOf(devices)
-                val text = listOfNotNull(temperature?.let { formatTemp(it) }, lit.takeIf { it > 0 }?.let { lights(it) }).joinToString(" · ").ifEmpty { null }
+                val text = if (energy != null) energy.rooms[r.id]?.let { formatPower(it) }
+                else listOfNotNull(temperature?.let { formatTemp(it) }, lit.takeIf { it > 0 }?.let { lights(it) }).joinToString(" · ").ifEmpty { null }
                 layout.world(level.id, place.at[0], place.at[1], place.at[2])?.let { p ->
-                    Label(nameOf(r), text, lit > 0, chosen == Chosen.Room(r.id), at(p)) { onRoom(r.id) }
+                    Label(nameOf(r), text, lit > 0 && energy == null, chosen == Chosen.Room(r.id), at(p)) { onRoom(r.id) }
                 }
             }
+        }
+        if (energy != null) {
+            if (layout.site) {
+                val spots = remember(places, charger, layout) {
+                    val own = places.energy?.labels.orEmpty().filterValues { it.size == 3 }
+                    Flow.entries.mapNotNull { f ->
+                        (own[f.id] ?: if (f == Flow.Car) charger else null)?.let { layout.world(SITE, it[0], it[1], it[2]) }?.let { f to it }
+                    }.toMap()
+                }
+                EnergyTags(energy, camera, spots) { (plan.building(places.energy?.building) ?: plan.buildings.first()).let { onView(it.entrance?.id ?: it.id) } }
+            }
+            return@Box
         }
         val shown = { frame: String? ->
             when {
@@ -443,13 +524,50 @@ private val GLASS = Color(0xE60B111E)
 private val EDGE = Color(0x33FFFFFF)
 
 @Composable
-private fun Tag(modifier: Modifier = Modifier, edge: Color = EDGE, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun Tag(modifier: Modifier = Modifier, edge: Color = EDGE, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier.clip(shape).background(GLASS).border(1.dp, edge, shape).let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 9.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) { content() }
+}
+
+/** What the home shows: its devices, or its energy. */
+@Composable
+private fun Modes(mode: Mode, modifier: Modifier, onChoose: (Mode) -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(modifier.clip(shape).background(Fz.colors.card).padding(4.dp)) {
+        listOf(
+            Triple(Mode.Devices, FzIcons.LayoutGrid, Res.string.home3d_devices),
+            Triple(Mode.Energy, FzIcons.Zap, Res.string.home3d_energy),
+        ).forEach { (id, icon, name) ->
+            val on = id == mode
+            val color = if (on) MaterialTheme.colorScheme.onSurface else Fz.colors.muted
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) MaterialTheme.colorScheme.background else Color.Transparent)
+                    .selectable(on, role = Role.Tab) { onChoose(id) }.padding(vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, null, Modifier.size(16.dp), tint = color)
+                Text(stringResource(name), color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The weather of now; a tap shows it on the home, or not. */
+@Composable
+private fun SkyChip(report: WeatherReport, shown: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val (icon, label) = weatherLook(report.code)
+    val action = stringResource(if (shown) Res.string.home3d_weather_hide else Res.string.home3d_weather_show)
+    Tag(modifier.semantics { onClick(action, null) }, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(if (shown) icon else FzIcons.EyeOff, null, Modifier.size(16.dp), tint = if (shown) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.6f))
+            Text(deg(report.temperature), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(label), color = Color.White.copy(alpha = if (shown) 1f else 0.6f), fontSize = 13.sp, maxLines = 1)
+        }
+    }
 }
 
 @Composable
@@ -572,7 +690,7 @@ private fun Tile(icon: ImageVector, color: Color, active: Boolean, title: String
 }
 
 @Composable
-private fun Clock(modifier: Modifier, night: Boolean) {
+private fun Clock() {
     val now by produceState(nowSeconds()) {
         while (true) {
             value = nowSeconds()
@@ -580,8 +698,8 @@ private fun Clock(modifier: Modifier, night: Boolean) {
         }
     }
     val date = Instant.fromEpochSeconds(now).toLocalDateTime(TimeZone.currentSystemDefault())
-    val color = if (night) Color.White else Color(0xFF0B111E)
-    Column(modifier) {
+    val color = MaterialTheme.colorScheme.onBackground
+    Column {
         Text(clock(now), color = color, fontSize = 48.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold)
         Text("${stringArrayResource(Res.array.days_names).getOrElse(date.dayOfWeek.ordinal) { "" }} ${date.day} ${stringArrayResource(Res.array.months_short).getOrElse(date.month.number - 1) { "" }}", color = color, fontSize = 15.sp)
     }

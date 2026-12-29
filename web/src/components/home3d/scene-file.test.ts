@@ -106,6 +106,7 @@ type Node = {
 type Described = {
   asset: {
     extras: {
+      energy: { paths: object; labels: object }
       rooms: { id: string }[]
       items: { id: string; lo: number[]; hi: number[] }[]
     }
@@ -157,7 +158,9 @@ describe("the file of the home", () => {
 
   it("says where each part goes", () => {
     const frames = new Set(made.nodes.map((n) => n.extras.frame))
-    expect(frames).toEqual(new Set(["site", "b1", "l0", "l1", "roof-b1"]))
+    expect(frames).toEqual(
+      new Set(["site", "b1", "l0", "l1", "roof-b1", "energy"])
+    )
     expect(having((e) => e.part === "open").length).toBeGreaterThan(0)
     expect(having((e) => e.part === "plain").length).toBeGreaterThan(0)
     expect(
@@ -177,6 +180,29 @@ describe("the file of the home", () => {
       "site",
       "terrace",
     ])
+  })
+
+  it("holds what the energy is drawn with", () => {
+    const parts = having((e) => e.frame === "energy").map((n) => n.extras.part)
+    expect(new Set(parts)).toEqual(
+      new Set(["meter", "battery", "panels", "charge"])
+    )
+    const { paths, labels } = made.asset.extras.energy
+    expect(Object.keys(paths).sort()).toEqual([
+      "battery",
+      "car",
+      "grid",
+      "solar",
+    ])
+    expect(Object.keys(labels)).toContain("home")
+  })
+
+  it("says what the weather reaches", () => {
+    const under = (frame: string) =>
+      having((e) => e.weather && e.frame === frame).length
+    expect(under("site")).toBeGreaterThan(0)
+    expect(under("roof-b1")).toBeGreaterThan(0)
+    expect(having((e) => e.weather && e.wall).length).toBe(0)
   })
 
   it("keeps apart the furniture that shows a device", () => {
@@ -211,11 +237,10 @@ describe("the file of the home", () => {
 })
 
 describe("the key of the file", () => {
-  it("changes with what is drawn, not with the names, the devices or the place of a building", () => {
+  it("changes with what is drawn, not with the names or the devices", () => {
     const key = sceneKey(plan)
     const same = structuredClone(plan)
     same.buildings[0].name = "Autre"
-    same.buildings[0].x = 9
     same.buildings[0].levels[0].rooms[0].name = "Séjour"
     same.devices = []
     same.site.items[1].device_id = 5
@@ -223,6 +248,10 @@ describe("the key of the file", () => {
     const other = structuredClone(plan)
     other.buildings[0].levels[0].items[0].x = 3
     expect(sceneKey(other)).not.toBe(key)
+    // The lines of the energy follow the building.
+    const moved = structuredClone(plan)
+    moved.buildings[0].x = 9
+    expect(sceneKey(moved)).not.toBe(key)
     // Shown apart once it has a device.
     const linked = structuredClone(plan)
     linked.buildings[0].levels[0].items[0].device_id = 6

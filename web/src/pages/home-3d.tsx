@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
 import {
   ArrowLeft,
@@ -7,19 +8,23 @@ import {
   Car,
   ChevronsDownUp,
   ChevronsUpDown,
+  LayoutGrid,
   Moon,
   Palette,
   Pencil,
   Power,
   Sun,
+  Zap,
 } from "lucide-react"
-import type { DeviceView } from "@/lib/api"
+import { api, type DeviceView } from "@/lib/api"
 import { CHARGER_STATUS } from "@/lib/charger"
-import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
+import { deviceType, DeviceTypeIcon, hasTrait } from "@/lib/device-icons"
 import { errorText, formatTemp, watts } from "@/lib/format"
+import { energyLayout, homeEnergy, type FlowId } from "@/lib/home-energy"
 import { levelOf, linkedItems, type HomePlan } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { weatherLook, type WeatherReport } from "@/lib/weather"
 import { PageHeader } from "@/components/app-shell"
 import { ConfirmDialog } from "@/components/confirm"
 import {
@@ -29,7 +34,8 @@ import {
   offable,
   useLights,
 } from "@/components/home3d/device-panel"
-import { HomeView, Tag, TAG } from "@/components/home3d/home-view"
+import { EnergyPanel, EnergyTags } from "@/components/home3d/energy-panel"
+import { HomeView, Shown, Tag, TAG } from "@/components/home3d/home-view"
 import { CHARGE, isLight, TONE, type LiveLook } from "@/components/home3d/looks"
 import {
   ChoiceRow,
@@ -50,6 +56,7 @@ import {
   useIsNight,
   useOwnDevices,
   useRoomName,
+  useSky,
 } from "@/components/home3d/use-home"
 import { OverviewContext } from "@/components/overview/context"
 import { look } from "@/components/overview/device-look"
@@ -128,6 +135,45 @@ const temperatureOf = (devices: DeviceView[]) => {
   return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null
 }
 
+const WEATHER = "home3d-weather"
+
+/** Whether this browser shows the weather on the home; it does unless told. */
+function shownWeather() {
+  try {
+    return localStorage.getItem(WEATHER) !== "off"
+  } catch {
+    return true
+  }
+}
+
+function keepWeather(on: boolean) {
+  try {
+    localStorage.setItem(WEATHER, on ? "on" : "off")
+  } catch {
+    // Private browsing: the choice lasts for the page.
+  }
+}
+
+function SkyChip({ report }: { report: WeatherReport }) {
+  const { icon: Icon, label } = weatherLook(report.code)
+  return (
+    <span
+      className={cn(
+        FLOATING,
+        "flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm"
+      )}
+    >
+      <Icon className="size-4 text-primary" aria-hidden />
+      {report.temperature !== null && (
+        <b className="tabular font-semibold">
+          {formatTemp(report.temperature, 0)}
+        </b>
+      )}
+      {label}
+    </span>
+  )
+}
+
 type Chosen =
   { kind: "room"; id: string } | { kind: "device"; id: number } | null
 
@@ -145,6 +191,44 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
   const [openings, setOpenings] = useState(true)
   const [roofs, setRoofs] = useState(true)
   const [chosen, setChosen] = useState<Chosen>(null)
+  const [mode, setMode] = useState<"devices" | "energy">("devices")
+  const [weather, setWeather] = useState(shownWeather)
+  const { sky, report } = useSky()
+  const live = useQuery({
+    queryKey: ["energy-live"],
+    queryFn: api.energyLive,
+    refetchInterval: mode === "energy" ? 5_000 : 60_000,
+  }).data
+  // Those that make or measure energy, even without a place in the home.
+  const everyDevice = useQuery({
+    queryKey: ["devices"],
+    queryFn: api.devices,
+  }).data
+  const now = useMemo(
+    () => homeEnergy(plan, live, everyDevice ?? devices),
+    [plan, live, everyDevice, devices]
+  )
+  const powered = mode === "energy" && !!now
+  const flows = (["solar", "grid", "battery", "car"] as FlowId[])
+    .filter((f) => now?.power[f] !== undefined)
+    .join(" ")
+  const chargers = devices
+    .filter((d) => hasTrait(d, "ev.charger"))
+    .map((d) => d.id)
+    .join(" ")
+  const layout = useMemo(
+    () => {
+      const shown = new Set(flows.split(" ") as FlowId[])
+      return powered ? energyLayout(plan, devices, shown) : null
+    },
+    // Of the devices, only which are chargers matters: the lines stay while the figures change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [plan, powered, flows, chargers]
+  )
+  const energy = useMemo(
+    () => (powered && now ? { now, layout } : null),
+    [powered, now, layout]
+  )
   const [asking, setAsking] = useState(false)
 
   // The plan may have changed since: a floor that is gone shows the land.
@@ -304,6 +388,18 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
     }
     const overs = (shown: (x: (typeof linked)[number]) => boolean) =>
       linked.filter((x) => shown(x) && showsPin(x.d)).map(over)
+    if (energy && view === "site")
+      return (
+        <EnergyTags
+          scene={scene}
+          now={energy.now}
+          onHome={() => {
+            const b =
+              plan.buildings.find((x) => x.id === layout?.building) ?? first
+            setView(b.levels[b.ground].id)
+          }}
+        />
+      )
     if (view === "site")
       return (
         <>
@@ -333,6 +429,29 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
         </>
       )
     const level = levelOf(plan, view)?.level
+    if (energy)
+      return (level ? [level] : (building?.levels ?? [])).flatMap((l) =>
+        l.rooms.map((r) => {
+          const power = energy.now.rooms.get(r.id)
+          if (!level && !power) return null
+          return (
+            <Tag
+              key={r.id}
+              scene={scene}
+              name={`room:${r.id}`}
+              onClick={() => setChosen({ kind: "room", id: r.id })}
+              className={TAG}
+            >
+              {roomName(r)}
+              {power !== undefined && (
+                <small className="tabular block font-medium text-white/75">
+                  {watts(power)}
+                </small>
+              )}
+            </Tag>
+          )
+        })
+      )
     if (!level)
       return (
         <>
@@ -464,6 +583,18 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
         )
       }
     }
+    if (energy)
+      return (
+        <EnergyPanel
+          now={energy.now}
+          roomName={(id) => {
+            const r = plan.buildings
+              .flatMap((b) => b.levels.flatMap((l) => l.rooms))
+              .find((x) => x.id === id)
+            return r && roomName(r)
+          }}
+        />
+      )
     const lit = litOf(all)
     const others = placed.filter((x) => !isLight(x.d))
     return (
@@ -502,7 +633,21 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
         title={t("Maison 3D")}
         actions={
           <>
-            {all.some(isLight) && (
+            {now && (
+              <Choices
+                label={t("Ce que montre la maison")}
+                value={mode}
+                choices={[
+                  { id: "devices", label: t("Appareils"), icon: LayoutGrid },
+                  { id: "energy", label: t("Énergie"), icon: Zap },
+                ]}
+                onChange={(m) => {
+                  setMode(m)
+                  setChosen(null)
+                }}
+              />
+            )}
+            {!energy && all.some(isLight) && (
               <Button
                 variant="outline"
                 disabled={!off.length || lights.isPending}
@@ -538,6 +683,21 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
           onOpenings={setOpenings}
           roofs={roofs}
           onRoofs={setRoofs}
+          energy={energy}
+          sky={weather ? sky : null}
+          tools={
+            sky && (
+              <Shown
+                on={weather}
+                onChange={(v) => {
+                  setWeather(v)
+                  keepWeather(v)
+                }}
+              >
+                {t("Météo")}
+              </Shown>
+            )
+          }
           events={{
             onBuilding: (id) => {
               const b = plan.buildings.find((x) => x.id === id)
@@ -574,6 +734,7 @@ function Home3d({ plan, canEdit }: { plan: HomePlan; canEdit: boolean }) {
               ]}
               onChange={(v) => setAsked(v === "night")}
             />
+            {weather && report && <SkyChip report={report} />}
             {building && view === building.id && (
               <Button
                 size="sm"

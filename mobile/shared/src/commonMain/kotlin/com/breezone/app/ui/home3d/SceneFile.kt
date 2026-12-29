@@ -20,7 +20,7 @@ class ScenePart(
 
 @Serializable
 data class PartRole(
-    /** "site", a building, a floor, or `roof-<building>`; the look of a device. */
+    /** "site", a building, a floor, `roof-<building>`, or "energy" on the land; the look of a device. */
     val frame: String = "",
     val kind: String = "matter",
     val color: List<Float> = listOf(1f, 1f, 1f),
@@ -39,6 +39,8 @@ data class PartRole(
     val repeat: List<Float>? = null,
     val flip: Boolean = false,
     val from: Float = 0f,
+    /** The snow and the rain fall on it. */
+    val weather: Boolean = false,
 )
 
 /** An outside wall: where it looks, and whether it is what stays of it once hidden. */
@@ -50,7 +52,15 @@ data class ScenePlaces(
     val buildings: List<SceneBuilding> = emptyList(),
     val rooms: List<SceneRoom> = emptyList(),
     val items: List<SceneItem> = emptyList(),
+    val energy: SceneEnergy? = null,
 )
+
+/**
+ * The energy on the land, worked out by the web (`web/src/lib/home-energy.ts`): the lines of "solar", "grid",
+ * "battery" and "car", and where the figures go, those of "home" and "meter" too. [building]: where the meter is.
+ */
+@Serializable
+data class SceneEnergy(val building: String, val paths: Map<String, List<List<Float>>> = emptyMap(), val labels: Map<String, List<Float>> = emptyMap())
 
 /** [box]: x0, z0, x1, z1 in its frame. */
 @Serializable

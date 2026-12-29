@@ -1467,7 +1467,19 @@
     </plurals>
     <string name="home3d_running">%1$d running</string>
     <string name="home3d_detail">Details</string>
+    <string name="home3d_devices">Devices</string>
+    <string name="home3d_energy">Energy</string>
+    <string name="home3d_to_grid">To the grid</string>
+    <string name="home3d_from_grid">From the grid</string>
+    <string name="home3d_battery_level">Battery %1$d%</string>
+    <string name="home3d_battery_gives">discharging</string>
+    <string name="home3d_car">Car</string>
+    <string name="home3d_car_plugged">plugged in</string>
+    <string name="home3d_uses">What uses it</string>
+    <string name="home3d_no_use">No consumption is measured device by device.</string>
+    <string name="home3d_weather_show">Show the weather on the home</string>
+    <string name="home3d_weather_hide">Hide the weather on the home</string>
     <string name="settings_pages">Pages</string>
     <string name="settings_pages_hint">Choose those of the bar, or open one.</string>
-    <string name="pages_note">These choices are for this device only. Tap a page to open it, even when hidden.</string>
+    <string name="pages_note">These choices are for this device only. Tap a page to open it, even when hidden, or drag its handle to move it.</string>
 </resources>

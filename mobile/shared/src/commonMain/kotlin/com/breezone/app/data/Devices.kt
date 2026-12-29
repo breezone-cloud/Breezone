@@ -414,8 +414,9 @@ data class WeatherReport(
     val credit: String? = null,
 )
 
+/** The sun of today, and where it is now, in degrees; [azimuth]: from the north, clockwise. */
 @Serializable
-data class SunTimes(val sunrise: Long? = null, val sunset: Long? = null)
+data class SunTimes(val sunrise: Long? = null, val sunset: Long? = null, val elevation: Double? = null, val azimuth: Double? = null)
 
 /** The weather of the home (null without a city) and the sun of today. */
 @Serializable

@@ -398,7 +398,7 @@ serveur qui a une ville.
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| GET 🔒 | `/api/weather?installation_id=` | `{weather:{place, temperature, apparent, humidity, code, precipitation, wind, today_min, today_max, tomorrow_min, tomorrow_max, tomorrow_code, hours:[{ts, temperature, code, precipitation_probability}], read_at, vigilance:{level, events, area} \| null, credit, credit_url} \| null, sun:{sunrise, sunset} \| null}` (`code` : code météo OMM ; `vigilance.level` : 0 vert … 3 rouge ; `credit` et `credit_url` : la source qui a donné les prévisions, à citer). `online` : faux quand ce serveur ne lit pas la météo (`BREEZONE_WEATHER`, coupée par défaut dans un build de développement) |
+| GET 🔒 | `/api/weather?installation_id=` | `{weather:{place, temperature, apparent, humidity, code, precipitation, wind, today_min, today_max, tomorrow_min, tomorrow_max, tomorrow_code, hours:[{ts, temperature, code, precipitation_probability}], read_at, vigilance:{level, events, area} \| null, credit, credit_url} \| null, sun:{sunrise, sunset, elevation, azimuth} \| null}` (`code` : code météo OMM ; `vigilance.level` : 0 vert … 3 rouge ; `credit` et `credit_url` : la source qui a donné les prévisions, à citer ; `elevation` et `azimuth` : la place du soleil maintenant, en degrés, l'azimut depuis le nord vers l'est). `online` : faux quand ce serveur ne lit pas la météo (`BREEZONE_WEATHER`, coupée par défaut dans un build de développement) |
 | GET 🔒 | `/api/weather/history?hours=24&installation_id=` | `[[ts, °C]]` : température extérieure de l'installation (un point par 30 min, par jour au-delà d'un mois) |
 | PUT 👑 | `/api/weather/place` | `{place}` : la ville de la première installation de ce serveur (préférer la ville de chaque installation, `PUT /api/installations/{id}`) |
 
@@ -1068,8 +1068,8 @@ Toutes ces écritures sont réservées aux administrateurs de l'installation. Un
 sections : `overview`, `home_3d`, `climate`, `energy`, `lights`, `shutters`, `plugs`, `ventilation`, `cameras`, `solar`,
 `charging`, `schedules`, `routines`, `activity`, et `module:{module}/{page}` pour la page d'un module. Une section absente
 de la liste se place après celle qu'elle suit d'habitude, affichée sauf `home_3d`, masquée tant qu'on ne l'active pas.
-L'app garde toujours son accueil et ses réglages ; chaque téléphone peut y afficher ou masquer d'autres pages (choix gardé
-sur le téléphone, jamais envoyé au serveur), et `schedules` y est masquée tant qu'on ne l'y a pas choisie.
+L'app garde toujours son accueil et ses réglages ; chaque téléphone peut y afficher, masquer ou réordonner les autres pages
+(choix gardé sur le téléphone, jamais envoyé au serveur), et `schedules` y est masquée tant qu'on ne l'y a pas choisie.
 
 Un tableau de bord ajouté (`board` : `{name, icon}`, `icon` ∈ `dashboard`, `moon`, `sun`, `tv`, `heart`, `star`, `baby`,
 `tree`) a pour `id` `board_…` : c'est aussi sa `page` dans `/api/installations/{id}/dashboard?page=`, la même sur le web
@@ -1164,7 +1164,8 @@ degrés dans le sens horaire.
 - `kind` d'un meuble : `sofa`, `armchair`, `coffee_table`, `tv_unit`, `rug`, `plant`, `stove_base`, `dining`,
   `counter`, `counter_tall`, `fridge`, `cooker`, `sink`, `bed`, `bed_single`, `wardrobe`, `dresser`, `nightstand`,
   `bath`, `shower`, `basin`, `toilet`, `desk`, `shelf`, `tree`, `fir`, `bush`, `hedge`, `flowers`, `lounger`,
-  `parasol`, `pool`, `barbecue`, `path`, `stairs`, `bench`, `washer`, `water_heater`, `car`. Un identifiant en `k-`
+  `parasol`, `pool`, `barbecue`, `path`, `stairs`, `bench`, `washer`, `water_heater`, `car`,
+  `solar_panels`, `battery`, `meter` (le compteur). Un identifiant en `k-`
   vient d'une autre
   bibliothèque : le garder tel quel.
 - `look` d'un appareil : `ceiling`, `pendant`, `floor_lamp`, `table_lamp`, `strip`, `wall_lamp`, `garden_lamp`, `ac`,

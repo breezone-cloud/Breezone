@@ -99,6 +99,23 @@ internal class HomeCamera(val state: CameraState) {
         put(aim.copy(x = aim.x + dx * cos(aim.around) + dz * sin(aim.around), z = aim.z - dx * sin(aim.around) + dz * cos(aim.around)))
     }
 
+    /** Where a point of the view is on the screen, null behind the eye. */
+    fun project(p: Triple<Float, Float, Float>): Offset? {
+        if (size.width == 0 || size.height == 0) return null
+        val t = tan(FOV * PI / 360).toFloat()
+        val (eye, target) = state.eye to state.target
+        fun unit(x: Float, y: Float, z: Float) = sqrt(x * x + y * y + z * z).let { Triple(x / it, y / it, z / it) }
+        val (fx, fy, fz) = unit(target.x - eye.x, target.y - eye.y, target.z - eye.z)
+        val (rx, _, rz) = unit(-fz, 0f, fx)
+        val (ux, uy, uz) = Triple(-rz * fy, rz * fx - rx * fz, rx * fy)
+        val (dx, dy, dz) = Triple(p.first - eye.x, p.second - eye.y, p.third - eye.z)
+        val deep = dx * fx + dy * fy + dz * fz
+        if (deep < 0.3f) return null
+        val x = (dx * rx + dz * rz) / deep / (t * size.width / size.height)
+        val y = (dx * ux + dy * uy + dz * uz) / deep / t
+        return Offset((x + 1) / 2 * size.width, (1 - y) / 2 * size.height)
+    }
+
     /** Where a point of the screen meets a height, null when it looks over it. */
     fun meet(at: Offset, height: Float): Position? {
         if (size.width == 0 || size.height == 0) return null

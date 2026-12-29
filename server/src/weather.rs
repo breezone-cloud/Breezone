@@ -136,11 +136,20 @@ pub struct Vigilance {
     pub area: String,
 }
 
+/// The sun of today, and where it is now (see `position`).
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct SunNow {
+    #[serde(flatten)]
+    pub times: SunTimes,
+    pub elevation: f64,
+    pub azimuth: f64,
+}
+
 /// What the weather page gets: the weather (if any) and the sun of today.
 #[derive(Debug, Clone, Serialize)]
 pub struct View {
     pub weather: Option<Report>,
-    pub sun: Option<SunTimes>,
+    pub sun: Option<SunNow>,
     /// This server reads the weather (`BREEZONE_WEATHER`); the sun is computed anyway.
     pub online: bool,
 }
@@ -388,8 +397,12 @@ impl Weather {
         let online = self.enabled().await;
         let Some(place) = self.place(installation_id).await else { return View { weather: None, sun: None, online } };
         let weather = self.last.read().await.get(&place.installation_id).cloned();
-        let today = chrono::Utc::now().with_timezone(&self.tz).date_naive();
-        View { weather, sun: Some(sun(today, place.lat, place.lon)), online }
+        let now = chrono::Utc::now();
+        let today = now.with_timezone(&self.tz).date_naive();
+        let (elevation, azimuth) = position(now.timestamp(), place.lat, place.lon);
+        let r1 = |v: f64| (v * 10.0).round() / 10.0;
+        let sun = SunNow { times: sun(today, place.lat, place.lon), elevation: r1(elevation), azimuth: r1(azimuth) };
+        View { weather, sun: Some(sun), online }
     }
 
     /// The outdoor temperature of an installation (or of the home) since `since`: `[ts, °C]`, one

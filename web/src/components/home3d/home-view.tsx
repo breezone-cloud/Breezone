@@ -79,7 +79,7 @@ function useLiveLooks(plan: HomePlan, devices: DeviceView[]) {
 }
 
 /** Shows or hides a part of the home. */
-function Shown({
+export function Shown({
   on,
   onChange,
   children,
@@ -113,6 +113,7 @@ export function HomeView({
   className,
   onOpenings,
   onRoofs,
+  tools,
   ...options
 }: SceneOptions & {
   plan: HomePlan
@@ -125,6 +126,8 @@ export function HomeView({
   children?: ReactNode
   className?: string
   onOpenings: (v: boolean) => void
+  /** The buttons under those of the view. */
+  tools?: ReactNode
   /** The roofs can be hidden; nothing is offered for a single floor. */
   onRoofs?: (v: boolean) => void
 }) {
@@ -170,7 +173,7 @@ export function HomeView({
   )
 
   const { view, night, openings, together, top, edit, selected, zoom } = options
-  const { moving, roofs = true } = options
+  const { moving, roofs = true, energy, sky } = options
   const whole = view === "site" || plan.buildings.some((b) => b.id === view)
   useEffect(() => {
     if (!ready) return
@@ -185,6 +188,8 @@ export function HomeView({
       moving,
       selected,
       zoom,
+      energy,
+      sky,
     })
   }, [
     scene,
@@ -201,6 +206,8 @@ export function HomeView({
     moving,
     selected,
     zoom,
+    energy,
+    sky,
   ])
 
   return (
@@ -258,6 +265,7 @@ export function HomeView({
         <Shown on={openings} onChange={onOpenings}>
           {t("Portes et fenêtres")}
         </Shown>
+        {tools}
       </div>
       {children}
     </div>

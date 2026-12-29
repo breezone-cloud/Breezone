@@ -265,6 +265,7 @@ fun App() {
 
             // The pages of the installation shown; without one, its list and the settings.
             var choices = emptyList<PageChoice>()
+            var usual = emptyList<String>()
             val items = current?.let { c ->
                 val inst = servers.installation(c.serverId, c.installationId)
                 val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
@@ -277,12 +278,15 @@ fun App() {
                     }
                 val menu = menus[c] ?: InstallationMenu()
                 val arranged = menu.ordered(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
-                val all = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
+                val followed = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
+                usual = followed.map { it.first }
+                val all = menu.arranged(followed)
                 choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route) }
                 listOf(item(AppPage.Home)) + all.filterNot { menu.hides(it.first) }.map { it.second } + item(AppPage.Settings)
             } ?: listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon))
             // As states: the graph of the navigation is not built again when they change.
             val pageChoices by rememberUpdatedState(choices)
+            val usualOrder by rememberUpdatedState(usual)
             val schedulesInBar by rememberUpdatedState(items.any { it.route is SchedulesRoute })
             // A page hidden, opened from a device or from the settings, keeps the bar: there is no other way out of it.
             val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } + ModulePageRoute::class + BoardRoute::class }.orEmpty()
@@ -501,6 +505,7 @@ fun App() {
                         PagesScreen(
                             pageChoices,
                             onShow = { id, shown -> current?.let { hub.showPage(it, id, shown) } },
+                            onArrange = { ids -> current?.let { hub.arrangePages(it, ids, usualOrder) } },
                             // The schedules keep a way back while they are not in the bar.
                             onOpen = { p -> if (p.route is SchedulesRoute && !p.shown) nav.navigate(p.route) else switchTo(nav, p.route) },
                             onBack = { nav.popBackStack() },

@@ -1489,7 +1489,19 @@
     </plurals>
     <string name="home3d_running">%1$d en marche</string>
     <string name="home3d_detail">Détail</string>
+    <string name="home3d_devices">Appareils</string>
+    <string name="home3d_energy">Énergie</string>
+    <string name="home3d_to_grid">Vers le réseau</string>
+    <string name="home3d_from_grid">Du réseau</string>
+    <string name="home3d_battery_level">Batterie %1$d %</string>
+    <string name="home3d_battery_gives">restitue</string>
+    <string name="home3d_car">Voiture</string>
+    <string name="home3d_car_plugged">branchée</string>
+    <string name="home3d_uses">Ce qui consomme</string>
+    <string name="home3d_no_use">Aucune consommation n’est mesurée appareil par appareil.</string>
+    <string name="home3d_weather_show">Afficher la météo sur la maison</string>
+    <string name="home3d_weather_hide">Masquer la météo sur la maison</string>
     <string name="settings_pages">Pages</string>
     <string name="settings_pages_hint">Choisir celles de la barre, ou en ouvrir une.</string>
-    <string name="pages_note">Ces choix ne valent que pour cet appareil. Touchez une page pour l’ouvrir, même masquée.</string>
+    <string name="pages_note">Ces choix ne valent que pour cet appareil. Touchez une page pour l’ouvrir, même masquée, ou glissez sa poignée pour la déplacer.</string>
 </resources>

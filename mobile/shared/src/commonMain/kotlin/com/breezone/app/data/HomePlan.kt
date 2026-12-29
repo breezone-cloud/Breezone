@@ -115,6 +115,7 @@ data class PlanItem(
     val kind: String = "",
     val x: Double = 0.0,
     val y: Double = 0.0,
+    val rot: Double = 0.0,
     val deviceId: Long? = null,
 )
 

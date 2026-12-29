@@ -96,6 +96,46 @@ function slab(
 }
 
 /** 4.2 m long, its front ahead. */
+/** Solar panels side by side, around the middle of what holds them. */
+export function solarPanels(
+  p: Paint,
+  o: THREE.Group,
+  columns: number,
+  rows: number
+) {
+  const lines = { roughness: 0.4 }
+  for (let i = 0; i < columns; i++)
+    for (let j = 0; j < rows; j++) {
+      const x = (i - (columns - 1) / 2) * 1.12
+      const z = (j - (rows - 1) / 2) * 1.8
+      p.box(o, [1.06, 0.05, 1.72], [x, 0, z], "#18233f", {
+        roughness: 0.25,
+        metalness: 0.3,
+      })
+      for (const k of [-0.265, 0, 0.265])
+        p.box(o, [0.012, 0.008, 1.66], [x + k, 0.047, z], "#4a5d8c", lines)
+      for (const k of [-0.43, 0, 0.43])
+        p.box(o, [1, 0.008, 0.012], [x, 0.047, z + k], "#4a5d8c", lines)
+    }
+}
+
+/** The battery of the home; what shows its charge, from its bottom. */
+export function homeBattery(p: Paint, o: THREE.Group) {
+  p.box(o, [0.72, 1, 0.26], [0, 0, 0], WHITE, { roughness: 0.4 })
+  p.box(o, [0.05, 0.76, 0.02], [0.24, 0.12, 0.13], "#2a3358")
+  return p.box(o, [0.05, 0.76, 0.02], [0.24, 0.12, 0.135], "#5be08a", {
+    emissive: new THREE.Color("#5be08a"),
+    emissiveIntensity: 0.7,
+  })
+}
+
+/** The electricity meter, its back to the wall. */
+export function powerMeter(p: Paint, o: THREE.Group) {
+  p.box(o, [0.5, 0.7, 0.16], [0, 1.05, 0], WHITE)
+  p.box(o, [0.26, 0.14, 0.02], [0, 1.45, 0.08], "#2a3358", { roughness: 0.2 })
+  p.box(o, [0.06, 0.06, 0.02], [0, 1.27, 0.08], "#5be08a")
+}
+
 function car(p: Paint, o: THREE.Group) {
   const shiny = { roughness: 0.28, metalness: 0.25 }
   const wheels = [-1.28, 1.3]
@@ -602,6 +642,34 @@ const list: Furniture[] = [
     build: (p, o) => void p.cylinder(o, [0.3, 0.3, 1.5], [0, 0, 0], "#e6eaf6"),
   },
   { id: "car", label: t("Voiture"), room: "outside", build: car },
+  {
+    id: "solar_panels",
+    label: t("Panneaux solaires"),
+    room: "outside",
+    build(p, o) {
+      const tilted = new THREE.Group()
+      tilted.position.set(0, 0.75, 0)
+      tilted.rotation.x = 0.5
+      o.add(tilted)
+      solarPanels(p, tilted, 3, 1)
+      for (const x of [-1.4, 0, 1.4])
+        p.box(o, [0.06, 1.05, 0.06], [x, 0, -0.55], "#8892b0")
+      for (const x of [-1.4, 0, 1.4])
+        p.box(o, [0.06, 0.35, 0.06], [x, 0, 0.6], "#8892b0")
+    },
+  },
+  {
+    id: "battery",
+    label: t("Batterie"),
+    room: "other",
+    build: (p, o) => void homeBattery(p, o),
+  },
+  {
+    id: "meter",
+    label: t("Compteur électrique"),
+    room: "outside",
+    build: powerMeter,
+  },
 ]
 
 export const FURNITURE: ReadonlyMap<string, Furniture> = new Map(

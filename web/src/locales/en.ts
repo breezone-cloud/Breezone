@@ -5872,6 +5872,14 @@ const en: Record<string, string> = {
   "Le nombre maximal de parties effacées est atteint sur cet étage.": "The maximum number of erased parts is reached on this floor.",
   "Regrouper les deux murs": "Merge the two walls",
   "Les deux traits n’en font plus qu’un, entre les pièces.": "The two lines become one, between the rooms.",
+  "Vers le réseau": "To the grid",
+  "Du réseau": "From the grid",
+  "branchée": "plugged in",
+  "Compteur électrique": "Electricity meter",
+  "Ce qui consomme": "What uses it",
+  "Aucune consommation n’est mesurée appareil par appareil.": "No consumption is measured device by device.",
+  "Panneaux solaires": "Solar panels",
+  "Ce que montre la maison": "What the home shows",
 }
 
 export default en

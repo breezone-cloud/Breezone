@@ -20,6 +20,8 @@ import {
   type PlanItem,
   type Point,
 } from "@/lib/home-plan"
+import { type EnergyLayout, type HomeEnergy } from "@/lib/home-energy"
+import { EnergyLines, RoomHeat } from "./energy-lines"
 import { CUT, House, type LevelRecord, type RoomRecord } from "./house"
 import { CHARGE, type LiveLook } from "./looks"
 import {
@@ -30,6 +32,7 @@ import {
   type ShutterFrame,
 } from "./models"
 import { LAMPS, Paint, remove } from "./paint"
+import { DIM, Sky, sunFrom, wet, type SkyState } from "./sky"
 import { SoftLight, type LitLamp, type Shot } from "./soft-light"
 import type { Style } from "./styles"
 
@@ -54,7 +57,13 @@ export type SceneOptions = {
   /** What is framed: a building, a piece of furniture, a device. */
   selected?: string | number | null
   zoom?: number
+  /** The energy of the home, instead of its devices. */
+  energy?: EnergyShown | null
+  /** The weather of now; none: the light of the style. */
+  sky?: SkyState | null
 }
+
+export type EnergyShown = { now: HomeEnergy; layout: EnergyLayout | null }
 
 export type SceneEvents = {
   onBuilding?: (id: string | null) => void
@@ -89,6 +98,8 @@ type Held =
   | { kind: "models"; from: Point; by: Point }
 
 const ACCENT = "#5fd0c3"
+/** The colour of a low sun. */
+const EVENING = new THREE.Color("#ff9a4d")
 const UP = new THREE.Vector3(0, 1, 0)
 /** What hangs on a wall turns its back to it when it comes near. */
 const ON_WALL = new Set<LiveLook["look"]>([
@@ -132,6 +143,9 @@ export class HomeScene {
   private readonly outline?: THREE.MeshBasicMaterial
   private plan: HomePlan | null = null
   private o: SceneOptions = { view: "site", night: false, openings: true }
+  private readonly heat = new RoomHeat()
+  private readonly weather: Sky
+  private energy: EnergyLines | null = null
   private lamps: LitLamp[] = []
   private live: ReadonlyMap<number, LiveLook> = new Map()
   private mark: THREE.Object3D | null = null
@@ -188,6 +202,7 @@ export class HomeScene {
 
     this.paint = new Paint(style)
     this.house = new House(this.scene, this.paint)
+    this.weather = new Sky(this.scene, this.paint)
     this.soft = style.still
       ? new SoftLight(this.r, this.scene, style.still)
       : null
@@ -216,6 +231,9 @@ export class HomeScene {
     document.removeEventListener("visibilitychange", this.onVisible)
     this.orbit.dispose()
     for (const d of this.devices.values()) remove(d.model.o)
+    this.heat.dispose()
+    this.energy?.dispose()
+    this.weather.dispose()
     this.house.dispose()
     this.soft?.dispose()
     this.paint.dispose()
@@ -241,19 +259,45 @@ export class HomeScene {
     const land = this.house.setSite(plan.site)
     const built = this.house.setBuildings(plan.buildings)
     const placed = this.setDevices(plan.devices, live, built, land)
-    if (land || built.size || placed) this.dress()
+    const powered = this.showEnergy(old, built.size > 0 || land)
+    const fresh = land || built.size > 0 || placed || powered
+    if (fresh) this.dress()
     this.shine()
-    const lit = old.night !== options.night || built.size > 0 || land || placed
-    if (lit || !this.framed) this.light()
+    const other =
+      old.night !== options.night ||
+      old.sky !== options.sky ||
+      old.view !== options.view
     this.showOpenings()
     this.show()
+    if (fresh || other || !this.lit) this.light(old)
     this.draw()
+  }
+
+  /** The lines of the energy on the land, and what the rooms use. Whether something was built. */
+  private showEnergy(old: SceneOptions, rebuilt: boolean) {
+    const now = this.o.energy
+    const layout = (this.o.view === "site" && now?.layout) || null
+    const land = this.house.land?.g
+    let built = false
+    if (this.energy && (layout !== this.energy.layout || rebuilt)) {
+      this.energy.dispose()
+      this.energy = null
+    }
+    if (layout && land && !this.energy) {
+      this.energy = new EnergyLines(this.paint, layout)
+      land.add(this.energy.g)
+      built = true
+    }
+    if (now) this.energy?.set(now.now)
+    if (rebuilt || old.energy?.now !== now?.now)
+      this.heat.show(this.house.rooms, now?.now.rooms ?? new Map())
+    return built
   }
 
   // ---------- The labels, drawn by the page ----------
 
   /** The element of a label, kept over what it names: `room:<id>`, `building:<id>`, `device:<id>`,
-   * `item:<id>`, `site:w`, `site:d`, and `north`, which turns. */
+   * `item:<id>`, `energy:<flow>`, `site:w`, `site:d`, and `north`, which turns. */
   tag(key: string, el: HTMLElement | null) {
     if (el) this.tags.set(key, el)
     else this.tags.delete(key)
@@ -291,6 +335,10 @@ export class HomeScene {
       return at.setY(box.max.y + 0.25)
     }
     const land = this.house.land
+    if (kind === "energy") {
+      const at = this.o.energy?.layout?.labels[id as "meter"]
+      return at && land ? land.g.localToWorld(new THREE.Vector3(...at)) : null
+    }
     const site = this.plan?.site
     if (kind !== "site" || !land || !site) return null
     return land.g.localToWorld(
@@ -303,6 +351,9 @@ export class HomeScene {
   private place() {
     const w = this.el.clientWidth
     const h = this.el.clientHeight
+    const put = (el: HTMLElement, x: number, y: number) =>
+      (el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`)
+    const figures: { el: HTMLElement; x: number; y: number }[] = []
     for (const [key, el] of this.tags) {
       if (key === "north") {
         const q = this.camera.position.clone().sub(this.orbit.target)
@@ -313,8 +364,25 @@ export class HomeScene {
       const at = this.anchor(key)?.project(this.camera)
       const hidden = !at || at.z > 1
       el.style.visibility = hidden ? "hidden" : "visible"
-      if (at)
-        el.style.transform = `translate(${((at.x + 1) / 2) * w}px,${((1 - at.y) / 2) * h}px) translate(-50%,-50%)`
+      if (!at) continue
+      const x = ((at.x + 1) / 2) * w
+      const y = ((1 - at.y) / 2) * h
+      if (key.startsWith("energy:") && key !== "energy:meter" && !hidden)
+        figures.push({ el, x, y })
+      else put(el, x, y)
+    }
+    // The figures of the energy make room for each other, from the top one down.
+    const taken: { x: number; y: number; w: number; h: number }[] = []
+    for (const { el, x, y } of figures.sort((a, b) => a.y - b.y)) {
+      const own = { x, y, w: el.offsetWidth + 4, h: el.offsetHeight + 4 }
+      for (const t of taken.sort((a, b) => a.y - b.y))
+        if (
+          Math.abs(t.x - x) < (t.w + own.w) / 2 &&
+          Math.abs(t.y - own.y) < (t.h + own.h) / 2
+        )
+          own.y = t.y + (t.h + own.h) / 2
+      taken.push(own)
+      put(el, x, own.y)
     }
   }
 
@@ -464,13 +532,31 @@ export class HomeScene {
     }
   }
 
-  private light() {
+  /** The style has its light. */
+  private lit = false
+
+  private light(old?: SceneOptions) {
+    this.lit = true
     const q = this.o.night ? this.style.night : this.style.day
-    this.sky.intensity = q.sky
+    const { sky, night, view } = this.o
+    const dim = DIM[sky?.kind ?? "clear"]
+    this.sky.intensity = q.sky * dim.sky
     this.sky.color.set(q.skyColor)
     this.sky.groundColor.set(q.groundColor)
-    this.sun.intensity = q.sun
+    this.sun.intensity = q.sun * dim.sun
     this.sun.color.set(q.sunColor)
+    this.sun.position.set(-9, 18, 12)
+    // A building seen alone does not stand as on the land.
+    const alone = view === "site" ? 0 : (this.seen?.b.rot ?? 0)
+    const from =
+      !night &&
+      sky?.sun &&
+      sunFrom(sky.sun, (this.plan?.site.north ?? 0) - alone)
+    if (from) {
+      this.sun.position.set(...from).multiplyScalar(40)
+      this.sun.color.lerp(EVENING, Math.max(0, 0.55 - from[1]))
+    }
+    this.downpour(!!from && from[1] > 0.35, old)
     this.scene.environmentIntensity = q.reflections
     this.r.toneMappingExposure = q.exposure
     const n = this.o.night ? 1 : 0
@@ -482,6 +568,13 @@ export class HomeScene {
     for (const r of this.house.rooms.values())
       r.halo.material.uniforms.gain.value = q.glow
     const { wire } = this.style
+    const outside = [
+      ...this.house.outside.map((x) => x.o),
+      ...(this.house.land?.g.children ?? []).filter(
+        (x) => x !== this.energy?.g
+      ),
+    ]
+    if (!wire) for (const o of outside) wet(o, sky?.kind ?? null)
     if (!wire) return
     this.ink?.color.set(wire.line[n])
     this.scene.traverse((x) => {
@@ -490,6 +583,30 @@ export class HomeScene {
         (m as THREE.MeshStandardMaterial).color.set(wire.fill[n])
     })
   }
+
+  /** The rain, the snow and the clouds over what is seen, and the fog around it. */
+  private downpour(sunny: boolean, old?: SceneOptions) {
+    const { sky, night, view } = this.o
+    const kind = sky?.kind ?? "clear"
+    const seen = this.seen
+    const [w, d] = seen
+      ? this.wide(seen.box)
+      : [this.plan!.site.w, this.plan!.site.d]
+    this.scene.fog =
+      kind === "fog" ? new THREE.Fog(night ? "#1d2430" : "#aab3bf") : null
+    const next = JSON.stringify([kind, night, sunny, view, w, d])
+    if (old && next === this.falling) return
+    this.falling = next
+    this.weather.show(
+      kind,
+      night,
+      sunny,
+      seen
+        ? { w: w + 7, d: d + 7, h: 6, dry: { w: w + 0.5, d: d + 0.5 } }
+        : { w, d, h: 11, dry: null }
+    )
+  }
+  private falling = ""
 
   /** What shines on the smooth surfaces: a clear sky over a darker ground. */
   private reflect() {
@@ -1328,6 +1445,18 @@ export class HomeScene {
     if (this.gone || !this.plan) return
     const shot = this.shot()
     let more = false
+    const { fog } = this.scene
+    if (fog instanceof THREE.Fog) {
+      const far = this.camera.position.distanceTo(this.orbit.target)
+      fog.near = far * 0.6
+      fog.far = far * 1.7
+    }
+    if (!still())
+      for (const one of [this.weather, this.energy])
+        if (one?.moving) {
+          one.step(t / 1000)
+          more = true
+        }
     if (!still())
       for (const d of this.devices.values())
         if (d.model.step && d.live.on && shows(d.g)) {

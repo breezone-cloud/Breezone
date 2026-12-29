@@ -5,6 +5,7 @@ material {
     name : ${NAME},
     shadingModel : lit,
     blending : ${BLENDING},
+    postLightingBlending : transparent,
     doubleSided : ${BOTH},
     requires : [ uv0 ],
     flipUV : false,
@@ -25,7 +26,10 @@ material {
         // Above this height, in the frame of its floor, nothing shows.
         { type : float, name : cut, precision : high },
         // What shows inside the walls once cut; w: 0 for a surface without an inside.
-        { type : float4, name : section }
+        { type : float4, name : section },
+        // 1 under the snow: what looks up is white. The colour of the fog; w: 0 without.
+        { type : float, name : snow },
+        { type : float4, name : haze }
     ]
 }
 
@@ -110,6 +114,8 @@ fragment {
         if (!gl_FrontFacing) up = -up;
 #endif
         vec3 c = matter(color.rgb, at, up);
+        if (materialParams.snow > 0.0)
+            c = mix(c, vec3(0.88, 0.91, 0.96) * (0.92 + 0.12 * fb(at.xz * 3.0)), materialParams.snow * smoothstep(0.15, 0.55, up.y));
         highp vec4 b = materialParams.box;
         if (b.z > b.x && at.y < 0.02 && up.y > 0.5) {
             float e = min(min(at.x - b.x, b.z - at.x), min(at.z - b.y, b.w - at.z));
@@ -138,6 +144,10 @@ fragment {
         material.emissive.rgb *= color.a;
 #else
         material.baseColor = vec4(c, 1.0);
+        // The view turns around the middle: how far the eye is from there says how large the home is.
+        highp vec3 eye = (getUserWorldFromWorldMatrix() * vec4(getWorldCameraPosition(), 1.0)).xyz;
+        float fog = materialParams.haze.w * smoothstep(0.6, 1.7, distance(getUserWorldPosition(), eye) / length(eye));
+        material.postLightingColor = vec4(materialParams.haze.rgb * fog, fog);
 #endif
     }
 }

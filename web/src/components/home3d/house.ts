@@ -151,6 +151,8 @@ export class House {
   models: ModelRecord[] = []
   /** Those over a part of a floor; what covers the last one is a floor of its own. */
   roofs: { levelId: string; g: THREE.Group }[] = []
+  /** What the snow and the rain fall on, but the land and its furniture. */
+  outside: { levelId: string; o: THREE.Object3D }[] = []
   land: { g: THREE.Group; room: RoomRecord } | null = null
   site: HomePlan["site"] | null = null
   private sizes = new Map<string, THREE.Box3>()
@@ -286,6 +288,7 @@ export class House {
     this.blockers = this.blockers.filter((x) => !mine(x))
     this.models = this.models.filter((x) => !mine(x))
     this.roofs = this.roofs.filter((x) => !mine(x))
+    this.outside = this.outside.filter((x) => !mine(x))
   }
 
   private raise(b: PlanBuilding) {
@@ -357,7 +360,7 @@ export class House {
         .flatMap((u) => u.boxes)
       if (terraces.length)
         this.terrace(
-          holder.g,
+          this.open(level.id, holder),
           terraces,
           above ? indoor(above).map((r) => r.poly) : [],
           y
@@ -386,6 +389,8 @@ export class House {
     )
     lawn.receiveShadow = true
     G.add(lawn)
+    const levelId = b.levels[b.ground].id
+    this.outside.push({ levelId, o: lawn }, { levelId, o: over })
     const high = top + (gables.length ? 1.6 : 0.2)
     const hit = new THREE.Mesh(
       new THREE.BoxGeometry(box.x1 - box.x0 + 0.4, high, box.y1 - box.y0 + 0.4),
@@ -523,6 +528,7 @@ export class House {
     halo.raycast = () => {}
     g.add(halo)
     floor.material.userData.lamps = lamps
+    if (room?.out && levelId) this.outside.push({ levelId, o: floor })
     const [mx, my] = middle(poly)
     return {
       id,
@@ -539,9 +545,16 @@ export class House {
 
   /** Where the roof of a floor is put: it goes with the floor above. */
   private roof(levelId: string, over: LevelRecord) {
+    const g = this.open(levelId, over)
+    this.roofs.push({ levelId, g })
+    return g
+  }
+
+  /** What the weather reaches, put with a floor. */
+  private open(levelId: string, over: LevelRecord) {
     const g = new THREE.Group()
     over.g.add(g)
-    this.roofs.push({ levelId, g })
+    this.outside.push({ levelId, o: g })
     return g
   }
 

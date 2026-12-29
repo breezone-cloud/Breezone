@@ -6,6 +6,24 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home: an Energy view, on the web and in the mobile app. On the land, lines show what goes between the solar panels,
+  the grid, the battery, the car and the home, with their power; on a floor, the rooms take a colour by what they use.
+- 3D home: the weather of the moment on the home (position of the sun, clouds, fog, rain, snow), which can be hidden.
+- 3D home: solar panels, a battery and an electricity meter in the furniture.
+- Mobile app: Settings › Pages also puts the pages in the order you want on this phone, by dragging them.
+- Mobile app: in the 3D home, the air of the air conditioners that run is drawn, and a glow around the car shows what its
+  charger does. Nothing is animated in the app, energy and weather included, to spare the battery.
+
+### Changed
+
+- 3D home in the mobile app: the drawing is prepared again the first time an administrator opens the page on the web.
+
+### Fixed
+
+- Mobile app: on a tablet, the time over the 3D home was hard to read with the dark theme.
+
 ## [0.20.0-beta.21] - 2026-12-28
 
 ### Added

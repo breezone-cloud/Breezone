@@ -1,0 +1,30 @@
+// The rain and the snow (web/src/components/home3d/sky.ts), still: see `air.mat`. A point holds the middle
+// of its drop, its uv the corner. `tall`: upright, as the rain falls; else a soft dot.
+material {
+    name : drop,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    culling : none,
+    requires : [ uv0 ],
+    parameters : [ { type : float4, name : color }, { type : float2, name : size }, { type : float, name : tall } ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec2 corner = (material.uv0 - 0.5) * materialParams.size;
+        highp mat4 view = getWorldFromViewMatrix();
+        highp vec3 up = mix(view[1].xyz, vec3(0.0, 1.0, 0.0), materialParams.tall);
+        material.worldPosition = getWorldFromModelMatrix() * vec4(getPosition().xyz, 1.0);
+        material.worldPosition.xyz += view[0].xyz * corner.x + up * corner.y;
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float soft = clamp(2.0 - 4.0 * distance(getUV0(), vec2(0.5)), 0.0, 1.0);
+        float a = materialParams.color.a * mix(soft, 1.0, materialParams.tall);
+        material.baseColor = vec4(materialParams.color.rgb * a, a);
+    }
+}

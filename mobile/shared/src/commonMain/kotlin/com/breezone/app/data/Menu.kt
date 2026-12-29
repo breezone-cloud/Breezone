@@ -19,10 +19,15 @@ private const val SCHEDULES = "schedules"
 
 /**
  * The menu of an installation, arranged on the web by its administrators for everyone; [own]: what
- * was chosen on this phone, shown or not, by id.
+ * was chosen on this phone, shown or not, by id; [order]: the pages as arranged on it, empty while
+ * they follow the menu.
  */
 @Serializable
-data class InstallationMenu(val items: List<MenuItem> = emptyList(), @Transient val own: Map<String, Boolean> = emptyMap()) {
+data class InstallationMenu(
+    val items: List<MenuItem> = emptyList(),
+    @Transient val own: Map<String, Boolean> = emptyMap(),
+    @Transient val order: List<String> = emptyList(),
+) {
     fun hides(id: String?) = id != null && !(own[id] ?: usual(id))
 
     /** Shown when nothing was chosen on this phone. */
@@ -36,14 +41,29 @@ data class InstallationMenu(val items: List<MenuItem> = emptyList(), @Transient 
      * dashboards ([board]) and those hidden. One not listed goes after the one it usually follows.
      */
     fun <T : Any> ordered(sections: List<Pair<String, T>>, board: (String, MenuBoard) -> T): List<Pair<String, T>> {
-        val order = items.map { it.id }.toMutableList()
-        sections.forEachIndexed { i, (id, _) ->
-            if (id !in order) {
-                val before = sections.take(i).lastOrNull { it.first in order }
-                order.add(if (before == null) 0 else order.indexOf(before.first) + 1, id)
+        val known = sections.toMap()
+        return completed(items.map { it.id }, sections.map { it.first }).mapNotNull { id -> (items.firstOrNull { it.id == id }?.board?.let { board(id, it) } ?: known[id])?.let { id to it } }
+    }
+
+    /** The [pages], in the order of the menu, as this phone arranged them. */
+    fun <T> arranged(pages: List<Pair<String, T>>): List<Pair<String, T>> {
+        val known = pages.toMap()
+        return completed(order, pages.map { it.first }).mapNotNull { id -> known[id]?.let { id to it } }
+    }
+
+    /** Arranged as the menu does ([usual]), they follow it again. */
+    fun arranging(ids: List<String>, usual: List<String>) = copy(order = if (ids == usual) emptyList() else ids)
+
+    /** [order] with those of [usual] it does not name, each after the one it usually follows. */
+    private fun completed(order: List<String>, usual: List<String>): List<String> {
+        if (order.isEmpty()) return usual
+        val all = order.toMutableList()
+        usual.forEachIndexed { i, id ->
+            if (id !in all) {
+                val before = usual.take(i).lastOrNull { it in all }
+                all.add(if (before == null) 0 else all.indexOf(before) + 1, id)
             }
         }
-        val known = sections.toMap()
-        return order.mapNotNull { id -> (items.firstOrNull { it.id == id }?.board?.let { board(id, it) } ?: known[id])?.let { id to it } }
+        return all
     }
 }

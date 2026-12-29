@@ -78,6 +78,18 @@ internal class HomeLayout(private val plan: HomePlan, private val places: SceneP
         else -> 1f
     }
 
+    /** Where the north is, in degrees from the back of what is seen: a building seen alone does not stand as on the land. */
+    val north get() = plan.site.north - (building?.let(::planOf)?.rot ?: 0.0)
+
+    /** Where the rain and the snow fall. */
+    val sky: SkyRoom
+        get() {
+            val (x0, z0, x1, z1) = building?.box ?: return SkyRoom(plan.site.w.toFloat(), plan.site.d.toFloat(), 11f)
+            return SkyRoom(x1 - x0 + 7, z1 - z0 + 7, 6f, x1 - x0 + 0.5f, z1 - z0 + 0.5f)
+        }
+
+    fun roomsOf(l: SceneLevel) = plan.level(l.id)?.rooms.orEmpty()
+
     val framing: Framing
         get() {
             val b = building ?: return Framing(0f, 0.5f, 0f, hypot(plan.site.w, plan.site.d).toFloat() * 0.47f, 0.9f)

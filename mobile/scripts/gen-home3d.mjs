@@ -43,7 +43,7 @@ if (MATC) {
       `-TBOTH=${s.both}`,
       `-TCOLOR=${s.kind === 2 ? PICTURE : COLOR}`,
     ])
-  for (const name of ["halo", "spot"]) matc(name, `${name}.mat`)
+  for (const name of ["halo", "spot", "air", "drop"]) matc(name, `${name}.mat`)
 }
 
 execFileSync("node", [join(here, "../../web/scripts/home3d-devices.mjs"), join(out, "devices.glb")], { stdio: "inherit" })

@@ -67,10 +67,11 @@ fun List<ServerState>.installation(serverId: String, installationId: Long): Inst
 private const val SERVERS_KEY = "servers"
 private const val CURRENT_KEY = "current_installation"
 private const val PAGES_KEY = "pages"
+private const val HOME_WEATHER_KEY = "home3d_weather"
 
-/** The pages shown or hidden on this phone, for an installation. */
+/** The pages shown or hidden on this phone and their order, for an installation. */
 @Serializable
-private class OwnPages(val of: CurrentInstallation, val shown: Map<String, Boolean>)
+private class OwnPages(val of: CurrentInstallation, val shown: Map<String, Boolean>, val order: List<String> = emptyList())
 
 /** The installation the app shows: its pages make the bottom bar. */
 @kotlinx.serialization.Serializable
@@ -354,9 +355,18 @@ class Hub(
         }
     }
 
+    private val _homeWeather = MutableStateFlow(store.get(HOME_WEATHER_KEY) != "off")
+    /** The 3D home shows the weather of the moment, on this phone. */
+    val homeWeather: StateFlow<Boolean> = _homeWeather.asStateFlow()
+
+    fun showHomeWeather(on: Boolean) {
+        _homeWeather.value = on
+        store.set(HOME_WEATHER_KEY, if (on) "on" else "off")
+    }
+
     private val _menus = MutableStateFlow(
         store.get(PAGES_KEY)?.let { runCatching { FzJson.decodeFromString(ListSerializer(OwnPages.serializer()), it) }.getOrNull() }.orEmpty()
-            .associate { it.of to InstallationMenu(own = it.shown) },
+            .associate { it.of to InstallationMenu(own = it.shown, order = it.order) },
     )
     /** The menus of the installations shown (read by [refreshMenu]). */
     val menus: StateFlow<Map<CurrentInstallation, InstallationMenu>> = _menus.asStateFlow()
@@ -371,7 +381,7 @@ class Hub(
         } catch (e: Exception) {
             if (e is ApiException && e.status == 404) InstallationMenu() else return false
         }
-        _menus.update { it + (of to menu.copy(own = it[of]?.own.orEmpty())) }
+        _menus.update { it + (of to menu.copy(own = it[of]?.own.orEmpty(), order = it[of]?.order.orEmpty())) }
         return true
     }
 
@@ -381,8 +391,14 @@ class Hub(
         keepPages()
     }
 
+    /** Arranges the pages on this phone only; [usual]: as the menu of the installation does. */
+    fun arrangePages(of: CurrentInstallation, ids: List<String>, usual: List<String>) {
+        _menus.update { it + (of to (it[of] ?: InstallationMenu()).arranging(ids, usual)) }
+        keepPages()
+    }
+
     private fun keepPages() {
-        val own = _menus.value.filterValues { it.own.isNotEmpty() }.map { (of, menu) -> OwnPages(of, menu.own) }
+        val own = _menus.value.filterValues { it.own.isNotEmpty() || it.order.isNotEmpty() }.map { (of, menu) -> OwnPages(of, menu.own, menu.order) }
         store.set(PAGES_KEY, FzJson.encodeToString(ListSerializer(OwnPages.serializer()), own))
     }
 

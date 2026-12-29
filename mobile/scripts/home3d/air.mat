@@ -1,0 +1,33 @@
+// The air an indoor unit blows (`blow` in web/src/components/home3d/models.ts): soft dots, further
+// and lower along the way. They do not move: an animation would empty the battery of the phone. A point
+// holds the side of its dot and how far along it is; its uv, the corner.
+material {
+    name : air,
+    shadingModel : unlit,
+    blending : add,
+    depthWrite : false,
+    culling : none,
+    requires : [ uv0 ],
+    parameters : [ { type : float3, name : color } ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp vec3 from = getPosition().xyz;
+        highp float k = from.y;
+        highp vec3 at = vec3(from.x * (1.0 + k * 0.5), -k * k * 1.7, 0.15 + k * 1.7);
+        highp vec2 corner = (material.uv0 - 0.5) * 0.08;
+        highp mat4 view = getWorldFromViewMatrix();
+        material.worldPosition = getWorldFromModelMatrix() * vec4(at, 1.0);
+        material.worldPosition.xyz += view[0].xyz * corner.x + view[1].xyz * corner.y;
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float a = 0.8 * clamp(1.0 - 2.0 * distance(getUV0(), vec2(0.5)), 0.0, 1.0);
+        // It adds no matter: see `halo.mat`.
+        material.baseColor = vec4(materialParams.color * a, 0.0);
+    }
+}

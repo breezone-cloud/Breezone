@@ -42,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /** The look of a WMO weather code: an icon and a few words. */
-private fun look(code: Long?): Pair<ImageVector, StringResource> {
+internal fun weatherLook(code: Long?): Pair<ImageVector, StringResource> {
     val c = code ?: 0
     return when {
         c == 0L -> FzIcons.Sun to Res.string.weather_clear
@@ -56,13 +56,13 @@ private fun look(code: Long?): Pair<ImageVector, StringResource> {
     }
 }
 
-private fun deg(v: Double?) = if (v == null) "–" else "${v.roundToInt()}°"
+internal fun deg(v: Double?) = if (v == null) "–" else "${v.roundToInt()}°"
 
 /** The weather of the home: now, today, the sun and the next hours (nothing without a city). */
 @Composable
 fun WeatherCard(view: WeatherView?, modifier: Modifier = Modifier) {
     val w = view?.weather ?: return
-    val (icon, label) = look(w.code)
+    val (icon, label) = weatherLook(w.code)
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Fz.colors.card).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -93,7 +93,7 @@ fun WeatherCard(view: WeatherView?, modifier: Modifier = Modifier) {
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             w.hours.filterIndexed { i, _ -> i % 3 == 0 }.take(8).forEach { h ->
-                val (hIcon, hLabel) = look(h.code)
+                val (hIcon, hLabel) = weatherLook(h.code)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(clock(h.ts), fontSize = 11.sp, color = Fz.colors.muted)
                     Icon(hIcon, stringResource(hLabel), Modifier.size(20.dp))

@@ -13,6 +13,7 @@ import {
 } from "@/lib/selected-installation"
 import { deviceType } from "@/lib/device-icons"
 import type { Choice } from "./parts"
+import { skyKind, type SkyState } from "./sky"
 
 export const PLAN_KEY = ["home-plan"]
 
@@ -89,14 +90,34 @@ export function useRoomName() {
   return (r: PlanRoom) => rooms?.find((x) => x.id === r.room_id)?.name ?? r.name
 }
 
-/** The sun is down, where the home is. */
-export function useIsNight() {
+function useHomeWeather() {
   const chosen = useChosenInstallation()
-  const { data, dataUpdatedAt } = useQuery({
+  return useQuery({
     queryKey: ["weather", chosen?.id ?? null],
     queryFn: () => api.weather(chosen?.id),
     refetchInterval: 10 * 60_000,
   })
+}
+
+/** The weather to draw on the home, and in words; the same object while it does not change. */
+export function useSky() {
+  const { data } = useHomeWeather()
+  const report = data?.weather
+  const { azimuth, elevation } = data?.sun ?? {}
+  const kind = skyKind(report?.code ?? null)
+  const sky = useMemo<SkyState | null>(
+    () =>
+      azimuth === undefined || elevation === undefined
+        ? null
+        : { kind, sun: { azimuth, elevation } },
+    [kind, azimuth, elevation]
+  )
+  return { sky, report: report ?? null }
+}
+
+/** The sun is down, where the home is. */
+export function useIsNight() {
+  const { data, dataUpdatedAt } = useHomeWeather()
   const sun = data?.sun
   if (!sun?.sunrise || !sun.sunset) return false
   const now = dataUpdatedAt / 1000

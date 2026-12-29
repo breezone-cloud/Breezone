@@ -1,5 +1,7 @@
 import * as THREE from "three"
+import { wholeEnergyLayout, type Place } from "@/lib/home-energy"
 import { boxOf, levelBox, type HomePlan } from "@/lib/home-plan"
+import { energyThings } from "./energy-lines"
 import { House } from "./house"
 import { Paint } from "./paint"
 import { styleOf } from "./styles"
@@ -9,12 +11,13 @@ import { styleOf } from "./styles"
 // them from the plan, as the user may see them. The app reads it in `ui/home3d/SceneFile.kt`.
 
 /** One more when the app needs the files made again. */
-const FORMAT = 1
+const FORMAT = 2
 const MAX_PICTURE = 1024
 
 /** What a mesh is, for the app. */
 export type Role = {
-  /** Its frame: "site", a building, or a floor (`roof-<building>` over the last one). */
+  /** Its frame: "site", a building, or a floor (`roof-<building>` over the last one); "energy": on the land,
+   * shown with the energy. */
   frame?: string
   kind?: "matter" | "glass" | "halo" | "spot"
   /** Linear. */
@@ -40,6 +43,13 @@ export type Role = {
     | "fire"
     | "slats"
     | "rise"
+    // Those of the energy.
+    | "meter"
+    | "battery"
+    | "panels"
+    | "charge"
+  /** The snow and the rain fall on it. */
+  weather?: boolean
   /** The height a part goes up from, to the ceiling. */
   from?: number
   /** An outside wall: where it looks, and whether it is what stays of it once hidden. */
@@ -82,7 +92,7 @@ const hash = (text: string) => {
   return hex(a) + hex(b)
 }
 
-/** What the file of a plan shows: the same while only names, devices or places on the land change. */
+/** What the file of a plan shows: the same while only names or devices change. */
 export function sceneKey(plan: HomePlan): string {
   const items = (l: { items: HomePlan["site"]["items"] }) =>
     l.items.map(({ device_id, ...i }) => ({
@@ -108,6 +118,7 @@ export function sceneKey(plan: HomePlan): string {
         items(l),
       ]),
     ]),
+    wholeEnergyLayout(plan),
   ]
   return `${FORMAT}-${hash(JSON.stringify(drawn))}`
 }
@@ -147,7 +158,8 @@ function rolesOf(house: House) {
   const roles = new Map<THREE.Object3D, Role>()
   const say = (o: THREE.Object3D, role: Role) =>
     roles.set(o, { ...roles.get(o), ...role })
-  if (house.land) say(house.land.g, { frame: "site" })
+  if (house.land) say(house.land.g, { frame: "site", weather: true })
+  for (const { o } of house.outside) say(o, { weather: true })
   for (const b of house.buildings.values()) {
     say(b.G, { frame: b.b.id })
     say(b.lawn, { part: "lawn" })
@@ -174,6 +186,26 @@ function rolesOf(house: House) {
       ...(i.item.device_id !== undefined && { item: id }),
     })
   return roles
+}
+
+const ENERGY = "energy"
+
+/** What stands on the land for the energy. */
+function energyLumps(
+  paint: Paint,
+  layout: ReturnType<typeof wholeEnergyLayout>
+) {
+  if (!layout) return []
+  const land = new THREE.Group()
+  const roles = new Map<THREE.Object3D, Role>([[land, { frame: ENERGY }]])
+  const { charge, ...things } = energyThings(paint, layout)
+  for (const [part, o] of Object.entries(things))
+    if (o) {
+      land.add(o)
+      roles.set(o, { part: part as "meter" })
+    }
+  if (charge) roles.set(charge, { part: "charge" })
+  return lumpsOf(land, roles)
 }
 
 const LONGEST = 65_000
@@ -411,10 +443,26 @@ function put(parts: Parts, l: Lump) {
 }
 
 /** Where things are, for what the app adds: the labels, the lamps, the views. */
-function placesOf(house: House, plan: HomePlan) {
+function placesOf(
+  house: House,
+  plan: HomePlan,
+  energy: ReturnType<typeof wholeEnergyLayout>
+) {
   const flat = (v: THREE.Vector3) => v.toArray().map(three)
+  const at = (p: Place) => p.map(three)
   return {
     format: FORMAT,
+    ...(energy && {
+      energy: {
+        building: energy.building,
+        paths: Object.fromEntries(
+          Object.entries(energy.paths).map(([k, way]) => [k, way.map(at)])
+        ),
+        labels: Object.fromEntries(
+          Object.entries(energy.labels).map(([k, p]) => [k, at(p)])
+        ),
+      },
+    }),
     buildings: [...house.buildings.values()].map((b) => ({
       id: b.b.id,
       box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1],
@@ -474,7 +522,11 @@ export async function sceneFile(
   const house = new House(new THREE.Scene(), paint)
   house.setSite(plan.site)
   house.setBuildings(plan.buildings)
-  const lumps = lumpsOf(house.scene, rolesOf(house))
+  const energy = wholeEnergyLayout(plan)
+  const lumps = [
+    ...lumpsOf(house.scene, rolesOf(house)),
+    ...energyLumps(paint, energy),
+  ]
   const parts = new Parts()
   const images: object[] = []
   const pictures = new Map<THREE.Texture, number | undefined>()
@@ -504,7 +556,7 @@ export async function sceneFile(
       },
     })
   }
-  const places = placesOf(house, plan)
+  const places = placesOf(house, plan, energy)
   paint.dispose()
   return fileOf(parts, nodes, meshes, images, places)
 }

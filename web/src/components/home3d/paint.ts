@@ -91,9 +91,13 @@ vec3 matter(vec3 c, vec3 p, vec3 n){
 function drawMatter(m: THREE.MeshStandardMaterial, grain: number) {
   m.defines = { ...m.defines, GRAIN: grain }
   m.customProgramCacheKey = () => `matter${grain}`
+  // 1 under the snow: what looks up is white.
+  const snow = { value: 0 }
+  m.userData.snow = snow
   m.onBeforeCompile = (s) => {
     const lamps = (m.userData.lamps as LampUniforms | undefined) ?? DARK
     for (const [k, u] of Object.entries(lamps)) s.uniforms[`u_${k}`] = u
+    s.uniforms.u_snow = snow
     s.vertexShader = s.vertexShader
       .replace(
         "#include <common>",
@@ -106,11 +110,11 @@ function drawMatter(m: THREE.MeshStandardMaterial, grain: number) {
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\nuniform vec3 u_pos[${LAMPS}]; uniform vec3 u_col[${LAMPS}]; uniform vec4 u_box; uniform float u_warm; uniform float u_cut; varying vec3 vG; varying vec3 vH;${GRAIN_GLSL}`
+        `#include <common>\nuniform vec3 u_pos[${LAMPS}]; uniform vec3 u_col[${LAMPS}]; uniform vec4 u_box; uniform float u_warm; uniform float u_cut; uniform float u_snow; varying vec3 vG; varying vec3 vH;${GRAIN_GLSL}`
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor.rgb = matter(diffuseColor.rgb, vG, vH);\nif(u_box.z>u_box.x && vG.y<.02 && vH.y>.5){ float e=min(min(vG.x-u_box.x,u_box.z-vG.x),min(vG.z-u_box.y,u_box.w-vG.z)); diffuseColor.rgb *= mix(.5,1.,smoothstep(0.,.7,e)); }"
+        "#include <color_fragment>\ndiffuseColor.rgb = matter(diffuseColor.rgb, vG, vH);\nif(u_snow>0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88,.91,.96)*(.92+.12*fb(vG.xz*3.)), u_snow*smoothstep(.15,.55,vH.y));\nif(u_box.z>u_box.x && vG.y<.02 && vH.y>.5){ float e=min(min(vG.x-u_box.x,u_box.z-vG.x),min(vG.z-u_box.y,u_box.w-vG.z)); diffuseColor.rgb *= mix(.5,1.,smoothstep(0.,.7,e)); }"
       )
       .replace(
         "#include <emissivemap_fragment>",

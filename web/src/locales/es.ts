@@ -5928,6 +5928,14 @@ const es: Record<string, string> = {
   "Le nombre maximal de parties effacées est atteint sur cet étage.": "Se ha alcanzado el número máximo de partes borradas en esta planta.",
   "Regrouper les deux murs": "Unir los dos muros",
   "Les deux traits n’en font plus qu’un, entre les pièces.": "Las dos líneas pasan a ser una sola, entre las habitaciones.",
+  "Vers le réseau": "A la red",
+  "Du réseau": "De la red",
+  "branchée": "enchufado",
+  "Compteur électrique": "Contador eléctrico",
+  "Ce qui consomme": "Qué consume",
+  "Aucune consommation n’est mesurée appareil par appareil.": "Ningún consumo se mide aparato por aparato.",
+  "Panneaux solaires": "Paneles solares",
+  "Ce que montre la maison": "Lo que muestra la casa",
 }
 
 export default es

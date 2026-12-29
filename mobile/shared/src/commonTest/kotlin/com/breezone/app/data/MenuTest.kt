@@ -51,4 +51,14 @@ class MenuTest {
         val menu = InstallationMenu(listOf(MenuItem("board_1", board = MenuBoard("Soirée", "moon"))))
         assertEquals(sections.map { it.first } + "Soirée", menu.shown())
     }
+
+    @Test
+    fun aPhoneArrangesItsPagesOverTheMenu() {
+        val usual = listOf("climate", "energy", "lights")
+        val pages = usual.map { it to it }
+        val own = InstallationMenu().arranging(listOf("lights", "climate", "energy"), usual)
+        assertEquals(listOf("lights", "climate", "energy"), own.arranged(pages).map { it.first })
+        assertEquals(listOf("lights", "climate", "solar"), own.arranged(listOf("climate", "solar", "lights").map { it to it }).map { it.first }, "one gone, one new")
+        assertEquals(InstallationMenu(), own.arranging(usual, usual), "back to the menu, which it follows again")
+    }
 }

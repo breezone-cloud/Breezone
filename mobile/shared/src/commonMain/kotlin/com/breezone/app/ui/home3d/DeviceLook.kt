@@ -79,6 +79,7 @@ internal data class LiveLook(
     val charge: ChargerShown? = null,
 ) {
     val light get() = look in LIGHTS
+    val blows get() = look == "ac" && on
     val tone get() = if (cool) COOL else HEAT
 }
 

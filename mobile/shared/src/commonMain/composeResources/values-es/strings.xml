@@ -1385,7 +1385,19 @@
     </plurals>
     <string name="home3d_running">%1$d en marcha</string>
     <string name="home3d_detail">Detalles</string>
+    <string name="home3d_devices">Dispositivos</string>
+    <string name="home3d_energy">Energía</string>
+    <string name="home3d_to_grid">A la red</string>
+    <string name="home3d_from_grid">De la red</string>
+    <string name="home3d_battery_level">Batería %1$d %</string>
+    <string name="home3d_battery_gives">descargando</string>
+    <string name="home3d_car">Coche</string>
+    <string name="home3d_car_plugged">enchufado</string>
+    <string name="home3d_uses">Qué consume</string>
+    <string name="home3d_no_use">Ningún consumo se mide aparato por aparato.</string>
+    <string name="home3d_weather_show">Mostrar el tiempo sobre la casa</string>
+    <string name="home3d_weather_hide">Ocultar el tiempo sobre la casa</string>
     <string name="settings_pages">Páginas</string>
     <string name="settings_pages_hint">Elegir las de la barra o abrir una.</string>
-    <string name="pages_note">Estas opciones solo valen para este dispositivo. Toque una página para abrirla, aunque esté oculta.</string>
+    <string name="pages_note">Estas opciones solo valen para este dispositivo. Toque una página para abrirla, aunque esté oculta, o arrastre su asa para moverla.</string>
 </resources>
