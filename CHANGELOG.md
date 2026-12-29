@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.22] - 2026-12-29
+
 ### Added
 
 - 3D home: an Energy view, on the web and in the mobile app. On the land, lines show what goes between the solar panels,
