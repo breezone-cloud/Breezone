@@ -388,6 +388,8 @@ export class House {
       (around.y0 + around.y1) / 2
     )
     lawn.receiveShadow = true
+    // Seen through at times, but wet as the rest of the ground.
+    lawn.material.userData.ground = true
     G.add(lawn)
     const levelId = b.levels[b.ground].id
     this.outside.push({ levelId, o: lawn }, { levelId, o: over })

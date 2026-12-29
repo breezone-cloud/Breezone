@@ -216,7 +216,8 @@ export function wet(o: THREE.Object3D, kind: SkyKind | null) {
   o.traverse((x) => {
     const m = (x as THREE.Mesh).material as
       (THREE.Material & { color?: THREE.Color }) | undefined
-    if (!m || Array.isArray(m) || !m.color || m.transparent) return
+    if (!m || Array.isArray(m) || !m.color) return
+    if (m.transparent && !m.userData.ground) return
     if (!(x as THREE.Mesh).isMesh || m.userData.shared) return
     m.userData.dry ??= m.color.clone()
     m.color.copy(m.userData.dry as THREE.Color)

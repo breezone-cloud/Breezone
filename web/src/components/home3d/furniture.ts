@@ -95,7 +95,6 @@ function slab(
   o.add(m)
 }
 
-/** 4.2 m long, its front ahead. */
 /** Solar panels side by side, around the middle of what holds them. */
 export function solarPanels(
   p: Paint,
@@ -136,6 +135,7 @@ export function powerMeter(p: Paint, o: THREE.Group) {
   p.box(o, [0.06, 0.06, 0.02], [0, 1.27, 0.08], "#5be08a")
 }
 
+/** 4.2 m long, its front ahead. */
 function car(p: Paint, o: THREE.Group) {
   const shiny = { roughness: 0.28, metalness: 0.25 }
   const wheels = [-1.28, 1.3]

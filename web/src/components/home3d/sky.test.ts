@@ -1,5 +1,22 @@
 import { expect, it } from "vitest"
-import { skyKind, sunFrom } from "./sky"
+import * as THREE from "three"
+import { skyKind, sunFrom, wet } from "./sky"
+
+it("whitens the ground even seen through, not the glass", () => {
+  const painted = (ground: boolean) => {
+    const m = new THREE.MeshStandardMaterial({ color: "#336633" })
+    m.transparent = true
+    if (ground) m.userData.ground = true
+    return new THREE.Mesh(new THREE.BufferGeometry(), m)
+  }
+  const [lawn, glass] = [painted(true), painted(false)]
+  const dry = lawn.material.color.getHex()
+  for (const o of [lawn, glass]) wet(o, "snow")
+  expect(lawn.material.color.getHex()).not.toBe(dry)
+  expect(glass.material.color.getHex()).toBe(dry)
+  wet(lawn, "clear")
+  expect(lawn.material.color.getHex()).toBe(dry)
+})
 
 it("tells what a weather code shows", () => {
   const codes = [0, 2, 3, 45, 55, 63, 81, 73, 86, 95, null]

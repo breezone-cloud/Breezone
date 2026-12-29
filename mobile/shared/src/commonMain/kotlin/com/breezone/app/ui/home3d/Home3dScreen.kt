@@ -270,7 +270,9 @@ private fun Home(plan: HomePlan, drawn: Drawn, sky: SkyNow, live: EnergyLive?, m
         when (drawn) {
             is Drawn.Ready -> Stage(
                 plan, drawn, view, sky.night, sky.state.takeIf { weather }, powered, placed, ::devicesIn, nameOf, chosen, modifier,
-                onView = go, onRoom = { if (powered == null) chosen = Chosen.Room(it) }, onDevice = show,
+                onView = go, onDevice = show,
+                // Touched again, it leaves its place to the figures.
+                onRoom = { chosen = Chosen.Room(it).takeIf { r -> powered == null || r != chosen } },
             )
             Drawn.Reading -> Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
@@ -307,9 +309,9 @@ private fun Home(plan: HomePlan, drawn: Drawn, sky: SkyNow, live: EnergyLive?, m
             Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(340.dp).heightIn(max = maxHeight * 0.7f)) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     when {
-                        powered != null -> energyPanel(powered)
                         device != null -> DeviceCard(device, roomName, inside, onDetail = { ctx.nav.openDevice(device) })
                         room != null -> RoomCard(nameOf(room), devicesIn(room), inside)
+                        powered != null -> energyPanel(powered)
                     }
                 }
             }
@@ -332,8 +334,8 @@ private fun Home(plan: HomePlan, drawn: Drawn, sky: SkyNow, live: EnergyLive?, m
                         Modifier.fillMaxWidth().heightIn(max = half).verticalScroll(rememberScrollState()).padding(12.dp),
                     ) {
                         when {
-                            powered != null -> energyPanel(powered)
                             room != null -> RoomCard(nameOf(room), devicesIn(room), inside)
+                            powered != null -> energyPanel(powered)
                             else -> Summary(placed.map { it.d })
                         }
                     }

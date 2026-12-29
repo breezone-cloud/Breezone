@@ -59,6 +59,8 @@ class MenuTest {
         val own = InstallationMenu().arranging(listOf("lights", "climate", "energy"), usual)
         assertEquals(listOf("lights", "climate", "energy"), own.arranged(pages).map { it.first })
         assertEquals(listOf("lights", "climate", "solar"), own.arranged(listOf("climate", "solar", "lights").map { it to it }).map { it.first }, "one gone, one new")
+        val without = own.arranging(listOf("energy", "climate"), listOf("climate", "energy"))
+        assertEquals(listOf("lights", "energy", "climate"), without.arranged(pages).map { it.first }, "one missing meanwhile keeps its place")
         assertEquals(InstallationMenu(), own.arranging(usual, usual), "back to the menu, which it follows again")
     }
 }

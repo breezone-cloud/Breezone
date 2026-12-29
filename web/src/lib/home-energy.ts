@@ -62,13 +62,17 @@ const ofRoom = (plan: HomePlan, room: number | null | undefined) =>
     ? null
     : (allRooms(plan).find((r) => r.room_id === room)?.id ?? null)
 
-/** What the measures say now, on the plan; null while they give no figure. */
+/**
+ * What the measures say now, on the plan; null while they give no figure. They are those of this
+ * server: what another one shares is left out.
+ */
 export function homeEnergy(
   plan: HomePlan,
   live: EnergyLive | undefined,
-  devices: DeviceView[]
+  shared: DeviceView[]
 ): HomeEnergy | null {
   if (!live) return null
+  const devices = shared.filter((d) => d.node_id == null)
   const power: HomeEnergy["power"] = {}
   for (const k of ["solar", "grid", "battery", "home"] as const)
     if (live[k] !== null) power[k] = live[k]
@@ -306,6 +310,23 @@ function carSpot(plan: HomePlan, devices: DeviceView[]): Point | null {
   return found(plan, "car")?.at ?? null
 }
 
+/** How far from the middle of the car its line stops. */
+const CAR = 1.2
+
+/** Up to the car, not under it: cut where the way comes near, its foot on the wall kept. */
+function upTo(way: Place[], car: Point): Place[] {
+  const all = [...way]
+  const gap = (p: Place) => far([p[0], p[2]], car)
+  while (all.length > 2 && gap(all.at(-2)!) <= CAR) all.pop()
+  const [a, b] = [all.at(-2)!, all.at(-1)!]
+  if (gap(a) <= CAR || gap(b) >= CAR) return all
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
+  const [fx, fz] = [a[0] - car[0], a[2] - car[1]]
+  const [l, m] = [dx * dx + dz * dz, dx * fx + dz * fz]
+  const k = (-m - Math.sqrt(m * m - l * (fx * fx + fz * fz - CAR * CAR))) / l
+  return [...all.slice(0, -1), [a[0] + dx * k, b[1], a[2] + dz * k]]
+}
+
 type OnWall = { at: Point; out: Point; side: Point; d: number }
 
 /** On an outside wall away from its doors and windows, with room beside it for the battery. */
@@ -529,18 +550,7 @@ export function energyLayout(
     labels.battery = place(layout.battery.at, 1.75)
   }
   if (car) {
-    const all = down(0.14, car)
-    // Up to the car, not under it.
-    const [a, b] = [all.at(-2)!, all.at(-1)!]
-    const l = Math.hypot(b[0] - a[0], b[2] - a[2])
-    const k = Math.max(0, l - 1.2) / (l || 1)
-    if (k > 0)
-      all[all.length - 1] = [
-        a[0] + (b[0] - a[0]) * k,
-        b[1],
-        a[2] + (b[2] - a[2]) * k,
-      ]
-    paths.car = all
+    paths.car = upTo(down(0.14, car), car)
     labels.car = place(car, 2.6)
   }
   return layout

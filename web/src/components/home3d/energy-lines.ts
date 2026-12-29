@@ -70,16 +70,23 @@ export class EnergyLines {
   readonly layout: EnergyLayout
   private readonly flows: Flow[] = []
   private readonly charge: Painted | null = null
+  private readonly panels?: THREE.Group
   private last = 0
 
   constructor(paint: Paint, layout: EnergyLayout) {
     this.layout = layout
     const { charge, ...things } = energyThings(paint, layout)
     this.charge = charge
+    this.panels = things.panels
     for (const o of Object.values(things)) if (o) this.g.add(o)
     for (const [id, places] of Object.entries(layout.paths))
       this.add(id as FlowId, places)
     this.g.traverse((m) => (m.raycast = () => {}))
+  }
+
+  /** The panels go with the roof they are on. */
+  showRoofs(on: boolean) {
+    if (this.panels) this.panels.visible = on
   }
 
   dispose() {

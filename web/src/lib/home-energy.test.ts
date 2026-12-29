@@ -129,6 +129,17 @@ describe("what the home uses", () => {
       power: { car: 2300, battery: -200 },
     })
   })
+
+  it("leaves out what another server shares", () => {
+    const e = homeEnergy(plan, live(), [
+      device(3, ["energy.battery"], { soc: 80 }),
+      device(4, ["energy.battery"], { soc: 20 }, { node_id: 7 }),
+      device(9, ["ev.charger"], { power: 7000 }, { node_id: 7 }),
+    ])!
+    expect(e.soc).toBe(80)
+    expect(e.plugged).toBe(false)
+    expect(e.power).not.toHaveProperty("car")
+  })
 })
 
 describe("the lines on the land", () => {
@@ -156,6 +167,19 @@ describe("the lines on the land", () => {
       way
         .slice(1)
         .forEach((p, i) => expect(ways.straight(way[i], p), id).toBe(true))
+    }
+  })
+
+  it("stop before the car, wherever it is around the house", () => {
+    // The house goes from (10, 8) to (20, 14).
+    const spots: [number, number][] = []
+    for (let x = 7; x <= 23; x += 0.5) spots.push([x, 5.5], [x, 16.5])
+    for (let y = 6; y <= 16; y += 0.5) spots.push([7.5, y], [22.5, y])
+    for (const [x, y] of spots) {
+      const items = [{ ...plan.site.items[0], x, y }]
+      const at = { ...plan, site: { ...plan.site, items } }
+      const [ex, ey] = flat(energyLayout(at, charger, all)!.paths.car!.at(-1)!)
+      expect(Math.hypot(ex - x, ey - y), `${x}, ${y}`).toBeCloseTo(1.2)
     }
   })
 

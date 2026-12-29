@@ -61,6 +61,18 @@ class HomeEnergyTest {
         assertNull(homeEnergy(plan, null, devices, emptyMap()))
     }
 
+    @Test
+    fun whatAnotherServerSharesIsLeftOut() {
+        val devices = listOf(
+            device(1, null, "\"ev.charger@1\"", """{"status":"charging","power":7000}""").copy(nodeId = 7),
+            device(2, null, "\"energy.battery@1\"", """{"soc":80}"""),
+            device(3, null, "\"energy.battery@1\"", """{"soc":20}""").copy(nodeId = 7),
+        )
+        val e = assertNotNull(homeEnergy(plan, EnergyLive(grid = 300.0), devices, emptyMap()))
+        assertEquals(mapOf(Flow.Grid to 300.0), e.power)
+        assertEquals(80.0, e.soc)
+    }
+
     private fun Dots.area(): Double {
         fun at(i: Int) = positions[3 * indices[i]].toDouble() to positions[3 * indices[i] + 2].toDouble()
         return (indices.indices step 3).sumOf { i ->

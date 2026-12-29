@@ -102,9 +102,15 @@ export function sceneKey(plan: HomePlan): string {
   const drawn = [
     plan.site.w,
     plan.site.d,
+    // With the places of the buildings, all that the energy is laid out from: its own figures may
+    // differ by a hair from one browser to another.
+    plan.site.north,
     items(plan.site),
     plan.buildings.map((b) => [
       b.id,
+      b.x,
+      b.y,
+      b.rot,
       b.roof,
       b.ground,
       b.levels.map((l) => [
@@ -118,7 +124,6 @@ export function sceneKey(plan: HomePlan): string {
         items(l),
       ]),
     ]),
-    wholeEnergyLayout(plan),
   ]
   return `${FORMAT}-${hash(JSON.stringify(drawn))}`
 }

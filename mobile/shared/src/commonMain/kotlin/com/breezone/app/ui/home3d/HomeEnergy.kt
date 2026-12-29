@@ -47,9 +47,13 @@ internal const val IDLE = 5.0
 
 private fun DeviceView.number(name: String) = state?.get(name)?.let { v -> runCatching { v.jsonPrimitive.doubleOrNull }.getOrNull() }
 
-/** What the measures say now; null while they give no figure. [placed]: the room of the devices on the plan, null outside. */
-internal fun homeEnergy(plan: HomePlan, live: EnergyLive?, devices: List<DeviceView>, placed: Map<Long, String?>): HomeEnergy? {
+/**
+ * What the measures say now; null while they give no figure. [placed]: the room of the devices on the plan, null outside.
+ * The measures are those of this server: what another one shares is left out.
+ */
+internal fun homeEnergy(plan: HomePlan, live: EnergyLive?, shared: List<DeviceView>, placed: Map<Long, String?>): HomeEnergy? {
     if (live == null) return null
+    val devices = shared.filter { it.nodeId == null }
     val power = LinkedHashMap<Flow, Double>()
     listOf(Flow.Solar to live.solar, Flow.Grid to live.grid, Flow.Battery to live.battery, Flow.Home to live.home).forEach { (f, w) -> if (w != null) power[f] = w }
     if (power.isEmpty() && live.consumers.isEmpty()) return null

@@ -746,6 +746,7 @@ export class HomeScene {
       for (const g of b.gables) g.visible = site || !!together
     }
     for (const r of this.house.roofs) r.g.visible = roofs
+    this.energy?.showRoofs(roofs)
     const now = JSON.stringify([
       view,
       together,

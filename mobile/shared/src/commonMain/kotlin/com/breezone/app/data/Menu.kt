@@ -51,8 +51,11 @@ data class InstallationMenu(
         return completed(order, pages.map { it.first }).mapNotNull { id -> known[id]?.let { id to it } }
     }
 
-    /** Arranged as the menu does ([usual]), they follow it again. */
-    fun arranging(ids: List<String>, usual: List<String>) = copy(order = if (ids == usual) emptyList() else ids)
+    /**
+     * Arranged as the menu does ([usual]), they follow it again. A page missing for now (its module
+     * is off) keeps its place, after the one it followed.
+     */
+    fun arranging(ids: List<String>, usual: List<String>) = copy(order = if (ids == usual) emptyList() else completed(ids, order))
 
     /** [order] with those of [usual] it does not name, each after the one it usually follows. */
     private fun completed(order: List<String>, usual: List<String>): List<String> {
