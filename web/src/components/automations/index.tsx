@@ -7,7 +7,8 @@ import type { Automation, AutomationInput } from "@/lib/api"
 import { api, currentUser, isComfortAction, isDeviceAction } from "@/lib/api"
 import { comfortDevices } from "@/lib/comfort"
 import { useComfortProfiles } from "@/components/comfort-plan"
-import { ruleDevices } from "@/lib/automation-devices"
+import { drivenTypes, ruleDevices } from "@/lib/automation-devices"
+import { DeviceTypeIcon, TYPES, deviceType } from "@/lib/device-icons"
 import { t } from "@/lib/i18n"
 import {
   useChosenInstallations,
@@ -15,6 +16,13 @@ import {
   useGoesWithChosen,
 } from "@/lib/selected-installation"
 import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AutomationEditor, inputOf } from "./editor"
 import type { Home } from "./fields"
@@ -69,6 +77,7 @@ export function AutomationsSection() {
   // The recipes: their list, or the form of one.
   const [choosing, setChoosing] = useState<{ start?: Recipe } | null>(null)
   const [ranking, setRanking] = useState(false)
+  const [type, setType] = useState("all")
 
   const editable = new Set(
     installations
@@ -170,6 +179,32 @@ export function AutomationsSection() {
     const ids = ruleDevices(a)
     return ids.length === 0 || ids.some((id) => shownIds.has(id))
   })
+  // The types of device these rules drive, to show those of one type only.
+  const typeById = new Map(
+    (devices.data ?? []).map((d) => [d.id, deviceType(d).id])
+  )
+  const actionsById = new Map(
+    (routines.data ?? []).map((r) => [r.id, r.actions])
+  )
+  const driven = new Map(
+    list.map((a) => [
+      a.id,
+      drivenTypes(
+        a,
+        (id) => typeById.get(id),
+        (id) => actionsById.get(id) ?? []
+      ),
+    ])
+  )
+  const types = TYPES.map((of) => ({
+    of,
+    n: list.filter((a) => driven.get(a.id)?.has(of.id)).length,
+  })).filter((x) => x.n > 0)
+  // The last rule of the type chosen may be gone: all are shown again.
+  const chosenType = types.some((x) => x.of.id === type) ? type : "all"
+  const filtered = list.filter(
+    (a) => chosenType === "all" || driven.get(a.id)?.has(chosenType)
+  )
   const canEdit = (a: Automation) =>
     steps(a).every((s) =>
       s.kind === "device"
@@ -270,6 +305,27 @@ export function AutomationsSection() {
       )}
       <AutomationsBar admin={admin} />
       {admin && <UnreadableAutomations />}
+      {(types.length > 1 || chosenType !== "all") && (
+        <Select value={chosenType} onValueChange={setType}>
+          <SelectTrigger
+            className="w-full sm:w-64"
+            aria-label={t("Type d'appareil piloté")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {t("Tous les types d'appareils")} ({list.length})
+            </SelectItem>
+            {types.map(({ of, n }) => (
+              <SelectItem key={of.id} value={of.id}>
+                <DeviceTypeIcon of={of} />
+                {of.label} ({n})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       {automations.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">
           <Skeleton className="h-40 rounded-3xl" />
@@ -277,7 +333,7 @@ export function AutomationsSection() {
         </div>
       ) : list.length ? (
         <div className="grid gap-4 md:grid-cols-2">
-          {list.map((a) => (
+          {filtered.map((a) => (
             <AutomationCard
               key={a.id}
               automation={a}

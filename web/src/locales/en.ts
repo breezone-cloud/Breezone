@@ -1967,6 +1967,8 @@ const en: Record<string, string> = {
   "{name} : à la maison": "{name}: at home",
   "{name} : absent": "{name}: away",
   "Pause vacances": "Holiday pause",
+  "Type d'appareil piloté": "Type of device driven",
+  "Tous les types d'appareils": "All types of devices",
   "Aucun automatisme ne se déclenche": "No automation starts",
   Présence: "Presence",
   "« {name} »": "“{name}”",

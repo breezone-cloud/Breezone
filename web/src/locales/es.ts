@@ -1989,6 +1989,8 @@ const es: Record<string, string> = {
   "{name} : à la maison": "{name}: en casa",
   "{name} : absent": "{name}: fuera",
   "Pause vacances": "Pausa de vacaciones",
+  "Type d'appareil piloté": "Tipo de dispositivo controlado",
+  "Tous les types d'appareils": "Todos los tipos de dispositivos",
   "Aucun automatisme ne se déclenche": "Ningún automatismo se activa",
   Présence: "Presencia",
   "« {name} »": "«{name}»",

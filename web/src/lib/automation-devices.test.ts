@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { goneDevices, ruleDevices } from "./automation-devices"
+import { drivenTypes, goneDevices, ruleDevices } from "./automation-devices"
 
 const rule = {
   triggers: [
@@ -65,6 +65,58 @@ describe("ruleDevices", () => {
     expect(ruleDevices(rule).sort((a, b) => a - b)).toEqual([
       1, 3, 4, 5, 6, 7, 12384,
     ])
+  })
+})
+
+describe("drivenTypes", () => {
+  const types: Record<number, string> = {
+    1: "shutter",
+    3: "light",
+    4: "energy",
+    5: "door",
+    6: "switch",
+    7: "remote",
+    8: "charger",
+  }
+  const typesOf = (r: Parameters<typeof drivenTypes>[0]) =>
+    [
+      ...drivenTypes(
+        r,
+        (id) => types[id],
+        (id) =>
+          id === 9
+            ? [{ device_id: 8, trait: "ev.charger", action: "set", params: {} }]
+            : id === 10
+              ? [{ installation_id: 1, system_id: 1, zone_id: 2, on: true }]
+              : []
+      ),
+    ].sort()
+
+  it("names what is driven, scenes included, not what is only read or gone", () => {
+    expect(typesOf(rule)).toEqual(["charger", "shutter", "switch"])
+  })
+
+  it("knows the zones of a scene, the groups and the comfort profiles", () => {
+    const only = (actions: typeof rule.actions) =>
+      typesOf({ triggers: [], conditions: [], actions })
+    expect(only([{ kind: "scene", routine_id: 10 }])).toEqual(["climate"])
+    expect(
+      typesOf({
+        triggers: [],
+        conditions: [],
+        actions: [
+          {
+            kind: "group",
+            device_type: "light",
+            trait: "light",
+            action: "set",
+            params: {},
+          },
+          { kind: "comfort", profile_id: null, room_id: null },
+          { kind: "notify", message: "x" },
+        ],
+      })
+    ).toEqual(["climate", "light"])
   })
 })
 

@@ -4,7 +4,9 @@ import type {
   AutomationMeasure,
   AutomationStep,
   AutomationTrigger,
+  RoutineAction,
 } from "@/lib/api"
+import { isDeviceAction } from "@/lib/api"
 
 const ofMeasure = (m: AutomationMeasure): number[] =>
   m.kind === "device" ? [m.device_id] : []
@@ -48,6 +50,34 @@ export function ruleDevices(rule: Rule): number[] {
       stepDevices
     ),
   ]
+}
+
+/**
+ * The types of device a rule drives (not those it only reads), in its three lists of steps and
+ * through the scenes it starts. `typeOf` gives the type of a device (none: it no longer exists).
+ */
+export function drivenTypes(
+  rule: Rule,
+  typeOf: (device: number) => string | undefined,
+  sceneActions: (routine: number) => RoutineAction[]
+): Set<string> {
+  const ofStep = (s: AutomationStep): (string | undefined)[] => {
+    if (s.kind === "group") return [s.device_type]
+    if (s.kind === "comfort") return ["climate"]
+    if (s.kind === "scene")
+      return sceneActions(s.routine_id).map((a) =>
+        isDeviceAction(a)
+          ? typeOf(a.device_id)
+          : // A zone of an installation, or a comfort profile.
+            "climate"
+      )
+    return "device_id" in s ? [typeOf(s.device_id)] : []
+  }
+  return new Set(
+    [...rule.actions, ...(rule.else ?? []), ...(rule.over ?? [])]
+      .flatMap(ofStep)
+      .filter((x) => x !== undefined)
+  )
 }
 
 /** The devices a rule names that no longer exist (deleted, or their module removed). */
