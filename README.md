@@ -22,6 +22,7 @@
 - [Try the demo](#try-the-demo)
 - [Install](#install)
 - [Supported devices](#supported-devices)
+- [3D home](#3d-home)
 - [Under the hood](#under-the-hood)
 - [Contributing](#contributing)
 - [License](#license)
@@ -119,6 +120,14 @@ Step by step: [Docker](docs/installation/docker.md) ·
 
 Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C and many others:
 **[see all the integrations](https://breezone.cloud/integrations.html?lang=en)** on the website.
+
+## 3D home
+
+See your home in 3D with the state of its devices. Draw the plan, have it traced from a photo, or import a model
+made with SketchUp, Blender or other software.
+
+**[What a 3D model needs to import well](docs/3d-home.md)** ([in French](docs/3d-home.fr.md)): groups, floors,
+walls, names of the rooms, export formats and common problems.
 
 ## Under the hood
 

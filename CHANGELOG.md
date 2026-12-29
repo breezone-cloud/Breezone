@@ -6,10 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.23] - 2026-12-29
+
 ### Added
 
 - 3D home: the import of a 3D file tells what stands outside (land, garden, fences, house next door). It is shown around
   the home and on the land, not over a floor, and the land takes its size.
+- Automations can be filtered by the type of device they drive.
+- Documentation: a "3D home" guide (`docs/3d-home.md`) tells what a 3D model needs to import well.
 
 ### Fixed
 
