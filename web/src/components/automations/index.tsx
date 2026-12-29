@@ -8,7 +8,7 @@ import { api, currentUser, isComfortAction, isDeviceAction } from "@/lib/api"
 import { comfortDevices } from "@/lib/comfort"
 import { useComfortProfiles } from "@/components/comfort-plan"
 import { drivenTypes, ruleDevices } from "@/lib/automation-devices"
-import { DeviceTypeIcon, TYPES, deviceType } from "@/lib/device-icons"
+import { DeviceTypeIcon, TYPES } from "@/lib/device-icons"
 import { t } from "@/lib/i18n"
 import {
   useChosenInstallations,
@@ -180,28 +180,25 @@ export function AutomationsSection() {
     return ids.length === 0 || ids.some((id) => shownIds.has(id))
   })
   // The types of device these rules drive, to show those of one type only.
-  const typeById = new Map(
-    (devices.data ?? []).map((d) => [d.id, deviceType(d).id])
-  )
   const actionsById = new Map(
     (routines.data ?? []).map((r) => [r.id, r.actions])
   )
-  const driven = new Map(
-    list.map((a) => [
-      a.id,
-      drivenTypes(
-        a,
-        (id) => typeById.get(id),
-        (id) => actionsById.get(id) ?? []
-      ),
-    ])
-  )
+  const typesDriven = (a: AutomationInput) =>
+    drivenTypes(a, shown, (id) => actionsById.get(id) ?? [])
+  const driven = new Map(list.map((a) => [a.id, typesDriven(a)]))
   const types = TYPES.map((of) => ({
     of,
     n: list.filter((a) => driven.get(a.id)?.has(of.id)).length,
   })).filter((x) => x.n > 0)
-  // The last rule of the type chosen may be gone: all are shown again.
+  // The last rule of the type chosen may be gone: all are shown again, and stay so.
   const chosenType = types.some((x) => x.of.id === type) ? type : "all"
+  if (
+    type !== chosenType &&
+    automations.isSuccess &&
+    devices.isSuccess &&
+    routines.isSuccess
+  )
+    setType(chosenType)
   const filtered = list.filter(
     (a) => chosenType === "all" || driven.get(a.id)?.has(chosenType)
   )
@@ -305,7 +302,7 @@ export function AutomationsSection() {
       )}
       <AutomationsBar admin={admin} />
       {admin && <UnreadableAutomations />}
-      {(types.length > 1 || chosenType !== "all") && (
+      {(types.some((x) => x.n < list.length) || chosenType !== "all") && (
         <Select value={chosenType} onValueChange={setType}>
           <SelectTrigger
             className="w-full sm:w-64"
@@ -376,6 +373,10 @@ export function AutomationsSection() {
           home={home}
           id={editing.id}
           initial={editing.initial}
+          onSaved={(rule) => {
+            // The rule just saved is never hidden by the filter.
+            if (!typesDriven(rule).has(chosenType)) setType("all")
+          }}
           onClose={() => setEditing(null)}
         />
       )}

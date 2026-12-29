@@ -113,12 +113,14 @@ export function AutomationEditor({
   home,
   id,
   initial,
+  onSaved,
   onClose,
 }: {
   home: Home
   /** The rule changed; none for a new one. */
   id?: number
   initial: AutomationInput
+  onSaved?: (rule: Automation) => void
   onClose: () => void
 }) {
   const qc = useQueryClient()
@@ -150,7 +152,8 @@ export function AutomationEditor({
       const input = { ...draft, else: withElse ? draft.else : [], over }
       return id ? api.updateAutomation(id, input) : api.createAutomation(input)
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      onSaved?.(saved)
       toast.success(id ? t("Automatisme modifié") : t("Automatisme créé"))
       qc.invalidateQueries({ queryKey: ["automations"] })
       forgetPlans()

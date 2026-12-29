@@ -4,9 +4,11 @@ import type {
   AutomationMeasure,
   AutomationStep,
   AutomationTrigger,
+  DeviceView,
   RoutineAction,
 } from "@/lib/api"
-import { isDeviceAction } from "@/lib/api"
+import { isComfortAction, isDeviceAction } from "@/lib/api"
+import { deviceType } from "@/lib/device-icons"
 
 const ofMeasure = (m: AutomationMeasure): number[] =>
   m.kind === "device" ? [m.device_id] : []
@@ -54,29 +56,45 @@ export function ruleDevices(rule: Rule): number[] {
 
 /**
  * The types of device a rule drives (not those it only reads), in its three lists of steps and
- * through the scenes it starts. `typeOf` gives the type of a device (none: it no longer exists).
+ * through the scenes it starts, among `devices`: those of the installation shown. What it drives
+ * elsewhere, or no longer exists, does not count.
  */
 export function drivenTypes(
   rule: Rule,
-  typeOf: (device: number) => string | undefined,
+  devices: Pick<
+    DeviceView,
+    "id" | "kind" | "traits" | "installation_id" | "room_id"
+  >[],
   sceneActions: (routine: number) => RoutineAction[]
 ): Set<string> {
-  const ofStep = (s: AutomationStep): (string | undefined)[] => {
-    if (s.kind === "group") return [s.device_type]
-    if (s.kind === "comfort") return ["climate"]
+  const typesOf = (some: (d: (typeof devices)[number]) => boolean) =>
+    devices.filter(some).map((d) => deviceType(d).id)
+  const ofComfort = (room: number | null) =>
+    typesOf((d) => room === null || d.room_id === room).filter(
+      (x) => x === "climate"
+    )
+  const ofStep = (s: AutomationStep): string[] => {
+    if (s.kind === "group")
+      return typesOf(
+        (d) =>
+          d.installation_id === null &&
+          (s.room_id == null || d.room_id === s.room_id)
+      ).filter((x) => x === s.device_type)
+    if (s.kind === "comfort") return ofComfort(s.room_id)
     if (s.kind === "scene")
-      return sceneActions(s.routine_id).map((a) =>
+      return sceneActions(s.routine_id).flatMap((a) =>
         isDeviceAction(a)
-          ? typeOf(a.device_id)
-          : // A zone of an installation, or a comfort profile.
-            "climate"
+          ? typesOf((d) => d.id === a.device_id)
+          : isComfortAction(a)
+            ? ofComfort(a.comfort.room_id)
+            : typesOf((d) => d.installation_id === a.installation_id)
       )
-    return "device_id" in s ? [typeOf(s.device_id)] : []
+    return "device_id" in s ? typesOf((d) => d.id === s.device_id) : []
   }
   return new Set(
-    [...rule.actions, ...(rule.else ?? []), ...(rule.over ?? [])]
-      .flatMap(ofStep)
-      .filter((x) => x !== undefined)
+    [...rule.actions, ...(rule.else ?? []), ...(rule.over ?? [])].flatMap(
+      ofStep
+    )
   )
 }
 
