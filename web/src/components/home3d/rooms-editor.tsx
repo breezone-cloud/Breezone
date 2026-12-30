@@ -15,6 +15,7 @@ import {
   EyeOff,
   FoldVertical,
   Grid2x2,
+  Minus,
   MousePointer2,
   MoveHorizontal,
   MoveVertical,
@@ -22,6 +23,7 @@ import {
   RotateCcw,
   Scissors,
   SquareDashed,
+  SquareSplitHorizontal,
   Trash2,
   type LucideIcon,
 } from "lucide-react"
@@ -33,16 +35,18 @@ import {
   cutPlace,
   cutRooms,
   facesRange,
+  gapsAlong,
+  heldOpenings,
   inside,
   joinFaces,
   middle,
   moveFaces,
   newId,
   normalize,
-  openingHolds,
   openingMiddle,
   openingSpot,
   round,
+  setGaps,
   slantedWalls,
   splitPoly,
   wallFaces,
@@ -71,7 +75,8 @@ import {
   PanelTitle,
 } from "./parts"
 
-type Tool = "edit" | "room" | "wall" | "cut" | "door" | "window" | "erase"
+type Tool =
+  "edit" | "room" | "wall" | "share" | "cut" | "door" | "window" | "erase"
 
 type Rubbed = [number, number, number, number]
 
@@ -95,6 +100,12 @@ const TOOLS: { id: Tool; label: string; icon: LucideIcon; help: string }[] = [
     label: t("Mur"),
     icon: Plus,
     help: t("Cliquez dans une pièce pour la partager."),
+  },
+  {
+    id: "share",
+    label: t("Diviser"),
+    icon: SquareSplitHorizontal,
+    help: t("Cliquez dans une pièce pour la diviser en deux, sans mur."),
   },
   {
     id: "cut",
@@ -187,6 +198,11 @@ const WALL = "color-mix(in oklab, var(--foreground) 72%, var(--card))"
 const NO_CUTS: Cut[] = []
 
 const EYE = cn(FLOATING, "hover:bg-[oklch(0.25_0.03_262)]")
+
+/** How near one may look, and what a press of a button does. */
+const [NEAREST, NEARER] = [8, 1.5]
+
+type Look = { zoom: number; x: number; y: number }
 
 const cutPoint = (k: Cut): Point => (k.ax ? [k.c, k.at] : [k.at, k.c])
 
@@ -292,6 +308,10 @@ export function RoomsEditor({
   /** The rectangle being rubbed out: where it started, where it is. */
   const [rub, setRub] = useState<[Point, Point] | null>(null)
   const svg = useRef<SVGSVGElement>(null)
+  /** How near the drawing is seen, and the point in the middle. */
+  const [look, setLook] = useState<Look | null>(null)
+  /** Where the drawing was taken hold of, to move it. */
+  const pan = useRef<{ x: number; y: number; from: Look } | null>(null)
 
   const kept = preview?.cuts ?? cuts
   const list = preview?.openings ?? level.openings
@@ -302,6 +322,7 @@ export function RoomsEditor({
     walls.some((w) => w.ax === k.ax && w.c === k.c && w.a === k.at)
   )
   const indoor = rooms.filter((r) => !r.out)
+  const fitted = list.filter((o) => o.kind !== "gap")
 
   // What is drawn, not what is being dragged: the drawing stays still under the pointer.
   const frame = useMemo(() => {
@@ -319,6 +340,40 @@ export function RoomsEditor({
       h: Math.ceil(box.y1 + 1.5) - y,
     }
   }, [level.rooms, under, around])
+
+  const zoom = look?.zoom ?? 1
+  const seen = {
+    w: frame.w / zoom,
+    h: frame.h / zoom,
+    x: look ? look.x - frame.w / zoom / 2 : frame.x,
+    y: look ? look.y - frame.h / zoom / 2 : frame.y,
+  }
+  const lookAt = (to: Look) => {
+    if (to.zoom <= 1.001) return setLook(null)
+    const z = Math.min(NEAREST, to.zoom)
+    const within = (v: number, from: number, size: number) =>
+      Math.max(from + size / z / 2, Math.min(from + size - size / z / 2, v))
+    setLook({
+      zoom: z,
+      x: within(to.x, frame.x, frame.w),
+      y: within(to.y, frame.y, frame.h),
+    })
+  }
+  const centre: Look = {
+    zoom,
+    x: seen.x + seen.w / 2,
+    y: seen.y + seen.h / 2,
+  }
+  /** Nearer or farther, this point staying where it is. */
+  const zoomBy = (k: number, [x, y]: Point = [centre.x, centre.y]) => {
+    const to = Math.max(1, Math.min(NEAREST, zoom * k))
+    const s = zoom / to
+    lookAt({
+      zoom: to,
+      x: x + (centre.x - x) * s,
+      y: y + (centre.y - y) * s,
+    })
+  }
 
   const wall =
     chosen?.kind === "wall"
@@ -372,7 +427,7 @@ export function RoomsEditor({
     onChange(
       {
         rooms: clean,
-        openings: doors.filter((o) => openingHolds(inner, o)),
+        openings: heldOpenings(inner, doors),
       },
       left
     )
@@ -401,6 +456,22 @@ export function RoomsEditor({
       : one
   }
   const joined = joinedBy()
+  /** Nothing is built along it. */
+  const bare =
+    !!wall && gapsAlong(level.openings, wall).every((part) => part.gap)
+  /** On a terrace there is nothing to take away. */
+  const built = !!wall && wall.rooms.some((r) => !r.out)
+  const setBare = (gone: boolean) => {
+    if (!wall) return
+    // The other face of an imported wall, as far as this one goes.
+    const parts = faces.map((w) => ({
+      ax: w.ax,
+      c: w.c,
+      a: Math.max(w.a, wall.a),
+      b: Math.min(w.b, wall.b),
+    }))
+    onChange({ openings: setGaps(level.openings, parts, gone) })
+  }
 
   const removeChosen = () => {
     if (room) commit(level.rooms.filter((r) => r.id !== room.id))
@@ -413,11 +484,12 @@ export function RoomsEditor({
       const { keep, gone, poly } = joined
       commit(
         level.rooms
-          .filter((r) => r.id !== gone.id)
+          .filter((r) => r.id === keep.id || r.id !== gone.id)
           .map((r) => (r.id === keep.id ? { ...r, poly } : r))
       )
       return setChosen({ kind: "room", id: keep.id })
-    } else return
+    } else if (built && !bare) return setBare(true)
+    else return
     setChosen(null)
   }
 
@@ -490,7 +562,7 @@ export function RoomsEditor({
       }
       return best?.ghost ?? null
     }
-    if (tool === "wall") {
+    if (tool === "wall" || tool === "share") {
       const r = rooms.find((x) => inside(x.poly, p))
       const b = r && boxOf(r.poly)
       if (!r || !b) return null
@@ -526,7 +598,7 @@ export function RoomsEditor({
       const [a, b] = splitPoly(g.room.poly, g.ax, g.c)
       const [big, small] = area(a) >= area(b) ? [a, b] : [b, a]
       const id = newId("r")
-      commit([
+      const to: PlanRoom[] = [
         ...level.rooms.map((r) =>
           r.id === g.room.id ? { ...r, poly: big } : r
         ),
@@ -538,7 +610,20 @@ export function RoomsEditor({
           ...(g.room.out && { out: true }),
           ...(g.room.floor && { floor: g.room.floor }),
         },
-      ])
+      ]
+      const between =
+        tool === "share"
+          ? wallsOf(normalize(to))
+              .flatMap((w) => w.segs)
+              .filter(
+                (s) =>
+                  s.ax === g.ax &&
+                  s.c === g.c &&
+                  s.rooms.some((r) => r.id === id) &&
+                  s.rooms.some((r) => r.id === g.room.id)
+              )
+          : []
+      commit(to, setGaps(level.openings, between, true))
       setChosen({ kind: "room", id })
     } else if (g?.kind === "cut") return cutAt(g.w, g.at)
     else return
@@ -632,12 +717,22 @@ export function RoomsEditor({
         indoor.find((x) => inside(x.poly, p)) ??
         rooms.find((x) => inside(x.poly, p))
       setChosen(r ? { kind: "room", id: r.id } : null)
-      return
+      if (!look) return
+      pan.current = { x: e.clientX, y: e.clientY, from: centre }
     }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   const onMove = (e: ReactPointerEvent) => {
+    if (pan.current) {
+      const { x, y, from } = pan.current
+      const { a } = svg.current!.getScreenCTM()!
+      return lookAt({
+        zoom,
+        x: from.x - (e.clientX - x) / a,
+        y: from.y - (e.clientY - y) / a,
+      })
+    }
     const p = at(e)
     if (rub) return setRub([rub[0], p])
     const d = drag.current
@@ -713,6 +808,10 @@ export function RoomsEditor({
   }
 
   const onUp = () => {
+    if (pan.current) {
+      pan.current = null
+      return
+    }
     if (rub) {
       const box = rubbedFrom(...rub)
       setRub(null)
@@ -749,6 +848,7 @@ export function RoomsEditor({
 
   const onCancel = () => {
     drag.current = null
+    pan.current = null
     setPreview(null)
     setRub(null)
   }
@@ -776,15 +876,50 @@ export function RoomsEditor({
     return () => removeEventListener("keydown", on, true)
   }, [])
 
+  const wheel = useRef<(e: WheelEvent) => void>(() => {})
+  useEffect(() => {
+    wheel.current = (e) => {
+      // Two fingers apart on a trackpad come as this too.
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        if (!drag.current) zoomBy(Math.exp(-e.deltaY / 100), at(e))
+      } else if (look) {
+        e.preventDefault()
+        if (drag.current) return
+        const { a } = svg.current!.getScreenCTM()!
+        const line = e.deltaMode ? 16 : 1
+        lookAt({
+          zoom,
+          x: centre.x + (e.deltaX * line) / a,
+          y: centre.y + (e.deltaY * line) / a,
+        })
+      }
+    }
+  })
+  const board = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = board.current!
+    const on = (e: WheelEvent) => {
+      if (svg.current!.contains(e.target as Node) || e.target === el)
+        wheel.current(e)
+    }
+    // React listens without a way to keep the page still.
+    el.addEventListener("wheel", on, { passive: false })
+    return () => el.removeEventListener("wheel", on)
+  }, [])
+
   const metres = (v: number) => t("{n} m", { n: number(v, 1) })
   const outline = (r: PlanRoom) => r.poly.map((p) => p.join()).join(" ")
 
   return (
     <>
-      <div className="relative h-[70dvh] min-h-0 min-w-0 overflow-hidden rounded-3xl border bg-card lg:h-auto">
+      <div
+        ref={board}
+        className="relative h-[70dvh] min-h-0 min-w-0 overflow-hidden rounded-3xl border bg-card lg:h-auto"
+      >
         <svg
           ref={svg}
-          viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
+          viewBox={`${seen.x} ${seen.y} ${seen.w} ${seen.h}`}
           role="img"
           aria-label={t("Plan de {name}", { name: level.name })}
           className={cn(
@@ -873,8 +1008,20 @@ export function RoomsEditor({
           {/* A wall may go on along a terrace, where nothing is built. */}
           {walls
             .flatMap((w) => w.segs)
+            .flatMap((s) => gapsAlong(list, s).map((p) => ({ ...s, ...p })))
             .map((s) => {
               const out = s.rooms.every((r) => r.out)
+              if (s.gap && !out)
+                return (
+                  <line
+                    key={[s.ax, s.c, s.a].join()}
+                    {...ends(s)}
+                    stroke="var(--foreground)"
+                    strokeOpacity={0.7}
+                    strokeWidth={0.05}
+                    strokeDasharray=".12 .12"
+                  />
+                )
               return (
                 <line
                   key={[s.ax, s.c, s.a].join()}
@@ -897,7 +1044,7 @@ export function RoomsEditor({
             />
           ))}
           {openings &&
-            list.map((o) => (
+            fitted.map((o) => (
               <Opening
                 key={o.id}
                 o={o}
@@ -917,7 +1064,7 @@ export function RoomsEditor({
             ))}
           {tool === "edit" &&
             openings &&
-            list.map((o) => (
+            fitted.map((o) => (
               <rect
                 key={o.id}
                 data-opening={o.id}
@@ -1024,7 +1171,29 @@ export function RoomsEditor({
             )
           )}
         </div>
-        <div className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-2">
+        <div className="absolute right-3 bottom-3 flex flex-wrap items-center justify-end gap-2">
+          <div className={cn(FLOATING, "flex rounded-xl")}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("Dézoomer")}
+              title={t("Dézoomer")}
+              disabled={zoom <= 1}
+              onClick={() => zoomBy(1 / NEARER)}
+            >
+              <Minus />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("Zoomer")}
+              title={t("Zoomer")}
+              disabled={zoom >= NEAREST}
+              onClick={() => zoomBy(NEARER)}
+            >
+              <Plus />
+            </Button>
+          </div>
           {behind && (
             <Button
               size="sm"
@@ -1082,7 +1251,7 @@ export function RoomsEditor({
               </Button>
               <Button
                 variant="outline"
-                disabled={typeof joined !== "object"}
+                disabled={typeof joined !== "object" && (bare || !built)}
                 onClick={removeChosen}
               >
                 <Trash2 /> {t("Supprimer")}
@@ -1099,19 +1268,25 @@ export function RoomsEditor({
                 </p>
               </>
             )}
-            {joined && (
-              <p className="text-xs text-muted-foreground">
-                {joined === "outer"
-                  ? t(
-                      "Un mur extérieur ne se supprime pas : déplacez-le, ou supprimez la pièce."
-                    )
-                  : joined === "apart"
-                    ? t("Ces deux pièces ne peuvent pas être réunies.")
-                    : t("Supprimer ce mur réunit {a} et {b}.", {
-                        a: nameOf(joined.keep),
-                        b: nameOf(joined.gone),
-                      })}
-              </p>
+            {typeof joined === "object" &&
+              joined?.keep.id !== joined?.gone.id && (
+                <p className="text-xs text-muted-foreground">
+                  {t("Supprimer ce mur réunit {a} et {b}.", {
+                    a: nameOf(joined!.keep),
+                    b: nameOf(joined!.gone),
+                  })}
+                </p>
+              )}
+            {built && (
+              <>
+                <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                  {t("Sans mur")}
+                  <Switch checked={bare} onCheckedChange={setBare} />
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  {t("Les pièces gardent leur limite, rien n’est construit.")}
+                </p>
+              </>
             )}
           </>
         )}

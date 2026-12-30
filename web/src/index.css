@@ -167,7 +167,11 @@
     scrollbar-gutter: stable;
     /* Without it, the browser draws a white track in the dark themes. Inherited by every scrolling area. */
     color-scheme: light;
-    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent)
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--muted-foreground) 45%,
+        transparent
+      )
       transparent;
   }
   html.dark {
@@ -229,6 +233,54 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fz-curve {
+    animation: none;
+  }
+}
+/* The logo while something loads. Only transforms and opacities: they go on while the page is busy
+ * reading a 3D model. */
+.fz-load-turn {
+  animation: fz-load-turn 6s linear infinite;
+}
+.fz-load-halo {
+  animation: fz-load-halo 2.4s ease-in-out infinite alternate;
+}
+.fz-load-gust {
+  animation: fz-load-gust 2.4s ease-in-out infinite both;
+}
+@keyframes fz-load-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes fz-load-halo {
+  from {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes fz-load-gust {
+  0% {
+    opacity: 0;
+    transform: translateX(-45%);
+  }
+  30%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(45%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fz-load-turn,
+  .fz-load-halo,
+  .fz-load-gust {
     animation: none;
   }
 }

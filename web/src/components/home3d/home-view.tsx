@@ -6,11 +6,12 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { Eye, EyeOff, Loader2, Navigation } from "lucide-react"
+import { Eye, EyeOff, Navigation } from "lucide-react"
 import type { DeviceView } from "@/lib/api"
 import type { HomePlan } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { BrandLoader } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { useModels } from "./level-models"
 import { liveLooks, type LiveLook } from "./looks"
@@ -223,10 +224,7 @@ export function HomeView({
         className="absolute inset-0 mask-y-from-[calc(100%-3rem)] mask-x-from-[calc(100%-3rem)]"
       />
       {!ready && !failed && (
-        <Loader2
-          className="absolute top-1/2 left-1/2 size-6 -translate-1/2 animate-spin text-muted-foreground"
-          aria-label={t("Chargement")}
-        />
+        <BrandLoader label={t("Chargement")} className="absolute inset-0" />
       )}
       {failed && (
         <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm">

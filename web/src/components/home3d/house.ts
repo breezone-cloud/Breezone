@@ -76,7 +76,11 @@ const FLOOR: Record<string, string> = {
 const holds = (l: PlanLevel, o: PlanLevel["openings"][number]) =>
   l.openings.some(
     (x) =>
-      x.axis === o.axis && x.at === o.at && x.from === o.from && x.w === o.w
+      x.kind === o.kind &&
+      x.axis === o.axis &&
+      x.at === o.at &&
+      x.from === o.from &&
+      x.w === o.w
   )
 
 /** A wall the lamps of a room shine on, from a height to another; `off`: in the room. */

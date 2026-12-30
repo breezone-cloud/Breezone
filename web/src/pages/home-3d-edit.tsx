@@ -50,7 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrandLoader } from "@/components/brand"
 import { WORK } from "./home-3d"
 
 const TABS: { id: EditTab; path: string; label: string }[] = [
@@ -76,7 +76,7 @@ export function Home3dEditPage() {
             {errorText(view.error)}
           </p>
         ) : (
-          <Skeleton className="h-96 w-full rounded-3xl" />
+          <BrandLoader label={t("Chargement")} className="h-[60dvh]" />
         )}
       </>
     )

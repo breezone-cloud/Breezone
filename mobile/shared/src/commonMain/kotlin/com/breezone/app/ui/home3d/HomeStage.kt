@@ -412,10 +412,11 @@ private fun FilamentSceneScope.Device(d: StagedDevice, parts: List<ScenePart>, m
         }
         if (d.live.blows) {
             val wind = rememberMaterialInstance(matters.air, d.live.tone) { d.live.tone.linear().let { setParameter("color", it[0], it[1], it[2]) } }
+            val dots = if (d.live.look == "ac") AIR else VENT_AIR
             for (way in d.live.draughts) Group(rotation = Rotation.axisAngle(Direction.Up, way.around)) {
-                if (!way.falls) Glow(wind, AIR)
+                if (!way.falls) Glow(wind, dots)
                 else Group(scale = Scale(1f, 1f, way.flat)) {
-                    Group(rotation = Rotation.axisAngle(Direction(1f, 0f, 0f), 90f)) { Glow(wind, AIR) }
+                    Group(rotation = Rotation.axisAngle(Direction(1f, 0f, 0f), 90f)) { Glow(wind, dots) }
                 }
             }
         }

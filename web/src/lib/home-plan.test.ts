@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
   freeSpot,
+  gapsAlong,
+  heldOpenings,
+  moveFaces,
+  setGaps,
   againstWall,
   altitudes,
   area,
@@ -198,6 +202,53 @@ describe("the openings", () => {
     expect(openingHolds(moveWall(rooms, w, 7), o)).toBe(true)
     expect(openingHolds(rooms, o)).toBe(false)
     expect(openingHolds(rooms, door({ from: 4.5 }))).toBe(false)
+  })
+})
+
+describe("a wall that is not built", () => {
+  const part = (ax: 0 | 1, c: number, a: number, b: number) => ({ ax, c, a, b })
+  const spans = (l: PlanOpening[]) =>
+    l.filter((o) => o.kind === "gap").map((o) => [o.at, o.from, o.w])
+
+  it("takes its doors with it, and comes back in part", () => {
+    const gone = setGaps([door()], [part(1, 6, 0, 5)], true)
+    expect(gone.map((o) => o.kind)).toEqual(["gap"])
+    const back = setGaps(gone, [part(1, 6, 1, 3)], false)
+    expect(spans(back)).toEqual([
+      [6, 0, 1],
+      [6, 3, 2],
+    ])
+    expect(gapsAlong(back, part(1, 6, 0, 5)).map((p) => p.gap)).toEqual([
+      true,
+      false,
+      true,
+    ])
+  })
+
+  it("is left out of what is built, between rooms and outside", () => {
+    const rooms = flat()
+    const on = (openings: PlanOpening[]) =>
+      wallRuns(rooms, openings).map((r) => [...r.a, ...r.b].join())
+    expect(on([])).toContain("6,0,6,5")
+    expect(on(setGaps([], [part(1, 6, 0, 5)], true))).not.toContain("6,0,6,5")
+    const outer = on(setGaps([], [part(1, 0, 0, 3)], true))
+    expect(outer).toContain("0,3,0,8")
+    expect(outer).not.toContain("0,0,0,8")
+  })
+
+  it("follows its wall and those it ends on", () => {
+    const rooms = flat()
+    const openings = setGaps([], [part(1, 6, 0, 5)], true)
+    const from = { rooms, openings, cuts: [] }
+    expect(spans(moveFaces(from, [wall(rooms, 1, 6)], 1).openings)).toEqual([
+      [7, 0, 5],
+    ])
+    const longer = moveFaces(from, [wall(rooms, 0, 5)], 1)
+    expect(spans(longer.openings)).toEqual([[6, 0, 6]])
+    // Only the part that still has a wall is kept.
+    expect(
+      spans(heldOpenings(rooms, setGaps([], [part(1, 6, 0, 9)], true)))
+    ).toEqual([[6, 0, 5]])
   })
 })
 

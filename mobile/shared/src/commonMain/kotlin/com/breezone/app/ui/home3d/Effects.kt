@@ -11,13 +11,18 @@ internal class Dots(val positions: FloatArray, val normals: FloatArray, val uvs:
 private const val PUFFS = 110
 
 /** What the air of an indoor unit is drawn from: see `air.mat` for what a point holds. */
-internal val AIR: Dots by lazy {
+internal val AIR: Dots by lazy { airOver(0.85f) }
+
+/** That of a vent, which is narrower. */
+internal val VENT_AIR: Dots by lazy { airOver(0.4f) }
+
+private fun airOver(width: Float): Dots {
     val rnd = Random(11)
     val positions = FloatArray(PUFFS * 12 + 6)
     val uvs = FloatArray(PUFFS * 8 + 4)
     val indices = IntArray(PUFFS * 6 + 3)
     for (i in 0 until PUFFS) {
-        val seed = floatArrayOf((rnd.nextFloat() - 0.5f) * 0.85f, rnd.nextFloat(), 0f)
+        val seed = floatArrayOf((rnd.nextFloat() - 0.5f) * width, rnd.nextFloat(), 0f)
         for (corner in 0..3) {
             seed.copyInto(positions, (4 * i + corner) * 3)
             uvs[(4 * i + corner) * 2] = (corner % 2).toFloat()
@@ -29,7 +34,7 @@ internal val AIR: Dots by lazy {
     floatArrayOf(-0.75f, -1.8f, 0f, 0.75f, 1f, 1.95f).copyInto(positions, PUFFS * 12)
     val end = PUFFS * 4
     intArrayOf(end, end + 1, end + 1).copyInto(indices, PUFFS * 6)
-    Dots(positions, upward(PUFFS * 4 + 2), uvs, indices)
+    return Dots(positions, upward(PUFFS * 4 + 2), uvs, indices)
 }
 
 private val CORNERS = intArrayOf(0, 2, 1, 1, 2, 3)

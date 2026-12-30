@@ -1,11 +1,12 @@
 import { useRef, useState } from "react"
 import { useNavigate } from "react-router"
-import { Loader2, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { errorText } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { groupsOf } from "@/lib/model-import"
 import type { ImagePlace } from "@/lib/plan-image"
 import { cn } from "@/lib/utils"
+import { BrandLoader } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -85,13 +86,13 @@ export function DropFile({
       }}
     >
       {reading ? (
-        <Loader2 className="size-7 animate-spin" aria-hidden />
+        <BrandLoader label={t("Lecture du fichier…")} className="py-2" />
       ) : (
-        <Upload className="size-7" aria-hidden />
+        <>
+          <Upload className="size-7" aria-hidden />
+          <b className="text-sm font-semibold">{titleOf(imageOnly)}</b>
+        </>
       )}
-      <b className="text-sm font-semibold">
-        {reading ? t("Lecture du fichier…") : titleOf(imageOnly)}
-      </b>
       {!imageOnly && <p className="text-xs text-muted-foreground">{FORMATS}</p>}
       <p className="text-xs text-muted-foreground">{IMAGE_FORMATS}</p>
       <Button

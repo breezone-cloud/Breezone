@@ -49,7 +49,7 @@ import {
 import { PROPOSAL_KEY, useProposal } from "@/components/home3d/use-proposal"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrandLoader } from "@/components/brand"
 import { Switch } from "@/components/ui/switch"
 import { WORK } from "./home-3d"
 
@@ -70,7 +70,7 @@ export function Home3dProposalPage() {
             {errorText(proposal.error)}
           </p>
         ) : (
-          <Skeleton className="h-96 w-full rounded-3xl" />
+          <BrandLoader label={t("Chargement")} className="h-[60dvh]" />
         )}
       </>
     )

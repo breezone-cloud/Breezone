@@ -1106,7 +1106,7 @@ degrés dans le sens horaire.
       "id": "l1", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2, // hauteur, épaisseur du sol
       "rooms": [{"id": "r1", "name": "Salon", "room_id": 3, "poly": [[0, 0], [5, 0], [5, 4], [0, 4]],
                  "cover": "roof", "floor": "wood", "out": false}], // cover : roof | terrace | open ; out : sans murs
-      "openings": [{"id": "o1", "kind": "door", "axis": "x", "at": 4, "from": 2, "w": 0.9}], // door | window | gate
+      "openings": [{"id": "o1", "kind": "door", "axis": "x", "at": 4, "from": 2, "w": 0.9}], // door | window | gate | gap
       "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 1, "rot": 0, "scale": [1, 1, 1]}]
     }]
   }],
@@ -1119,6 +1119,8 @@ degrés dans le sens horaire.
   fond vers l'avant, à `at` de la gauche. Une porte s'ouvre vers les petites valeurs, sauf avec `flip`.
   Facultatifs, mesurés dans un modèle 3D : `sill` et `top`, ses hauteurs depuis le sol, et `off`, son écart avec la
   ligne du mur sur l'autre axe.
+- Une ouverture `gap` est une partie de mur qui n'est pas construite, du sol au plafond : les pièces gardent leur
+  limite, sans mur (une cuisine ouverte sur un salon).
 - Un appareil ou une pièce supprimés de Breezone quittent aussi le plan (la pièce y reste, sans lien).
 - Un étage peut avoir un `model` : l'`id` d'un modèle envoyé, montré à la place des murs dessinés. Le fichier est en
   mètres, Y vers le haut, le sol de l'étage à 0, avec quatre groupes : `shell` (murs et sols), `furniture`, `roof` et

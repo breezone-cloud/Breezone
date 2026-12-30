@@ -36,7 +36,8 @@ export type PlanRoom = {
 
 export type PlanOpening = {
   id: string
-  kind: "door" | "window" | "gate"
+  /** "gap": no wall at all there, from the floor to the ceiling. */
+  kind: "door" | "window" | "gate" | "gap"
   /** "x": its wall goes from left to right, "y": from back to front. */
   axis: "x" | "y"
   /** Where its wall is, on the other axis. */
@@ -513,7 +514,7 @@ const onWall = (w: Segment, p: Point, q: Point) =>
   Math.max(p[w.ax], q[w.ax]) <= w.b
 
 /** How far a wall may go: 40 cm at least are left before the one across the room. */
-export function wallRange(w: Wall): [number, number] {
+export function wallRange(w: Wall, together: Wall[] = []): [number, number] {
   let lo = w.c - 3
   let hi = w.c + 3
   for (const r of w.rooms) {
@@ -523,6 +524,8 @@ export function wallRange(w: Wall): [number, number] {
       const a = Math.min(p[w.ax], q[w.ax])
       const b = Math.max(p[w.ax], q[w.ax])
       const c = p[1 - w.ax]
+      // The other face of the same wall goes with it.
+      if (together.some((x) => x !== w && onWall(x, p, q))) continue
       const across = mine.some(
         ([s, t]) =>
           Math.min(b, Math.max(s[w.ax], t[w.ax])) -
@@ -567,6 +570,12 @@ const THICKEST = 0.6
 const overlap = (v: Segment, w: Segment) =>
   [Math.max(v.a, w.a), Math.min(v.b, w.b)] as const
 
+/** Half of what is left between the two faces, drawn as one line, of a wall that stops in a room: on the
+ * very same line, its outline would close and the wall be lost. */
+const THIN = 0.01
+/** Faces this near are those of one line. */
+export const ONE_LINE = 2 * THIN + 0.005
+
 /** Both are the faces of a wall: nothing but the wall between them. */
 function faceToFace(rooms: PlanRoom[], v: Wall, w: Wall) {
   const [a, b] = overlap(v, w)
@@ -594,7 +603,7 @@ export function wallFaces(rooms: PlanRoom[], walls: Wall[], w: Wall): Wall[] {
 
 /** How far all these faces may go together, from where they are. */
 export function facesRange(faces: Wall[]): [number, number] {
-  const ranges = faces.map((w) => wallRange(w).map((v) => v - w.c))
+  const ranges = faces.map((w) => wallRange(w, faces).map((v) => v - w.c))
   return [
     Math.max(...ranges.map((r) => r[0])),
     Math.min(...ranges.map((r) => r[1])),
@@ -612,7 +621,7 @@ export function moveFaces(
   for (const w of [...faces].sort((v, x) => (x.c - v.c) * by)) {
     const c = round(w.c + by)
     rooms = moveWall(rooms, w, c)
-    openings = moveOpenings(openings, w, c)
+    openings = stretchGaps(moveOpenings(openings, w, c), w, c)
     // The cuts at its ends became corners; those of the walls it crosses follow it.
     cuts = cuts
       .filter(
@@ -627,6 +636,21 @@ export function moveFaces(
   return { rooms, openings, cuts }
 }
 
+/** A room is on both sides of the wall these faces make. */
+const inOneRoom = (rooms: PlanRoom[], faces: Wall[]) =>
+  faces.some((v, i) =>
+    faces.slice(i + 1).some(
+      (w) =>
+        faceToFace(rooms, v, w) &&
+        v.segs.some((s) =>
+          w.segs.some((t) => {
+            const [a, b] = overlap(s, t)
+            return b - a > 0.001 && s.rooms.some((r) => t.rooms.includes(r))
+          })
+        )
+    )
+  )
+
 /** These faces on one line, halfway: a wall their rooms share. `null` for a wall that has only one. */
 export function joinFaces(
   from: { rooms: PlanRoom[]; openings: PlanOpening[]; cuts: Cut[] },
@@ -635,49 +659,62 @@ export function joinFaces(
   const at = faces.map((w) => w.c)
   const [lo, hi] = [Math.min(...at), Math.max(...at)]
   if (lo === hi) return null
+  const axis = faces[0].ax ? "y" : "x"
   const c = round((lo + hi) / 2)
+  const thin = inOneRoom(from.rooms, faces) ? THIN : 0
+  if (thin && hi - lo < ONE_LINE) return null
+  const line = (w: Wall) => round(w.c < (lo + hi) / 2 ? c - thin : c + thin)
+  const on = (o: PlanOpening) =>
+    o.axis === axis && Math.abs(o.at - c) < thin + 0.001
   let to = from
   for (const w of faces) {
     const kept = new Set(to.openings)
-    to = moveFaces(to, [w], round(c - w.c))
+    to = moveFaces(to, [w], round(line(w) - w.c))
     to.openings = to.openings.map((o) =>
       // Measured in the wall it leaves.
       kept.has(o) ? o : { ...o, off: undefined }
     )
   }
   // A door that each face had of its own is one now.
-  const axis = faces[0].ax ? "y" : "x"
   const openings = to.openings.filter(
     (o, i, all) =>
-      o.axis !== axis ||
-      o.at !== c ||
+      !on(o) ||
       !all
         .slice(0, i)
-        .some(
-          (x) =>
-            x.axis === axis &&
-            x.at === c &&
-            x.from < o.from + o.w &&
-            o.from < x.from + x.w
-        )
+        .some((x) => on(x) && x.from < o.from + o.w && o.from < x.from + x.w)
   )
-  return { ...to, openings, c }
+  return { ...to, openings, c: round(c - thin) }
 }
 
-/** The two rooms on both sides of a wall with two faces as one, over the wall too. */
+/** The two rooms on both sides of a wall with two faces as one, over the wall too; twice the same for
+ * a wall that stops in a room. */
 export function withoutFaces(
   rooms: PlanRoom[],
   w: Wall,
-  faces: Wall[],
+  walls: Wall[],
   at: number
 ): { keep: PlanRoom; gone: PlanRoom; poly: Point[] } | "outer" | "apart" {
+  // The end of a wall that stops in a room: the wall itself.
+  const sides = walls.filter(
+    (x) =>
+      x.ax !== w.ax &&
+      (x.c === w.a || x.c === w.b) &&
+      (x.a === w.c || x.b === w.c)
+  )
+  const [side] = w.b - w.a <= THICKEST ? sides : []
+  if (side && sides.some((x) => faceToFace(rooms, side, x)))
+    return withoutFaces(
+      rooms,
+      side,
+      walls.filter((x) => x !== w),
+      side.a === w.c ? side.a + 0.02 : side.b - 0.02
+    )
   const over = (x: Wall) => x.a <= at && x.b >= at
   const own = (x: Wall) =>
     x.segs.find((s) => s.a <= at && s.b >= at)?.rooms.find((r) => !r.out)
-  const other = faces.find((x) => over(x) && faceToFace(rooms, w, x))
+  const other = walls.find((x) => over(x) && faceToFace(rooms, w, x))
   const [r, s] = [own(w), other && own(other)]
   if (!other || !r || !s) return "outer"
-  if (r.id === s.id) return "apart"
   const [a, b] = overlap(w, other)
   const gap: PlanRoom = {
     id: "gap",
@@ -686,6 +723,11 @@ export function withoutFaces(
     poly: w.ax
       ? rectangle(Math.min(w.c, other.c), a, Math.max(w.c, other.c), b)
       : rectangle(a, Math.min(w.c, other.c), b, Math.max(w.c, other.c)),
+  }
+  if (r.id === s.id) {
+    const [around, wall] = normalize([r, gap])
+    const poly = unite(around.poly, wall.poly)
+    return poly ? { keep: r, gone: r, poly } : "apart"
   }
   const three = normalize([r, s, gap])
   const half = unite(three[0].poly, three[2].poly)
@@ -813,6 +855,7 @@ export const openingMiddle = (
 
 /** From which height to which one it goes. */
 export const openingHeights = (o: PlanOpening): [number, number] => {
+  if (o.kind === "gap") return [0, 100]
   const window = o.kind === "window"
   return [
     window ? (o.sill ?? (o.full ? 0 : 0.9)) : 0,
@@ -882,16 +925,126 @@ export function openingSpot(
   return best?.o ?? null
 }
 
+type Span = Pick<Segment, "ax" | "c" | "a" | "b">
+
+const gapOn = ({ ax, c }: Span, a: number, b: number): PlanOpening => ({
+  id: newId("o"),
+  kind: "gap",
+  axis: ax ? "y" : "x",
+  at: c,
+  from: round(a),
+  w: round(b - a),
+})
+
+/** What is left of a gap beside a part of its wall. */
+const gapBeside = (o: PlanOpening, w: Span): PlanOpening[] =>
+  [
+    [o.from, Math.min(o.from + o.w, w.a)],
+    [Math.max(o.from, w.b), o.from + o.w],
+  ].flatMap(([a, b]) =>
+    b - a < 0.1 ? [] : [gapOn({ ...w, ax: axisOf(o), c: o.at }, a, b)]
+  )
+
+const meets = (o: PlanOpening, w: Span) =>
+  axisOf(o) === w.ax &&
+  o.at === w.c &&
+  o.from < w.b - 0.001 &&
+  o.from + o.w > w.a + 0.001
+
+/** The openings once these parts of walls are not built, or are again. */
+export function setGaps(
+  openings: PlanOpening[],
+  parts: Span[],
+  gone: boolean
+): PlanOpening[] {
+  let all = openings
+  for (const w of parts) {
+    all = all.flatMap((o) =>
+      !meets(o, w)
+        ? [o]
+        : o.kind === "gap"
+          ? gapBeside(o, w)
+          : // A door goes with its wall.
+            gone
+            ? []
+            : [o]
+    )
+    if (gone && w.b - w.a >= 0.1) all = [...all, gapOn(w, w.a, w.b)]
+  }
+  return all
+}
+
+/** The parts of a wall that are built (`false`) or not (`true`), in order. */
+export function gapsAlong(
+  openings: PlanOpening[],
+  w: Span
+): { a: number; b: number; gap: boolean }[] {
+  const parts: { a: number; b: number; gap: boolean }[] = []
+  let at = w.a
+  for (const o of openings
+    .filter((o) => o.kind === "gap" && meets(o, w))
+    .sort((p, q) => p.from - q.from)) {
+    const [a, b] = [Math.max(at, o.from), Math.min(w.b, o.from + o.w)]
+    if (b - a < 0.001) continue
+    if (a - at > 0.001) parts.push({ a: at, b: a, gap: false })
+    parts.push({ a, b, gap: true })
+    at = b
+  }
+  if (w.b - at > 0.001) parts.push({ a: at, b: w.b, gap: false })
+  return parts
+}
+
+/** The openings that still have a wall; a gap keeps the part that has one. */
+export function heldOpenings(
+  rooms: PlanRoom[],
+  openings: PlanOpening[]
+): PlanOpening[] {
+  const walls = wallsOf(rooms)
+  return openings.flatMap((o) => {
+    if (openingHolds(rooms, o)) return [o]
+    if (o.kind !== "gap") return []
+    return walls
+      .filter((w) => meets(o, w))
+      .map((w) => [Math.max(w.a, o.from), Math.min(w.b, o.from + o.w)] as const)
+      .filter(([a, b]) => b - a >= 0.1)
+      .map(([a, b]) => gapOn({ ax: axisOf(o), c: o.at, a, b }, a, b))
+  })
+}
+
+/** The gaps that end on a wall moved to `c` go on ending there. */
+export const stretchGaps = (openings: PlanOpening[], w: Span, c: number) =>
+  openings.flatMap((o) => {
+    if (
+      o.kind !== "gap" ||
+      axisOf(o) === w.ax ||
+      o.at < w.a - 0.001 ||
+      o.at > w.b + 0.001
+    )
+      return [o]
+    const ends = [o.from, o.from + o.w]
+    const [a, b] = ends.map((v) => (Math.abs(v - w.c) < 0.005 ? c : v))
+    if (a === ends[0] && b === ends[1]) return [o]
+    return b - a < 0.1 ? [] : [{ ...o, from: round(a), w: round(b - a) }]
+  })
+
 /** The openings that follow a wall moved to `c`. */
 export const moveOpenings = (openings: PlanOpening[], w: Wall, c: number) =>
-  openings.map((o) =>
-    axisOf(o) === w.ax &&
-    o.at === w.c &&
-    o.from + o.w / 2 > w.a &&
-    o.from + o.w / 2 < w.b
-      ? { ...o, at: c }
-      : o
-  )
+  openings
+    .flatMap((o) => {
+      if (o.kind !== "gap" || !meets(o, w)) return [o]
+      if (o.from >= w.a - 0.001 && o.from + o.w <= w.b + 0.001) return [o]
+      // Longer than the part that moves.
+      const [a, b] = [Math.max(o.from, w.a), Math.min(o.from + o.w, w.b)]
+      return [...gapBeside(o, w), ...(b - a < 0.1 ? [] : [gapOn(w, a, b)])]
+    })
+    .map((o) =>
+      axisOf(o) === w.ax &&
+      o.at === w.c &&
+      o.from + o.w / 2 > w.a &&
+      o.from + o.w / 2 < w.b
+        ? { ...o, at: c }
+        : o
+    )
 
 // ---------- What a floor does not cover of the one under it ----------
 
@@ -998,14 +1151,22 @@ export type WallRun = {
   openings: PlanOpening[]
 }
 
-/** The walls of normalized rooms, cut where they go from outside to between rooms. */
+/** The walls of normalized rooms, cut where they go from outside to between rooms and where nothing
+ * is built. */
 export function wallRuns(
   rooms: PlanRoom[],
   openings: PlanOpening[]
 ): WallRun[] {
   const runs: WallRun[] = []
+  const segments = wallsOf(rooms).flatMap((w) => w.segs)
   const outside = (s: Segment): number => {
     if (s.rooms.length > 1) return 0
+    const behind = segments.some((x) => {
+      const [a, b] = overlap(s, x)
+      const gap = Math.abs(x.c - s.c)
+      return x.ax === s.ax && gap > 0 && gap < ONE_LINE && b - a > 0.001
+    })
+    if (behind) return 0
     const m = (s.a + s.b) / 2
     const p: Point = s.ax ? [s.c + 0.01, m] : [m, s.c + 0.01]
     return inside(s.rooms[0].poly, p) ? -1 : 1
@@ -1014,21 +1175,31 @@ export function wallRuns(
     let last: { side: number; a: number; b: number } | null = null
     const flush = () => {
       if (!last) return
-      const { side, a, b } = last
-      runs.push({
-        a: w.ax ? [w.c, a] : [a, w.c],
-        b: w.ax ? [w.c, b] : [b, w.c],
-        ax: w.ax,
-        out: side ? (w.ax ? [side, 0] : [0, side]) : null,
-        openings: openings
-          .filter((o) => {
-            const m = o.from + o.w / 2
-            return axisOf(o) === w.ax && o.at === w.c && m > a && m < b
+      const { side } = last
+      for (const { a, b, gap } of gapsAlong(openings, { ...w, ...last }))
+        if (!gap)
+          runs.push({
+            a: w.ax ? [w.c, a] : [a, w.c],
+            b: w.ax ? [w.c, b] : [b, w.c],
+            ax: w.ax,
+            out: side ? (w.ax ? [side, 0] : [0, side]) : null,
+            openings: openings
+              .filter((o) => {
+                const m = o.from + o.w / 2
+                return (
+                  o.kind !== "gap" &&
+                  axisOf(o) === w.ax &&
+                  o.at === w.c &&
+                  m > a &&
+                  m < b
+                )
+              })
+              .sort((p, q) => p.from - q.from),
           })
-          .sort((p, q) => p.from - q.from),
-      })
     }
     for (const s of w.segs) {
+      // The end of a wall drawn as one line.
+      if (s.b - s.a < ONE_LINE) continue
       const side = outside(s)
       if (last && last.side === side) last.b = s.b
       else {
@@ -1118,6 +1289,7 @@ export function nearestInside(
 export function nearestOpening(level: PlanLevel, p: Point, far = 1.5) {
   let best: { o: PlanOpening; d: number } | null = null
   for (const o of level.openings) {
+    if (o.kind === "gap") continue
     const m = openingMiddle(o)
     const d = Math.hypot(m[0] - p[0], m[1] - p[1])
     if (d < far && (!best || d < best.d)) best = { o, d }

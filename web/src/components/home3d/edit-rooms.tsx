@@ -5,9 +5,9 @@ import { toast } from "sonner"
 import { api } from "@/lib/api"
 import { errorText } from "@/lib/format"
 import {
+  heldOpenings,
   indoor,
   normalize,
-  openingHolds,
   withLevel,
   type FloorKind,
   type PlanRoom,
@@ -73,7 +73,7 @@ export function EditRooms() {
         if (!("out" in c)) return { ...l, rooms }
         // Without walls: its doors and windows go with them.
         const walled = normalize(indoor({ ...l, rooms }))
-        const openings = l.openings.filter((o) => openingHolds(walled, o))
+        const openings = heldOpenings(walled, l.openings)
         const built = l.built && builtAfter(l, { rooms, openings })
         return { ...l, rooms, openings, built }
       })

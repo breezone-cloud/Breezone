@@ -82,7 +82,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrandLoader } from "@/components/brand"
 import { Switch } from "@/components/ui/switch"
 import { WORK } from "./home-3d"
 
@@ -102,7 +102,10 @@ export function Home3dImportPage() {
   const [model] = useState(openedModel)
   if (!model || (view.data && (!view.data.can_edit || view.data.unreadable)))
     return <Navigate to="/maison-3d" replace />
-  if (!draft) return <Skeleton className="h-96 w-full rounded-3xl" />
+  if (!draft)
+    return (
+      <BrandLoader label={t("Préparation du modèle…")} className="h-[60dvh]" />
+    )
   return <Sorting model={model} draft={draft} />
 }
 

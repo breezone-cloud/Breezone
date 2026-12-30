@@ -60,7 +60,7 @@ data class PlanLevel(
     }
 
     fun openingNear(x: Double, y: Double): PlanOpening? =
-        openings.map { it to hypot(it.x - x, it.y - y) }.filter { it.second < 1.5 }.minByOrNull { it.second }?.first
+        openings.filter { it.kind != "gap" }.map { it to hypot(it.x - x, it.y - y) }.filter { it.second < 1.5 }.minByOrNull { it.second }?.first
 }
 
 private val AROUND = listOf(0.0 to 0.25, 0.0 to -0.25, 0.25 to 0.0, -0.25 to 0.0)

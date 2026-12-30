@@ -585,7 +585,8 @@ const wider = ({ min, max }: Span, by: number) =>
 
 /** Where the windows and the doors are: those of the plan, and where the file has glass. */
 function holesOf(high: Part[], openings: PlanOpening[]): Hole[] {
-  const onPlan = openings.map((o): Hole => {
+  const real = openings.filter((o) => o.kind !== "gap")
+  const onPlan = real.map((o): Hole => {
     const [lo, hi] = [o.at - THICK, o.at + THICK]
     const [x0, x1, z0, z1] =
       o.axis === "x"

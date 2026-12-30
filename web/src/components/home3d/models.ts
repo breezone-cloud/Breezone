@@ -61,16 +61,16 @@ function grille(
 ) {
   const bar = (w: number, h: number, x: number, at: number, color = CASE) =>
     up === "y"
-      ? p.box(m.o, [w, h, 0.03], [x, at - h / 2, 0], color)
-      : p.box(m.o, [w, 0.03, h], [x, -0.03, at], color)
+      ? p.box(m.o, [w, h, 0.02], [x, at - h / 2, 0], color)
+      : p.box(m.o, [w, 0.02, h], [x, -0.02, at], color)
   for (const i of SIDES) {
-    bar(w, 0.035, 0, i * (h / 2 - 0.0175))
-    bar(0.035, h - 0.07, i * (w / 2 - 0.0175), 0)
+    bar(w, 0.02, 0, i * (h / 2 - 0.01))
+    bar(0.02, h - 0.04, i * (w / 2 - 0.01), 0)
   }
-  const free = h - 0.07
+  const free = h - 0.04
   for (let i = 0; i < blades; i++)
-    bar(w - 0.07, 0.018, 0, ((i + 0.5) / blades - 0.5) * free, "#aab2c8")
-  m.led = bar(w - 0.07, 0.022, 0, 0, "#88ccff")
+    bar(w - 0.04, 0.01, 0, ((i + 0.5) / blades - 0.5) * free, "#aab2c8")
+  m.led = bar(w - 0.04, 0.012, 0, 0, "#88ccff")
 }
 
 /** `falls`: from the ceiling, how far each dot goes aside. */
@@ -81,9 +81,10 @@ function blow(
   falls?: (i: number) => number
 ) {
   const n = 110
+  const wide = m.look === "ac" ? 0.85 : 0.4
   const rnd = random(11)
   const seeds = Array.from({ length: n }, () => [
-    (rnd() - 0.5) * 0.85,
+    (rnd() - 0.5) * wide,
     rnd(),
     0.8 + rnd() * 0.4,
   ])
@@ -180,11 +181,11 @@ export function buildDevice(
       air()
       break
     case "ac_vent":
-      grille(p, m, [0.8, 0.22], "y", 4)
+      grille(p, m, [0.4, 0.11], "y", 4)
       air()
       break
     case "ac_ceiling":
-      grille(p, m, [0.6, 0.6], "z", 8)
+      grille(p, m, [0.3, 0.3], "z", 8)
       air()
       break
     case "radiator":

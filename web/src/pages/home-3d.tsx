@@ -62,7 +62,7 @@ import { OverviewContext } from "@/components/overview/context"
 import { look } from "@/components/overview/device-look"
 import { useHomeData } from "@/components/overview/home-data"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrandLoader } from "@/components/brand"
 
 /** The height left under the title of the page. */
 export const WORK =
@@ -80,7 +80,7 @@ export function Home3dPage() {
     <>
       <PageHeader title={t("Maison 3D")} />
       {plan.isPending ? (
-        <Skeleton className="h-96 w-full rounded-3xl" />
+        <BrandLoader label={t("Chargement")} className="h-[60dvh]" />
       ) : (
         <div className="grid justify-items-center gap-4 rounded-3xl border border-dashed px-6 py-16 text-center">
           <Box className="size-10 text-muted-foreground" aria-hidden />

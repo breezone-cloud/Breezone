@@ -7,6 +7,7 @@ import {
   normalize,
   rectangle,
   wallFaces,
+  wallRuns,
   wallsOf,
   withoutFaces,
   type PlanLevel,
@@ -231,6 +232,97 @@ describe("a wall of an imported floor", () => {
     expect(crossed([...r.shell, ...r.walls], 2, 1.2)).toEqual([
       0, 0.2, 3.9, 4.1, 7.8, 8,
     ])
+  })
+
+  it("is not built any more, inside or outside, up to the ceiling", () => {
+    const gap = (at: number): PlanOpening => ({
+      id: `g${at}`,
+      kind: "gap",
+      axis: "y",
+      at,
+      from: 0.2,
+      w: 3.6,
+    })
+    const inner = changed({ openings: [gap(3.9)] })
+    for (const z of [0.1, 1.2, 2.4])
+      expect(crossed(all(inner), 2, z)).toEqual([0, 0.2, 7.8, 8])
+    expect(reshaped(shell, inner)!.plugs).toEqual([])
+    const outer = changed({ openings: [gap(7.8)] })
+    expect(crossed(all(outer), 2, 1.2)).toEqual([0, 0.2, 3.9, 4.1])
+  })
+
+  it("that stops in its room goes, picked by its side or by its end", () => {
+    const list = normalize([
+      {
+        id: "a",
+        name: "a",
+        cover: "roof",
+        poly: [
+          [0, 0],
+          [3.9, 0],
+          [3.9, 2],
+          [4.1, 2],
+          [4.1, 0],
+          [8, 0],
+          [8, 4],
+          [0, 4],
+        ],
+      },
+    ])
+    const walls = wallsOf(list)
+    for (const [ax, c, at] of [
+      [1, 3.9, 1],
+      [0, 2, 4],
+    ]) {
+      const w = walls.find((x) => x.ax === ax && x.c === c)!
+      const one = withoutFaces(list, w, walls, at)
+      if (typeof one === "string") throw new Error(one)
+      expect(area(one.poly)).toBeCloseTo(32)
+    }
+  })
+
+  it("that stops in its room stays there as one line, and still moves", () => {
+    const own: PlanRoom = {
+      ...rooms[0],
+      poly: [
+        [0.2, 0.2],
+        [3.9, 0.2],
+        [3.9, 2],
+        [4.1, 2],
+        [4.1, 0.2],
+        [7.8, 0.2],
+        [7.8, 3.8],
+        [0.2, 3.8],
+      ],
+    }
+    const before = level({ rooms: [own] })
+    const list = normalize([own])
+    const facesAt = (all: PlanRoom[], c: number) => {
+      const walls = wallsOf(all)
+      const w = walls.find((x) => x.ax === 1 && x.c === c)!
+      return { walls, w, faces: wallFaces(all, walls, w) }
+    }
+    const from = { rooms: list, openings: [], cuts: [] }
+    const to = joinFaces(from, facesAt(list, 3.9).faces)!
+    expect(to.c).toBe(3.99)
+    const next = { ...before, rooms: to.rooms }
+    const l = { ...next, built: builtAfter(before, next) }
+    expect(crossed(all(l), 1, 1.2)).toEqual([0, 0.2, 3.95, 4.05, 7.8, 8])
+
+    const { walls, w, faces } = facesAt(to.rooms, 3.99)
+    expect(faces).toHaveLength(2)
+    expect(joinFaces(to, faces)).toBeNull()
+    expect(facesRange(faces).every((v) => Math.abs(v) >= 2.9)).toBe(true)
+    const moved = moveFaces(to, faces, 1).rooms
+    expect(area(moved[0].poly)).toBeCloseTo(area(to.rooms[0].poly))
+    expect(facesAt(moved, 4.99).faces).toHaveLength(2)
+    // And it may go.
+    const none = withoutFaces(to.rooms, w, walls, 1)
+    if (typeof none === "string") throw new Error(none)
+    expect(area(none.poly)).toBeCloseTo(7.6 * 3.6)
+    // Drawn by its plan alone: an inner wall, not two outer ones.
+    const inner = wallRuns(to.rooms, []).filter((r) => !r.out)
+    expect(inner.map((r) => r.a[0])).toEqual([3.99, 4.01])
   })
 
   it("is rubbed out where the plan has no room, and comes back", () => {

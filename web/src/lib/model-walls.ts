@@ -5,8 +5,10 @@ import {
   indoor,
   inside,
   middle,
+  ONE_LINE,
   openingHeights,
-  openingHolds,
+  heldOpenings,
+  stretchGaps,
   rectangle,
   round,
   stand,
@@ -74,15 +76,20 @@ export function resized(b: PlanBuilding, w: number, d: number): PlanBuilding {
   const [l] = b.levels
   const [x1, y1] = [round(box.x0 + w), round(box.y0 + d)]
   const rooms = [{ ...l.rooms[0], poly: rectangle(box.x0, box.y0, x1, y1) }]
-  const openings = l.openings
-    .map((o) =>
+  const [wide, deep] = [
+    { ax: 1 as const, c: box.x1, a: box.y0, b: box.y1 },
+    { ax: 0 as const, c: box.y1, a: box.x0, b: box.x1 },
+  ]
+  const openings = heldOpenings(
+    rooms,
+    stretchGaps(stretchGaps(l.openings, wide, x1), deep, y1).map((o) =>
       o.axis === "x" && o.at === box.y1
         ? { ...o, at: y1 }
         : o.axis === "y" && o.at === box.x1
           ? { ...o, at: x1 }
           : o
     )
-    .filter((o) => openingHolds(rooms, o))
+  )
   // The walls of an imported one are drawn again where they go.
   const built = builtAfter(l, { rooms, openings })
   return stand(
@@ -192,7 +199,7 @@ function bandsOf(sides: Side[], outer: (l: Line) => number): Band[] {
       const gap = o ? (o.c - l.c) * l.out : -1
       const faces =
         o &&
-        sides[k].room !== s.room &&
+        (sides[k].room !== s.room || gap < ONE_LINE) &&
         o.ax === l.ax &&
         o.out === -l.out &&
         gap >= 0 &&
@@ -209,7 +216,7 @@ function bandsOf(sides: Side[], outer: (l: Line) => number): Band[] {
       const m = (cuts[k] + b) / 2
       const gaps = facing.filter((f) => f.a < m && f.b > m).map((f) => f.gap)
       const gap = gaps.length ? Math.min(...gaps) : null
-      const shared = gap !== null && gap < 0.02
+      const shared = gap !== null && gap < ONE_LINE
       const t = shared ? HALF : (gap ?? own)
       bands.push({
         ...strip(l, cuts[k], b, t),
@@ -655,6 +662,26 @@ export function reshaped(file: Part[], level: PlanLevel): Reshaped | null {
       )
     })
 
+  const bare = level.openings.filter((o) => o.kind === "gap")
+  /** The corner of two walls that are not built. */
+  const nothing = (x: number, y: number) =>
+    !walls.some((b) => b.ax !== null && within(b, x, y)) &&
+    bare.some(
+      (o) =>
+        o.axis === "x" &&
+        Math.abs(o.at - y) <= THICKEST &&
+        [o.from, o.from + o.w].some(
+          (v) =>
+            Math.abs(v - x) <= THICKEST &&
+            bare.some(
+              (k) =>
+                k.axis === "y" &&
+                Math.abs(k.at - v) < 0.005 &&
+                [k.from, k.from + k.w].some((u) => Math.abs(u - o.at) < 0.005)
+            )
+        )
+    )
+
   const cut = new Cells(xs, ys)
   const drawn = new Cells(xs, ys)
   const floor = new Cells(xs, ys)
@@ -685,8 +712,13 @@ export function reshaped(file: Part[], level: PlanLevel): Reshaped | null {
         kept.some((k) => within(k, x, y)) &&
         openingAt(added, x, y, NEAR) < 0 &&
         openingAt(gone, x, y, NEAR) < 0
-      if (still) continue
+      const none = bare.length > 0 && nothing(x, y)
+      if (still && !none) continue
       cut.set(i, j, "over")
+      if (none) {
+        floor.set(i, j, "floor")
+        continue
+      }
       const n = openingAt(level.openings, x, y)
       drawn.set(i, j, `${n}`)
       floor.set(i, j, "floor")
@@ -701,6 +733,7 @@ export function reshaped(file: Part[], level: PlanLevel): Reshaped | null {
       boxes.push({ ...box, z0: 0, z1: high })
       continue
     }
+    if (level.openings[n].kind === "gap") continue
     const [sill, top] = openingHeights(level.openings[n])
     if (sill > 0.01) boxes.push({ ...box, z0: 0, z1: sill })
     if (high - top > 0.01) boxes.push({ ...box, z0: top, z1: high })

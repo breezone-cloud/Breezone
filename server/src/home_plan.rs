@@ -193,6 +193,8 @@ pub enum OpeningKind {
     Door,
     Window,
     Gate,
+    /// No wall at all there, from the floor to the ceiling.
+    Gap,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -349,7 +351,7 @@ fn opening(o: &Opening) -> ApiResult<()> {
     let wrong = |v: Option<f64>, min: f64, max: f64| v.is_some_and(|v| !within(v, min, max));
     if !within(o.at, -FAR, FAR)
         || !within(o.from, -FAR, FAR)
-        || !within(o.w, 0.1, 30.0)
+        || !within(o.w, 0.1, if o.kind == OpeningKind::Gap { FAR } else { 30.0 })
         || wrong(o.sill, 0.0, 20.0)
         || wrong(o.top, o.sill.unwrap_or(0.0), 20.0)
         || wrong(o.off, -5.0, 5.0)
@@ -605,6 +607,16 @@ mod tests {
         assert_eq!(plan.buildings[0].levels[0].rooms[0].cover, Cover::Roof);
         // Read again as written.
         assert_eq!(serde_json::from_str::<Plan>(&serde_json::to_string(&plan).unwrap()).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_wall_may_not_be_built() {
+        let mut plan = house();
+        let gap = |w: f64| json!([{"id": "g", "kind": "gap", "axis": "x", "at": 0, "from": 0, "w": w}]);
+        plan["buildings"][0]["levels"][0]["openings"] = gap(45.0);
+        assert!(check(plan.clone()));
+        plan["buildings"][0]["levels"][0]["openings"] = gap(0.0);
+        assert!(!check(plan));
     }
 
     #[test]

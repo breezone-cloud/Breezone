@@ -6,6 +6,21 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home, Rooms page: − and + buttons to look nearer, then the plan moves with the mouse or two fingers.
+- 3D home, Rooms page: any wall may be deleted, an outer one too, and a room may be divided in two without a wall.
+
+### Changed
+
+- 3D home: while a model is read or loaded, the animated logo of Breezone shows instead of an empty screen.
+- 3D home, on the web and in the mobile app: the air conditioning vents are half as large, and so is the air they blow.
+
+### Fixed
+
+- 3D home, Rooms page: the two lines of a wall that stops in the middle of a room become one, instead of the wall
+  being lost; such a wall may be moved too.
+
 ## [0.20.0-beta.26] - 2026-12-30
 
 ### Added

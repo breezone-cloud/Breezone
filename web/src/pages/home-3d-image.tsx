@@ -59,7 +59,7 @@ import { cutOut, jpeg, sendImage } from "@/components/home3d/read-image"
 import { useOpenDraft } from "@/components/home3d/use-home"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { BrandLoader } from "@/components/brand"
 import { WORK } from "./home-3d"
 
 /** Lays the image of a plan on a floor: what is kept of it, its scale, its place. */
@@ -68,7 +68,8 @@ export function Home3dImagePage() {
   const [image] = useState(openedImage)
   if (!image || (view.data && (!view.data.can_edit || view.data.unreadable)))
     return <Navigate to="/maison-3d" replace />
-  if (!draft) return <Skeleton className="h-96 w-full rounded-3xl" />
+  if (!draft)
+    return <BrandLoader label={t("Chargement")} className="h-[60dvh]" />
   return <Laying image={image} draft={draft} />
 }
 
@@ -102,7 +103,7 @@ function Laying({ image, draft }: { image: OpenedImage; draft: Draft }) {
       </p>
     )
   if (sheet?.page !== page)
-    return <Skeleton className="h-96 w-full rounded-3xl" />
+    return <BrandLoader label={t("Chargement")} className="h-[60dvh]" />
   return (
     <SheetSteps
       key={page}
