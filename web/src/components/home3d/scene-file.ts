@@ -11,7 +11,7 @@ import { styleOf } from "./styles"
 // them from the plan, as the user may see them. The app reads it in `ui/home3d/SceneFile.kt`.
 
 /** One more when the app needs the files made again. */
-const FORMAT = 4
+const FORMAT = 5
 const MAX_PICTURE = 1024
 
 /** What a mesh is, for the app. */

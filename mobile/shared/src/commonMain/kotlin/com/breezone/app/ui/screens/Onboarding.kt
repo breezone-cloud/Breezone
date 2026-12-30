@@ -1,5 +1,6 @@
 package com.breezone.app.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +82,7 @@ import com.breezone.app.resources.welcome_local_text
 import com.breezone.app.resources.welcome_local_title
 import com.breezone.app.resources.welcome_qr
 import com.breezone.app.resources.welcome_skip
+import com.breezone.app.ui.icons.BreezoneLogo
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.theme.Fz
 import kotlinx.coroutines.launch
@@ -88,10 +90,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private class WelcomePage(val title: StringResource, val text: StringResource, val icon: ImageVector)
+/** No icon: the logo. */
+private class WelcomePage(val title: StringResource, val text: StringResource, val icon: ImageVector?)
 
 private val WELCOME = listOf(
-    WelcomePage(Res.string.welcome_home_title, Res.string.welcome_home_text, FzIcons.House),
+    WelcomePage(Res.string.welcome_home_title, Res.string.welcome_home_text, null),
     WelcomePage(Res.string.welcome_energy_title, Res.string.welcome_energy_text, FzIcons.Zap),
     WelcomePage(Res.string.welcome_local_title, Res.string.welcome_local_text, FzIcons.Server),
 )
@@ -122,13 +125,17 @@ fun WelcomeScreen(onConnect: () -> Unit, onDemo: () -> Unit) {
                     ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier.size(112.dp).clip(CircleShape).background(
-                            Brush.sweepGradient(listOf(Fz.colors.cool, MaterialTheme.colorScheme.primary, Fz.colors.heat, Fz.colors.cool)),
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(page.icon, null, Modifier.size(40.dp), tint = Color.White)
+                    if (page.icon == null) {
+                        Image(BreezoneLogo, null, Modifier.size(112.dp))
+                    } else {
+                        Box(
+                            Modifier.size(112.dp).clip(CircleShape).background(
+                                Brush.sweepGradient(listOf(Fz.colors.cool, MaterialTheme.colorScheme.primary, Fz.colors.heat, Fz.colors.cool)),
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(page.icon, null, Modifier.size(40.dp), tint = Color.White)
+                        }
                     }
                 }
                 Spacer(Modifier.height(24.dp))

@@ -1028,7 +1028,12 @@ function closedBy(shell: Part[], y: number, g: Grid): Point[][] {
  * The outlines of what holds together in a mask, the largest first. `wide`: only what is not on the
  * edge of the grid, and lets a disc of this radius in: neither the outside nor the inside of a wall.
  */
-function shapes(mask: Uint8Array, g: Grid, most: number, wide = 0): Point[][] {
+export function shapes(
+  mask: Uint8Array,
+  g: Grid,
+  most: number,
+  wide = 0
+): Point[][] {
   const seen = new Int32Array(mask.length)
   const far = wide ? distances(mask, g) : null
   const found: { cells: number; id: number }[] = []

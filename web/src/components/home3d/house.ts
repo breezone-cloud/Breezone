@@ -722,7 +722,7 @@ export class House {
       groups: [own, roof],
       cut,
       over: above,
-      stands: opened.facades.length > 0,
+      stands: opened.tops.length > 0,
     })
     this.goDown(level, own, opened, fixed)
   }

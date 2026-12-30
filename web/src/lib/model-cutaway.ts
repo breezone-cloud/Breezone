@@ -10,6 +10,7 @@ import {
   clipped,
   gridOver,
   merge,
+  shapes,
   spanOf,
   wallsAt,
   type Grid,
@@ -25,7 +26,14 @@ import {
 export const CUT = 1.35
 
 /** Part of an outside wall: from `a` to `b` along a room, `out` away from it, `deep` to its other side. */
-export type Facade = { a: Point; b: Point; out: Point; deep: number }
+export type Facade = {
+  a: Point
+  b: Point
+  out: Point
+  deep: number
+  /** In a corner of the home that goes in: standing, it would hide the rooms further on. */
+  inner?: boolean
+}
 
 /** The outside walls that look the same way: they stand, or not, together. */
 export type FacadeTop = {
@@ -43,12 +51,22 @@ const CELL = 0.1
 const THROUGH = 0.9
 /** An outside wall is read by pieces this long. */
 const STEP = 0.4
-/** The walls go past the rooms, up to the corners. */
+/** A piece of furniture against a wall may go past its room, up to the corner. */
 const PAST = 0.45
+/** An inner corner of the home is cut like a partition when its wall is shorter than this. */
+const SHORT = 5
+/** What is shorter and slanted, in an outline read on the grid, is no wall. */
+const SLANTED = 1
+/** Two outside walls that end this near each other make a corner. */
+const CORNER = 0.25
+/** What the walls close is a room, even out of the plan, when a disc of this radius goes in. */
+const ROOMY = 0.45
 /** Around the face of a wall towards its room, and to its other side. */
 const [INNER, OUTER] = [0.06, 0.6]
-/** A thicker wall is taken this much further than it was measured. */
+/** Room for the outer face of a wall, over what was measured on the grid. */
 const MORE = 0.15
+/** A face is one of the wall when it is this much of all those that look the same way. */
+const LARGE = 0.2
 /** The outline of a room goes into its wall by this much at most. */
 const SUNK = 0.3
 
@@ -62,7 +80,7 @@ const [LINE, PIECE, UNDER] = [0.04, 0.2, 0.25]
 /** The two halves of a wall share this much, or the background shows between them. */
 const SHARED = 0.01
 
-type Rooms = Pick<PlanLevel, "rooms">["rooms"]
+type Rooms = Pick<PlanLevel["rooms"][number], "poly" | "out">[]
 
 /** The cells one gets to from the edge of the grid. */
 function outsideOf(walls: Uint8Array, g: Grid) {
@@ -118,14 +136,40 @@ export function facadesOf(
       return i < 0 || i >= g.w || j < 0 || j >= g.h || !!out[j * g.w + i]
     }
     const open = homely.filter((r) => reached(middle(r.poly))).length
-    if (open * 2 < homely.length) return around(rooms, reached)
+    if (open * 2 < homely.length) {
+      // The rooms the plan does not have hold the walls around them too.
+      const others = walls.map((v, i) => {
+        if (v || out[i]) return 0
+        const at: Point = [
+          g.x0 + ((i % g.w) + 0.5) * g.cell,
+          g.y0 + (Math.floor(i / g.w) + 0.5) * g.cell,
+        ]
+        return rooms.some((r) => inside(r.poly, at)) ? 0 : 1
+      })
+      const more = shapes(others, g, Infinity, ROOMY).map((poly) => ({ poly }))
+      const found = around([...rooms, ...more], reached, new Set(more))
+      return withInner(found, [...homely, ...more])
+    }
   }
   return []
 }
 
 /** The edges of the rooms with the outside just behind. */
-function around(rooms: Rooms, reached: (p: Point) => boolean): Facade[] {
+function around(
+  rooms: Rooms,
+  reached: (p: Point) => boolean,
+  rough: Set<Rooms[number]>
+): Facade[] {
   const found: Facade[] = []
+  const ways = rooms
+    .filter((r) => !rough.has(r))
+    .flatMap(({ poly }) =>
+      poly.map(([x, y], i) => {
+        const q = poly[(i + 1) % poly.length]
+        const l = Math.hypot(q[0] - x, q[1] - y) || 1
+        return [(q[0] - x) / l, (q[1] - y) / l]
+      })
+    )
   const airy = new Set(rooms.filter((r) => r.out || reached(middle(r.poly))))
   const homely = rooms.filter((r) => !airy.has(r))
   for (const r of rooms)
@@ -140,6 +184,12 @@ function around(rooms: Rooms, reached: (p: Point) => boolean): Facade[] {
       // Its outside is on the right of the way from one to the other.
       const [a, b] = inside(r.poly, mid) ? [q, p] : [p, q]
       const u: Point = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+      // Read on the grid, an outline has small slanted edges that are not walls.
+      const known = ways.some(([x, y]) => {
+        const k = Math.abs(x * u[0] + y * u[1])
+        return k > 0.99 || k < 0.1
+      })
+      if (rough.has(r) && l < SLANTED && !known) return
       const out: Point = [u[1], -u[0]]
       const on = (s: number, d = 0): Point => [
         a[0] + u[0] * s + out[0] * d,
@@ -184,40 +234,124 @@ function around(rooms: Rooms, reached: (p: Point) => boolean): Facade[] {
   return found
 }
 
+/** Marks the short walls with rooms further on, on the way they look. */
+function withInner(facades: Facade[], rooms: Rooms): Facade[] {
+  const ways = byWay(facades)
+  return [...ways.values()].flatMap((own) => {
+    const { out } = own[0]
+    const off = (p: Point) => p[0] * out[0] + p[1] * out[1]
+    const most = Math.max(...rooms.flatMap((r) => r.poly.map(off)))
+    const short = joined(own).filter(
+      ({ a, b }) =>
+        most - off(a) > 1 && Math.hypot(b[0] - a[0], b[1] - a[1]) < SHORT
+    )
+    const along = (p: Point) => p[1] * out[0] - p[0] * out[1]
+    return own.map((f) =>
+      short.some(
+        (s) =>
+          Math.abs(off(s.a) - off(f.a)) < SHIFT &&
+          along(f.a) >= along(s.a) - 0.01 &&
+          along(f.b) <= along(s.b) + 0.01
+      )
+        ? { ...f, inner: true }
+        : f
+    )
+  })
+}
+
+/** Those that look the same way, together. */
+function byWay(facades: Facade[]) {
+  const ways = new Map<string, Facade[]>()
+  for (const f of facades) {
+    const key = f.out.map((v) => Math.round(v * 20) + 0).join()
+    ways.set(key, [...(ways.get(key) ?? []), f])
+  }
+  return ways
+}
+
+/** How far a facade goes past its end at `end`, towards `way`: through the wall that makes the
+ * corner with it. Without one, it stops there: what follows is another wall. */
+function cornerOf(end: Point, way: Point, facades: Facade[]) {
+  const over = facades
+    .filter(
+      (f) =>
+        f.out[0] * way[0] + f.out[1] * way[1] > 0.7 &&
+        [f.a, f.b].some(
+          (p) => Math.hypot(p[0] - end[0], p[1] - end[1]) < CORNER
+        )
+    )
+    .map((f) => f.deep + CELL / 2)
+  // Short of the face of that other wall.
+  return Math.max(-0.002, ...over)
+}
+
 /** The planes around the part of a wall behind a facade, and how far a point is behind it. */
-function bandOf(f: Facade, high: Part[]) {
+function bandOf(f: Facade, high: Part[], facades: Facade[]) {
   const { a, b, out } = f
   const [ux, uy] = [-out[1], out[0]]
   const l = Math.hypot(b[0] - a[0], b[1] - a[1])
   const along = (v: number[]) => (v[0] - a[0]) * ux + (v[2] - a[1]) * uy
   const off = (v: number[]) => (v[0] - a[0]) * out[0] + (v[2] - a[1]) * out[1]
-  const [past, outer] = [pastOf(f), outerOf(f)]
-  // Its face towards the room, when the outline of the room goes into the wall.
-  const faces = new Map<number, number>()
-  for (const p of high)
-    for (let i = 0; i < p.position.length; i += 9) {
-      if (p.normal[i] * out[0] + p.normal[i + 2] * out[1] > -0.7) continue
-      const at = [0, 3, 6].map((k) => [
-        ...p.position.subarray(i + k, i + k + 3),
-      ])
-      const deep = off(at[0])
-      const s = at.map(along)
-      if (deep < -SUNK || deep > outer) continue
-      if (Math.max(...s) < 0 || Math.min(...s) > l) continue
-      const [q, r] = [1, 2].map((k) => [s[k] - s[0], at[k][1] - at[0][1]])
-      const key = Math.round(deep * 50)
-      const area = Math.abs(q[0] * r[1] - q[1] * r[0])
-      faces.set(key, (faces.get(key) ?? 0) + area)
-    }
-  const [face] = [...faces].sort((p, q) => q[1] - p[1])
-  const inner = Math.max(INNER, face ? 0.02 - face[0] / 50 : 0)
+  /** Its faces that look `way`, by 2 cm: their area, and how far the furthest is. */
+  const facesOf = (way: 1 | -1) => {
+    const faces = new Map<
+      number,
+      { area: number; far: number; near: number; color: string }
+    >()
+    for (const p of high)
+      for (let i = 0; i < p.position.length; i += 9) {
+        const n = p.normal[i] * out[0] + p.normal[i + 2] * out[1]
+        if (n * way < 0.7) continue
+        const at = [0, 3, 6].map((k) => [
+          ...p.position.subarray(i + k, i + k + 3),
+        ])
+        const deep = off(at[0])
+        const s = at.map(along)
+        if (deep < -SUNK || deep > outerOf(f)) continue
+        if (Math.max(...s) < 0.02 || Math.min(...s) > l - 0.02) continue
+        const [q, r] = [1, 2].map((k) => [s[k] - s[0], at[k][1] - at[0][1]])
+        const key = Math.round(deep * 50)
+        const area = Math.abs(q[0] * r[1] - q[1] * r[0])
+        const same = faces.get(key)
+        faces.set(key, {
+          area: area + (same?.area ?? 0),
+          far: Math.max(deep, same?.far ?? -Infinity),
+          near: Math.min(deep, same?.near ?? Infinity),
+          color: same?.color ?? p.color,
+        })
+      }
+    return [...faces.values()]
+  }
+  const largeOf = (way: 1 | -1) => {
+    const faces = facesOf(way).filter((x) => way < 0 || x.far > 0)
+    const all = faces.reduce((n, x) => n + x.area, 0)
+    return faces
+      .filter((x) => x.area > all * LARGE)
+      .sort((p, q) => q.area - p.area)
+  }
+  // Its face towards the room: the partitions stop there.
+  const own = largeOf(-1)
+  const inner = own.length ? 0.002 - Math.min(...own.map((x) => x.near)) : INNER
+  // Its outer face: what is further, as the roof of a terrace, is not the wall.
+  const large = largeOf(1)
+  const outer = large.length
+    ? Math.max(...large.map((x) => x.far)) + 0.002
+    : outerOf(f)
+  const from = -cornerOf(a, [-ux, -uy], facades)
+  const to = l + cornerOf(b, [ux, uy], facades)
   const sides = [
-    (v: number[]) => along(v) + past,
-    (v: number[]) => l + past - along(v),
+    (v: number[]) => along(v) - from,
+    (v: number[]) => to - along(v),
     (v: number[]) => off(v) + inner,
     (v: number[]) => outer - off(v),
   ]
-  return { sides, off, along, from: -past, to: l + past }
+  const at = (s: number, y: number, before: number) => [
+    a[0] + ux * s - out[0] * (inner + before),
+    y,
+    a[1] + uy * s - out[1] * (inner + before),
+  ]
+  const color = own[0]?.color
+  return { sides, off, along, from, to, long: l, inner, out, at, color }
 }
 
 /** The line at the top of a wall, along its outer face. */
@@ -242,6 +376,95 @@ function lineOf(own: Part[], { off, along, from, to }: Band): Part[] {
 }
 
 type Band = ReturnType<typeof bandOf>
+
+/** What closes a wall where the partitions it holds were cut away: its face has a hole there. */
+function patchesOf(high: Part[], band: Band): Part[] {
+  const { off, along, from, to, long, inner, out, at, color } = band
+  if (!color) return []
+  const ROW = 0.05
+  // What goes through a plane just before the wall: where along it one gets in and out, by row.
+  const rows = new Map<number, [s: number, way: number][]>()
+  let top = CUT
+  for (const p of high) {
+    if (!p.solid) continue
+    for (let i = 0; i < p.position.length; i += 9) {
+      const v = [0, 3, 6].map((k) => [...p.position.subarray(i + k, i + k + 3)])
+      const d = v.map((q) => off(q) + inner + 0.015)
+      const ends = v.flatMap((q, k) => {
+        const n = (k + 1) % 3
+        if (d[k] < 0 === d[n] < 0) return []
+        const t = d[k] / (d[k] - d[n])
+        return [q.map((x, c) => x + (v[n][c] - x) * t)]
+      })
+      if (ends.length < 2) continue
+      const [[s0, y0], [s1, y1]] = ends
+        .map((q) => [along(q), q[1]])
+        .sort((p, q) => p[1] - q[1])
+      top = Math.max(top, y1)
+      const way = p.normal[i] * -out[1] + p.normal[i + 2] * out[0] < 0 ? 1 : -1
+      for (let k = Math.ceil((y0 - CUT) / ROW - 0.5); ; k++) {
+        const y = CUT + (k + 0.5) * ROW
+        if (y >= y1) break
+        if (k < 0) continue
+        const s = s0 + ((s1 - s0) * (y - y0)) / (y1 - y0)
+        rows.set(k, [...(rows.get(k) ?? []), [s, way]])
+      }
+    }
+  }
+  const position: number[] = []
+  const quad = (a: number, b: number, y0: number, y1: number) => {
+    // Over the edges of the hole and just before the wall, or the background shows between them.
+    const l = a < 0 ? a : a - SHARED
+    const m = b > long ? b : b + SHARED
+    const low = y0 - SHARED
+    const [p, q, r, s] = [
+      [l, low],
+      [m, low],
+      [m, y1],
+      [l, y1],
+    ].map(([x, y]) => at(x, y, 0.004))
+    position.push(...p, ...q, ...r, ...p, ...r, ...s)
+  }
+  let open: { a: number; b: number; y: number }[] = []
+  const last = Math.max(-1, ...rows.keys())
+  for (let k = 0; k <= last + 1; k++) {
+    const y = Math.min(top, CUT + k * ROW)
+    const now: [number, number][] = []
+    let [depth, start] = [0, 0]
+    for (const [s, way] of (rows.get(k) ?? []).sort((p, q) => p[0] - q[0])) {
+      if (!depth && way > 0) start = s
+      depth = Math.max(0, depth + way)
+      const [a, b] = [Math.max(from, start), Math.min(to, s)]
+      if (!depth && way < 0 && b - a > 0.005) now.push([a, b])
+    }
+    // Those that go on as they were make one piece.
+    const kept = open.filter((o) =>
+      now.some(([a, b]) => Math.abs(a - o.a) + Math.abs(b - o.b) < 0.005)
+    )
+    for (const o of open) if (!kept.includes(o)) quad(o.a, o.b, o.y, y)
+    open = [
+      ...kept,
+      ...now
+        .filter(
+          ([a, b]) =>
+            !kept.some((o) => Math.abs(a - o.a) + Math.abs(b - o.b) < 0.005)
+        )
+        .map(([a, b]) => ({ a, b, y })),
+    ]
+  }
+  if (!position.length) return []
+  const normal = position.map((_, i) => [-out[0], 0, -out[1]][i % 3])
+  return [
+    {
+      color,
+      opacity: 1,
+      map: null,
+      uv: null,
+      position: new Float32Array(position),
+      normal: new Float32Array(normal),
+    },
+  ]
+}
 
 /** The rooms along the same wall share it. */
 function joined(facades: Facade[]): Facade[] {
@@ -277,19 +500,16 @@ export function facadeTops(
       .map((p) => clipped(p, [(v) => v[1] - CUT + SHARED]))
       .filter((p) => p.position.length)
   const [high, closing] = [over(shell), over(plugs)]
-  const ways = new Map<string, Facade[]>()
-  for (const f of facades) {
-    const key = f.out.map((v) => Math.round(v * 20) + 0).join()
-    ways.set(key, [...(ways.get(key) ?? []), f])
-  }
+  const ways = byWay(facades.filter((f) => !f.inner))
   return [...ways.values()].flatMap((own) => {
     const { out } = own[0]
-    const bands = joined(own).map((f) => bandOf(f, high))
+    const bands = joined(own).map((f) => bandOf(f, high, facades))
     const take = (parts: Part[], k: number) =>
       merge(parts.map((p) => clipped(p, bands[k].sides)))
     const each = bands.map((_, k) => take(high, k))
-    const parts = merge(each.flat())
-    if (!parts.length) return []
+    if (!each.some((p) => p.length)) return []
+    const patches = bands.flatMap((band) => patchesOf(high, band))
+    const parts = merge([...each.flat(), ...patches])
     const lines = each.flatMap((own, k) => lineOf(own, bands[k]))
     return [
       {
@@ -335,6 +555,7 @@ const [NEAR, DEEP] = [0.3, 1.1]
 export function against(points: Point[], facades: Facade[]): Point | null {
   let best: { out: Point; deep: number } | null = null
   for (const f of facades) {
+    if (f.inner) continue
     const { a, b, out } = f
     const off = points.map(
       (p) => (a[0] - p[0]) * out[0] + (a[1] - p[1]) * out[1]

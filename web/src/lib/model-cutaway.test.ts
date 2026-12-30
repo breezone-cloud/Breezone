@@ -104,8 +104,16 @@ describe("the outside walls of an imported floor", () => {
     expect([min.x, max.x].map((v) => Math.round(v * 10) / 10)).toEqual([
       -0.2, 8.3,
     ])
-    // The partition does not come with it.
-    expect(max.z).toBeLessThan(0.07)
+    // The partition does not come with it; its place on the wall is closed.
+    expect(max.z).toBeLessThan(0.01)
+    const patches = back.parts.filter((p) => !p.solid)
+    const xs = patches.flatMap((p) =>
+      [...p.position].filter((_, i) => !(i % 3))
+    )
+    const middle = xs.filter((x) => x > 0.1 && x < 8)
+    expect(Math.min(...middle)).toBeCloseTo(3.99)
+    expect(Math.max(...middle)).toBeCloseTo(4.11)
+    expect(spanOf(patches).max.y).toBeCloseTo(2.5)
     // The veil is its outer face, with a thin line on top.
     expect(spanOf([back.veil.face!]).min.z).toBeCloseTo(-0.2)
     const line = spanOf([back.veil.edge!])
@@ -161,6 +169,45 @@ describe("the top of an outside wall", () => {
     const { max } = spanOf(alone(0.3, [], 0.12).parts)
     expect(max.z).toBeGreaterThan(-0.001)
     expect(max.z).toBeLessThan(0.03)
+  })
+
+  it("does not take the higher wall next to it, nor the roof before it", () => {
+    // A low home, a higher one wider by 3 m behind it, a terrace with a roof in the corner.
+    const shell: Part = {
+      ...blocks(
+        [
+          block(-0.2, 0, 0, 7, 0, 2.5),
+          block(-0.2, 7, 5, 7.2, 0, 2.5),
+          block(5, 0, 5.2, 7.2, 0, 2.5),
+          block(-3.2, -0.3, 5.2, 0, 0, 4),
+          block(-3.2, -4, -3, -0.3, 0, 4),
+          block(5, -4, 5.2, -0.3, 0, 4),
+          block(-3.2, -4.2, 5.2, -4, 0, 4),
+          block(-3, 0, -0.2, 3, 2.3, 2.4),
+        ],
+        "#ffffff"
+      ),
+      solid: true,
+    }
+    const rooms = [room("low", 0, 0, 5, 7), room("high", -3, -4, 5, -0.3)]
+    for (const known of [rooms, rooms.slice(0, 1)]) {
+      const level = { h: 2.5, rooms: known, openings: [] }
+      const tops = facadeTops([shell], [], facadesOf([shell], level))
+      const left = tops.find((t) => t.out[0] === -1)!
+      const low = left.parts.flatMap((p) =>
+        Array.from({ length: p.position.length / 3 }, (_, i) => [
+          ...p.position.subarray(3 * i, 3 * i + 3),
+        ])
+      )
+      const near = low.filter((v) => v[0] > -1)
+      expect(Math.max(...near.map((v) => v[1]))).toBeCloseTo(2.5)
+      expect(Math.min(...near.map((v) => v[0]))).toBeCloseTo(-0.2, 1)
+      // The room out of the plan has its wall too.
+      expect(low.some((v) => v[0] < -3 && v[1] > 3.9)).toBe(true)
+      // The wall of the corner would hide the low home.
+      const front = tops.find((t) => t.out[1] === 1)!
+      expect(spanOf(front.parts).min.z).toBeGreaterThan(6)
+    }
   })
 
   it("is not looked for between two rooms open to the outside", () => {
