@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { ComponentProps } from "react"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 import { api } from "@/lib/api"
@@ -29,6 +30,27 @@ const LOOK: Record<
   [OUTDOOR]: { color: "var(--warning)", dashed: true },
 }
 const PALETTE = [1, 2, 3, 4, 5].map((i) => `var(--chart-${i})`)
+
+/**
+ * A chart as high as its block leaves it, and at least its `min-h-*`. Out of the flow: its drawing,
+ * sized in pixels, would otherwise keep the row from getting lower again.
+ */
+function Plot({
+  config,
+  className,
+  children,
+}: Pick<
+  ComponentProps<typeof ChartContainer>,
+  "config" | "className" | "children"
+>) {
+  return (
+    <div className={cn("relative w-full flex-1", className)}>
+      <ChartContainer config={config} className="absolute inset-0 aspect-auto">
+        {children}
+      </ChartContainer>
+    </div>
+  )
+}
 
 /** A curve of the chart: what it draws, how, and on which axis. */
 type Curve = {
@@ -155,7 +177,7 @@ function Curves({
 
   return (
     <Card className="h-full rounded-3xl">
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-1 flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="truncate font-heading text-lg font-semibold">
             {d?.name ?? t("Appareil indisponible")}
@@ -165,10 +187,7 @@ function Curves({
           </span>
         </div>
         {data.length > 1 ? (
-          <ChartContainer
-            config={config}
-            className={cn("aspect-auto w-full", tall ? "h-72" : "h-32")}
-          >
+          <Plot config={config} className={tall ? "min-h-72" : "min-h-32"}>
             <ComposedChart data={data} margin={{ left: 0, right: 4, top: 4 }}>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -243,12 +262,12 @@ function Curves({
                 />
               ))}
             </ComposedChart>
-          </ChartContainer>
+          </Plot>
         ) : (
           <p
             className={cn(
-              "grid place-items-center",
-              tall ? "h-72" : "h-32",
+              "grid flex-1 place-items-center",
+              tall ? "min-h-72" : "min-h-32",
               "text-sm text-muted-foreground"
             )}
           >
@@ -363,7 +382,7 @@ export function VentilationRoomsChart({
       : time(ts)
   return (
     <Card className="h-full rounded-3xl">
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-1 flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="truncate font-heading text-lg font-semibold">
             {t("Ventilation · {measure}", { measure: label })}
@@ -373,10 +392,7 @@ export function VentilationRoomsChart({
           </span>
         </div>
         {data.length > 1 ? (
-          <ChartContainer
-            config={config}
-            className={cn("aspect-auto w-full", tall ? "h-72" : "h-40")}
-          >
+          <Plot config={config} className={tall ? "min-h-72" : "min-h-40"}>
             <ComposedChart data={data} margin={{ left: 0, right: 4, top: 4 }}>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -443,12 +459,12 @@ export function VentilationRoomsChart({
                 />
               ))}
             </ComposedChart>
-          </ChartContainer>
+          </Plot>
         ) : (
           <p
             className={cn(
-              "grid place-items-center text-sm text-muted-foreground",
-              tall ? "h-72" : "h-40"
+              "grid flex-1 place-items-center text-sm text-muted-foreground",
+              tall ? "min-h-72" : "min-h-40"
             )}
           >
             {loading ? "…" : t("Pas encore d'historique.")}
@@ -521,7 +537,7 @@ function CompactComfort({
   const comfortable = stats.reduce((s, d) => s + d.comfort_secs, 0)
   return (
     <Card className="h-full rounded-3xl">
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-1 flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="truncate font-heading text-lg font-semibold">
             {t("Confort · {name}", { name })}
@@ -531,14 +547,11 @@ function CompactComfort({
           </span>
         </div>
         {data.length === 0 ? (
-          <p className="grid h-32 place-items-center text-sm text-muted-foreground">
+          <p className="grid min-h-32 flex-1 place-items-center text-sm text-muted-foreground">
             {daily.isLoading ? "…" : t("Pas encore d'historique.")}
           </p>
         ) : (
-          <ChartContainer
-            config={comfortConfig}
-            className="aspect-auto h-32 w-full"
-          >
+          <Plot config={comfortConfig} className="min-h-32">
             <ComposedChart data={data} margin={{ left: 0, right: 4, top: 4 }}>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -605,7 +618,7 @@ function CompactComfort({
                 isAnimationActive={false}
               />
             </ComposedChart>
-          </ChartContainer>
+          </Plot>
         )}
         <div className="flex flex-wrap gap-1.5 text-xs">
           <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1">
