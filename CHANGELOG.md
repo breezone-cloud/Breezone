@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.27] - 2026-12-30
+
 ### Added
 
 - 3D home, Rooms page: − and + buttons to look nearer, then the plan moves with the mouse or two fingers.
