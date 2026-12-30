@@ -13,6 +13,8 @@ All notable changes are documented here. The format follows
   wall, and the outer walls of the rooms missing from the plan stayed cut.
 - 3D home, imported floor: the walls that stand no longer show dark strips where the partitions meet them.
 - 3D home, imported floor: a short wall in an inner corner of the home no longer stands before the rooms behind it.
+- 3D home, imported floor: no more slot where the outer wall goes a little further out, nor flicker on a window sill just
+  at the height of the cut; the mirrors on a partition go down with it.
 
 ## [0.20.0-beta.24] - 2026-12-30
 

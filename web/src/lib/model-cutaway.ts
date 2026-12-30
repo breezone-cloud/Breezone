@@ -22,8 +22,8 @@ import {
 // outside walls stand when they are behind the rooms, and only show through when they are before
 // them. The furniture taller than the cut goes down with the walls.
 
-/** Where an imported floor is cut. */
-export const CUT = 1.35
+/** Where an imported floor is cut. Not a round height: a window sill just there would flicker. */
+export const CUT = 1.347
 
 /** Part of an outside wall: from `a` to `b` along a room, `out` away from it, `deep` to its other side. */
 export type Facade = {
@@ -75,6 +75,8 @@ const pastOf = (f: Facade) => Math.max(PAST, f.deep + MORE)
 
 /** Two rooms along the same wall: what separates them is not wider, nor further back. */
 const [GAP, SHIFT] = [1.5, 0.15]
+/** Two walls that look the same way, one further out: a partition this thick at most ends between them. */
+const PARTITION = 0.6
 /** The line at the top of a wall, looked for by pieces this long: what sticks out lower has none. */
 const [LINE, PIECE, UNDER] = [0.04, 0.2, 0.25]
 /** The two halves of a wall share this much, or the background shows between them. */
@@ -286,7 +288,7 @@ function cornerOf(end: Point, way: Point, facades: Facade[]) {
 }
 
 /** The planes around the part of a wall behind a facade, and how far a point is behind it. */
-function bandOf(f: Facade, high: Part[], facades: Facade[]) {
+function bandOf(f: Facade, high: Part[], facades: Facade[], step = false) {
   const { a, b, out } = f
   const [ux, uy] = [-out[1], out[0]]
   const l = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -331,14 +333,21 @@ function bandOf(f: Facade, high: Part[], facades: Facade[]) {
   }
   // Its face towards the room: the partitions stop there.
   const own = largeOf(-1)
-  const inner = own.length ? 0.002 - Math.min(...own.map((x) => x.near)) : INNER
+  const inner = step
+    ? 0.002
+    : own.length
+      ? 0.002 - Math.min(...own.map((x) => x.near))
+      : INNER
   // Its outer face: what is further, as the roof of a terrace, is not the wall.
-  const large = largeOf(1)
+  // Between two walls, the furthest face is small.
+  const large = step
+    ? facesOf(1).filter((x) => x.far > 0 && x.far < f.deep + MORE)
+    : largeOf(1)
   const outer = large.length
     ? Math.max(...large.map((x) => x.far)) + 0.002
     : outerOf(f)
-  const from = -cornerOf(a, [-ux, -uy], facades)
-  const to = l + cornerOf(b, [ux, uy], facades)
+  const from = step ? -SHARED : -cornerOf(a, [-ux, -uy], facades)
+  const to = l + (step ? SHARED : cornerOf(b, [ux, uy], facades))
   const sides = [
     (v: number[]) => along(v) - from,
     (v: number[]) => to - along(v),
@@ -350,7 +359,7 @@ function bandOf(f: Facade, high: Part[], facades: Facade[]) {
     y,
     a[1] + uy * s - out[1] * (inner + before),
   ]
-  const color = own[0]?.color
+  const color = own[0]?.color ?? (step ? high[0]?.color : undefined)
   return { sides, off, along, from, to, long: l, inner, out, at, color }
 }
 
@@ -489,6 +498,30 @@ function joined(facades: Facade[]): Facade[] {
   return all
 }
 
+/** What is between two walls that look the same way when the next one is a little further out: the end
+ * of a partition, that no room has on its side. */
+function stepsOf(walls: Facade[]): Facade[] {
+  if (!walls.length) return []
+  const { out } = walls[0]
+  const along = (p: Point) => p[1] * out[0] - p[0] * out[1]
+  const off = (p: Point) => p[0] * out[0] + p[1] * out[1]
+  const at = (s: number, d: number): Point => [
+    out[0] * d - out[1] * s,
+    out[1] * d + out[0] * s,
+  ]
+  return walls.flatMap((f) =>
+    walls.flatMap((next) => {
+      const [from, to] = [along(f.b), along(next.a)]
+      const [d, e] = [off(f.a), off(next.a)]
+      if (to - from < 0.02 || to - from > PARTITION) return []
+      if (Math.abs(d - e) < SHIFT || Math.abs(d - e) > THROUGH) return []
+      const near = Math.min(d, e)
+      const deep = Math.max(d + f.deep, e + next.deep) - near
+      return [{ a: at(from, near), b: at(to, near), out, deep }]
+    })
+  )
+}
+
 /** What the outside walls are made of over the cut, by where they look. */
 export function facadeTops(
   shell: Part[],
@@ -503,7 +536,11 @@ export function facadeTops(
   const ways = byWay(facades.filter((f) => !f.inner))
   return [...ways.values()].flatMap((own) => {
     const { out } = own[0]
-    const bands = joined(own).map((f) => bandOf(f, high, facades))
+    const walls = joined(own)
+    const bands = [
+      ...walls.map((f) => bandOf(f, high, facades)),
+      ...stepsOf(walls).map((f) => bandOf(f, high, facades, true)),
+    ]
     const take = (parts: Part[], k: number) =>
       merge(parts.map((p) => clipped(p, bands[k].sides)))
     const each = bands.map((_, k) => take(high, k))
@@ -586,8 +623,8 @@ export type Descent = { out: Point | null; gone: boolean }
 
 /** What starts lower is on the ground. */
 const GROUND = 0.3
-/** What ends this near the ceiling hangs from it. */
-const HUNG = 0.5
+/** What ends this near the ceiling hangs from it; a mirror on a wall ends lower. */
+const HUNG = 0.3
 
 /** The part of the footprint of a piece over another. */
 function shareOver(p: Block, on: Block) {

@@ -12,7 +12,7 @@ import kotlin.math.sin
 internal const val SITE = "site"
 
 /** Where the walls of the floor seen are cut, when they come from a 3D file. */
-private const val CUT = 1.35f
+private const val CUT = 1.347f
 internal const val UNCUT = 1e6f
 /** Between two floors, when a building is seen floor by floor. */
 private const val SPREAD = 2.5f

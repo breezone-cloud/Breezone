@@ -210,6 +210,55 @@ describe("the top of an outside wall", () => {
     }
   })
 
+  it("has no slot where a wall goes a little further out", () => {
+    // Two rooms with a partition between them; the front of the second is 0.6 m further.
+    const shell: Part = {
+      ...blocks(
+        [
+          block(-0.3, -0.3, 8.45, 0),
+          block(-0.3, 0, 0, 4.3),
+          block(0, 4, 4.15, 4.3),
+          block(4, 0, 4.15, 4.9),
+          block(8.15, 0, 8.45, 4.9),
+          block(4.15, 4.6, 8.15, 4.9),
+        ],
+        "#ffffff"
+      ),
+      solid: true,
+    }
+    const rooms = [room("a", 0, 0, 4, 4), room("b", 4.15, 0, 8.15, 4.6)]
+    const found = facadesOf([shell], { h: 2.5, rooms, openings: [] })
+    const front = facadeTops([shell], [], found).find((t) => t.out[1] === 1)!
+    // Seen from before, at mid-height, nothing goes through.
+    const ray = new THREE.Raycaster()
+    const g = new THREE.Group()
+    for (const p of front.parts) {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(p.position, 3)
+      )
+      g.add(
+        new THREE.Mesh(
+          geometry,
+          new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+        )
+      )
+    }
+    for (let x = 3.9; x < 4.3; x += 0.013) {
+      ray.set(new THREE.Vector3(x, 2, 10), new THREE.Vector3(0, 0, -1))
+      expect(ray.intersectObject(g).length, `${x}`).toBeGreaterThan(0)
+    }
+    // Nor from the side, between the two.
+    for (let z = 4.02; z < 4.9; z += 0.05) {
+      ray.set(new THREE.Vector3(5, 2, z), new THREE.Vector3(-1, 0, 0))
+      const at = ray.intersectObject(g).map((x) => x.point.x)
+      expect(Math.max(...at), `${z}`).toBeGreaterThan(4.1)
+    }
+    // The partition is still cut.
+    expect(spanOf(front.parts).min.z).toBeGreaterThan(3.9)
+  })
+
   it("is not looked for between two rooms open to the outside", () => {
     // A closed home, then a garage and a carport without a front.
     const shell = blocks(
@@ -263,9 +312,11 @@ describe("what goes down with the walls", () => {
         piece(2.2, 2.2, 1.1, 2.4),
         piece(2.2, 2.2, 2, 2.4),
         piece(1, 2, 0, 2),
-        { ...piece(1, 5, 0, 2.5), outdoors: true }
+        { ...piece(1, 5, 0, 2.5), outdoors: true },
+        // A mirror on a partition.
+        piece(3.5, 1, 1, 2.05)
       )
-    ).toEqual([null, null, null, down, null])
+    ).toEqual([null, null, null, down, null, down])
   })
 
   it("takes what is on top of it, with the wall it is against", () => {
