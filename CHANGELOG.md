@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.24] - 2026-12-30
+
 ### Changed
 
 - 3D home, on the web and in the mobile app: a floor imported from a 3D file, seen alone, keeps its outer walls whole
