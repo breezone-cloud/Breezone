@@ -6,6 +6,19 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home, on the web and in the mobile app: a climate zone may be shown as an air conditioning vent, on the wall or in
+  the ceiling, and not only as a wall unit.
+
+- 3D home, on the web and in the mobile app: one chooses where the air of a unit or of a vent goes, and where a lamp
+  shines (all around, down, up, to the front); the same for a lamp of the furniture linked to a module.
+
+### Changed
+
+- 3D home, Modules page: arrows move a module, as the view shows it, instead of distances to type; the lists tell the
+  type of each module.
+
 ## [0.20.0-beta.25] - 2026-12-30
 
 ### Changed

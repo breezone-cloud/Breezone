@@ -144,8 +144,10 @@ function linked(l: ImportedLevel, old: PlanLevel, look: LookOf): PlanItem[] {
     found.set(to, from)
   }
   return items.map((i) => {
-    const device_id = found.get(i)?.device_id
-    return device_id === undefined ? i : { ...i, device_id }
+    const from = found.get(i)
+    return from
+      ? { ...i, device_id: from.device_id, ...(from.aim && { aim: from.aim }) }
+      : i
   })
 }
 

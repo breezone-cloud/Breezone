@@ -19,6 +19,8 @@ material {
         // The lamps of its room, in the frame of its floor, and how much they light.
         { type : float4[6], name : lampAt, precision : high },
         { type : float4[6], name : lampColor },
+        // Where each one shines; nothing: all around.
+        { type : float4[6], name : lampDir },
         { type : float, name : reach, precision : high },
         { type : float, name : warm },
         // The room when it is a rectangle: its corners get darker.
@@ -99,6 +101,11 @@ fragment {
         return c;
     }
 
+    // What is out of the beam of a lamp gets little of its light. `d`: from there to the lamp.
+    float beam(vec3 dir, highp vec3 d) {
+        return dot(dir, dir) < 0.5 ? 1.0 : mix(0.08, 1.0, smoothstep(0.2, 0.65, dot(-normalize(d), dir)));
+    }
+
     void material(inout MaterialInputs material) {
         highp vec3 at = variable_at.xyz;
 #if KIND != 0
@@ -126,7 +133,7 @@ fragment {
             highp vec3 d = materialParams.lampAt[i].xyz - at;
             highp float q = dot(d, d);
             lamp += materialParams.lampColor[i].rgb * (0.3 + 0.7 * max(0.0, dot(normalize(d), up))) / (0.45 + q * 0.5)
-                * max(0.0, 1.0 - q / materialParams.reach);
+                * max(0.0, 1.0 - q / materialParams.reach) * beam(materialParams.lampDir[i].xyz, d);
         }
         // The light of the lamps is worked out: the camera does not change it.
         material.emissive = vec4(c * lamp * materialParams.warm + materialParams.glow.rgb, 0.0);

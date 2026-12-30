@@ -117,6 +117,8 @@ data class PlanItem(
     val y: Double = 0.0,
     val rot: Double = 0.0,
     val deviceId: Long? = null,
+    /** Where the light of this lamp goes; none: all around. */
+    val aim: String? = null,
 )
 
 /** Where a device is: [h] metres over its floor, or over the land without a [level]. */
@@ -129,4 +131,6 @@ data class PlacedDevice(
     val h: Double = 0.0,
     val rot: Double = 0.0,
     val look: String? = null,
+    /** Where its air or its light goes; none: as its look does by itself. */
+    val aim: String? = null,
 )

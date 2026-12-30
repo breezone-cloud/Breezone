@@ -24,7 +24,7 @@ import { type EnergyLayout, type HomeEnergy } from "@/lib/home-energy"
 import { EnergyLines, RoomHeat } from "./energy-lines"
 import { House, type LevelRecord, type RoomRecord } from "./house"
 import { CUT } from "@/lib/model-cutaway"
-import { CHARGE, type LiveLook } from "./looks"
+import { aimOf, CHARGE, type LiveLook } from "./looks"
 import {
   buildDevice,
   showState,
@@ -105,6 +105,7 @@ const UP = new THREE.Vector3(0, 1, 0)
 /** What hangs on a wall turns its back to it when it comes near. */
 const ON_WALL = new Set<LiveLook["look"]>([
   "ac",
+  "ac_vent",
   "wall_lamp",
   "radiator",
   "towel_rail",
@@ -446,7 +447,13 @@ export class HomeScene {
     }
     if (!inLevel || room?.out) at.y -= 0.17
     const ceiling = inLevel?.h ?? 2.5
-    const model = buildDevice(this.paint, live.look, ceiling - placed.h, frame)
+    const model = buildDevice(
+      this.paint,
+      live.look,
+      ceiling - placed.h,
+      frame,
+      placed.aim
+    )
     model.o.position.copy(at)
     model.o.rotation.y = (-rot * Math.PI) / 180
     const hit = new THREE.Mesh(
@@ -512,6 +519,7 @@ export class HomeScene {
         const l = own[i] as Lamp | undefined
         r.lamps.pos.value[i].copy(l?.at ?? new THREE.Vector3(0, -99, 0))
         r.lamps.col.value[i].copy(l?.color ?? new THREE.Color(0))
+        r.lamps.dir.value[i].copy(l?.dir ?? new THREE.Vector3())
         if (l) mix.add(l.color)
       }
       r.halo.visible = own.length > 0
@@ -1002,6 +1010,20 @@ export class HomeScene {
       })
     )
     g.add(ring, line)
+    for (const way of aimOf(d.live.look, d.placed.aim)?.ways ?? []) {
+      const to = new THREE.Vector3(...way).normalize()
+      const arrow = new THREE.ArrowHelper(
+        to.applyQuaternion(d.model.o.quaternion),
+        new THREE.Vector3(),
+        1.3,
+        ACCENT,
+        0.3,
+        0.2
+      )
+      for (const m of [arrow.line.material, arrow.cone.material].flat())
+        Object.assign(m, { depthTest: false, transparent: true })
+      g.add(arrow)
+    }
     g.position.copy(d.model.o.position)
     d.g.add(g)
     this.mark = g
@@ -1332,6 +1354,22 @@ export class HomeScene {
     this.shine()
     this.marks()
     this.draw()
+  }
+
+  /** To the right and towards the eye as the home is seen, along the walls of a floor (none: of the land). */
+  ways(level: string | undefined): { right: Point; near: Point } {
+    const g = level ? this.house.levels.get(level)?.g : this.house.land?.g
+    const v = new THREE.Vector3().setFromMatrixColumn(
+      this.camera.matrixWorld,
+      0
+    )
+    if (g)
+      v.applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()).invert())
+    const right: Point =
+      Math.abs(v.x) >= Math.abs(v.z)
+        ? [Math.sign(v.x) || 1, 0]
+        : [0, Math.sign(v.z)]
+    return { right, near: [-right[1], right[0]] }
   }
 
   /** A device against the wall it is near, when its look hangs on walls. */

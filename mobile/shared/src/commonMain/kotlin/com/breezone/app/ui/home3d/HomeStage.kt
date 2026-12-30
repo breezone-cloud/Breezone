@@ -410,7 +410,15 @@ private fun FilamentSceneScope.Device(d: StagedDevice, parts: List<ScenePart>, m
                 }
             }
         }
-        if (d.live.blows) Glow(rememberMaterialInstance(matters.air, d.live.tone) { d.live.tone.linear().let { setParameter("color", it[0], it[1], it[2]) } }, AIR)
+        if (d.live.blows) {
+            val wind = rememberMaterialInstance(matters.air, d.live.tone) { d.live.tone.linear().let { setParameter("color", it[0], it[1], it[2]) } }
+            for (way in d.live.draughts) Group(rotation = Rotation.axisAngle(Direction.Up, way.around)) {
+                if (!way.falls) Glow(wind, AIR)
+                else Group(scale = Scale(1f, 1f, way.flat)) {
+                    Group(rotation = Rotation.axisAngle(Direction(1f, 0f, 0f), 90f)) { Glow(wind, AIR) }
+                }
+            }
+        }
     }
 }
 
@@ -437,15 +445,18 @@ private fun FilamentSceneScope.Part(
     fun MaterialInstance.lampsOf(force: Float) {
         val at = FloatArray(4 * LAMPS) { if (it % 4 == 1) -99f else 0f }
         val color = FloatArray(4 * LAMPS)
+        val dir = FloatArray(4 * LAMPS)
         lamps.take(LAMPS).forEachIndexed { i, l ->
             at[4 * i] = l.x
             at[4 * i + 1] = l.y
             at[4 * i + 2] = l.z
             val c = l.color.linear()
             for (k in 0..2) color[4 * i + k] = c[k] * l.force * force
+            l.dir?.forEachIndexed { k, v -> dir[4 * i + k] = v }
         }
         setParameter("lampAt", MaterialInstance.FloatElement.FLOAT4, at, 0, LAMPS)
         setParameter("lampColor", MaterialInstance.FloatElement.FLOAT4, color, 0, LAMPS)
+        setParameter("lampDir", MaterialInstance.FloatElement.FLOAT4, dir, 0, LAMPS)
         setParameter("reach", room?.reach ?: 1e6f)
     }
     val picture = role.image?.let(matters.pictures::getOrNull)

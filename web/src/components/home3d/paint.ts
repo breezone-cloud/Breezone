@@ -7,6 +7,8 @@ export const LAMPS = 6
 export type LampUniforms = {
   pos: { value: THREE.Vector3[] }
   col: { value: THREE.Color[] }
+  /** Where each one shines; nothing: all around. */
+  dir: { value: THREE.Vector3[] }
   cut: { value: number }
   warm: { value: number }
   /** From the world to the frame of the floor. */
@@ -20,6 +22,7 @@ export const lampUniforms = (warm: { value: number }): LampUniforms => ({
     value: Array.from({ length: LAMPS }, () => new THREE.Vector3(0, -99, 0)),
   },
   col: { value: Array.from({ length: LAMPS }, () => new THREE.Color(0)) },
+  dir: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) },
   cut: { value: 1e6 },
   warm,
   inv: { value: new THREE.Matrix4() },
@@ -27,6 +30,10 @@ export const lampUniforms = (warm: { value: number }): LampUniforms => ({
 })
 
 const DARK = lampUniforms({ value: 0 })
+
+/** What is out of the beam of a lamp gets little of its light. `d`: from there to the lamp. */
+const BEAM_GLSL =
+  "float beam(vec3 dir, vec3 d){ return dot(dir,dir)<.5 ? 1. : mix(.08,1.,smoothstep(.2,.65,dot(-normalize(d),dir))); }"
 
 /** How the shader draws each matter. */
 const GRAIN: Partial<Record<Matter, number>> = {
@@ -110,7 +117,7 @@ function drawMatter(m: THREE.MeshStandardMaterial, grain: number) {
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\nuniform vec3 u_pos[${LAMPS}]; uniform vec3 u_col[${LAMPS}]; uniform vec4 u_box; uniform float u_warm; uniform float u_cut; uniform float u_snow; varying vec3 vG; varying vec3 vH;${GRAIN_GLSL}`
+        `#include <common>\nuniform vec3 u_pos[${LAMPS}]; uniform vec3 u_col[${LAMPS}]; uniform vec3 u_dir[${LAMPS}]; uniform vec4 u_box; uniform float u_warm; uniform float u_cut; uniform float u_snow; varying vec3 vG; varying vec3 vH;${GRAIN_GLSL}${BEAM_GLSL}`
       )
       .replace(
         "#include <color_fragment>",
@@ -118,7 +125,7 @@ function drawMatter(m: THREE.MeshStandardMaterial, grain: number) {
       )
       .replace(
         "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>\nvec3 lamp=vec3(0.); for(int i=0;i<${LAMPS};i++){ vec3 d=u_pos[i]-vG; float q=dot(d,d); lamp += u_col[i]*(.3+.7*max(0.,dot(normalize(d),vH)))/(.45+q*.5)*max(0.,1.-q/u_cut); } totalEmissiveRadiance += diffuseColor.rgb*lamp*u_warm;`
+        `#include <emissivemap_fragment>\nvec3 lamp=vec3(0.); for(int i=0;i<${LAMPS};i++){ vec3 d=u_pos[i]-vG; float q=dot(d,d); lamp += u_col[i]*(.3+.7*max(0.,dot(normalize(d),vH)))/(.45+q*.5)*max(0.,1.-q/u_cut)*beam(u_dir[i],d); } totalEmissiveRadiance += diffuseColor.rgb*lamp*u_warm;`
       )
   }
 }
@@ -128,14 +135,15 @@ export const haloMaterial = (lamps: LampUniforms) =>
   new THREE.ShaderMaterial({
     vertexShader:
       "varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: `varying vec3 w; uniform vec3 pos[${LAMPS}]; uniform vec3 col[${LAMPS}]; uniform float gain; uniform float cut;
-void main(){ vec3 c = vec3(0.); for(int i=0;i<${LAMPS};i++){ vec3 d = pos[i]-w; float q = dot(d,d); c += col[i]/(1.+q*.42)*max(0.,1.-q/cut); } gl_FragColor = vec4(c*gain, 1.); }`,
+    fragmentShader: `varying vec3 w; uniform vec3 pos[${LAMPS}]; uniform vec3 col[${LAMPS}]; uniform vec3 dir[${LAMPS}]; uniform float gain; uniform float cut; ${BEAM_GLSL}
+void main(){ vec3 c = vec3(0.); for(int i=0;i<${LAMPS};i++){ vec3 d = pos[i]-w; float q = dot(d,d); c += col[i]/(1.+q*.42)*max(0.,1.-q/cut)*beam(dir[i],d); } gl_FragColor = vec4(c*gain, 1.); }`,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
       pos: lamps.pos,
       col: lamps.col,
+      dir: lamps.dir,
       cut: lamps.cut,
       gain: { value: 0.5 },
     },

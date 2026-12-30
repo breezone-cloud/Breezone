@@ -36,6 +36,7 @@ import {
   Turn,
 } from "./parts"
 import { DeviceSelect } from "./device-select"
+import { isLight, itemAims } from "./looks"
 import type { HomeScene } from "./scene"
 import { useFurniturePictures } from "./thumbnails"
 import { mainRoom, placeOf, useRoomName } from "./use-home"
@@ -168,6 +169,7 @@ export function EditFurniture() {
   const settings = (i: PlanItem) => {
     const box = boxOf(i)
     const scale = i.scale ?? [1, 1, 1]
+    const lamp = devices.some((d) => d.id === i.device_id && isLight(d))
     const size = (axis: 0 | 1 | 2, text: string) => (
       <Field label={text}>
         <MetresInput
@@ -209,8 +211,21 @@ export function EditFurniture() {
           devices={devices}
           car={i.kind === "car"}
           value={i.device_id}
-          onChange={(device_id) => set({ ...i, device_id })}
+          onChange={(device_id) => set({ ...i, device_id, aim: undefined })}
         />
+        {lamp && (
+          <div className="grid gap-1.5 text-sm font-medium">
+            {t("Sens de la lumière")}
+            <Choices
+              label={t("Sens de la lumière")}
+              value={i.aim ?? itemAims[0].id}
+              choices={itemAims}
+              onChange={(aim) =>
+                set({ ...i, aim: aim === itemAims[0].id ? undefined : aim })
+              }
+            />
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
@@ -221,6 +236,7 @@ export function EditFurniture() {
                 x: i.x + 0.6,
                 y: i.y + 0.6,
                 device_id: undefined,
+                aim: undefined,
               })
             }
           >

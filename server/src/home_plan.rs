@@ -218,6 +218,9 @@ pub struct Item {
     /// The device whose state it shows: a car and its charger, a lamp of an imported floor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<i64>,
+    /// Where the light of this lamp goes ("down", "up"); none: all around.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim: Option<String>,
 }
 
 /// Where a device is: on a floor of a building, or on the land.
@@ -235,6 +238,9 @@ pub struct Placed {
     /// What it looks like ("ceiling", "tv"…); none: guessed from the device.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
+    /// Where its air or its light goes ("down", "left"…); none: as its look does by itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim: Option<String>,
 }
 
 fn refuse(what: &str) -> ApiError {
@@ -324,6 +330,9 @@ fn items(list: &[Item], ids: &mut Ids) -> ApiResult<()> {
         }
         if i.scale.is_some_and(|s| s.iter().any(|v| !within(*v, 0.01, 100.0))) {
             return Err(refuse("a wrong size of furniture"));
+        }
+        if i.aim.as_deref().is_some_and(|a| !word(a)) {
+            return Err(refuse("a wrong aim of a lamp"));
         }
     }
     Ok(())
@@ -440,6 +449,9 @@ pub fn validate(mut plan: Plan) -> ApiResult<Plan> {
         }
         if p.look.as_deref().is_some_and(|l| !word(l)) {
             return Err(refuse("a wrong look of a device"));
+        }
+        if p.aim.as_deref().is_some_and(|a| !word(a)) {
+            return Err(refuse("a wrong aim of a device"));
         }
     }
     Ok(plan)
@@ -573,12 +585,12 @@ mod tests {
                 "id": "l1", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2,
                 "rooms": [{"id": "r1", "name": "Salon", "poly": [[0, 0], [6, 0], [6, 5], [0, 5]]}],
                 "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 5, "from": 1, "w": 0.9, "sill": 0.9, "top": 2.1, "off": 0.15}],
-                "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 2, "rot": 90, "scale": [1, 1, 1.2]}],
+                "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 2, "rot": 90, "scale": [1, 1, 1.2], "device_id": 9, "aim": "down"}],
                 "model": "ab".repeat(32),
                 "built": {"rooms": [[[0, 0], [6, 0], [6, 4], [0, 4]]], "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 4, "from": 1, "w": 0.9}], "erased": [[1, 1, 2, 1.5]]},
                 "image": {"id": "cd".repeat(32), "x": 3, "y": 2.5, "w": 8, "d": 6, "rot": 90, "flip": true}
             }]}],
-            "devices": [{"device_id": 7, "level": "l1", "x": 3, "y": 2, "h": 2.4}, {"device_id": 8, "x": 1, "y": 1, "h": 0}]
+            "devices": [{"device_id": 7, "level": "l1", "x": 3, "y": 2, "h": 2.4, "look": "ac", "aim": "down"}, {"device_id": 8, "x": 1, "y": 1, "h": 0}]
         })
     }
 
@@ -643,6 +655,8 @@ mod tests {
             ("/buildings/0/levels/0/image/x", json!(1e9)),
             ("/devices/0/level", json!("elsewhere")),
             ("/devices/0/h", json!(-1)),
+            ("/devices/0/aim", json!("to the left")),
+            ("/buildings/0/levels/0/items/0/aim", json!("to the floor")),
             ("/devices/1/device_id", json!(7)),
         ];
         for (path, value) in wrong {

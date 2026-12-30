@@ -8,6 +8,8 @@ material {
     parameters : [
         { type : float4[6], name : lampAt, precision : high },
         { type : float4[6], name : lampColor },
+        // Where each one shines; nothing: all around.
+        { type : float4[6], name : lampDir },
         { type : float, name : reach, precision : high },
         { type : float, name : gain }
     ]
@@ -20,13 +22,18 @@ vertex {
 }
 
 fragment {
+    // What is out of the beam of a lamp gets little of its light. `d`: from there to the lamp.
+    float beam(vec3 dir, highp vec3 d) {
+        return dot(dir, dir) < 0.5 ? 1.0 : mix(0.08, 1.0, smoothstep(0.2, 0.65, dot(-normalize(d), dir)));
+    }
+
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec3 c = vec3(0.0);
         for (int i = 0; i < 6; i++) {
             highp vec3 d = materialParams.lampAt[i].xyz - variable_at.xyz;
             highp float q = dot(d, d);
-            c += materialParams.lampColor[i].rgb / (1.0 + q * 0.42) * max(0.0, 1.0 - q / materialParams.reach);
+            c += materialParams.lampColor[i].rgb / (1.0 + q * 0.42) * max(0.0, 1.0 - q / materialParams.reach) * beam(materialParams.lampDir[i].xyz, d);
         }
         // It adds no matter: the view, see-through, would read the walls twice as solid.
         material.baseColor = vec4(c * materialParams.gain, 0.0);

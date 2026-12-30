@@ -3,6 +3,7 @@ import { GripVertical } from "lucide-react"
 import { toast } from "sonner"
 import type { DeviceView } from "@/lib/api"
 import { deviceType, DeviceTypeIcon } from "@/lib/device-icons"
+import { brand } from "@/lib/brands"
 import { number } from "@/lib/format"
 import {
   freeSpot,
@@ -31,12 +32,21 @@ import { Slider } from "@/components/ui/slider"
 import { DragIn } from "./drag-in"
 import { useEditing } from "./edit-context"
 import { HomeView, Tag, TAG } from "./home-view"
-import { firstHeight, guessLook, LOOK, looksFor, type LookId } from "./looks"
+import {
+  aimOf,
+  aimsOf,
+  firstHeight,
+  guessLook,
+  isLight,
+  LOOK,
+  looksFor,
+  type LookId,
+} from "./looks"
 import {
   ChoiceRow,
   Choices,
   Field,
-  MetresInput,
+  Move,
   Panel,
   PanelTitle,
   Turn,
@@ -54,6 +64,14 @@ const HEIGHTS: { label: string; h: number | null }[] = [
 ]
 /** On the land nothing says how high one may go. */
 const LAND_HEIGHT = 6
+/** How far an arrow moves a device, in metres. */
+const STEP = 0.05
+
+/** What it is; its brand when it is of no known type. */
+const typeOf = (d: DeviceView) => {
+  const { id, label } = deviceType(d)
+  return id === "other" ? brand(d.source) : label
+}
 
 export function EditDevices() {
   const { plan, change, building, level, choose, devices, style } = useEditing()
@@ -168,7 +186,11 @@ export function EditDevices() {
     return (
       <>
         <PanelTitle>{d.name}</PanelTitle>
-        <p className="-mt-2 text-xs text-muted-foreground">{where(p)}</p>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          {typeOf(d)}
+          <br />
+          {where(p)}
+        </p>
         {look !== "shutter" && (
           <>
             <div className="grid gap-2 text-sm font-medium">
@@ -214,6 +236,7 @@ export function EditDevices() {
               set({
                 ...p,
                 look: v,
+                aim: undefined,
                 h: round(on ? firstHeight(v, ceiling) : p.h),
               })
             }
@@ -230,24 +253,34 @@ export function EditDevices() {
             </SelectContent>
           </Select>
         </Field>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label={t("Depuis la gauche (m)")}>
-            <MetresInput
-              value={p.x}
-              min={-100}
-              max={300}
-              onChange={(x) => set({ ...p, x: round(x) })}
+        {aimsOf(look).length > 0 && (
+          <div className="grid gap-1.5 text-sm font-medium">
+            {isLight(d) ? t("Sens de la lumière") : t("Sens de l’air")}
+            <Choices
+              label={isLight(d) ? t("Sens de la lumière") : t("Sens de l’air")}
+              value={aimOf(look, p.aim)?.id ?? null}
+              choices={aimsOf(look)}
+              onChange={(aim) =>
+                set({
+                  ...p,
+                  aim: aim === aimsOf(look)[0].id ? undefined : aim,
+                })
+              }
             />
-          </Field>
-          <Field label={t("Depuis le fond (m)")}>
-            <MetresInput
-              value={p.y}
-              min={-100}
-              max={300}
-              onChange={(y) => set({ ...p, y: round(y) })}
-            />
-          </Field>
-        </div>
+          </div>
+        )}
+        <Move
+          onMove={(right, near) => {
+            const w = scene?.ways(p.level)
+            if (!w) return
+            const by = (k: 0 | 1) =>
+              STEP * (right * w.right[k] + near * w.near[k])
+            set(
+              { ...p, x: round(p.x + by(0)), y: round(p.y + by(1)) },
+              `move:${d.id}`
+            )
+          }}
+        />
         <Button
           variant="outline"
           onClick={() => {
@@ -298,6 +331,7 @@ export function EditDevices() {
               <span className="block truncate text-sm font-medium">
                 {d.name}
               </span>
+              <span className="block truncate text-xs">{typeOf(d)}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {linked.has(d.id)
                   ? t("Associé à un meuble")
@@ -324,7 +358,14 @@ export function EditDevices() {
             key={d.id}
             icon={icon(d)}
             title={d.name}
-            detail={where(p)}
+            detail={
+              <>
+                <span className="block truncate text-foreground">
+                  {typeOf(d)}
+                </span>
+                {where(p)}
+              </>
+            }
             on={d.id === chosen}
             onClick={() => setChosen(d.id)}
           />

@@ -41,6 +41,33 @@ class DeviceLookTest {
     }
 
     @Test
+    fun aVentBlowsAsAnIndoorUnitDoes() {
+        for (look in listOf("ac", "ac_vent", "ac_ceiling")) {
+            val live = liveLook(device("climate.zone", TraitIds.CLIMATE_ZONE, """{"on": true, "mode": "cooling"}"""), look)
+            assertEquals(look, live.look)
+            assertTrue(live.blows && live.cool)
+        }
+    }
+
+    @Test
+    fun theAirAndTheLightGoWhereTheyAreAimed() {
+        val zone = liveLook(device("climate.zone", TraitIds.CLIMATE_ZONE, """{"on": true}"""), "ac_ceiling")
+        assertEquals(listOf(0f, 180f), zone.draughts.map { it.around })
+        assertEquals(1, zone.copy(aim = "front").draughts.size)
+        assertEquals(emptyList(), zone.copy(on = false).draughts)
+        val lamp = liveLook(device("light", TraitIds.LIGHT, """{"on": true}"""), "wall_lamp")
+        val stand = standOf(at.copy(rot = 90.0), lamp.look, PlanLevel("l"))
+        assertNull(lampOf(lamp, stand)?.dir)
+        assertEquals(listOf(0f, 1f, 0f), lampOf(lamp.copy(aim = "up"), stand)?.dir)
+        assertEquals(-1f, lampOf(lamp.copy(aim = "front"), stand)!!.dir!![0], 0.001f)
+        val hanging = SceneItem("i", "l", "r", lo = listOf(0f, 1.6f, 0f), hi = listOf(0.4f, 1.9f, 0.4f))
+        assertNull(lampOf(lamp, hanging)?.dir)
+        val down = lampOf(lamp.copy(aim = "down"), hanging)!!
+        assertEquals(listOf(0f, -1f, 0f), down.dir)
+        assertTrue(down.y < 1.6f && lampOf(lamp.copy(aim = "up"), hanging)!!.y > 1.9f, "it shines from the side it lights")
+    }
+
+    @Test
     fun anUnknownLookIsGuessedAgain() {
         assertEquals("plug", liveLook(device("switch.relay", TraitIds.SWITCH_RELAY, """{"on": true}"""), "hologram").look)
         assertTrue(liveLook(device("switch.relay", TraitIds.SWITCH_RELAY, """{"on": true}"""), "sprinkler").on)

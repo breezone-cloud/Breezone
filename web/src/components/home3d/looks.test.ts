@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { DeviceView } from "@/lib/api"
 import { linkedItems, type HomePlan } from "@/lib/home-plan"
-import { liveLook } from "./looks"
+import { aimOf, firstHeight, guessLook, liveLook, looksFor } from "./looks"
 
 const charger = (state: object, available = true) =>
   ({
@@ -51,4 +51,31 @@ it("the furniture that shows a device is found on the land and on each floor", (
     ["a", undefined, 4],
     ["c", "l1", 5],
   ])
+})
+
+it("a climate zone is a wall unit, or a vent once chosen", () => {
+  const zone = {
+    ...charger({ on: true, mode: "cooling" }),
+    kind: "climate.zone",
+    traits: ["climate.zone@1"],
+  }
+  expect(guessLook(zone)).toBe("ac")
+  const offered = looksFor(zone).map((l) => l.id)
+  expect(offered).toEqual(expect.arrayContaining(["ac_vent", "ac_ceiling"]))
+  expect(liveLook(zone, { look: "ac_ceiling" })).toMatchObject({
+    look: "ac_ceiling",
+    on: true,
+    mode: "cool",
+  })
+  expect(firstHeight("ac_ceiling", 2.5)).toBeCloseTo(2.46)
+})
+
+it("the air and the light go the usual way until another one is chosen", () => {
+  expect(aimOf("ac_ceiling")?.id).toBe("sides")
+  expect(aimOf("ac_vent", "left")?.ways[0][0]).toBeLessThan(0)
+  expect(aimOf("wall_lamp")?.ways).toEqual([])
+  expect(aimOf("wall_lamp", "up")?.ways).toEqual([[0, 1, 0]])
+  // Of another look: forgotten.
+  expect(aimOf("ac", "up")?.id).toBe("front")
+  expect(aimOf("tv", "up")).toBeUndefined()
 })

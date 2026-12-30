@@ -383,11 +383,11 @@ private fun Stage(
             layout, night,
             devices = plan.devices.mapNotNull { p ->
                 val d = byId[p.deviceId]?.d ?: return@mapNotNull null
-                val live = liveLook(d, p.look)
+                val live = liveLook(d, p.look).copy(aim = p.aim)
                 val level = plan.level(p.level)
                 StagedDevice(d.id, p.level ?: SITE, if (p.level == null) SITE else level?.roomAt(p.x, p.y)?.id, standOf(p, live.look, level), live)
             },
-            items = items.mapNotNull { i -> byId[i.deviceId]?.d?.let { i.id to liveLook(it, null) } }.toMap(),
+            items = items.mapNotNull { i -> byId[i.deviceId]?.d?.let { i.id to liveLook(it, null).copy(aim = i.aim) } }.toMap(),
             turned = items.filter { it.deviceId in byId }.associate { it.id to it.rot },
             sky = sky, energy = staged, charger = charger,
         )
@@ -586,7 +586,7 @@ private fun Pin(icon: ImageVector, name: String, live: LiveLook, chosen: Boolean
     val tint = when {
         chosen -> MaterialTheme.colorScheme.onPrimary
         live.alert -> MaterialTheme.colorScheme.error
-        live.on && live.look in setOf("ac", "radiator", "towel_rail", "stove", "stove_insert", "thermostat") -> live.tone
+        live.on && live.look in setOf("ac", "ac_vent", "ac_ceiling", "radiator", "towel_rail", "stove", "stove_insert", "thermostat") -> live.tone
         live.on -> primary
         else -> Color.White.copy(alpha = 0.75f)
     }

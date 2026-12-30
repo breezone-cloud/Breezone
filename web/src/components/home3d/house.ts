@@ -25,7 +25,7 @@ import {
   type WallRun,
 } from "@/lib/home-plan"
 import { buildFurniture, FLAT, modelBox } from "./furniture"
-import { descents, lowered, type Descent } from "@/lib/model-cutaway"
+import { CUT, descents, lowered, type Descent } from "@/lib/model-cutaway"
 import { isPiece, type Part } from "@/lib/model-import"
 import { LYING } from "@/lib/model-land"
 import {
@@ -39,7 +39,7 @@ import {
   type ModelPiece,
   type Surroundings,
 } from "./level-models"
-import type { LiveLook } from "./looks"
+import { itemAims, type LiveLook } from "./looks"
 import type { Lamp } from "./models"
 import {
   haloMaterial,
@@ -78,6 +78,14 @@ const holds = (l: PlanLevel, o: PlanLevel["openings"][number]) =>
     (x) =>
       x.axis === o.axis && x.at === o.at && x.from === o.from && x.w === o.w
   )
+
+/** A wall the lamps of a room shine on, from a height to another; `off`: in the room. */
+type Lit = { a: Point; b: Point; from?: number; h: number; off: number }
+
+const middleOf = (a: Point, b: Point): Point => [
+  (a[0] + b[0]) / 2,
+  (a[1] + b[1]) / 2,
+]
 
 /** A room as it is built: what its lamps light. */
 export type RoomRecord = {
@@ -399,12 +407,12 @@ export class House {
       const g = add(level.id, level, i, z[i])
       const rooms = normalize(indoor(level))
       const model = modelFor(level)
+      const opened = model && cutawayOf(level, model, this.fills(level))
       for (const r of level.rooms)
-        this.room(g, level, r, rooms, i !== b.ground, !!model)
+        this.room(g, level, r, rooms, i !== b.ground, opened)
       if (!model)
         for (const run of wallRuns(rooms, level.openings))
           this.wall(g, level, run)
-      const opened = model && cutawayOf(level, model, this.fills(level))
       if (opened) cutaways.set(level, opened)
       for (const item of level.items) this.furnish(item, level, g)
     })
@@ -518,8 +526,10 @@ export class House {
     r: PlanRoom,
     rooms: PlanRoom[],
     slabbed: boolean,
-    modelled: boolean
+    /** An imported floor. */
+    opened: Cutaway | null
   ) {
+    const modelled = !!opened
     const kind = r.floor ?? (r.out ? "grass" : "wood")
     const floor: Painted = new THREE.Mesh(
       this.flat(r.poly),
@@ -542,7 +552,7 @@ export class House {
       g.add(slab)
     }
     // The walls its lamps shine on: never those of the neighbours.
-    const faces: { a: Point; b: Point; h: number; off: number }[] = []
+    const faces: Lit[] = []
     const own = r.out ? null : rooms.find((x) => x.id === r.id)
     own?.poly.forEach((a, i) => {
       const b = own.poly[(i + 1) % own.poly.length]
@@ -559,10 +569,21 @@ export class House {
       faces.push({
         a,
         b,
-        h: shared || modelled ? LOW : level.h,
+        h: modelled ? CUT - 0.01 : shared ? LOW : level.h,
         off: modelled ? 0.02 : shared ? 0.075 : 0.125,
       })
     })
+    // The outside walls stand over the cut behind the rooms; before them, only their back is there.
+    if (own && opened?.tops.length)
+      for (const { a, b, out, inner } of opened.facades) {
+        const at = middleOf(a, b)
+        const near: Point = [at[0] - out[0] * 0.2, at[1] - out[1] * 0.2]
+        if (inner || !inside(own.poly, near)) continue
+        // The inside on its left.
+        const left = (b[0] - a[0]) * out[1] - (b[1] - a[1]) * out[0] < 0
+        const [from, to] = left ? [a, b] : [b, a]
+        faces.push({ a: from, b: to, from: CUT, h: level.h, off: 0.02 })
+      }
     this.rooms.set(
       r.id,
       this.lamplit(r.id, r, level.id, g, floor, r.poly, faces, modelled)
@@ -577,7 +598,7 @@ export class House {
     g: THREE.Group,
     floor: Painted,
     poly: Point[],
-    faces: { a: Point; b: Point; h: number; off: number }[],
+    faces: Lit[],
     modelled = false
   ): RoomRecord {
     const out = !room || !!room.out
@@ -606,8 +627,9 @@ export class House {
       const n = [-u[1] * f.off, u[0] * f.off]
       const [p, q] = [f.a, f.b].map((c) => [c[0] + n[0], c[1] + n[1]])
       // Seen from the inside only.
-      at.push(p[0], 0, p[1], q[0], 0, q[1], q[0], f.h, q[1])
-      at.push(p[0], 0, p[1], q[0], f.h, q[1], p[0], f.h, p[1])
+      const y0 = f.from ?? 0
+      at.push(p[0], y0, p[1], q[0], y0, q[1], q[0], f.h, q[1])
+      at.push(p[0], y0, p[1], q[0], f.h, q[1], p[0], f.h, p[1])
     }
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(at, 3))
@@ -1294,13 +1316,15 @@ export class House {
     return box.isEmpty() ? new THREE.Box3().setFromObject(o) : box
   }
 
-  /** The light of a lamp of the furniture: under one that hangs, else at its top. */
-  lampOf({ o, g }: ItemRecord, live: LiveLook): Lamp {
+  /** The light of a lamp of the furniture: under one that hangs, else at its top, as one that
+   * lights up. */
+  lampOf({ o, g, item }: ItemRecord, live: LiveLook): Lamp {
     const box = this.boundsOf(o)
     const at = g.worldToLocal(box.getCenter(new THREE.Vector3()))
     const low = g.worldToLocal(box.min.clone()).y
     const high = g.worldToLocal(box.max.clone()).y
-    at.y = low > 1 ? low - 0.05 : high + 0.05
+    const way = itemAims.find((a) => a.id === item.aim)?.ways[0]
+    at.y = low > 1 && item.aim !== "up" ? low - 0.05 : high + 0.05
     // A long one shines along its length.
     const { x, z } = box.getSize(new THREE.Vector3())
     const length = Math.max(x, z) > 0.8 ? 0.9 : 0
@@ -1310,6 +1334,7 @@ export class House {
         (live.bright / 100) * 1.5
       ),
       length,
+      ...(way && { dir: new THREE.Vector3(...way) }),
     }
   }
 

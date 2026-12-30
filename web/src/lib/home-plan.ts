@@ -14,6 +14,8 @@ export type PlanItem = {
   scale?: [number, number, number]
   /** The device whose state it shows. */
   device_id?: number
+  /** Where the light of this lamp goes (`itemAims`); none: all around. */
+  aim?: string
 }
 
 export type Cover = "roof" | "terrace" | "open"
@@ -109,6 +111,8 @@ export type PlacedDevice = {
   h: number
   rot: number
   look?: string
+  /** Where its air or its light goes; none: as its look does by itself. */
+  aim?: string
 }
 
 export type HomePlan = {

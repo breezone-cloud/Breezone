@@ -6,7 +6,15 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { RotateCcw, RotateCw, type LucideIcon } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  RotateCcw,
+  RotateCw,
+  type LucideIcon,
+} from "lucide-react"
 import { t } from "@/lib/i18n"
 import { number } from "@/lib/format"
 import { turn } from "@/lib/home-plan"
@@ -261,6 +269,92 @@ export function MetresInput({
   )
 }
 
+/** Does it once pressed, then on and on while held. */
+function HoldButton({
+  label,
+  icon: Icon,
+  onStep,
+  className,
+}: {
+  label: string
+  icon: LucideIcon
+  onStep: () => void
+  className?: string
+}) {
+  const step = useRef(onStep)
+  const timer = useRef(0)
+  useEffect(() => {
+    step.current = onStep
+  })
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const hold = (wait: number) => {
+    timer.current = window.setTimeout(() => {
+      step.current()
+      hold(90)
+    }, wait)
+  }
+  const stop = () => clearTimeout(timer.current)
+  return (
+    <Button
+      variant="outline"
+      size="icon-lg"
+      className={cn("touch-none", className)}
+      aria-label={label}
+      onPointerDown={(e) => {
+        if (e.button) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        stop()
+        step.current()
+        hold(400)
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onLostPointerCapture={stop}
+      // From the keyboard only: the pointer did it already.
+      onClick={(e) => !e.detail && step.current()}
+    >
+      <Icon />
+    </Button>
+  )
+}
+
+/** Four arrows: `right` and `near` (towards the eye) are -1, 0 or 1, as the view shows it. */
+export function Move({
+  onMove,
+}: {
+  onMove: (right: number, near: number) => void
+}) {
+  return (
+    <div className="flex items-center gap-2 text-sm font-medium">
+      <span className="flex-1">{t("Position")}</span>
+      <div className="grid grid-cols-3 gap-1">
+        <HoldButton
+          label={t("Déplacer vers le fond")}
+          icon={ArrowUp}
+          onStep={() => onMove(0, -1)}
+          className="col-start-2"
+        />
+        <HoldButton
+          label={t("Déplacer à gauche")}
+          icon={ArrowLeft}
+          onStep={() => onMove(-1, 0)}
+          className="col-start-1"
+        />
+        <HoldButton
+          label={t("Déplacer vers l’avant")}
+          icon={ArrowDown}
+          onStep={() => onMove(0, 1)}
+        />
+        <HoldButton
+          label={t("Déplacer à droite")}
+          icon={ArrowRight}
+          onStep={() => onMove(1, 0)}
+        />
+      </div>
+    </div>
+  )
+}
+
 /** Turns to the left or to the right: a click by one step, on and on while held. */
 export function Turn({
   label,
@@ -273,49 +367,21 @@ export function Turn({
   step: number
   onChange: (v: number) => void
 }) {
-  const now = useRef({ value, onChange })
-  const timer = useRef(0)
-  useEffect(() => {
-    now.current = { value, onChange }
-  })
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const go = (d: number) =>
-    now.current.onChange(turn(now.current.value + d * step))
-  const hold = (d: number, wait: number) => {
-    timer.current = window.setTimeout(() => {
-      go(d)
-      hold(d, 90)
-    }, wait)
-  }
-  const stop = () => clearTimeout(timer.current)
-  const button = (d: number, text: string, Icon: LucideIcon) => (
-    <Button
-      variant="outline"
-      size="icon-lg"
-      className="touch-none"
-      aria-label={text}
-      onPointerDown={(e) => {
-        if (e.button) return
-        e.currentTarget.setPointerCapture(e.pointerId)
-        stop()
-        go(d)
-        hold(d, 400)
-      }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onLostPointerCapture={stop}
-      // From the keyboard only: the pointer did it already.
-      onClick={(e) => !e.detail && go(d)}
-    >
-      <Icon />
-    </Button>
-  )
+  const go = (d: number) => onChange(turn(value + d * step))
   return (
     <div className="flex items-center gap-2 text-sm font-medium">
       <span className="flex-1">{label}</span>
-      {button(-1, t("{name} : tourner à gauche", { name: label }), RotateCcw)}
+      <HoldButton
+        label={t("{name} : tourner à gauche", { name: label })}
+        icon={RotateCcw}
+        onStep={() => go(-1)}
+      />
       <output className="tabular w-11 text-center">{number(value, 1)}°</output>
-      {button(1, t("{name} : tourner à droite", { name: label }), RotateCw)}
+      <HoldButton
+        label={t("{name} : tourner à droite", { name: label })}
+        icon={RotateCw}
+        onStep={() => go(1)}
+      />
     </div>
   )
 }

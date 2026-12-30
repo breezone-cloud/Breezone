@@ -17,6 +17,8 @@ export type LookId =
   | "wall_lamp"
   | "garden_lamp"
   | "ac"
+  | "ac_vent"
+  | "ac_ceiling"
   | "radiator"
   | "towel_rail"
   | "stove"
@@ -56,6 +58,18 @@ export const LOOKS: {
   { id: "wall_lamp", label: t("Applique"), family: "light", h: 1.9 },
   { id: "garden_lamp", label: t("Borne de jardin"), family: "light", h: 0 },
   { id: "ac", label: t("Unité murale"), family: "climate", h: 2.15 },
+  {
+    id: "ac_vent",
+    label: t("Bouche de climatisation, au mur"),
+    family: "climate",
+    h: 2.15,
+  },
+  {
+    id: "ac_ceiling",
+    label: t("Bouche de climatisation, au plafond"),
+    family: "climate",
+    h: TOP,
+  },
   { id: "radiator", label: t("Radiateur"), family: "climate", h: 0.12 },
   {
     id: "towel_rail",
@@ -143,6 +157,53 @@ export function looksFor(d: DeviceView) {
 export function firstHeight(look: string, ceiling: number) {
   const h = LOOK.get(look)?.h ?? 1
   return h === TOP ? Math.max(0, ceiling - 0.04) : h
+}
+
+export type Aim = {
+  id: string
+  label: string
+  /** Where to, in the frame of the device: to the right, up, to the front. None: all around. */
+  ways: [number, number, number][]
+}
+
+const AIR_AIMS: Aim[] = [
+  { id: "front", label: t("Devant"), ways: [[0, -0.4, 1]] },
+  { id: "down", label: t("Bas"), ways: [[0, -1, 0]] },
+  { id: "left", label: t("Gauche"), ways: [[-0.7, -0.4, 0.7]] },
+  { id: "right", label: t("Droite"), ways: [[0.7, -0.4, 0.7]] },
+]
+const CEILING_AIMS: Aim[] = [
+  {
+    id: "sides",
+    label: t("Deux côtés"),
+    ways: [
+      [0, -1, 0.7],
+      [0, -1, -0.7],
+    ],
+  },
+  { id: "front", label: t("Un côté"), ways: [[0, -1, 0.7]] },
+  { id: "down", label: t("Bas"), ways: [[0, -1, 0]] },
+]
+const LIGHT_AIMS: Aim[] = [
+  { id: "all", label: t("Partout"), ways: [] },
+  { id: "down", label: t("Bas"), ways: [[0, -1, 0]] },
+  { id: "up", label: t("Haut"), ways: [[0, 1, 0]] },
+  { id: "front", label: t("Devant"), ways: [[0, 0, 1]] },
+]
+
+/** Where the light of a lamp of the furniture may go: nothing tells which side is its front. */
+export const itemAims = LIGHT_AIMS.filter((a) => a.id !== "front")
+
+/** Where the air or the light of a look may go, the usual one first; none: it gives neither. */
+export function aimsOf(look: string): Aim[] {
+  if (look === "ac_ceiling") return CEILING_AIMS
+  if (look === "ac" || look === "ac_vent") return AIR_AIMS
+  return LOOK.get(look)?.family === "light" ? LIGHT_AIMS : []
+}
+
+export const aimOf = (look: string, aim?: string): Aim | undefined => {
+  const all = aimsOf(look)
+  return all.find((a) => a.id === aim) ?? all[0]
 }
 
 /** What a device shows in the home, now. */

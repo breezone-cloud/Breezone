@@ -29,7 +29,7 @@ import kotlin.math.sin
 
 private val LIGHTS = setOf("ceiling", "pendant", "floor_lamp", "table_lamp", "strip", "wall_lamp", "garden_lamp")
 private val OTHERS = setOf(
-    "ac", "radiator", "towel_rail", "stove", "stove_insert", "thermostat", "shutter", "tv", "speaker", "robot", "camera", "charger", "leak",
+    "ac", "ac_vent", "ac_ceiling", "radiator", "towel_rail", "stove", "stove_insert", "thermostat", "shutter", "tv", "speaker", "robot", "camera", "charger", "leak",
     "smoke", "sensor", "plug", "vent", "cabinet", "sprinkler",
 )
 
@@ -77,9 +77,10 @@ internal data class LiveLook(
     val open: Float = 1f,
     val alert: Boolean = false,
     val charge: ChargerShown? = null,
+    val aim: String? = null,
 ) {
     val light get() = look in LIGHTS
-    val blows get() = look == "ac" && on
+    val blows get() = look.startsWith("ac") && on
     val tone get() = if (cool) COOL else HEAT
 }
 
@@ -114,6 +115,17 @@ internal fun liveLook(d: DeviceView, chosen: String?): LiveLook {
     }
 }
 
+/** How a cloud of [AIR], which goes to the front and falls, is turned: around, then down; [flat]: how far it goes aside. */
+internal data class Draught(val around: Float, val falls: Boolean = false, val flat: Float = 1f)
+
+internal val LiveLook.draughts: List<Draught>
+    get() = when {
+        !blows -> emptyList()
+        aim == "down" -> listOf(Draught(0f, true, 0.2f), Draught(180f, true, 0.2f))
+        look == "ac_ceiling" -> listOfNotNull(Draught(0f, true), Draught(180f, true).takeIf { aim != "front" })
+        else -> listOf(Draught(when (aim) { "left" -> -57f; "right" -> 57f; else -> 0f }))
+    }
+
 /** What a car shows of its charger; nothing while it is not plugged in. */
 internal val ChargerShown.tint: Color?
     get() = when (this) {
@@ -143,8 +155,8 @@ internal fun LiveLook.shineOf(part: String?): Pair<Color, Float>? = when (part) 
     else -> null
 }
 
-/** The light a device gives in its room: where from, in the frame of its floor, its colour and its force. */
-internal data class Lamp(val x: Float, val y: Float, val z: Float, val color: Color, val force: Float)
+/** The light a device gives in its room: where from, in the frame of its floor, its colour, its force and where to (none: all around). */
+internal data class Lamp(val x: Float, val y: Float, val z: Float, val color: Color, val force: Float, val dir: List<Float>? = null)
 
 /** Where a device stands, in the frame of its floor; [open]: the opening a shutter closes. */
 internal data class Stand(val x: Float, val y: Float, val z: Float, val rot: Float, val rise: Float, val open: Slats? = null)
@@ -183,7 +195,14 @@ internal fun lampOf(live: LiveLook, at: Stand): Lamp? {
         else -> return null
     }
     val (px, py, pz) = from(y, z)
-    return Lamp(px, py, pz, color, force)
+    val a = -at.rot * PI.toFloat() / 180
+    val dir = if (!live.light) null else when (live.aim) {
+        "down" -> listOf(0f, -1f, 0f)
+        "up" -> listOf(0f, 1f, 0f)
+        "front" -> listOf(sin(a), 0f, cos(a))
+        else -> null
+    }
+    return Lamp(px, py, pz, color, force, dir)
 }
 
 private data class Shine(val y: Float, val z: Float, val color: Color, val force: Float)
@@ -191,6 +210,11 @@ private data class Shine(val y: Float, val z: Float, val color: Color, val force
 /** A piece of furniture that is a lamp shines from its shade: under it when it hangs. */
 internal fun lampOf(live: LiveLook, item: SceneItem): Lamp? {
     if (!live.light && !live.on || !live.on) return null
-    val y = if (item.lo[1] > 1) item.lo[1] - 0.05f else item.hi[1] + 0.05f
-    return Lamp((item.lo[0] + item.hi[0]) / 2, y, (item.lo[2] + item.hi[2]) / 2, live.color, live.bright * 1.5f)
+    val y = if (item.lo[1] > 1 && live.aim != "up") item.lo[1] - 0.05f else item.hi[1] + 0.05f
+    val dir = when (live.aim) {
+        "down" -> listOf(0f, -1f, 0f)
+        "up" -> listOf(0f, 1f, 0f)
+        else -> null
+    }
+    return Lamp((item.lo[0] + item.hi[0]) / 2, y, (item.lo[2] + item.hi[2]) / 2, live.color, live.bright * 1.5f, dir)
 }

@@ -1,15 +1,23 @@
 import * as THREE from "three"
 import { LAMPS, random, type Paint, type Painted } from "./paint"
-import { TONE, type LiveLook } from "./looks"
+import { aimOf, LOOK, TONE, type LiveLook } from "./looks"
 
-/** The light a device gives in its room: where from, its colour, and how long it is. */
-export type Lamp = { at: THREE.Vector3; color: THREE.Color; length: number }
+/** The light a device gives in its room: where from, its colour, how long it is and where it goes. */
+export type Lamp = {
+  at: THREE.Vector3
+  color: THREE.Color
+  length: number
+  /** None: all around. */
+  dir?: THREE.Vector3
+}
 
 /** A device in the home: its model, and the parts its state changes. */
 export type DeviceModel = {
   o: THREE.Group
   look: LiveLook["look"]
   glow: Painted[]
+  /** Where its light goes, in its frame; none: all around. */
+  dir?: THREE.Vector3
   led?: Painted
   screen?: Painted
   fire?: Painted[]
@@ -43,7 +51,35 @@ function flames(p: Paint, m: DeviceModel, y: number, z: number, w: number) {
   })
 }
 
-function blow(p: Paint, m: DeviceModel) {
+/** A grille of an air duct, open between its blades; `h`: along `up`, from its middle. */
+function grille(
+  p: Paint,
+  m: DeviceModel,
+  [w, h]: [number, number],
+  up: "y" | "z",
+  blades: number
+) {
+  const bar = (w: number, h: number, x: number, at: number, color = CASE) =>
+    up === "y"
+      ? p.box(m.o, [w, h, 0.03], [x, at - h / 2, 0], color)
+      : p.box(m.o, [w, 0.03, h], [x, -0.03, at], color)
+  for (const i of SIDES) {
+    bar(w, 0.035, 0, i * (h / 2 - 0.0175))
+    bar(0.035, h - 0.07, i * (w / 2 - 0.0175), 0)
+  }
+  const free = h - 0.07
+  for (let i = 0; i < blades; i++)
+    bar(w - 0.07, 0.018, 0, ((i + 0.5) / blades - 0.5) * free, "#aab2c8")
+  m.led = bar(w - 0.07, 0.022, 0, 0, "#88ccff")
+}
+
+/** `falls`: from the ceiling, how far each dot goes aside. */
+function blow(
+  p: Paint,
+  m: DeviceModel,
+  turned = 0,
+  falls?: (i: number) => number
+) {
   const n = 110
   const rnd = random(11)
   const seeds = Array.from({ length: n }, () => [
@@ -65,6 +101,7 @@ function blow(p: Paint, m: DeviceModel) {
       blending: THREE.AdditiveBlending,
     })
   )
+  m.wind.rotation.y = turned
   m.wind.frustumCulled = false
   m.wind.raycast = () => {}
   m.o.add(m.wind)
@@ -72,8 +109,9 @@ function blow(p: Paint, m: DeviceModel) {
     seeds.forEach(([x, start, speed], i) => {
       const k = (start + t * 0.28 * speed) % 1
       at[3 * i] = x * (1 + k * 0.5)
-      at[3 * i + 1] = -k * k * 1.7
-      at[3 * i + 2] = 0.15 + k * 1.7
+      const [out, far] = [k * k * 1.7, 0.15 + k * 1.7]
+      at[3 * i + 1] = falls ? -far : -out
+      at[3 * i + 2] = falls ? falls(i) * out : far
     })
     g.attributes.position.needsUpdate = true
   }
@@ -82,17 +120,28 @@ function blow(p: Paint, m: DeviceModel) {
 
 /**
  * The model of a look. `up`: from its place to the ceiling, for the flue of a stove; `frame`: the
- * opening a shutter closes.
+ * opening a shutter closes; `aim`: where its air or its light goes.
  */
 export function buildDevice(
   p: Paint,
   look: LiveLook["look"],
   up: number,
-  frame?: ShutterFrame
+  frame?: ShutterFrame,
+  aim?: string
 ): DeviceModel {
   const o = new THREE.Group()
   const m: DeviceModel = { o, look, glow: [] }
   const lit = (mesh: Painted) => m.glow.push(mesh)
+  const to = aimOf(look, aim)
+  const both = (i: number) => (i % 2 ? 1 : -1)
+  const air = () => {
+    if (to?.id === "down") blow(p, m, 0, (i) => both(i) * 0.2)
+    else if (look === "ac_ceiling")
+      blow(p, m, 0, to?.id === "front" ? () => 1 : both)
+    else blow(p, m, { left: -1, right: 1 }[to?.id ?? ""] ?? 0)
+  }
+  if (LOOK.get(look)?.family === "light" && to?.ways.length)
+    m.dir = new THREE.Vector3(...to.ways[0])
   switch (look) {
     case "ceiling":
       lit(p.cylinder(o, [0.22, 0.26, 0.07], [0, -0.05, 0], "#eef1fb"))
@@ -128,7 +177,15 @@ export function buildDevice(
     case "ac":
       p.box(o, [0.95, 0.3, 0.2], [0, 0, 0.06], CASE)
       m.led = p.box(o, [0.7, 0.02, 0.02], [0, 0.03, 0.165], "#88ccff")
-      blow(p, m)
+      air()
+      break
+    case "ac_vent":
+      grille(p, m, [0.8, 0.22], "y", 4)
+      air()
+      break
+    case "ac_ceiling":
+      grille(p, m, [0.6, 0.6], "z", 8)
+      air()
       break
     case "radiator":
       p.box(o, [0.9, 0.55, 0.1], [0, 0, 0.03], CASE)
@@ -266,6 +323,7 @@ export function showState(m: DeviceModel, s: LiveLook): Lamp | null {
       at: local(m, 0, up ?? -0.12, 0),
       color: color.multiplyScalar((s.bright / 100) * 1.5),
       length: m.look === "strip" ? 0.9 : 0,
+      ...(m.dir && { dir: m.dir.clone().applyQuaternion(m.o.quaternion) }),
     }
   }
   for (const g of m.glow)

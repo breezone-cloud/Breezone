@@ -1171,9 +1171,13 @@ degrés dans le sens horaire.
   `solar_panels`, `battery`, `meter` (le compteur). Un identifiant en `k-`
   vient d'une autre
   bibliothèque : le garder tel quel.
-- `look` d'un appareil : `ceiling`, `pendant`, `floor_lamp`, `table_lamp`, `strip`, `wall_lamp`, `garden_lamp`, `ac`,
+- `look` d'un appareil : `ceiling`, `pendant`, `floor_lamp`, `table_lamp`, `strip`, `wall_lamp`, `garden_lamp`, `ac` (split),
+  `ac_vent` et `ac_ceiling` (bouche de climatisation, au mur et au plafond),
   `radiator`, `towel_rail`, `stove`, `stove_insert`, `thermostat`, `shutter`, `tv`, `speaker`, `robot`, `camera`,
   `charger`, `leak`, `smoke`, `sensor`, `plug`, `vent`, `cabinet`, `sprinkler`. Sans lui, il est deviné.
+- `aim` d'un appareil, où va son air ou sa lumière : `front`, `down`, `left`, `right` pour `ac` et `ac_vent` ; `sides`,
+  `front` (un seul côté), `down` pour `ac_ceiling` ; `all`, `down`, `up`, `front` pour une lampe. Sans lui, le premier.
+  De même pour un meuble associé à une lampe (`device_id`) : `all`, `down` ou `up`.
 - `notes` (50 au plus) : ce qui est supposé, `{text, device_id?, room?}`, `room` étant l'`id` d'une pièce du plan.
 - `warnings` : les pièces qui se chevauchent et les ouvertures hors d'un mur. Corriger, puis envoyer de nouveau.
 

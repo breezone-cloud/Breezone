@@ -300,6 +300,7 @@ describe("the key of the file", () => {
     same.buildings[0].levels[0].rooms[0].name = "Séjour"
     same.devices = []
     same.site.items[1].device_id = 5
+    same.site.items[1].aim = "down"
     expect(sceneKey(same)).toBe(key)
     const other = structuredClone(plan)
     other.buildings[0].levels[0].items[0].x = 3

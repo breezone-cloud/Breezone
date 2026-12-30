@@ -219,6 +219,7 @@ describe("a file imported again", () => {
       { device_id: 21, level: "low", x: 1, y: 1, h: 1, rot: 0 },
       { device_id: 22, x: 1, y: 1, h: 1, rot: 0 },
     ]
+    p.buildings[0].levels[1].items.find((i) => i.device_id === 12)!.aim = "down"
     return p
   }
   const again = (xs: number[], more: Partial<ImportedLevel> = {}) =>
@@ -243,6 +244,10 @@ describe("a file imported again", () => {
       11,
       10,
       undefined,
+    ])
+    expect(items.map((i) => i.aim)).toEqual([
+      "down",
+      ...Array(4).fill(undefined),
     ])
     expect(items.at(-1)!.kind).toBe("sofa")
     expect(strandedBy(before(), again([7.2, 5.1, 3.1, 1.4]))).toEqual([])

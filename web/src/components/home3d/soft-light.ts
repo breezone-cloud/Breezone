@@ -7,6 +7,7 @@ export type LitLamp = {
   at: THREE.Vector3
   color: THREE.Color
   length: number
+  dir?: THREE.Vector3
 }
 
 /** What a picture is made from. */
@@ -27,6 +28,7 @@ const ROUNDS = 36
 /** How many before the new picture takes the place of the one of the last move. */
 const HOLD = 8
 const FADE_MS = 350
+const UP = new THREE.Vector3(0, 1, 0)
 
 /** Numbers spread evenly over [0, 1[ (Halton). */
 function spread(i: number, base: number) {
@@ -105,6 +107,16 @@ export class SoftLight {
   private readonly flat = new THREE.Camera()
   private readonly skyLight: THREE.DirectionalLight
   private readonly lampLight: THREE.PointLight
+  /** Around a lamp that shines one way: only its shadow is drawn. */
+  private readonly shade = new THREE.Mesh(
+    // Open at the top, 62° around.
+    new THREE.SphereGeometry(0.1, 32, 16, 0, Math.PI * 2, 1.08),
+    new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  )
   /** Those of the moves keep their shadows from a picture to the next. */
   private readonly skies: THREE.DirectionalLight[]
   private readonly bulbs: THREE.PointLight[] = []
@@ -134,6 +146,10 @@ export class SoftLight {
     this.skyLight = this.newSky()
     this.lampLight = this.newLamp()
     this.skies = [0, 1, 2].map(() => this.newSky())
+    this.shade.castShadow = true
+    this.shade.visible = false
+    this.shade.raycast = () => {}
+    this.scene.add(this.shade)
   }
 
   private static target() {
@@ -151,6 +167,9 @@ export class SoftLight {
     for (const t of this.targets) t.dispose()
     this.add.dispose()
     this.out.dispose()
+    this.shade.removeFromParent()
+    this.shade.geometry.dispose()
+    this.shade.material.dispose()
     const lights = [this.skyLight, this.lampLight, ...this.skies, ...this.bulbs]
     for (const l of lights) {
       l.removeFromParent()
@@ -277,9 +296,19 @@ export class SoftLight {
       lamp.g.localToWorld(l.position)
       l.color.copy(lamp.color)
       l.intensity = style.lamp[n]
+      this.shade.visible = !!lamp.dir
+      if (!lamp.dir) return
+      this.shade.position.copy(l.position)
+      this.shade.quaternion.setFromUnitVectors(
+        UP,
+        lamp.dir
+          .clone()
+          .applyQuaternion(lamp.g.getWorldQuaternion(new THREE.Quaternion()))
+      )
     }
     // What shines by itself is counted at each pass: this one, without a lamp, takes the rest off.
     const dark = () => {
+      this.shade.visible = false
       if (lamps.length === 1) return
       const l = this.lampLight
       l.intensity = 0
@@ -371,6 +400,7 @@ export class SoftLight {
     scene.environmentIntensity = reflections
     sky.visible = sun.visible = true
     s.block(false)
+    this.shade.visible = false
     mixTo(null, this.old, this.next, this.mix, 1)
     return this.rounds < ROUNDS || this.mix < 1
   }
