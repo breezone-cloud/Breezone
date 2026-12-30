@@ -160,7 +160,16 @@ The file is read in your browser. Only the converted floors are sent, to your Br
 
 After that, **Edit** lets you rename the rooms, move or erase walls, detect the windows and place your devices.
 
-Importing a file again replaces the floors you chose. For the mobile app, open the 3D home page once in a browser with
+Importing a file again replaces the floors you chose:
+
+- The modules placed on the plan and the furniture added by hand stay where they are.
+- A module linked to a piece of furniture of the file follows it, as long as it keeps its name and its size. So name the
+  objects you link.
+- The walls changed and the openings added in Breezone are to be done again.
+- The **Modules to place again** list shows, before the import, those whose furniture is gone or that are out of the
+  home. If everything is shifted, correct **To the right** and **To the front**.
+
+For the mobile app, open the 3D home page once in a browser with
 an administrator account: it prepares the preview.
 
 ## Common problems

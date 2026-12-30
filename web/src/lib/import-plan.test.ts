@@ -4,9 +4,12 @@ import {
   firstPlaces,
   neighbour,
   sameRooms,
+  strandedBy,
   withImport,
+  withModels,
   type Imported,
   type ImportedLevel,
+  type LookOf,
 } from "./import-plan"
 
 const room = (id: string, x: number, w: number): PlanRoom => ({
@@ -169,5 +172,98 @@ describe("the floors of a file in the plan", () => {
         found.map((r) => r.poly)
       ).map((r) => r?.id)
     ).toEqual(["kitchen", "living", undefined])
+  })
+})
+
+describe("a file imported again", () => {
+  // By model: a lamp, two chairs of the same size, and what has no name.
+  const kinds: Record<string, [string, number][]> = {
+    old: [
+      ["Lamp", 0.4],
+      ["Chair", 0.5],
+      ["Chair", 0.5],
+      ["", 0.9],
+    ],
+    new: [
+      ["", 0.9],
+      ["Chair", 0.5],
+      ["Chair", 0.52],
+      ["Lamp", 0.4],
+    ],
+  }
+  const look: LookOf = (model, kind) => {
+    const [name, w] = kinds[model ?? ""]?.[Number(kind.slice(6))] ?? []
+    return name === undefined || !w ? null : { name, size: [w, 1, w] }
+  }
+  const piece = (n: number, x: number, device_id?: number) => ({
+    id: `p${n}`,
+    kind: `piece-${n}`,
+    x,
+    y: 1,
+    rot: 0,
+    ...(device_id !== undefined && { device_id }),
+  })
+  const before = (): HomePlan => {
+    const p = plan()
+    const [, low] = p.buildings[0].levels
+    low.model = "old"
+    low.items = [
+      ...low.items,
+      piece(0, 1, 10),
+      piece(1, 3, 11),
+      piece(2, 5),
+      piece(3, 7, 12),
+    ]
+    p.devices = [
+      { device_id: 20, level: "low", x: 7.5, y: 3, h: 1, rot: 0 },
+      { device_id: 21, level: "low", x: 1, y: 1, h: 1, rot: 0 },
+      { device_id: 22, x: 1, y: 1, h: 1, rot: 0 },
+    ]
+    return p
+  }
+  const again = (xs: number[], more: Partial<ImportedLevel> = {}) =>
+    withImport(
+      before(),
+      from([
+        level("low", "new", {
+          furnished: true,
+          items: xs.map((x, n) => piece(n, x)),
+          ...more,
+        }),
+      ]),
+      look
+    )
+
+  it("keeps the devices on the same furniture, and what was put by hand", () => {
+    // The file has them in another order, a little further.
+    const { items } = again([7.2, 5.1, 3.1, 1.4]).buildings[0].levels[1]
+    expect(items.map((i) => i.device_id)).toEqual([
+      12,
+      undefined,
+      11,
+      10,
+      undefined,
+    ])
+    expect(items.at(-1)!.kind).toBe("sofa")
+    expect(strandedBy(before(), again([7.2, 5.1, 3.1, 1.4]))).toEqual([])
+  })
+
+  it("keeps them once its models have the ids of the server", () => {
+    const next = again([7.2, 5.1, 3.1, 1.4])
+    const [low, sent] = [
+      next,
+      withModels(next, new Map([["new", "sent"]])),
+    ].map((p) => p.buildings[0].levels[1])
+    expect(sent).toEqual({ ...low, model: "sent" })
+  })
+
+  it("tells the devices whose furniture is gone, or that are out of the home", () => {
+    // What has no name is too far to be the same, and the home is smaller.
+    const next = again([4, 5, 3, 1], { rooms: [room("r", 0, 6)] })
+    expect(next.devices).toEqual(before().devices)
+    expect(strandedBy(before(), next)).toEqual([
+      { device_id: 12, why: "furniture" },
+      { device_id: 20, why: "outside" },
+    ])
   })
 })

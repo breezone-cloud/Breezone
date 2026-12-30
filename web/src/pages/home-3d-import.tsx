@@ -9,7 +9,9 @@ import {
   firstPlaces,
   neighbour,
   sameRooms,
+  strandedBy,
   withImport,
+  withModels,
   type Imported,
   type Place,
 } from "@/lib/import-plan"
@@ -49,9 +51,11 @@ import {
   fileOf,
   itemsOf,
   keepShown,
+  pieceLook,
   renameModel,
   shownId,
   showModel,
+  useModels,
 } from "@/components/home3d/level-models"
 import {
   openedModel,
@@ -68,7 +72,7 @@ import {
   Turn,
 } from "@/components/home3d/parts"
 import { storedStyle, styleOf } from "@/components/home3d/styles"
-import { useOpenDraft } from "@/components/home3d/use-home"
+import { useOpenDraft, useOwnDevices } from "@/components/home3d/use-home"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -224,6 +228,8 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
 
   // ---------- The plan with the floors of the file ----------
 
+  const read = useModels(plan)
+
   const shown = useMemo(() => {
     const taken = new Set(
       plan.buildings.flatMap((b) =>
@@ -289,14 +295,17 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
       levels,
       land: landBox(parts),
     }
-    const next = withImport(plan, from)
+    const next = withImport(plan, from, pieceLook)
     const home =
       next.buildings.find((b) =>
         b.levels.some((l) => levels.some((m) => m.model === l.model))
       ) ?? null
     return { from, parts, names, next, home }
+    // `read`: the furniture replaced is known once its models are there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     plan,
+    read,
     found,
     windows,
     floors,
@@ -312,6 +321,11 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
     model,
   ])
   const { home } = shown
+  const devices = useOwnDevices().list
+  const stranded = useMemo(
+    () => strandedBy(plan, shown.next),
+    [plan, shown.next]
+  )
   const ids = shown.from.levels.map((l) => l.model)
   const kept = ids.join(" ")
   useEffect(() => keepShown(kept.split(" ")), [kept])
@@ -326,25 +340,18 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
   }
   const save = useMutation({
     mutationFn: async () => {
-      const levels = []
-      for (const [i, l] of shown.from.levels.entries()) {
+      const { from, parts, next } = shown
+      const sent = new Map<string, string>()
+      for (const [i, l] of from.levels.entries()) {
         if (l.place === "none") continue
-        const { id } = await api.sendHomeModel(await fileOf(shown.parts[i]))
-        renameModel(l.model, id)
-        levels.push({ ...l, model: id })
+        const { id } = await api.sendHomeModel(await fileOf(parts[i]))
+        sent.set(l.model, id)
       }
-      const on = shown.from.levels[ground]
-      return {
-        ...shown.from,
-        levels,
-        ground: Math.max(
-          0,
-          levels.findIndex((l) => l.name === on?.name)
-        ),
-      }
+      for (const [shown, id] of sent) renameModel(shown, id)
+      return withModels(next, sent)
     },
-    onSuccess: (from) => {
-      changeDraft(() => withImport(plan, from))
+    onSuccess: (next) => {
+      changeDraft(() => next)
       openModel(null)
       navigate("/maison-3d/modifier/etages")
       toast.success(t("Modèle importé. Enregistrez la maison pour le garder."))
@@ -702,6 +709,30 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
           >
             <RotateCw /> {t("Redresser un modèle couché")}
           </Button>
+
+          {read && stranded.length > 0 && (
+            <>
+              <PanelTitle
+                end={<Badge variant="secondary">{stranded.length}</Badge>}
+              >
+                {t("Modules à replacer")}
+              </PanelTitle>
+              {stranded.map(({ device_id, why }) => (
+                <ChoiceRow
+                  key={device_id}
+                  title={
+                    devices.find((d) => d.id === device_id)?.name ??
+                    t("Module indisponible")
+                  }
+                  detail={
+                    why === "furniture"
+                      ? t("Son meuble n’est pas dans ce fichier")
+                      : t("Hors de la maison")
+                  }
+                />
+              ))}
+            </>
+          )}
 
           <PanelTitle>{t("Groupes du fichier")}</PanelTitle>
           {groups.map((g, i) => (

@@ -4,12 +4,14 @@ import { api, homeModel } from "@/lib/api"
 import {
   inside,
   newId,
+  type Box,
   type HomePlan,
   type PlanItem,
   type PlanLevel,
   type PlanRoom,
   type Point,
 } from "@/lib/home-plan"
+import type { PieceLook } from "@/lib/import-plan"
 import {
   LAYERS,
   isPiece,
@@ -30,6 +32,7 @@ import {
   type FacadeTop,
 } from "@/lib/model-cutaway"
 import { oneSided } from "@/lib/model-faces"
+import { splitLand, splitSlab } from "@/lib/model-land"
 import { windowsOf } from "@/lib/model-openings"
 import { reshaped } from "@/lib/model-walls"
 import { fromKit, kitReady, loadKit } from "./kit"
@@ -164,10 +167,60 @@ export function cutawayOf(
   const facades = facadesOf(walls, level)
   const made = {
     facades,
-    tops: facadeTops(walls, [...plugs, ...fills], facades),
+    tops: facadeTops(walls, [...plugs, ...fills], facades, openings),
     fixed: fixedOf(model),
   }
   opened.set(model, { key, made })
+  return made
+}
+
+/** What a file draws around its home. */
+export type Surroundings = {
+  /** The ground, and what stands on it. */
+  low: ModelPiece[]
+  tall: ModelPiece[]
+  /** Its floor, without the slab of the house next door; the ground in place of it. */
+  model: ModelPiece[]
+  patch: ModelPiece[]
+}
+
+const around = new WeakMap<ModelPiece[], { key: string; made: Surroundings }>()
+
+/** What is around an imported floor. `own`: its rooms. */
+export function surroundingsOf(
+  model: ModelPiece[],
+  own: Box | null
+): Surroundings | null {
+  const land = model.filter((p) => p.layer === "land")
+  if (!land.length) return null
+  const key = JSON.stringify(own)
+  const last = around.get(model)
+  if (last?.key === key) return last.made
+  const { low, tall } = splitLand(land.map(partOf))
+  const drawn = (parts: Part[]) =>
+    parts.map((p): ModelPiece => ({
+      layer: "land",
+      color: p.color,
+      opacity: p.opacity,
+      map: p.map,
+      geometry: geometryOf(p),
+      solid: false,
+    }))
+  const isShell = (p: ModelPiece) => p.layer === "shell" && !p.plug
+  const cut =
+    own && splitSlab(model.filter(isShell).map(partOf), own, { low, tall })
+  const made = {
+    low: drawn(low),
+    tall: drawn([...tall, ...(cut?.off ?? [])]),
+    model: cut
+      ? [
+          ...model.filter((p) => !isShell(p)),
+          ...cut.shell.map((p) => shellPiece(p, !!p.solid)),
+        ]
+      : model,
+    patch: drawn(cut?.patch ?? []),
+  }
+  around.set(model, { key, made })
   return made
 }
 
@@ -245,6 +298,24 @@ export const itemsOf = (parts: LevelParts): PlanItem[] =>
     y,
     rot: 0,
   }))
+
+/** The name and the size of a piece of furniture of a model that was read. */
+export function pieceLook(
+  model: string | undefined,
+  kind: string
+): PieceLook | null {
+  const own = (modelOf(model) ?? []).filter((p) => p.piece?.kind === kind)
+  if (!own.length) return null
+  const box = new THREE.Box3()
+  for (const { geometry } of own) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    box.union(geometry.boundingBox!)
+  }
+  return {
+    name: own[0].piece!.name,
+    size: box.getSize(new THREE.Vector3()).toArray(),
+  }
+}
 
 /** Its furniture was imported in one block. */
 export function inOneBlock(id: string | undefined) {

@@ -33,8 +33,16 @@ class Sets {
   }
 }
 
+/** Some of the triangles of a part. */
+export const trianglesOf = (p: Part, which: number[]): Part => ({
+  ...p,
+  position: pick(p.position, 9, which),
+  normal: pick(p.normal, 9, which),
+  uv: p.uv && pick(p.uv, 6, which),
+})
+
 /** The triangles that share corners, as lists of numbers of triangles. */
-function connected(at: Float32Array): number[][] {
+export function connected(at: Float32Array): number[][] {
   const count = at.length / 9
   const sets = new Sets(count)
   const corners = new Map<number, number>()

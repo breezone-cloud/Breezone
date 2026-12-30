@@ -27,14 +27,17 @@ import {
 import { buildFurniture, FLAT, modelBox } from "./furniture"
 import { descents, lowered, type Descent } from "@/lib/model-cutaway"
 import { isPiece, type Part } from "@/lib/model-import"
+import { LYING } from "@/lib/model-land"
 import {
   cutawayOf,
   geometryOf,
   modelFor,
   modelOf,
   roofCovered,
+  surroundingsOf,
   type Cutaway,
   type ModelPiece,
+  type Surroundings,
 } from "./level-models"
 import type { LiveLook } from "./looks"
 import type { Lamp } from "./models"
@@ -101,6 +104,8 @@ export type ItemRecord = {
   roomId: string
   /** It came with a file, outside its home. */
   garden: boolean
+  /** It hides nothing of a floor seen alone. */
+  low: boolean
   /** The light around a car that charges. */
   charge?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 }
@@ -186,6 +191,10 @@ export class House {
     levelId: string
     buildingId: string
     g: THREE.Group
+    /** What stands on its ground: it would hide a floor seen alone. */
+    tall: THREE.Group
+    /** The ground in place of the house next door, when that one is hidden. */
+    patch: THREE.Group
     ground: boolean
   }[] = []
   /** What the snow and the rain fall on, but the land and its furniture. */
@@ -301,9 +310,16 @@ export class House {
       G.position.set(b.x, 0, b.y)
       G.rotation.y = (-b.rot * Math.PI) / 180
       G.updateMatrixWorld(true)
-      for (const x of this.gardens) if (x.buildingId === b.id) land.attach(x.g)
+      // Its ground stays with it: the app shows it under a floor seen alone.
+      for (const x of this.gardens)
+        if (x.buildingId === b.id) land.attach(x.ground ? x.tall : x.g)
       for (const i of this.items.values())
-        if (i.garden && i.item.device_id === undefined && i.g.parent === G)
+        if (
+          i.garden &&
+          !i.low &&
+          i.item.device_id === undefined &&
+          i.g.parent === G
+        )
           land.attach(i.o)
       G.position.set(0, 0, 0)
       G.rotation.y = 0
@@ -404,14 +420,16 @@ export class House {
           model,
           above.rooms.filter((r) => !r.out).map((r) => r.poly)
         )
+      const around = surroundingsOf(model, levelBox(level))
+      const own = around?.model ?? model
       this.model(
         level,
-        hidden ? model.filter((p) => p.layer !== "roof") : model,
+        hidden ? own.filter((p) => p.layer !== "roof") : own,
         cutaways.get(level)!,
         levels[i],
         levels[i + 1]
       )
-      this.garden(level.id, model, levels[i], b.id, G, box)
+      if (around) this.garden(level.id, around, levels[i], b.id, G, box)
     })
     // Under the ground, the earth covers what the floor above does not.
     b.levels.forEach((level, i) => {
@@ -632,28 +650,34 @@ export class House {
 
   private garden(
     levelId: string,
-    model: ModelPiece[],
+    { low, tall: high, patch: filled }: Surroundings,
     on: LevelRecord,
     buildingId: string,
     G: THREE.Group,
     home: Box
   ) {
-    const own = model.filter((p) => p.layer === "land")
-    if (!own.length) return
     const g = new THREE.Group()
+    const tall = new THREE.Group()
+    const patch = new THREE.Group()
     g.position.y = on.z
     G.add(g)
-    for (const { geometry, color, map, opacity } of own) {
-      const m = new THREE.Mesh(geometry, this.p.imported(color, map, opacity))
-      m.castShadow = opacity > 0.6
-      m.receiveShadow = true
-      m.raycast = () => {}
-      g.add(m)
+    g.add(tall, patch)
+    const put = (into: THREE.Group, pieces: ModelPiece[]) => {
+      for (const { geometry, color, map, opacity } of pieces) {
+        const m = new THREE.Mesh(geometry, this.p.imported(color, map, opacity))
+        m.castShadow = opacity > 0.6
+        m.receiveShadow = true
+        m.raycast = () => {}
+        into.add(m)
+      }
     }
+    put(g, low)
+    put(tall, high)
+    put(patch, filled)
     const { min, max } = new THREE.Box3().setFromObject(g)
     const size = (max.x - min.x) * (max.z - min.z)
     const ground = size > 2 * (home.x1 - home.x0) * (home.y1 - home.y0)
-    this.gardens.push({ levelId, buildingId, g, ground })
+    this.gardens.push({ levelId, buildingId, g, tall, patch, ground })
     this.outside.push({ levelId, o: g })
   }
 
@@ -671,8 +695,8 @@ export class House {
     const roof = this.roof(level.id, over)
     roof.position.y = on.z - over.z
     on.g.add(own)
-    const plain = this.fill(level, own, cut)
-    this.tops(level, opened, own, plain, above)
+    const { open, plain } = this.fill(level, own, cut)
+    this.tops(level, opened, own, { open, plain }, above)
     const fixed = [opened.fixed.low, ...opened.fixed.tall].map((piece) => {
       const g = new THREE.Group()
       for (const { geometry, color, map, opacity } of piece) {
@@ -732,7 +756,7 @@ export class House {
     level: PlanLevel,
     { tops }: Cutaway,
     own: THREE.Group,
-    plain: THREE.Group,
+    { open, plain }: { open: THREE.Group; plain: THREE.Group },
     over: THREE.Plane
   ) {
     const add = (
@@ -769,20 +793,26 @@ export class House {
       m.material.shadowSide = THREE.DoubleSide
       return [m, this.section(geometry)]
     }
-    const veil = (p: Part | null, opacity: number) => {
+    const veil = (p: Part | null, opacity: number, color = WALL) => {
       if (!p) return []
       const m = new THREE.Mesh(
         geometryOf(p),
-        this.p.imported(WALL, null, opacity)
+        this.p.imported(color, null, opacity)
       )
       m.material.depthWrite = false
       m.renderOrder = 3
       return [m]
     }
-    for (const { out, parts, plugs, veil: v } of tops) {
+    for (const { out, parts, plugs, veil: v, fittings } of tops) {
       add(own, out, "up", parts.flatMap(whole))
       add(plain, out, "up", plugs.flatMap(whole), true)
       add(own, out, "down", [...veil(v.face, VEIL), ...veil(v.edge, EDGE)])
+      add(
+        open,
+        out,
+        "down",
+        fittings.flatMap((p) => veil(p, p.opacity, p.color))
+      )
     }
   }
 
@@ -903,8 +933,8 @@ export class House {
 
   /** What closes the windows of an imported floor when they are hidden. */
   private fill(level: PlanLevel, own: THREE.Group, cut: THREE.Plane) {
-    const plain = new THREE.Group()
-    own.add(plain)
+    const [open, plain] = [new THREE.Group(), new THREE.Group()]
+    own.add(open, plain)
     for (const [size, at] of this.filling(level)) {
       const m = this.p.box(plain, size, at, WALL)
       m.material.clippingPlanes = [cut]
@@ -912,8 +942,8 @@ export class House {
       m.userData.cut = cut
       m.raycast = () => {}
     }
-    this.holes.push({ levelId: level.id, open: new THREE.Group(), plain })
-    return plain
+    this.holes.push({ levelId: level.id, open, plain })
+    return { open, plain }
   }
 
   /** The inside of the walls, only seen where they are cut: one flat colour makes them full. */
@@ -1217,6 +1247,7 @@ export class House {
       g,
       roomId: room?.id ?? (level ? "" : "site"),
       garden: piece && !!this.partsOf(item.kind, level?.model)[0]?.piece?.land,
+      low: piece && this.size(item.kind, level?.model).max.y <= LYING,
     }
     this.items.set(item.id, record)
     const lit = this.rooms.get(record.roomId)

@@ -5883,6 +5883,10 @@ const en: Record<string, string> = {
   "Aucune consommation n’est mesurée appareil par appareil.": "No consumption is measured device by device.",
   "Panneaux solaires": "Solar panels",
   "Ce que montre la maison": "What the home shows",
+  "Modules à replacer": "Modules to place again",
+  "Module indisponible": "Unavailable module",
+  "Son meuble n’est pas dans ce fichier": "Its piece of furniture is not in this file",
+  "Hors de la maison": "Out of the home",
 }
 
 export default en

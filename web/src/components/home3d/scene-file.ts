@@ -11,7 +11,7 @@ import { styleOf } from "./styles"
 // them from the plan, as the user may see them. The app reads it in `ui/home3d/SceneFile.kt`.
 
 /** One more when the app needs the files made again. */
-const FORMAT = 5
+const FORMAT = 6
 const MAX_PICTURE = 1024
 
 /** What a mesh is, for the app. */
@@ -60,6 +60,9 @@ export type Role = {
   /** A part of an imported floor that comes or goes when it is cut (see `CutawayRecord`). What only
    * shows then is also "plain": the apps of before leave it aside. */
   cutaway?: { as: "up" | "down" | "whole"; out?: [number, number] }
+  /** The ground of an imported home, in the place of the lawn; "patch": what fills it where the house
+   * next door is hidden, on a floor seen alone (also "plain", as above). */
+  land?: "ground" | "patch"
   /** Seen from both sides. */
   both?: boolean
   shadow?: boolean
@@ -168,6 +171,10 @@ function rolesOf(house: House) {
     roles.set(o, { ...roles.get(o), ...role })
   if (house.land) say(house.land.g, { frame: "site", weather: true })
   for (const { o } of house.outside) say(o, { weather: true })
+  for (const x of house.gardens) {
+    if (x.ground) say(x.g, { land: "ground" })
+    say(x.patch, { land: "patch", part: "plain" })
+  }
   for (const b of house.buildings.values()) {
     say(b.G, { frame: b.b.id })
     say(b.lawn, { part: "lawn" })

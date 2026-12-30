@@ -35,6 +35,8 @@ data class PartRole(
     val cut: Boolean = false,
     val solid: Boolean = false,
     val cutaway: PartCutaway? = null,
+    /** "ground": the land of an imported home, "patch": what fills it where the house next door is hidden. */
+    val land: String? = null,
     val both: Boolean = false,
     val shadow: Boolean = false,
     val image: Int? = null,

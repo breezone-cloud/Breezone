@@ -166,7 +166,16 @@ et nulle part ailleurs.
 Ensuite, dans **Modifier**, vous pouvez renommer les pièces, déplacer ou effacer des murs, détecter les
 fenêtres et placer vos appareils.
 
-Réimporter un fichier remplace les étages choisis. Pour l'application mobile, ouvrez une fois la page
+Réimporter un fichier remplace les étages choisis :
+
+- Les modules placés sur le plan et les meubles ajoutés à la main restent en place.
+- Un module associé à un meuble du fichier le suit, si ce meuble garde son nom et sa taille. Donnez donc un nom aux
+  objets que vous associez.
+- Les murs modifiés et les ouvertures ajoutées dans Breezone sont à refaire.
+- La liste **Modules à replacer** montre, avant l'import, ceux dont le meuble a disparu ou qui sont hors de la
+  maison. Si tout est décalé, corrigez **Vers la droite** et **Vers l'avant**.
+
+Pour l'application mobile, ouvrez une fois la page
 Maison 3D dans un navigateur avec un compte administrateur : elle prépare l'aperçu.
 
 ## Problèmes fréquents

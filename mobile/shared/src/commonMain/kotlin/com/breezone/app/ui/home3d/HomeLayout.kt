@@ -79,6 +79,9 @@ internal class HomeLayout(private val plan: HomePlan, private val places: SceneP
         else -> 1f
     }
 
+    /** The land of an imported home shows in the place of the lawn, but over a basement. */
+    fun groundOf(b: SceneBuilding) = site || if (level != null) level.rank >= 0 else b.low >= 0
+
     /** Where the north is, in degrees from the back of what is seen: a building seen alone does not stand as on the land. */
     val north get() = plan.site.north - (building?.let(::planOf)?.rot ?: 0.0)
 

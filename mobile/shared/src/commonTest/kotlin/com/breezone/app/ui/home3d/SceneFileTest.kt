@@ -74,6 +74,17 @@ class SceneFileTest {
     private fun shown(view: String) = HomeLayout(plan, places, view).let { l -> places.buildings.flatMap { b -> b.levels.filter { l.shows(b, it) }.map { it.id } } }
 
     @Test
+    fun theLandOfAnImportedHomeShowsUnderAFloorButNotOverABasement() {
+        fun ground(view: String, building: Int = 0) = HomeLayout(plan, places, view).groundOf(places.buildings[building])
+        assertTrue(ground(SITE))
+        assertTrue(ground("rdc"))
+        assertTrue(ground("et"))
+        assertTrue(ground("a", 1))
+        assertFalse(ground("ss"))
+        assertFalse(ground("m"), "spread out over its basement")
+    }
+
+    @Test
     fun eachViewShowsItsFloors() {
         assertEquals(listOf("rdc", "et", "s"), shown(SITE), "the basement is under the lawn")
         assertEquals(listOf("ss", "rdc", "et"), shown("m"))

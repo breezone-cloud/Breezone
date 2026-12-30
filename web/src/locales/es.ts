@@ -5939,6 +5939,10 @@ const es: Record<string, string> = {
   "Aucune consommation n’est mesurée appareil par appareil.": "Ningún consumo se mide aparato por aparato.",
   "Panneaux solaires": "Paneles solares",
   "Ce que montre la maison": "Lo que muestra la casa",
+  "Modules à replacer": "Módulos que recolocar",
+  "Module indisponible": "Módulo no disponible",
+  "Son meuble n’est pas dans ce fichier": "Su mueble no está en este archivo",
+  "Hors de la maison": "Fuera de la casa",
 }
 
 export default es

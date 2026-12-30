@@ -253,14 +253,16 @@ private fun FilamentSceneScope.Home(home: SceneFile, models: SceneFile, state: S
     }
 
     @Composable
-    fun FilamentSceneScope.Frame(id: String, cut: Float = UNCUT, lawn: Float = 1f) {
+    fun FilamentSceneScope.Frame(id: String, cut: Float = UNCUT, lawn: Float = 1f, ground: Boolean = false) {
         byFrame[id].orEmpty().forEachIndexed { i, p ->
             androidx.compose.runtime.key(i) {
                 val room = p.role.room?.let(rooms::get)
                 val live = p.role.item?.let(state.items::get)
                 val shine = live?.takeIf { it.light && it.on }?.let { it.color to 0.3f + it.bright / 2 }
                 val opens = p.role.cutaway
-                if (opens != null) {
+                if (p.role.land != null) {
+                    Part(p, matters, air, visible = ground && (p.role.land != "patch" || !layout.site))
+                } else if (opens != null) {
                     val shown by remember(p, layout, cut) { derivedStateOf { opens.shows(cut < UNCUT, opens.out?.let { !hides(it, camera.state.eye, camera.state.target) } == true) } }
                     Part(p, matters, air, room, lamps[p.role.room].orEmpty(), shine = shine, visible = shown)
                 } else when (p.role.part) {
@@ -295,7 +297,9 @@ private fun FilamentSceneScope.Home(home: SceneFile, models: SceneFile, state: S
         androidx.compose.runtime.key(b.id) {
             val spot = layout.spotOf(b)
             Group(position = Position(spot.x, 0f, spot.z), rotation = Rotation.axisAngle(Direction.Up, spot.rot), visible = layout.shows(b)) {
-                Frame(b.id, lawn = layout.lawnOf(b))
+                val ground = layout.groundOf(b)
+                val drawn = remember(home, b) { byFrame[b.id].orEmpty().any { it.role.land != null } }
+                Frame(b.id, lawn = if (drawn && ground) 0f else layout.lawnOf(b), ground = ground)
                 b.levels.forEach { l ->
                     androidx.compose.runtime.key(l.id) {
                         val y by animateFloatAsState(layout.heightOf(l), tween(if (layout.site) 0 else 500))

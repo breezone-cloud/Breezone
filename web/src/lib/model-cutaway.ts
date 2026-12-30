@@ -1,6 +1,8 @@
+import * as THREE from "three"
 import {
   inside,
   middle,
+  openingHeights,
   rectangle,
   type PlanLevel,
   type PlanOpening,
@@ -17,6 +19,7 @@ import {
   type Part,
   type Span,
 } from "@/lib/model-import"
+import { connected, trianglesOf } from "@/lib/model-pieces"
 
 // How an imported floor opens to show its inside. Everything is cut at the same height; over it, its
 // outside walls stand when they are behind the rooms, and only show through when they are before
@@ -44,6 +47,8 @@ export type FacadeTop = {
   plugs: Part[]
   /** Its outer face, and the line at its top. */
   veil: { face: Part | null; edge: Part | null }
+  /** Its windows and its doors over the cut, seen with the veil. */
+  fittings: Part[]
 }
 
 const CELL = 0.1
@@ -526,13 +531,15 @@ function stepsOf(walls: Facade[]): Facade[] {
 export function facadeTops(
   shell: Part[],
   plugs: Part[],
-  facades: Facade[]
+  facades: Facade[],
+  openings: PlanOpening[] = []
 ): FacadeTop[] {
   const over = (parts: Part[]) =>
     parts
       .map((p) => clipped(p, [(v) => v[1] - CUT + SHARED]))
       .filter((p) => p.position.length)
   const [high, closing] = [over(shell), over(plugs)]
+  const fitted = fittingsOf(high, openings)
   const ways = byWay(facades.filter((f) => !f.inner))
   return [...ways.values()].flatMap((own) => {
     const { out } = own[0]
@@ -557,8 +564,82 @@ export function facadeTops(
           face: facing(parts, (n) => n[0] * out[0] + n[2] * out[1] > 0.7),
           edge: merge(lines)[0] ?? null,
         },
+        fittings: merge(bands.flatMap((_, k) => take(fitted, k))),
       },
     ]
+  })
+}
+
+/** How much the frame of a window, a door and the glass show: enough to be told from the veil. */
+const [FRAMES, LEAVES, GLASS] = [0.85, 0.5, 0.35]
+
+/** A frame goes over the edges of its hole, and stands this near the line of its wall. */
+const [AROUND, THICK] = [0.15, 0.6]
+/** The panes of a window are not further apart than this. */
+const APART = 0.3
+
+type Hole = Span & { leaf: boolean }
+
+const wider = ({ min, max }: Span, by: number) =>
+  new THREE.Box3(min, max).expandByScalar(by)
+
+/** Where the windows and the doors are: those of the plan, and where the file has glass. */
+function holesOf(high: Part[], openings: PlanOpening[]): Hole[] {
+  const onPlan = openings.map((o): Hole => {
+    const [lo, hi] = [o.at - THICK, o.at + THICK]
+    const [x0, x1, z0, z1] =
+      o.axis === "x"
+        ? [o.from, o.from + o.w, lo, hi]
+        : [lo, hi, o.from, o.from + o.w]
+    return {
+      min: new THREE.Vector3(x0, 0, z0),
+      max: new THREE.Vector3(x1, openingHeights(o)[1], z1),
+      leaf: o.kind !== "window",
+    }
+  })
+  let glass: THREE.Box3[] = []
+  for (const p of high) {
+    if (p.opacity > 0.6) continue
+    for (const piece of connected(p.position)) {
+      let box = wider(spanOf([trianglesOf(p, piece)]), 0)
+      const near = (b: THREE.Box3) => wider(b, APART).intersectsBox(box)
+      for (const b of glass.filter(near)) box = box.union(b)
+      glass = [...glass.filter((b) => !near(b)), box]
+    }
+  }
+  return [
+    ...onPlan,
+    ...glass.map(({ min, max }) => ({ min, max, leaf: false })),
+  ]
+}
+
+/** The glass, and what is as large as an opening at most: its frame or its leaf. */
+function fittingsOf(high: Part[], openings: PlanOpening[]): Part[] {
+  const holes = holesOf(high, openings).map(({ leaf, ...span }) => ({
+    leaf,
+    box: wider(span, AROUND),
+  }))
+  const drawn = (p: Part, opacity: number): Part => ({
+    ...p,
+    map: null,
+    uv: null,
+    solid: undefined,
+    opacity,
+  })
+  return high.flatMap((p) => {
+    if (p.opacity <= 0.6) return [drawn(p, Math.max(GLASS, p.opacity))]
+    const [frames, leaves]: number[][] = [[], []]
+    for (const piece of connected(p.position)) {
+      const own = wider(spanOf([trianglesOf(p, piece)]), 0)
+      const hole = holes.find((h) => h.box.containsBox(own))
+      if (!hole) continue
+      const list = hole.leaf ? leaves : frames
+      for (const t of piece) list.push(t)
+    }
+    return [
+      drawn(trianglesOf(p, frames), FRAMES),
+      drawn(trianglesOf(p, leaves), LEAVES),
+    ].filter((p) => p.position.length)
   })
 }
 

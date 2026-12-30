@@ -750,12 +750,23 @@ export class HomeScene {
     const garden = site || (!level && !!together)
     this.house.showLand()
     for (const x of this.house.gardens) {
-      x.g.visible = garden
       const b = this.house.buildings.get(x.buildingId)
-      if (b && x.ground && garden) b.lawn.visible = false
+      // Under a cellar seen, or what is spread out over one, the ground would hide it.
+      const under = level ? level.rank < 0 : !!b && b.low < 0
+      x.g.visible = garden || (x.ground && !under)
+      x.tall.visible = garden
+      x.patch.visible = !garden
+      if (b && x.ground && x.g.visible) b.lawn.visible = false
     }
+    const lying = new Set(
+      this.house.gardens.filter((x) => x.g.visible).map((x) => x.levelId)
+    )
     for (const i of this.house.items.values())
-      if (i.garden) i.o.visible = garden || edit === "furniture"
+      if (i.garden)
+        i.o.visible =
+          garden ||
+          edit === "furniture" ||
+          (i.low && !!i.levelId && lying.has(i.levelId))
     this.energy?.showRoofs(roofs)
     const now = JSON.stringify([
       view,

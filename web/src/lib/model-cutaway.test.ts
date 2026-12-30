@@ -148,6 +148,35 @@ const alone = (
   return tops.find((t) => t.out[1] === -1)!
 }
 
+describe("the windows and the doors of a wall seen through", () => {
+  // The glass of a window in its frame before the first room, and the leaf of the door.
+  const glass = {
+    ...blocks([block(1, 4.09, 2, 4.11, 0.1, 2)], "#9fd0ff"),
+    opacity: 0.2,
+  }
+  const frame = blocks([block(0.95, 4.05, 2.05, 4.15, 2, 2.1)], "#223344")
+  const facing = (parts: Part[], openings: PlanLevel["openings"] = []) =>
+    facadeTops([walls, ...parts], [], facades, openings).find(
+      (t) => t.out[1] === 1
+    )!.fittings
+
+  it("show with their frame, whether the plan has them or not", () => {
+    const [pane, around] = facing([glass, frame])
+    expect(pane.opacity).toBeGreaterThan(0.2)
+    expect(around.color).toBe("#223344")
+    expect(around.opacity).toBeGreaterThan(pane.opacity)
+    expect(spanOf([pane]).min.y).toBeCloseTo(CUT, 1)
+  })
+
+  it("show from the plan where there is no glass", () => {
+    const leaf = blocks([block(1, 4.05, 2, 4.1, 0, 2.05)], "#c3a27c")
+    expect(facing([leaf])).toEqual([])
+    expect(facing([leaf], level.openings).map((p) => p.color)).toEqual([
+      "#c3a27c",
+    ])
+  })
+})
+
 describe("the top of an outside wall", () => {
   it("is whole and has its veil when the wall is thick", () => {
     const { parts, veil } = alone(0.75)
