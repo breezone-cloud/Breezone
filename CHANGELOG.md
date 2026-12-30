@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.25] - 2026-12-30
+
+### Changed
+
+- 3D home, on the web and in the mobile app: an imported floor seen alone stands on the land of its file (terrace, pool,
+  paths, flower beds) instead of a plain lawn; what is higher, as the hedges or the house next door, stays hidden.
+- 3D home, imported floor: the windows and the doors of the outer walls seen through show, with their frame.
+- 3D home, a 3D file imported again: the modules linked to its furniture stay on it, the furniture added by hand is kept,
+  and the modules to place again are listed before the import.
+
 ### Fixed
 
 - Mobile app: the first screen shows the Breezone logo instead of a house.
@@ -15,6 +25,8 @@ All notable changes are documented here. The format follows
 - 3D home, imported floor: a short wall in an inner corner of the home no longer stands before the rooms behind it.
 - 3D home, imported floor: no more slot where the outer wall goes a little further out, nor flicker on a window sill just
   at the height of the cut; the mirrors on a partition go down with it.
+- 3D home, imported floor: the slab of the ground floor no longer goes on under the house next door, when that one is
+  hidden.
 
 ## [0.20.0-beta.24] - 2026-12-30
 
