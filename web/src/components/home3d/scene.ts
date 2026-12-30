@@ -22,7 +22,8 @@ import {
 } from "@/lib/home-plan"
 import { type EnergyLayout, type HomeEnergy } from "@/lib/home-energy"
 import { EnergyLines, RoomHeat } from "./energy-lines"
-import { CUT, House, type LevelRecord, type RoomRecord } from "./house"
+import { House, type LevelRecord, type RoomRecord } from "./house"
+import { CUT } from "@/lib/model-cutaway"
 import { CHARGE, type LiveLook } from "./looks"
 import {
   buildDevice,
@@ -330,7 +331,7 @@ export class HomeScene {
     if (kind === "item") {
       const o = this.house.items.get(id)?.o
       if (!o) return null
-      const box = this.house.boundsOf(o)
+      const box = this.house.boundsOf(o, true)
       const at = box.getCenter(new THREE.Vector3())
       return at.setY(box.max.y + 0.25)
     }
@@ -670,7 +671,7 @@ export class HomeScene {
     for (const m of bare) {
       m.userData.inked = true
       let line: THREE.Object3D
-      const cut = m.userData.cut as THREE.Plane | undefined
+      const cut = (m.userData.cut ?? m.userData.over) as THREE.Plane | undefined
       if (cut) line = this.cutLines(m, cut)
       else if (ink)
         line = new THREE.LineSegments(
@@ -1043,8 +1044,10 @@ export class HomeScene {
     // A part of an imported floor that was not found to be a room.
     if (between && p && !nearestInside(level, p, 0.3) && this.onFloor(l, p))
       return { level: view, x: p[0], y: p[1] }
-    const high = level.model ? Math.min(CUT, level.h) : level.h
-    for (let h = 0.15; h <= high; h += 0.15) {
+    // Its back walls are cut too when they were not found.
+    const model = this.house.models.find((m) => m.levelId === view)
+    const top = model && !model.stands ? CUT : level.h
+    for (let h = 0.15; h <= top; h += 0.15) {
       const spot = this.spot(h)
       if (spot) return spot
     }
@@ -1412,8 +1415,9 @@ export class HomeScene {
     eye.normalize()
     const site = this.o.view === "site"
     let key = ""
+    const before = (out: THREE.Vector3) => out.dot(eye) > 0.12
     for (const w of this.house.walls) {
-      const front = !site && w.out.dot(eye) > 0.12
+      const front = !site && before(w.out)
       w.full.visible = !front
       w.foot.visible = front
       key += front ? 1 : 0
@@ -1422,7 +1426,15 @@ export class HomeScene {
       const l = this.house.levels.get(m.levelId)!
       const on = this.opened(l)
       m.cut.constant = on ? l.g.position.y + CUT : 1e4
+      m.over.constant = -(l.g.position.y + CUT + 0.01)
       key += on ? 1 : 0
+    }
+    for (const c of this.house.cutaways) {
+      const on = this.opened(this.house.levels.get(c.levelId)!)
+      const stands = !!c.out && !before(c.out)
+      c.o.visible =
+        c.as === "whole" ? !on || stands : on && stands === (c.as === "up")
+      key += c.o.visible ? 1 : 0
     }
     if (this.style.lush)
       for (const r of this.house.rooms.values()) {

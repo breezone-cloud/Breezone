@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { rectangle, type HomePlan, type PlanRoom } from "@/lib/home-plan"
 import kit from "../../../public/models/kenney.json?raw"
+import { blocks } from "@/lib/model-walls"
 import { loadKit } from "./kit"
+import { showModel } from "./level-models"
 import { sceneFile, sceneKey } from "./scene-file"
 
 const room = (
@@ -233,6 +235,60 @@ describe("the file of the home", () => {
           count
         )
       }
+  })
+})
+
+describe("the file of an imported home", () => {
+  it("opens its floors, and the apps of before leave it aside", async () => {
+    const level = plan.buildings[0].levels[1]
+    const box = (x0: number, y0: number, x1: number, y1: number) => ({
+      ...blocks([{ x0, y0, x1, y1, z0: 0, z1: 2.4 }], "#ffffff"),
+      solid: true,
+    })
+    showModel("m", {
+      shell: [
+        box(-0.2, -0.2, 10.2, 0),
+        box(-0.2, 5, 10.2, 5.2),
+        box(-0.2, 0, 0, 5),
+        box(10, 0, 10.2, 5),
+      ],
+      furniture: [],
+      roof: [],
+      land: [],
+      pieces: [
+        { name: "Armoire", at: [2, 0.4], parts: [box(-1, -0.3, 1, 0.3)] },
+        { name: "Colonne", at: [5, 2.5], parts: [box(-0.3, -0.3, 0.3, 0.3)] },
+      ],
+    })
+    const items = [
+      { id: "p0", kind: "piece-0", x: 2, y: 0.4, rot: 0 },
+      { id: "p1", kind: "piece-1", x: 5, y: 2.5, rot: 0 },
+    ]
+    const own = { ...level, model: "m", openings: [], items }
+    const bytes = await sceneFile({
+      ...plan,
+      buildings: [{ ...plan.buildings[0], levels: [own] }],
+    })
+    const words = new DataView(bytes.buffer)
+    const { nodes } = JSON.parse(
+      new TextDecoder().decode(
+        bytes.subarray(20, 20 + words.getUint32(12, true))
+      )
+    ) as Described
+    type Opens = { as: string; out?: number[] }
+    const parts = nodes.flatMap(({ extras }) =>
+      extras.cutaway ? [{ ...extras, ...(extras.cutaway as Opens) }] : []
+    )
+    const ways = (as: string) =>
+      new Set(parts.filter((p) => p.as === as).map((p) => p.out?.join()))
+    expect(ways("up")).toEqual(new Set(["0,-1", "0,1", "-1,0", "1,0"]))
+    // The wardrobe with its wall, the column with none.
+    expect(ways("whole")).toEqual(new Set(["0,-1", undefined]))
+    expect(ways("down").has(undefined)).toBe(true)
+    for (const p of parts)
+      expect((p as { part?: string }).part).toBe(
+        p.as === "whole" ? undefined : "plain"
+      )
   })
 })
 

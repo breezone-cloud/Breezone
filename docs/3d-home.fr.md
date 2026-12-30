@@ -93,8 +93,11 @@ anglais et espagnols sont compris aussi.
 - **Fermez les pièces** : les murs doivent se toucher aux angles. Un trou réunit deux pièces.
 - **Faites passer le mur au-dessus des portes**. Les pièces sont cherchées à 2,25 m du sol : une ouverture
   qui monte jusqu'au plafond réunit les deux pièces.
-- **Donnez une épaisseur aux murs**, comme dans la réalité. Dans un étage vu seul, les murs sont coupés et
-  leur épaisseur se voit.
+- **Donnez une épaisseur aux murs**, comme dans la réalité. Dans un étage vu seul, les cloisons sont coupées
+  et leur épaisseur se voit. Les murs extérieurs du fond restent entiers ; ceux qui sont devant les pièces ne se
+  voient plus que par transparence, et les meubles hauts s'abaissent avec eux.
+- **Fermez le tour de la maison** : un mur extérieur est reconnu à ce qu'il sépare une pièce du dehors. Sinon,
+  il est coupé comme une cloison.
 - **Ne mettez pas les toitures ni les plafonds avec les murs** : ils cacheraient l'intérieur.
 
 ### Les noms des pièces

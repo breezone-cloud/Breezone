@@ -92,8 +92,11 @@ are understood too.
 - **Close the rooms**: the walls must touch at the corners. A gap joins two rooms.
 - **Carry the wall over the doors**. The rooms are looked for 2.25 m over the ground: an opening that goes up
   to the ceiling joins both rooms.
-- **Give the walls a thickness**, as in real life. When a floor is seen alone, the walls are cut and their
-  thickness shows.
+- **Give the walls a thickness**, as in real life. When a floor is seen alone, the partitions are cut and
+  their thickness shows. The outer walls at the back stay whole; those in front of the rooms only show through,
+  and the tall furniture goes down with them.
+- **Close the outline of the home**: an outer wall is known by what it separates, a room and the outside.
+  Otherwise, it is cut like a partition.
 - **Do not put the roofs or the ceilings with the walls**: they would hide the inside.
 
 ### Names of the rooms

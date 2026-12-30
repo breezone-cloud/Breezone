@@ -1,5 +1,6 @@
 package com.breezone.app.ui.home3d
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -33,6 +34,7 @@ data class PartRole(
     val wall: PartWall? = null,
     val cut: Boolean = false,
     val solid: Boolean = false,
+    val cutaway: PartCutaway? = null,
     val both: Boolean = false,
     val shadow: Boolean = false,
     val image: Int? = null,
@@ -46,6 +48,13 @@ data class PartRole(
 /** An outside wall: where it looks, and whether it is what stays of it once hidden. */
 @Serializable
 data class PartWall(val out: List<Float>, val foot: Boolean = false)
+
+/**
+ * A part of an imported floor that comes or goes when it is cut: "up" and "down" show then, while the outside wall
+ * that looks [out] stands or not; "whole" shows when the floor is not cut, or while that wall stands.
+ */
+@Serializable
+data class PartCutaway(@SerialName("as") val way: String, val out: List<Float>? = null)
 
 @Serializable
 data class ScenePlaces(

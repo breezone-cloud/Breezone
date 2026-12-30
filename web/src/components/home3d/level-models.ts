@@ -13,12 +13,22 @@ import {
 import {
   LAYERS,
   isPiece,
+  merge,
   pieceKind,
   separated,
+  spanOf,
   type Layer,
   type LevelParts,
   type Part,
 } from "@/lib/model-import"
+import {
+  CUT,
+  facadeTops,
+  facadesOf,
+  type Block,
+  type Facade,
+  type FacadeTop,
+} from "@/lib/model-cutaway"
 import { oneSided } from "@/lib/model-faces"
 import { windowsOf } from "@/lib/model-openings"
 import { reshaped } from "@/lib/model-walls"
@@ -120,6 +130,85 @@ export function modelFor(level: PlanLevel): ModelPiece[] | null {
   return pieces
 }
 
+/** How a floor opens to show its inside. */
+export type Cutaway = {
+  facades: Facade[]
+  tops: FacadeTop[]
+  /** The furniture that is not in the plan. */
+  fixed: Fixed
+}
+
+type Fixed = {
+  /** What is taller than the cut, piece by piece. */
+  tall: ModelPiece[][]
+  /** The rest, together, and what each of its pieces spans. */
+  low: ModelPiece[]
+  blocks: Block[]
+}
+
+const opened = new WeakMap<ModelPiece[], { key: string; made: Cutaway }>()
+
+/** The outside walls of a floor over its cut; `fills`: what closes its openings when they are hidden. */
+export function cutawayOf(
+  level: PlanLevel,
+  model: ModelPiece[],
+  fills: Part[]
+): Cutaway {
+  const { h, openings, rooms } = level
+  const key = JSON.stringify([h, openings, rooms.map((r) => [r.out, r.poly])])
+  const last = opened.get(model)
+  if (last?.key === key) return last.made
+  const shell = model.filter((p) => p.layer === "shell")
+  const walls = shell.filter((p) => !p.plug).map(partOf)
+  const plugs = shell.filter((p) => p.plug).map(partOf)
+  const facades = facadesOf(walls, level)
+  const made = {
+    facades,
+    tops: facadeTops(walls, [...plugs, ...fills], facades),
+    fixed: fixedOf(model),
+  }
+  opened.set(model, { key, made })
+  return made
+}
+
+/** By the first piece of furniture: it stays the same when the walls change. */
+const apart = new WeakMap<ModelPiece, Fixed>()
+
+function fixedOf(model: ModelPiece[]): Fixed {
+  const own = model.filter((p) => p.layer === "furniture")
+  if (!own.length) return { tall: [], low: [], blocks: [] }
+  const known = apart.get(own[0])
+  if (known) return known
+  const furniture = own.map(partOf)
+  const none = { shell: [], roof: [], land: [], pieces: [] }
+  const { pieces, furniture: left } = separated({ ...none, furniture })
+  const placed = pieces.map(({ parts, at: [x, z] }) =>
+    parts.map((p) => ({
+      ...p,
+      position: p.position.map((v, i) => v + [x, 0, z][i % 3]),
+    }))
+  )
+  const spans = placed.map(spanOf)
+  const isTall = (_: unknown, i: number) => spans[i].max.y > CUT
+  const isLow = (_: unknown, i: number) => !isTall(_, i)
+  const drawn = (parts: Part[]) =>
+    parts.map((p): ModelPiece => ({
+      layer: "furniture",
+      color: p.color,
+      opacity: p.opacity,
+      map: p.map,
+      geometry: geometryOf(p),
+      solid: false,
+    }))
+  const fixed = {
+    tall: placed.filter(isTall).map(drawn),
+    low: drawn(merge([...placed.filter(isLow).flat(), ...left])),
+    blocks: spans.filter(isLow),
+  }
+  apart.set(own[0], fixed)
+  return fixed
+}
+
 function pieces(parts: LevelParts): ModelPiece[] {
   const piece = (layer: ModelPiece["layer"], p: Part): ModelPiece => {
     const geometry = geometryOf(p)
@@ -189,7 +278,13 @@ export const windowsIn = (id: string, rooms: PlanRoom[]) =>
     rooms
   )
 
-function partOf({ color, opacity, map, geometry, solid }: ModelPiece): Part {
+export function partOf({
+  color,
+  opacity,
+  map,
+  geometry,
+  solid,
+}: ModelPiece): Part {
   const g = geometry.index ? geometry.toNonIndexed() : geometry
   const read = (name: string) => {
     const a = g.getAttribute(name) as THREE.BufferAttribute | undefined
@@ -211,7 +306,7 @@ function partOf({ color, opacity, map, geometry, solid }: ModelPiece): Part {
   }
 }
 
-function geometryOf(p: Part) {
+export function geometryOf(p: Part) {
   const g = new THREE.BufferGeometry()
   g.setAttribute("position", new THREE.BufferAttribute(p.position, 3))
   g.setAttribute("normal", new THREE.BufferAttribute(p.normal, 3))

@@ -25,8 +25,17 @@ import {
   type WallRun,
 } from "@/lib/home-plan"
 import { buildFurniture, FLAT, modelBox } from "./furniture"
-import { isPiece } from "@/lib/model-import"
-import { modelFor, modelOf, roofCovered, type ModelPiece } from "./level-models"
+import { descents, lowered, type Descent } from "@/lib/model-cutaway"
+import { isPiece, type Part } from "@/lib/model-import"
+import {
+  cutawayOf,
+  geometryOf,
+  modelFor,
+  modelOf,
+  roofCovered,
+  type Cutaway,
+  type ModelPiece,
+} from "./level-models"
 import type { LiveLook } from "./looks"
 import type { Lamp } from "./models"
 import {
@@ -45,10 +54,12 @@ const SECTION = "#4a5166"
 const RAIL = "#cfd6ea"
 /** The walls between rooms are cut there, to see over them. */
 const LOW = 1.05
-/** The walls of an imported floor are cut there, to see inside. */
-export const CUT = 1.35
+/** How much the walls of an imported floor before the rooms show, and their top. */
+const [VEIL, EDGE] = [0.1, 0.4]
 /** The outside is a step under the floor. */
 const STEP = -0.18
+
+type Triple = [number, number, number]
 
 const FLOOR: Record<string, string> = {
   wood: "#9a7350",
@@ -109,6 +120,22 @@ export type ModelRecord = {
   groups: THREE.Group[]
   /** What is over it does not show. */
   cut: THREE.Plane
+  /** What is under it does not show. */
+  over: THREE.Plane
+  /** Its outside walls were found: they stand behind the rooms. */
+  stands: boolean
+}
+
+/** When a part of an imported floor shows. `out`: where the outside wall it goes with looks. */
+export type CutawayRecord = {
+  levelId: string
+  o: THREE.Object3D
+  out?: THREE.Vector3
+  /** "up", "down": the floor is cut and that wall stands, or not (none: it never does); "whole":
+   * the floor is not cut, or that wall stands. */
+  as: "up" | "down" | "whole"
+  /** It closes an opening. */
+  plug?: boolean
 }
 
 export type LevelRecord = {
@@ -151,6 +178,7 @@ export class House {
   /** What stops the light of the lamps and never shows (`plain`: a closed opening). */
   blockers: { levelId: string; mesh: THREE.Mesh; plain: boolean }[] = []
   models: ModelRecord[] = []
+  cutaways: CutawayRecord[] = []
   /** Those over a part of a floor; what covers the last one is a floor of its own. */
   roofs: { levelId: string; g: THREE.Group }[] = []
   /** What a file draws around its home; `ground`: with its land. */
@@ -322,6 +350,7 @@ export class House {
     this.holes = this.holes.filter((x) => !mine(x))
     this.blockers = this.blockers.filter((x) => !mine(x))
     this.models = this.models.filter((x) => !mine(x))
+    this.cutaways = this.cutaways.filter((x) => !mine(x))
     this.roofs = this.roofs.filter((x) => !mine(x))
     this.outside = this.outside.filter((x) => !mine(x))
     this.gardens = this.gardens.filter((x) => !mine(x))
@@ -349,6 +378,7 @@ export class House {
       this.levels.set(id, l)
       return g
     }
+    const cutaways = new Map<PlanLevel, Cutaway>()
     b.levels.forEach((level, i) => {
       const g = add(level.id, level, i, z[i])
       const rooms = normalize(indoor(level))
@@ -358,6 +388,8 @@ export class House {
       if (!model)
         for (const run of wallRuns(rooms, level.openings))
           this.wall(g, level, run)
+      const opened = model && cutawayOf(level, model, this.fills(level))
+      if (opened) cutaways.set(level, opened)
       for (const item of level.items) this.furnish(item, level, g)
     })
     const over = add(`roof-${b.id}`, null, b.levels.length, top + 0.02)
@@ -375,6 +407,7 @@ export class House {
       this.model(
         level,
         hidden ? model.filter((p) => p.layer !== "roof") : model,
+        cutaways.get(level)!,
         levels[i],
         levels[i + 1]
       )
@@ -628,15 +661,30 @@ export class House {
   private model(
     level: PlanLevel,
     pieces: ModelPiece[],
+    opened: Cutaway,
     on: LevelRecord,
     over: LevelRecord
   ) {
     const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
+    const above = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4)
     const own = new THREE.Group()
     const roof = this.roof(level.id, over)
     roof.position.y = on.z - over.z
     on.g.add(own)
     const plain = this.fill(level, own, cut)
+    this.tops(level, opened, own, plain, above)
+    const fixed = [opened.fixed.low, ...opened.fixed.tall].map((piece) => {
+      const g = new THREE.Group()
+      for (const { geometry, color, map, opacity } of piece) {
+        const m = new THREE.Mesh(geometry, this.p.imported(color, map, opacity))
+        m.castShadow = opacity > 0.6
+        m.receiveShadow = true
+        m.raycast = () => {}
+        g.add(m)
+      }
+      own.add(g)
+      return g
+    })
     for (const {
       layer,
       geometry,
@@ -648,6 +696,8 @@ export class House {
     } of pieces) {
       // The plan says where each one is.
       if (layer === "piece" || layer === "land") continue
+      // Put piece by piece.
+      if (layer === "furniture") continue
       const m: Painted = new THREE.Mesh(
         geometry,
         this.p.imported(color, map, opacity)
@@ -667,27 +717,196 @@ export class House {
       m.raycast = () => {}
       ;(plug ? plain : layer === "roof" ? roof : own).add(m)
     }
-    this.models.push({ levelId: level.id, groups: [own, roof], cut })
+    this.models.push({
+      levelId: level.id,
+      groups: [own, roof],
+      cut,
+      over: above,
+      stands: opened.facades.length > 0,
+    })
+    this.goDown(level, own, opened, fixed)
+  }
+
+  /** The outside walls of an imported floor over its cut: whole, or as a veil before the rooms. */
+  private tops(
+    level: PlanLevel,
+    { tops }: Cutaway,
+    own: THREE.Group,
+    plain: THREE.Group,
+    over: THREE.Plane
+  ) {
+    const add = (
+      to: THREE.Group,
+      out: Point,
+      as: CutawayRecord["as"],
+      meshes: THREE.Mesh[],
+      plug = false
+    ) => {
+      if (!meshes.length) return
+      const o = new THREE.Group()
+      for (const m of meshes) m.raycast = () => {}
+      o.add(...meshes)
+      to.add(o)
+      this.cutaways.push({
+        levelId: level.id,
+        o,
+        out: new THREE.Vector3(out[0], 0, out[1]),
+        as,
+        plug,
+      })
+    }
+    const whole = (p: Part) => {
+      const geometry = geometryOf(p)
+      const m: Painted = new THREE.Mesh(
+        geometry,
+        this.p.imported(p.color, p.map, p.opacity)
+      )
+      m.castShadow = p.opacity > 0.6
+      m.receiveShadow = true
+      m.userData.over = over
+      if (!p.solid || p.opacity <= 0.6 || this.p.style.wire) return [m]
+      m.material.side = THREE.FrontSide
+      m.material.shadowSide = THREE.DoubleSide
+      return [m, this.section(geometry)]
+    }
+    const veil = (p: Part | null, opacity: number) => {
+      if (!p) return []
+      const m = new THREE.Mesh(
+        geometryOf(p),
+        this.p.imported(WALL, null, opacity)
+      )
+      m.material.depthWrite = false
+      m.renderOrder = 3
+      return [m]
+    }
+    for (const { out, parts, plugs, veil: v } of tops) {
+      add(own, out, "up", parts.flatMap(whole))
+      add(plain, out, "up", plugs.flatMap(whole), true)
+      add(own, out, "down", [...veil(v.face, VEIL), ...veil(v.edge, EDGE)])
+    }
+  }
+
+  /** The furniture taller than the cut of its floor goes down with the walls, unless the one it is
+   * against stands. */
+  private goDown(
+    level: PlanLevel,
+    g: THREE.Object3D,
+    { facades, fixed }: Cutaway,
+    [, ...tall]: THREE.Group[]
+  ) {
+    const items = [...this.items.values()].filter(
+      (i) => i.levelId === level.id && !i.garden
+    )
+    const all = [...tall, ...items.map((i) => i.o)]
+    g.updateWorldMatrix(true, false)
+    const into = new THREE.Matrix4().copy(g.matrixWorld).invert()
+    const blocks = all.map((o) => this.boundsOf(o).applyMatrix4(into))
+    const placed = [...blocks, ...fixed.blocks].map(({ min, max }) => ({
+      min,
+      max,
+      outdoors: !!roomAt(level, [(min.x + max.x) / 2, (min.z + max.z) / 2])
+        ?.out,
+    }))
+    descents(placed, facades, level.h).forEach((d, i) => {
+      if (d && all[i]) this.goesDown(level.id, all[i], into, d)
+    })
+  }
+
+  private goesDown(
+    levelId: string,
+    o: THREE.Group,
+    into: THREE.Matrix4,
+    { out: wall, gone }: Descent
+  ) {
+    const whole = new THREE.Group()
+    whole.add(...o.children)
+    const low = new THREE.Group()
+    const p = new THREE.Vector3()
+    o.add(whole, low)
+    whole.traverse((x) => {
+      const m = x as Painted
+      if (!m.isMesh || gone) return
+      const to = into.clone().multiply(m.matrixWorld)
+      const back = to.clone().invert()
+      const geometry = m.geometry.clone()
+      const at = geometry.attributes.position
+      const put = new Float32Array(at.count * 3)
+      for (let i = 0; i < at.count; i++) {
+        p.fromBufferAttribute(at, i).applyMatrix4(to)
+        p.y = lowered(p.y)
+        p.applyMatrix4(back).toArray(put, 3 * i)
+      }
+      geometry.setAttribute("position", new THREE.BufferAttribute(put, 3))
+      const n = new THREE.Mesh(geometry, m.material)
+      n.applyMatrix4(
+        new THREE.Matrix4().copy(o.matrixWorld).invert().multiply(m.matrixWorld)
+      )
+      n.castShadow = m.castShadow
+      n.receiveShadow = m.receiveShadow
+      n.renderOrder = m.renderOrder
+      n.raycast = m.raycast
+      low.add(n)
+    })
+    const out = wall ? new THREE.Vector3(wall[0], 0, wall[1]) : undefined
+    this.cutaways.push({ levelId, o: whole, out, as: "whole" })
+    if (!gone) this.cutaways.push({ levelId, o: low, out, as: "down" })
+    // The pointer does not see what is hidden.
+    for (const group of [whole, low])
+      group.traverse((x) => {
+        const m = x as THREE.Mesh
+        if (!m.isMesh) return
+        const ray = m.raycast
+        m.raycast = function (caster, hits) {
+          if (group.visible) ray.call(this, caster, hits)
+        }
+      })
+  }
+
+  /** What closes the openings of an imported floor over its cut. */
+  private fills(level: PlanLevel): Part[] {
+    return this.filling(level).flatMap(([size, [x, y, z]]) => {
+      const m = new THREE.BoxGeometry(...size)
+        .toNonIndexed()
+        .translate(x, y + size[1] / 2, z)
+      return [
+        {
+          color: WALL,
+          opacity: 1,
+          map: null,
+          uv: null,
+          position: m.attributes.position.array as Float32Array,
+          normal: m.attributes.normal.array as Float32Array,
+        },
+      ]
+    })
+  }
+
+  private filling(level: PlanLevel): [Triple, Triple][] {
+    // Those of the walls drawn again come with them.
+    return (level.built?.openings ?? level.openings).flatMap(
+      (o): [Triple, Triple][] => {
+        if (o.off === undefined || (level.built && !holds(level, o))) return []
+        const [x, y] = openingMiddle(o)
+        const [sill, top] = openingHeights(o)
+        const across = o.axis === "x"
+        // Over its frame too.
+        const [w, h] = [o.w + 0.04, top - sill + 0.14]
+        return [
+          [
+            across ? [w, h, 0.16] : [0.16, h, w],
+            [x + (across ? 0 : o.off), sill - 0.07, y + (across ? o.off : 0)],
+          ],
+        ]
+      }
+    )
   }
 
   /** What closes the windows of an imported floor when they are hidden. */
   private fill(level: PlanLevel, own: THREE.Group, cut: THREE.Plane) {
     const plain = new THREE.Group()
     own.add(plain)
-    // Those of the walls drawn again come with them.
-    for (const o of level.built?.openings ?? level.openings) {
-      if (o.off === undefined || (level.built && !holds(level, o))) continue
-      const [x, y] = openingMiddle(o)
-      const [sill, top] = openingHeights(o)
-      const across = o.axis === "x"
-      // Over its frame too.
-      const w = o.w + 0.04
-      const m = this.p.box(
-        plain,
-        across ? [w, top - sill + 0.14, 0.16] : [0.16, top - sill + 0.14, w],
-        [x + (across ? 0 : o.off), sill - 0.07, y + (across ? o.off : 0)],
-        WALL
-      )
+    for (const [size, at] of this.filling(level)) {
+      const m = this.p.box(plain, size, at, WALL)
       m.material.clippingPlanes = [cut]
       m.material.clipShadows = true
       m.userData.cut = cut
@@ -698,13 +917,13 @@ export class House {
   }
 
   /** The inside of the walls, only seen where they are cut: one flat colour makes them full. */
-  private section(geometry: THREE.BufferGeometry, cut: THREE.Plane) {
+  private section(geometry: THREE.BufferGeometry, cut?: THREE.Plane) {
     const m = new THREE.Mesh(
       geometry,
       new THREE.MeshBasicMaterial({
         color: SECTION,
         side: THREE.BackSide,
-        clippingPlanes: [cut],
+        clippingPlanes: cut ? [cut] : null,
         // Walls that touch share a face: the inside of one wins over the outside of the other.
         // No slope factor, it would go through thin floors.
         polygonOffset: true,
@@ -1031,14 +1250,16 @@ export class House {
     o.add(spot)
   }
 
-  /** What a piece of furniture spans in the home. */
-  boundsOf(o: THREE.Object3D) {
+  /** What a piece of furniture spans in the home. `shown`: as it is now, once gone down too. */
+  boundsOf(o: THREE.Object3D, shown = false) {
     const box = new THREE.Box3()
     o.updateWorldMatrix(true, true)
-    o.traverse((x) => {
+    const add = (x: THREE.Object3D) => {
       const m = x as THREE.Mesh
       if (m.isMesh && m.castShadow) box.expandByObject(m)
-    })
+    }
+    if (shown) o.traverseVisible(add)
+    else o.traverse(add)
     return box.isEmpty() ? new THREE.Box3().setFromObject(o) : box
   }
 

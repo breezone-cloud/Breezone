@@ -1130,7 +1130,9 @@ degrés dans le sens horaire.
   `[[x0, y0, x1, y1], …]`, ce qui a été effacé du modèle, sol excepté.
 - `scene` est faite et envoyée par le web dès qu'un administrateur y voit la maison et que le plan montre autre chose
   (`key` différente). C'est un GLB en mètres : chaque nœud dit dans `extras` son étage (`frame`), sa pièce, sa matière
-  et son rôle (mur, toit, ouverture…) ; `asset.extras` donne la place des bâtiments, des étages et des pièces. Il ne
+  et son rôle (mur, toit, ouverture…) ; `cutaway` : `{as, out?}`, ce qui n'est montré que selon la coupe d'un étage
+  importé (`up` : le haut d'un mur extérieur derrière les pièces, `down` : son voile ou un meuble abaissé, `whole` : un
+  meuble entier ; `out` : le côté que regarde ce mur) ; `asset.extras` donne la place des bâtiments, des étages et des pièces. Il ne
   contient ni nom ni appareil : l'app les prend dans `plan`.
 - Les meubles qui viennent de ce fichier sont des groupes `piece-<n>` du modèle, chacun autour de son milieu, et des
   meubles du plan de même `kind` (`"piece-12"`), à leur place. Sans ce meuble dans `items`, le groupe n'est pas montré.

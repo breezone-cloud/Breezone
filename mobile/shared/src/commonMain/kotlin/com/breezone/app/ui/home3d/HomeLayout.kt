@@ -13,6 +13,7 @@ internal const val SITE = "site"
 
 /** Where the walls of the floor seen are cut, when they come from a 3D file. */
 private const val CUT = 1.35f
+internal const val UNCUT = 1e6f
 /** Between two floors, when a building is seen floor by floor. */
 private const val SPREAD = 2.5f
 
@@ -51,7 +52,7 @@ internal class HomeLayout(private val plan: HomePlan, private val places: SceneP
     fun heightOf(l: SceneLevel) = l.z + if (spread) l.rank * SPREAD else 0f
 
     /** Its walls are cut to see inside. */
-    fun cutOf(l: SceneLevel) = if (!site && (spread || l == level)) CUT else 1e6f
+    fun cutOf(l: SceneLevel) = if (!site && (spread || l == level)) CUT else UNCUT
 
     /** A place of a floor (or of the land) in the view. */
     fun world(frame: String?, x: Float, y: Float, z: Float): Triple<Float, Float, Float>? {
@@ -105,4 +106,12 @@ internal class HomeLayout(private val plan: HomePlan, private val places: SceneP
             val hi = heightOf(b.levels.last()) + 1.6f
             return Framing(0f, (lo + hi) / 2, 0f, max(wide(b.box) * 0.85f, (hi - lo) / 2 + 2), 0.98f)
         }
+}
+
+/** [stands]: the outside wall it goes with is behind the rooms. */
+internal fun PartCutaway.shows(cut: Boolean, stands: Boolean) = when (way) {
+    "whole" -> !cut || stands
+    "up" -> cut && stands
+    "down" -> cut && !stands
+    else -> false
 }

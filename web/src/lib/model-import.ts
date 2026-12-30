@@ -567,23 +567,28 @@ export const groundOf = (floors: Floor[]) =>
 
 // ---------- The model of each floor ----------
 
-/** What is between two heights. */
-export function slice(p: Part, lo: number, hi: number): Part {
+type Corner = number[]
+
+/** What is on the right side (0 and over) of all these planes, but the triangles left aside. */
+export function clipped(
+  p: Part,
+  sides: ((v: Corner) => number)[],
+  aside: (poly: Corner[]) => boolean = () => false
+): Part {
   const out = { position: [], normal: [], uv: [] } as {
     position: number[]
     normal: number[]
     uv: number[]
   }
-  type V = number[]
-  const read = (i: number): V => [
+  const read = (i: number): Corner => [
     ...p.position.subarray(i * 3, i * 3 + 3),
     ...p.normal.subarray(i * 3, i * 3 + 3),
     ...(p.uv?.subarray(i * 2, i * 2 + 2) ?? []),
   ]
-  const cut = (poly: V[], side: (y: number) => number) =>
+  const cut = (poly: Corner[], d: number[]) =>
     poly.flatMap((v, i) => {
-      const w = poly[(i + 1) % poly.length]
-      const [a, b] = [side(v[1]), side(w[1])]
+      const k = (i + 1) % poly.length
+      const [w, a, b] = [poly[k], d[i], d[k]]
       const kept = a >= 0 ? [v] : []
       if (a >= 0 !== b >= 0) {
         const k = a / (a - b)
@@ -593,10 +598,13 @@ export function slice(p: Part, lo: number, hi: number): Part {
     })
   for (let i = 0; i * 3 < p.position.length; i += 3) {
     let poly = [read(i), read(i + 1), read(i + 2)]
-    const ys = poly.map((v) => v[1])
-    if (Math.max(...ys) < lo || Math.min(...ys) >= hi) continue
-    if (Math.min(...ys) < lo) poly = cut(poly, (y) => y - lo)
-    if (Math.max(...ys) > hi) poly = cut(poly, (y) => hi - y)
+    if (aside(poly)) continue
+    for (const side of sides) {
+      const d = poly.map(side)
+      if (d.every((v) => v < 0)) poly = []
+      else if (d.some((v) => v < 0)) poly = cut(poly, d)
+      if (!poly.length) break
+    }
     for (let j = 2; j < poly.length; j++)
       for (const v of [poly[0], poly[j - 1], poly[j]]) {
         out.position.push(v[0], v[1], v[2])
@@ -610,6 +618,13 @@ export function slice(p: Part, lo: number, hi: number): Part {
     normal: new Float32Array(out.normal),
     uv: p.uv && new Float32Array(out.uv),
   }
+}
+
+/** What is between two heights. */
+export function slice(p: Part, lo: number, hi: number): Part {
+  // What lies flat at the top belongs to what is over it.
+  const over = (poly: Corner[]) => poly.every((v) => v[1] >= hi)
+  return clipped(p, [(v) => v[1] - lo, (v) => hi - v[1]], over)
 }
 
 /** The highest floor whose ground is under this height; the lowest one under them all. */
@@ -817,7 +832,7 @@ export type Grid = {
 
 const MAX_CELLS = 4e6
 
-function gridOver(b: Span, cell: number): Grid {
+export function gridOver(b: Span, cell: number): Grid {
   const [w, d] = [b.max.x - b.min.x, b.max.z - b.min.z]
   const size = Math.max(cell, Math.sqrt((w * d) / MAX_CELLS))
   return {
@@ -974,7 +989,8 @@ function roomsOfWalls(shell: Part[], f: Floor): Point[][] {
   ]
 }
 
-function closedBy(shell: Part[], y: number, g: Grid): Point[][] {
+/** The cells the walls go through at a height. */
+export function wallsAt(shell: Part[], y: number, g: Grid): Uint8Array {
   const walls = new Uint8Array(g.w * g.h)
   eachTriangle(shell, ({ a, b, c, normal }) => {
     if (Math.abs(normal.y) > 0.95) return
@@ -1000,7 +1016,11 @@ function closedBy(shell: Part[], y: number, g: Grid): Point[][] {
       walls[Math.floor(cy) * g.w + Math.floor(cx)] = 1
     }
   })
-  const free = walls.map((v) => 1 - v)
+  return walls
+}
+
+function closedBy(shell: Part[], y: number, g: Grid): Point[][] {
+  const free = wallsAt(shell, y, g).map((v) => 1 - v)
   return shapes(free, g, Infinity, 0.35)
 }
 

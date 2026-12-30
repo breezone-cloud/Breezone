@@ -24,7 +24,7 @@ class SceneFileTest {
         val order = shorts(0, 1, third, 0)
         val data = points + normals + order
         val json = """{"asset":{"version":"2.0","extras":{"rooms":[{"id":"r","frame":"l","at":[1,2,3],"box":[0,0,4,4],"corners":true,"reach":9}]}},
-            "nodes":[{"mesh":0,"translation":[1,0,0],"scale":[0.001,0.001,0.001],"extras":{"frame":"l","room":"r","cut":true,"grain":2}}],
+            "nodes":[{"mesh":0,"translation":[1,0,0],"scale":[0.001,0.001,0.001],"extras":{"frame":"l","room":"r","cut":true,"grain":2,"part":"plain","cutaway":{"as":"up","out":[0,-1]}}}],
             "meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"indices":2}]}],
             "accessors":[{"bufferView":0,"componentType":5122,"count":3},{"bufferView":1,"componentType":5120,"count":3},{"bufferView":2,"componentType":5123,"count":3}],
             "bufferViews":[{"byteOffset":0,"byteLength":24,"byteStride":8},{"byteOffset":24,"byteLength":12,"byteStride":4},{"byteOffset":36,"byteLength":8}]}"""
@@ -36,12 +36,21 @@ class SceneFileTest {
     @Test
     fun theFileOfTheWebIsRead() {
         val part = readSceneFile(file()).parts.single()
-        assertEquals(PartRole(frame = "l", room = "r", cut = true, grain = 2), part.role)
+        assertEquals(PartRole(frame = "l", room = "r", cut = true, grain = 2, part = "plain", cutaway = PartCutaway("up", listOf(0f, -1f))), part.role)
         assertEquals(1f, part.positions[0])
         assertTrue(part.positions.any { abs(it - 32.767f) < 1e-3f || abs(it + 32.767f) < 1e-3f }, part.positions.joinToString())
         assertContentEquals(floatArrayOf(0f, 1f, 0f), part.normals.copyOf(3))
         assertContentEquals(intArrayOf(0, 1, 2), part.indices)
         assertEquals(9f, readSceneFile(file()).places.rooms.single().reach)
+    }
+
+    @Test
+    fun anImportedFloorOpensToShowItsInside() {
+        fun shown(cut: Boolean, stands: Boolean) = listOf("whole", "up", "down").filter { PartCutaway(it).shows(cut, stands) }
+        assertEquals(listOf("whole"), shown(cut = false, stands = false))
+        assertEquals(listOf("whole"), shown(cut = false, stands = true))
+        assertEquals(listOf("whole", "up"), shown(cut = true, stands = true))
+        assertEquals(listOf("down"), shown(cut = true, stands = false))
     }
 
     @Test

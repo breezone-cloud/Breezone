@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- 3D home, on the web and in the mobile app: a floor imported from a 3D file, seen alone, keeps its outer walls whole
+  behind the rooms; those in front of them only show through, with a line at their top. They change as the home turns.
+- 3D home: the tall furniture of an imported floor goes down with the walls instead of sticking out.
+
 ## [0.20.0-beta.23] - 2026-12-29
 
 ### Added

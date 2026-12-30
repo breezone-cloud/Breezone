@@ -11,7 +11,7 @@ import { styleOf } from "./styles"
 // them from the plan, as the user may see them. The app reads it in `ui/home3d/SceneFile.kt`.
 
 /** One more when the app needs the files made again. */
-const FORMAT = 3
+const FORMAT = 4
 const MAX_PICTURE = 1024
 
 /** What a mesh is, for the app. */
@@ -57,6 +57,9 @@ export type Role = {
   /** Cut to see inside the floor; `solid`: its inside shows full. */
   cut?: boolean
   solid?: boolean
+  /** A part of an imported floor that comes or goes when it is cut (see `CutawayRecord`). What only
+   * shows then is also "plain": the apps of before leave it aside. */
+  cutaway?: { as: "up" | "down" | "whole"; out?: [number, number] }
   /** Seen from both sides. */
   both?: boolean
   shadow?: boolean
@@ -181,6 +184,12 @@ function rolesOf(house: House) {
     say(w.full, { wall: { out, foot: false } })
     say(w.foot, { wall: { out, foot: true } })
   }
+  for (const { o, out, as, plug } of house.cutaways)
+    if (!plug)
+      say(o, {
+        cutaway: { as, ...(out && { out: [three(out.x), three(out.z)] }) },
+        ...(as !== "whole" && { part: "plain" }),
+      })
   for (const r of house.rooms.values()) {
     say(r.floor, { room: r.id })
     say(r.halo, { room: r.id })
@@ -232,7 +241,7 @@ export function lumpsOf(
     const matter = matterOf(m)
     if (!matter) return
     let role: Role = { ...matter }
-    if (m.userData.cut) {
+    if (m.userData.cut || m.userData.over) {
       role.cut = true
       role.solid = (m.material as THREE.Material).side === THREE.FrontSide
     }

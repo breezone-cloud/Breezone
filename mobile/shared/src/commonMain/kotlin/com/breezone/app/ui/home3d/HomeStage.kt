@@ -253,13 +253,17 @@ private fun FilamentSceneScope.Home(home: SceneFile, models: SceneFile, state: S
     }
 
     @Composable
-    fun FilamentSceneScope.Frame(id: String, cut: Float = 1e6f, lawn: Float = 1f) {
+    fun FilamentSceneScope.Frame(id: String, cut: Float = UNCUT, lawn: Float = 1f) {
         byFrame[id].orEmpty().forEachIndexed { i, p ->
             androidx.compose.runtime.key(i) {
                 val room = p.role.room?.let(rooms::get)
                 val live = p.role.item?.let(state.items::get)
                 val shine = live?.takeIf { it.light && it.on }?.let { it.color to 0.3f + it.bright / 2 }
-                when (p.role.part) {
+                val opens = p.role.cutaway
+                if (opens != null) {
+                    val shown by remember(p, layout, cut) { derivedStateOf { opens.shows(cut < UNCUT, opens.out?.let { !hides(it, camera.state.eye, camera.state.target) } == true) } }
+                    Part(p, matters, air, room, lamps[p.role.room].orEmpty(), shine = shine, visible = shown)
+                } else when (p.role.part) {
                     "lawn" -> Part(p, matters, air, room, visible = lawn == 1f)
                     // Spread out, one sees under the slopes; the doors and the windows always show.
                     "gable" -> Part(p, matters, air, room, visible = layout.site)
@@ -375,12 +379,12 @@ private val RAIN = Color(0xFFA9C4EA).linear()
 private val SNOW = floatArrayOf(1f, 1f, 1f)
 
 /** An outside wall between the eye and the rooms goes down. */
-private fun HomeLayout.hides(w: PartWall, camera: HomeCamera): Boolean {
-    if (site) return false
-    val (eye, target) = camera.state.eye to camera.state.target
+private fun HomeLayout.hides(w: PartWall, camera: HomeCamera) = !site && hides(w.out, camera.state.eye, camera.state.target)
+
+private fun hides(out: List<Float>, eye: Position, target: Position): Boolean {
     val (x, z) = eye.x - target.x to eye.z - target.z
     val far = hypot(x, z).coerceAtLeast(1e-4f)
-    return (w.out[0] * x + w.out[1] * z) / far > 0.12f
+    return (out[0] * x + out[1] * z) / far > 0.12f
 }
 
 @Composable
@@ -419,7 +423,7 @@ private fun FilamentSceneScope.Part(
     air: StageAir,
     room: SceneRoom? = null,
     lamps: List<Lamp> = emptyList(),
-    cut: Float = 1e6f,
+    cut: Float = UNCUT,
     shine: Pair<Color, Float>? = null,
     visible: Boolean = true,
     position: Position = Position(0f),
@@ -470,7 +474,7 @@ private fun FilamentSceneScope.Part(
                 setParameter("warm", air.light.warm)
                 val b = room?.takeIf { it.corners }?.box ?: NO_BOX
                 setParameter("box", b[0], b[1], b[2], b[3])
-                setParameter("cut", if (role.cut) cut else 1e6f)
+                setParameter("cut", if (role.cut) cut else UNCUT)
                 setParameter("section", SECTION[0] * air.light.exposure, SECTION[1] * air.light.exposure, SECTION[2] * air.light.exposure, if (role.solid) 1f else 0f)
                 if (picture != null) setParameter("picture", picture, TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT))
             }
