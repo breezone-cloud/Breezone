@@ -4857,6 +4857,7 @@ const es: Record<string, string> = {
   "Temps de réponse": "Tiempo de respuesta",
   "Débit descendant": "Bajada",
   "Débit montant": "Subida",
+  "Mesurer le débit": "Medir la velocidad",
   "Connexion internet": "Conexión a internet",
   "Télécommande du Fire TV (port 8080, comme l'application Fire TV d'Amazon) : appairé avec le code à 4 chiffres affiché sur le téléviseur, sans compte Amazon":
     "Mando del Fire TV (puerto 8080, como la aplicación Fire TV de Amazon): emparejado con el código de 4 cifras que muestra el televisor, sin cuenta de Amazon",

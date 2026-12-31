@@ -13,9 +13,12 @@ describe("the Internet connection", () => {
       device({ id: 3, source_id: 9, reference: "download" }),
       device({ id: 4, node_id: 7, reference: "upload" }),
       device({ id: 5, reference: "response" }),
+      device({ id: 6, source_id: 9, reference: "measure" }),
+      device({ id: 7, reference: "measure" }),
     ])
     expect(got?.online?.id).toBe(2)
     expect(got?.response?.id).toBe(5)
+    expect(got?.measure?.id).toBe(7)
     expect(got?.download).toBeUndefined()
     expect(got?.upload).toBeUndefined()
     expect(internetDevices([device({ source: "hue" })])).toBeNull()

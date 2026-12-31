@@ -21,6 +21,8 @@ export function internetDevices(devices: DeviceView[]) {
     response: of("response"),
     download: of("download"),
     upload: of("upload"),
+    /** The button that measures the speed. */
+    measure: of("measure"),
   }
 }
 

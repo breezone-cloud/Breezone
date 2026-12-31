@@ -1,5 +1,6 @@
-import { useState } from "react"
-import { useQueries } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query"
+import { RefreshCw } from "lucide-react"
 import {
   CartesianGrid,
   ComposedChart,
@@ -8,12 +9,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import { toast } from "sonner"
 import { api } from "@/lib/api"
-import { dateTime, number, time } from "@/lib/format"
+import type { DeviceView } from "@/lib/api"
+import { dateTime, errorText, number, time } from "@/lib/format"
 import { locale, t } from "@/lib/i18n"
 import { internetDevices, outages } from "@/lib/internet"
 import { sensorText } from "@/lib/sensors"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   ChartContainer,
@@ -22,6 +26,9 @@ import {
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { useOverview } from "./context"
+
+/** A measure takes about 15 s; one that gives the same speeds again is not waited for longer. */
+const MEASURE_MS = 45_000
 
 type CurveKey = "download" | "upload" | "response"
 
@@ -55,6 +62,50 @@ const CURVES: {
 const config = Object.fromEntries(
   CURVES.map((c) => [c.key, { label: c.label, color: c.color }])
 ) satisfies ChartConfig
+
+/** Measures the speed now, turning until the new speeds are there. */
+function MeasureButton({
+  device,
+  speeds,
+}: {
+  device: DeviceView
+  /** The speeds shown: they change once the measure is done. */
+  speeds: string
+}) {
+  const qc = useQueryClient()
+  const [before, setBefore] = useState<string | null>(null)
+  const press = useMutation({
+    mutationFn: () => api.act(device.id, "generic.button", "press", {}),
+    onMutate: () => setBefore(speeds),
+    onError: (e) => {
+      setBefore(null)
+      toast.error(errorText(e))
+    },
+  })
+  const measuring = before === speeds
+  useEffect(() => {
+    if (!measuring) return
+    const timer = setTimeout(() => setBefore(null), MEASURE_MS)
+    return () => {
+      clearTimeout(timer)
+      setBefore(null)
+      qc.invalidateQueries({ queryKey: ["device-history"] })
+    }
+  }, [measuring, qc])
+  return (
+    <Button
+      size="icon-xs"
+      variant="ghost"
+      className="text-muted-foreground"
+      aria-label={t("Mesurer le débit")}
+      title={t("Mesurer le débit")}
+      disabled={!device.available || measuring}
+      onClick={() => press.mutate()}
+    >
+      <RefreshCw className={cn(measuring && "animate-spin")} />
+    </Button>
+  )
+}
 
 /** The Internet connection: what it is now, and its speeds, response time and outages on one chart. */
 export function InternetBlock({ hours }: { hours: number }) {
@@ -106,12 +157,21 @@ export function InternetBlock({ hours }: { hours: number }) {
   return (
     <Card className="h-full rounded-3xl">
       <CardContent className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="truncate font-heading text-lg font-semibold">
             {t("Connexion internet")}
           </h3>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
             {hours > 24 ? t("7 derniers jours") : t("24 dernières heures")}
+            {line?.measure?.can_control && (
+              <MeasureButton
+                device={line.measure}
+                speeds={JSON.stringify([
+                  line.download?.state,
+                  line.upload?.state,
+                ])}
+              />
+            )}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
