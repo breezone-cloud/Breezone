@@ -1,5 +1,9 @@
 package com.breezone.app.ui.components
 
+import com.patrykandpatrick.vico.multiplatform.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.multiplatform.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.multiplatform.common.data.ExtraStore
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -16,6 +20,20 @@ import com.patrykandpatrick.vico.multiplatform.common.Insets
 import com.patrykandpatrick.vico.multiplatform.common.component.TextComponent
 import com.patrykandpatrick.vico.multiplatform.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.multiplatform.common.component.rememberTextComponent
+
+private val BarLabels = ExtraStore.Key<List<String>>()
+
+/** The labels under the bars, by position; written by [LabelsOfBars]. */
+internal fun CartesianChartModelProducer.Transaction.labels(labels: List<String>) = extras { it[BarLabels] = labels }
+
+/**
+ * The labels given with the bars drawn: when the period changes, the former bars stay until the new
+ * ones are ready, and labels taken from the new period would miss some. The library throws on an
+ * empty label.
+ */
+internal val LabelsOfBars = CartesianValueFormatter { context, x, _ ->
+    context.model.extraStore.getOrNull(BarLabels)?.getOrNull(x.roundToInt())?.ifEmpty { null } ?: "–"
+}
 
 /** Small muted labels of the chart axes. */
 @Composable

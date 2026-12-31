@@ -154,6 +154,7 @@ fun EnergyBarsChart(bars: List<EnergyBar>, consumed: Color, produced: Color, mod
     LaunchedEffect(bars, solar) {
         if (bars.isEmpty()) return@LaunchedEffect
         producer.runTransaction {
+            labels(bars.map { it.label })
             columnSeries {
                 series(bars.indices.toList(), bars.map { it.consumption })
                 if (solar) series(bars.indices.toList(), bars.map { it.production ?: 0.0 })
@@ -191,7 +192,7 @@ fun EnergyBarsChart(bars: List<EnergyBar>, consumed: Color, produced: Color, mod
             bottomAxis = HorizontalAxis.rememberBottom(
                 label = rememberAxisLabel(),
                 guideline = null,
-                valueFormatter = remember(bars) { CartesianValueFormatter { _, x, _ -> bars.getOrNull(x.roundToInt())?.label.orEmpty() } },
+                valueFormatter = LabelsOfBars,
                 itemPlacer = remember(bars.size) { HorizontalAxis.ItemPlacer.aligned(spacing = { if (bars.size > 14) (bars.size / 6).coerceAtLeast(1) else 1 }) },
             ),
             marker = marker,

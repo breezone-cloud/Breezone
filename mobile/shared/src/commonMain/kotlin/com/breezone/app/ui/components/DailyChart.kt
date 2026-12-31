@@ -57,7 +57,7 @@ private fun shortDay(day: String): String = day.split('-').let { "${it.getOrElse
 private fun dayAxis(days: List<DayStats>) = HorizontalAxis.rememberBottom(
     label = rememberAxisLabel(),
     guideline = null,
-    valueFormatter = remember(days) { CartesianValueFormatter { _, x, _ -> days.getOrNull(x.roundToInt())?.let { shortDay(it.day) }.orEmpty() } },
+    valueFormatter = LabelsOfBars,
     itemPlacer = remember(days.size) { HorizontalAxis.ItemPlacer.aligned(spacing = { if (days.size > 10) 5 else 1 }) },
 )
 
@@ -76,6 +76,7 @@ fun DailyTemperatureChart(days: List<DayStats>, modifier: Modifier = Modifier) {
     LaunchedEffect(days) {
         if (withTemp.isEmpty()) return@LaunchedEffect
         producer.runTransaction {
+            labels(days.map { shortDay(it.day) })
             val x = withTemp.map { it.index }
             candlestickSeries(
                 x = x,
@@ -182,6 +183,7 @@ fun DailyComfortChart(days: List<DayStats>, modifier: Modifier = Modifier) {
     LaunchedEffect(days) {
         if (days.isEmpty()) return@LaunchedEffect
         producer.runTransaction {
+            labels(days.map { shortDay(it.day) })
             columnSeries { series(days.indices.toList(), days.map { (it.comfort ?: 0.0) * 100 }) }
             if (demand.isNotEmpty()) lineSeries { series(demand.map { it.index }, demand.map { it.value.demandSecs!! / 3600.0 }) }
         }
@@ -261,6 +263,7 @@ fun AirQualityDaysChart(days: List<DayStats>, modifier: Modifier = Modifier) {
     LaunchedEffect(days) {
         if (measured.isEmpty()) return@LaunchedEffect
         producer.runTransaction {
+            labels(days.map { shortDay(it.day) })
             columnSeries {
                 val x = measured.map { it.index }
                 fun share(pick: (com.breezone.app.data.AirQualitySecs) -> Long) = measured.map { (_, d) ->
