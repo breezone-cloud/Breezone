@@ -942,7 +942,8 @@ export class House {
     // Those of the walls drawn again come with them.
     return (level.built?.openings ?? level.openings).flatMap(
       (o): [Triple, Triple][] => {
-        if (o.off === undefined || (level.built && !holds(level, o))) return []
+        if (o.kind === "gap" || o.off === undefined) return []
+        if (level.built && !holds(level, o)) return []
         const [x, y] = openingMiddle(o)
         const [sill, top] = openingHeights(o)
         const across = o.axis === "x"

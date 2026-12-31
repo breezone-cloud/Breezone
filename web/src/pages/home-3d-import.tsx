@@ -189,12 +189,13 @@ function Sorting({ model, draft }: { model: OpenedModel; draft: Draft }) {
   )
   const windows = useMemo(
     () =>
-      found.map((f) =>
-        windowsOf(
+      found.map((f) => [
+        ...windowsOf(
           f.parts.shell,
           f.rooms.map((r, k) => ({ ...r, id: `${k}`, cover: "roof" }))
-        )
-      ),
+        ),
+        ...f.gaps,
+      ]),
     [found]
   )
   const ground = floors.length ? groundOf(floors) : 0

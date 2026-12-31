@@ -5,9 +5,12 @@ import {
   inside,
   round,
   type Box,
+  type PlanOpening,
   type Point,
 } from "@/lib/home-plan"
 import { oneSided } from "@/lib/model-faces"
+import { closedAtPassages, gapsOf } from "@/lib/passages"
+import { inLine } from "@/lib/straight-walls"
 import { piecesOf, type FileObject } from "@/lib/model-pieces"
 
 // What a 3D file says of a home: its groups, its floors, its rooms, and the model of each floor.
@@ -66,6 +69,8 @@ export type LevelFound = {
   h: number
   /** `name` is empty when only the walls told it. */
   rooms: { name: string; poly: Point[] }[]
+  /** Where its walls leave a passage between two rooms. */
+  gaps: PlanOpening[]
   parts: LevelParts
 }
 
@@ -776,26 +781,30 @@ export function levelsOf(
     ? [shell.min.x, shell.min.z]
     : [0, 0]
   return floors.map((f, k) => {
-    const walls = roomsOfWalls(parts[k].shell, f)
+    const { polys: walls, passages } = closedAtPassages(
+      inLine(roomsOfWalls(parts[k].shell, f))
+    )
     const total = (list: Point[][]) => list.reduce((n, p) => n + area(p), 0)
     // Those named are the rooms when they make the floor; else they name what the walls close.
-    const rooms =
-      total(told[k].map((r) => r.poly)) > total(walls) * 0.75
-        ? told[k]
-        : named(walls, [...told[k], ...labelsOf(groups, floors, k)])
+    const known = total(told[k].map((r) => r.poly)) > total(walls) * 0.75
+    const rooms = known
+      ? told[k]
+      : named(walls, [...told[k], ...labelsOf(groups, floors, k)])
     const by = { x: -corner[0], y: -f.base, z: -corner[1] }
     const put = (list: Part[]) => merge(list.map((p) => shifted(p, by)))
     const bare = (list: Part[]) => put(list.map(plainPart))
+    const local = ([x, y]: Point): Point => [
+      round(x - corner[0]),
+      round(y - corner[1]),
+    ]
     const { pieces, fixed, land } = placed(parts[k].pieces, by)
     return {
       h: Math.min(20, Math.max(1, round(f.top - f.base))),
       rooms: rooms.map((r) => ({
         ...r,
-        poly: r.poly.map(([x, y]): Point => [
-          round(x - corner[0]),
-          round(y - corner[1]),
-        ]),
+        poly: r.poly.map(local),
       })),
+      gaps: known ? [] : gapsOf(passages.map(([a, b]) => [local(a), local(b)])),
       parts: {
         shell: put(parts[k].shell),
         furniture: fixed,

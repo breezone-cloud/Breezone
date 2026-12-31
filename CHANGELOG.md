@@ -14,10 +14,13 @@ All notable changes are documented here. The format follows
 
 - 3D home, Rooms page: a wall, or a limit without a wall, is traced from one place to another, with corners when needed;
   a wall may also stop in the middle of a room.
+- Import of a 3D model: a narrow passage without a door, open up to the ceiling, now separates two rooms.
 
 ### Fixed
 
 - 3D home, Rooms page: the end of a wall may be dragged as far as the wall across, which closes the room.
+- 3D home, Rooms page: a thick wall of an imported model is drawn whole, no longer as two thin ones.
+- Import of a 3D model: a straight wall along several rooms is no longer read as several walls a centimetre apart.
 
 ## [0.20.0-beta.27] - 2026-12-30
 

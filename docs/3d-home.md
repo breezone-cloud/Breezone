@@ -91,7 +91,7 @@ are understood too.
 
 - **Close the rooms**: the walls must touch at the corners. A gap joins two rooms.
 - **Carry the wall over the doors**. The rooms are looked for 2.25 m over the ground: an opening that goes up
-  to the ceiling joins both rooms.
+  to the ceiling joins both rooms, unless it is a narrow passage (1.25 m at most) between two ends of walls.
 - **Give the walls a thickness**, as in real life. When a floor is seen alone, the partitions are cut and
   their thickness shows. The outer walls at the back stay whole; those in front of the rooms only show through,
   and the tall furniture goes down with them.

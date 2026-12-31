@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  fillingsOf,
   freeSpot,
   gapsAlong,
   heldOpenings,
@@ -200,6 +201,45 @@ describe("the openings", () => {
     expect(openingHolds(moveWall(rooms, w, 7), o)).toBe(true)
     expect(openingHolds(rooms, o)).toBe(false)
     expect(openingHolds(rooms, door({ from: 4.5 }))).toBe(false)
+  })
+})
+
+describe("a thick wall", () => {
+  it("is filled between its faces, but where a room or nothing is", () => {
+    // 35 cm between a and b, and a passage between them.
+    const rooms = normalize([
+      room("a", rectangle(0, 0, 8, 4)),
+      room("b", rectangle(0, 4.35, 3, 8)),
+      room("c", rectangle(5, 4.35, 8, 8)),
+    ])
+    const of = (openings: PlanOpening[]) =>
+      fillingsOf(rooms, wallsOf(rooms), openings).map((f) => [
+        f.c0,
+        f.c1,
+        f.a,
+        f.b,
+      ])
+    expect(of([])).toEqual([
+      [4, 4.35, 0, 3],
+      [4, 4.35, 5, 8],
+    ])
+    const gap = door({ kind: "gap", axis: "x", at: 4, from: 1, w: 1 })
+    expect(of([gap])).toEqual([
+      [4, 4.35, 0, 1],
+      [4, 4.35, 2, 3],
+      [4, 4.35, 5, 8],
+    ])
+    expect(fillingsOf(flat(), wallsOf(flat()), [])).toEqual([])
+    // Another wall meets it: no hole there.
+    const met = normalize([
+      room("a", rectangle(0, 0, 8, 4)),
+      room("b", rectangle(0, 4.35, 3, 8)),
+      room("c", rectangle(3.1, 4.35, 8, 8)),
+    ])
+    expect(fillingsOf(met, wallsOf(met), [])).toEqual([
+      { ax: 0, c0: 4, c1: 4.35, a: 0, b: 8 },
+      { ax: 1, c0: 3, c1: 3.1, a: 4.35, b: 8 },
+    ])
   })
 })
 

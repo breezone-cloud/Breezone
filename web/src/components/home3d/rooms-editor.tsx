@@ -35,6 +35,7 @@ import {
   cutPlace,
   cutRooms,
   facesRange,
+  fillingsOf,
   gapsAlong,
   heldOpenings,
   inside,
@@ -58,6 +59,7 @@ import {
   type PlanRoom,
   type Point,
   type Wall,
+  type Filling,
 } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
 import { erasedWith } from "@/lib/model-walls"
@@ -219,10 +221,13 @@ const cutPoint = (k: Cut): Point => (k.ax ? [k.c, k.at] : [k.at, k.c])
 
 function Opening({
   o,
+  through,
   color,
   ghost = false,
 }: {
   o: PlanOpening
+  /** The thick wall it goes through. */
+  through?: Filling
   color: string
   ghost?: boolean
 }) {
@@ -242,6 +247,15 @@ function Opening({
       opacity={ghost ? 0.8 : 1}
     >
       <path d={`M0 0H${o.w}`} stroke="var(--card)" strokeWidth={0.2} />
+      {through && (
+        <rect
+          y={through.c0 - o.at - 0.06}
+          width={o.w}
+          height={through.c1 - through.c0 + 0.12}
+          fill="var(--card)"
+          stroke="none"
+        />
+      )}
       {window && (
         <path
           d={`M0 -.05H${o.w}M0 .05H${o.w}M0 -.1V.1M${o.w} -.1V.1`}
@@ -345,6 +359,21 @@ export function RoomsEditor({
   )
   const indoor = rooms.filter((r) => !r.out)
   const fitted = list.filter((o) => o.kind !== "gap")
+  const fillings = useMemo(
+    () => fillingsOf(rooms, walls, list),
+    [rooms, walls, list]
+  )
+  const throughOf = (o: PlanOpening) => {
+    const m = o.from + o.w / 2
+    return fillings.find(
+      (f) =>
+        (f.ax ? "y" : "x") === o.axis &&
+        o.at >= f.c0 - 0.001 &&
+        o.at <= f.c1 + 0.001 &&
+        m > f.a &&
+        m < f.b
+    )
+  }
 
   // What is drawn, not what is being dragged: the drawing stays still under the pointer.
   const frame = useMemo(() => {
@@ -1069,6 +1098,18 @@ export function RoomsEditor({
               strokeWidth={0.12}
             />
           ))}
+          {fillings.map((f) => (
+            <rect
+              key={[f.ax, f.c0, f.c1, f.a].join()}
+              x={f.ax ? f.c0 : f.a}
+              y={f.ax ? f.a : f.c0}
+              width={f.ax ? f.c1 - f.c0 : f.b - f.a}
+              height={f.ax ? f.b - f.a : f.c1 - f.c0}
+              fill={WALL}
+              stroke={WALL}
+              strokeWidth={0.02}
+            />
+          ))}
           {/* A wall may go on along a terrace, where nothing is built. */}
           {walls
             .flatMap((w) => w.segs)
@@ -1098,6 +1139,24 @@ export function RoomsEditor({
                 />
               )
             })}
+          {fillings
+            .filter((f) =>
+              [f.c0, f.c1].every((c) =>
+                faces.some(
+                  (w) => w.ax === f.ax && w.c === c && w.a < f.b && w.b > f.a
+                )
+              )
+            )
+            .map((f) => (
+              <rect
+                key={[f.ax, f.c0, f.c1, f.a].join()}
+                x={f.ax ? f.c0 : f.a}
+                y={f.ax ? f.a : f.c0}
+                width={f.ax ? f.c1 - f.c0 : f.b - f.a}
+                height={f.ax ? f.b - f.a : f.c1 - f.c0}
+                fill="var(--primary)"
+              />
+            ))}
           {faces.map((w) => (
             <line
               key={[w.ax, w.c, w.a].join()}
@@ -1112,6 +1171,7 @@ export function RoomsEditor({
               <Opening
                 key={o.id}
                 o={o}
+                through={throughOf(o)}
                 color={o === opening ? "var(--primary)" : "var(--foreground)"}
               />
             ))}
@@ -1335,10 +1395,12 @@ export function RoomsEditor({
               <>
                 <Button variant="outline" onClick={thinned}>
                   <FoldVertical className={wall.ax ? "rotate-90" : undefined} />{" "}
-                  {t("Regrouper les deux murs")}
+                  {t("Affiner le mur")}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  {t("Les deux traits n’en font plus qu’un, entre les pièces.")}
+                  {t(
+                    "Il devient une cloison fine, au milieu de son épaisseur."
+                  )}
                 </p>
               </>
             )}

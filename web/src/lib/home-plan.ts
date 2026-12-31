@@ -579,7 +579,7 @@ export const THIN = 0.01
 export const ONE_LINE = 2 * THIN + 0.005
 
 /** Both are the faces of a wall: nothing but the wall between them. */
-function faceToFace(rooms: PlanRoom[], v: Wall, w: Wall) {
+function faceToFace(rooms: PlanRoom[], v: Segment, w: Segment) {
   const [a, b] = overlap(v, w)
   const gap = Math.abs(v.c - w.c)
   if (v.ax !== w.ax || gap < 0.001 || gap > THICKEST || b - a < 0.05)
@@ -601,6 +601,83 @@ export function wallFaces(rooms: PlanRoom[], walls: Wall[], w: Wall): Wall[] {
       ...walls.filter((x) => !found.includes(x) && faceToFace(rooms, v, x))
     )
   return found
+}
+
+/** What is built between the two faces of the walls: from `c0` to `c1` across, from `a` to `b` along. */
+export type Filling = {
+  ax: 0 | 1
+  c0: number
+  c1: number
+  a: number
+  b: number
+}
+
+export function fillingsOf(
+  rooms: PlanRoom[],
+  walls: Wall[],
+  openings: PlanOpening[]
+): Filling[] {
+  const corners = rooms.flatMap((r) => (r.out ? [] : r.poly))
+  const isWall = (f: Filling, m: number) => {
+    const c = (f.c0 + f.c1) / 2
+    const p: Point = f.ax ? [c, m] : [m, c]
+    return (
+      !rooms.some((r) => !r.out && inside(r.poly, p)) &&
+      !openings.some(
+        (o) =>
+          o.kind === "gap" &&
+          axisOf(o) === f.ax &&
+          o.at >= f.c0 &&
+          o.at <= f.c1 &&
+          o.from < m &&
+          o.from + o.w > m
+      )
+    )
+  }
+  const found = walls.flatMap((v) =>
+    walls.flatMap((w) => {
+      const [a, b] = overlap(v, w)
+      if (v.ax !== w.ax || w.c <= v.c || w.c - v.c > THICKEST || b <= a)
+        return []
+      const bare = [v, w].flatMap((f) =>
+        gapsAlong(openings, f).filter((p) => p.gap)
+      )
+      const stops = [
+        ...new Set([
+          a,
+          b,
+          ...corners.map((p) => p[v.ax]),
+          ...bare.flatMap((p) => [p.a, p.b]),
+        ]),
+      ]
+        .filter((s) => s >= a && s <= b)
+        .sort((s, t) => s - t)
+      return stops.slice(1).flatMap((till, i): Filling[] => {
+        const from = stops[i]
+        const m = (from + till) / 2
+        const part = { a: from, b: till }
+        return !bare.some((p) => p.a < m && p.b > m) &&
+          faceToFace(rooms, { ...v, ...part }, { ...w, ...part })
+          ? [{ ax: v.ax, c0: v.c, c1: w.c, ...part }]
+          : []
+      })
+    })
+  )
+  found.sort((p, q) => p.ax - q.ax || p.c0 - q.c0 || p.c1 - q.c1 || p.a - q.a)
+  const whole: Filling[] = []
+  for (const f of found) {
+    const last = whole.at(-1)
+    // Where another wall meets this one, no room is beside it.
+    const joint =
+      last?.ax === f.ax &&
+      last.c0 === f.c0 &&
+      last.c1 === f.c1 &&
+      f.a - last.b <= THICKEST &&
+      (f.a === last.b || isWall(f, (last.b + f.a) / 2))
+    if (joint) last.b = f.b
+    else whole.push({ ...f })
+  }
+  return whole
 }
 
 /** How far all these faces may go together, from where they are. */
