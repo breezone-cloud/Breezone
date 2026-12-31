@@ -5674,11 +5674,19 @@ const es: Record<string, string> = {
   "Glissez un mur, un point de séparation, une porte ou une fenêtre pour les déplacer.": "Arrastre una pared, un punto de separación, una puerta o una ventana para moverlos.",
   "Cliquez chaque angle, puis revenez au premier point.": "Haga clic en cada esquina y vuelva al primer punto.",
   "Mur": "Pared",
-  "Cliquez dans une pièce pour la diviser en deux, sans mur.": "Haga clic en una habitación para dividirla en dos, sin pared.",
   "Diviser": "Dividir",
   "Sans mur": "Sin pared",
   "Les pièces gardent leur limite, rien n’est construit.": "Las habitaciones conservan su límite, no se construye nada.",
-  "Cliquez dans une pièce pour la partager.": "Haga clic en una habitación para dividirla.",
+  "Cliquez où le mur commence, puis où il finit. Il s’arrête au premier mur ; pour l’arrêter avant, cliquez deux fois au même endroit.":
+    "Haga clic donde empieza la pared y luego donde termina. Se detiene en la primera pared; para detenerla antes, haga clic dos veces en el mismo sitio.",
+  "Cliquez sur un mur, puis sur celui à rejoindre : la pièce est divisée sans mur. Un clic entre les deux fait un angle.":
+    "Haga clic en una pared y luego en la que quiere alcanzar: la habitación se divide sin pared. Un clic entre ambas hace una esquina.",
+  "La limite doit aller d’un mur à un autre mur de la pièce.":
+    "El límite debe ir de una pared de la habitación a otra.",
+  "Le mur doit toucher un autre mur, au début ou à la fin.":
+    "La pared debe tocar otra pared, al principio o al final.",
+  "Le mur ne peut pas partir d’ici. Commencez un peu plus loin.":
+    "La pared no puede empezar aquí. Comience un poco más lejos.",
   "Cliquez sur un mur : chaque partie se déplace ensuite seule. Glissez un point pour le déplacer, cliquez dessus pour l’enlever.": "Haga clic en una pared: cada parte se mueve luego por separado. Arrastre un punto para moverlo, haga clic en él para quitarlo.",
   "Cliquez sur un mur pour poser une porte.": "Haga clic en una pared para poner una puerta.",
   "Fenêtre": "Ventana",

@@ -5618,11 +5618,19 @@ const en: Record<string, string> = {
   "Glissez un mur, un point de séparation, une porte ou une fenêtre pour les déplacer.": "Drag a wall, a split point, a door or a window to move it.",
   "Cliquez chaque angle, puis revenez au premier point.": "Click each corner, then come back to the first point.",
   "Mur": "Wall",
-  "Cliquez dans une pièce pour la diviser en deux, sans mur.": "Click in a room to split it in two, without a wall.",
   "Diviser": "Divide",
   "Sans mur": "No wall",
   "Les pièces gardent leur limite, rien n’est construit.": "The rooms keep their limit, nothing is built.",
-  "Cliquez dans une pièce pour la partager.": "Click in a room to split it.",
+  "Cliquez où le mur commence, puis où il finit. Il s’arrête au premier mur ; pour l’arrêter avant, cliquez deux fois au même endroit.":
+    "Click where the wall starts, then where it ends. It stops at the first wall; to stop it before, click twice at the same place.",
+  "Cliquez sur un mur, puis sur celui à rejoindre : la pièce est divisée sans mur. Un clic entre les deux fait un angle.":
+    "Click on a wall, then on the one to reach: the room is divided without a wall. A click in between makes a corner.",
+  "La limite doit aller d’un mur à un autre mur de la pièce.":
+    "The limit must go from one wall of the room to another.",
+  "Le mur doit toucher un autre mur, au début ou à la fin.":
+    "The wall must touch another wall, at its start or at its end.",
+  "Le mur ne peut pas partir d’ici. Commencez un peu plus loin.":
+    "The wall cannot start here. Begin a little further along.",
   "Cliquez sur un mur : chaque partie se déplace ensuite seule. Glissez un point pour le déplacer, cliquez dessus pour l’enlever.": "Click a wall: each part then moves on its own. Drag a point to move it, click it to remove it.",
   "Cliquez sur un mur pour poser une porte.": "Click a wall to add a door.",
   "Fenêtre": "Window",

@@ -48,7 +48,6 @@ import {
   round,
   setGaps,
   slantedWalls,
-  splitPoly,
   wallFaces,
   wallsOf,
   withoutFaces,
@@ -62,6 +61,15 @@ import {
 } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
 import { erasedWith } from "@/lib/model-walls"
+import {
+  endOf,
+  named,
+  parted,
+  pathTo,
+  reachOf,
+  traced,
+  type Path,
+} from "@/lib/wall-path"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -99,13 +107,17 @@ const TOOLS: { id: Tool; label: string; icon: LucideIcon; help: string }[] = [
     id: "wall",
     label: t("Mur"),
     icon: Plus,
-    help: t("Cliquez dans une pièce pour la partager."),
+    help: t(
+      "Cliquez où le mur commence, puis où il finit. Il s’arrête au premier mur ; pour l’arrêter avant, cliquez deux fois au même endroit."
+    ),
   },
   {
     id: "share",
     label: t("Diviser"),
     icon: SquareSplitHorizontal,
-    help: t("Cliquez dans une pièce pour la diviser en deux, sans mur."),
+    help: t(
+      "Cliquez sur un mur, puis sur celui à rejoindre : la pièce est divisée sans mur. Un clic entre les deux fait un angle."
+    ),
   },
   {
     id: "cut",
@@ -145,7 +157,6 @@ type Chosen =
 
 type Ghost =
   | { kind: "opening"; o: PlanOpening }
-  | { kind: "wall"; room: PlanRoom; ax: 0 | 1; c: number; a: number; b: number }
   | { kind: "cut"; w: Wall; at: number }
   | null
 
@@ -300,6 +311,11 @@ export function RoomsEditor({
   const setCuts = (to: Cut[]) => onChange(null, to)
   const [points, setPoints] = useState<Point[]>([])
   const [next, setNext] = useState<Point | null>(null)
+  /** The wall being traced: where it was begun, then its corners; where it would go. */
+  const [path, setPath] = useState<Point | Path | null>(null)
+  const [ahead, setAhead] = useState<Path | null>(null)
+  /** Where the button went down to begin it: it may be dragged too. */
+  const begun = useRef<Point | null>(null)
   const [ghost, setGhost] = useState<Ghost>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [openings, setOpenings] = useState(true)
@@ -410,6 +426,8 @@ export function RoomsEditor({
     setChosen(null)
     setPoints([])
     setNext(null)
+    setPath(null)
+    setAhead(null)
     setGhost(null)
     setRub(null)
     if (to === "erase") setBackdrop(true)
@@ -562,30 +580,6 @@ export function RoomsEditor({
       }
       return best?.ghost ?? null
     }
-    if (tool === "wall" || tool === "share") {
-      const r = rooms.find((x) => inside(x.poly, p))
-      const b = r && boxOf(r.poly)
-      if (!r || !b) return null
-      const dx = Math.min(p[0] - b.x0, b.x1 - p[0])
-      const dy = Math.min(p[1] - b.y0, b.y1 - p[1])
-      // The new wall starts from the side it is near.
-      const ax = dy < dx ? 1 : 0
-      const c = round(p[1 - ax], 0.1)
-      const [lo, hi] = ax ? [b.x0, b.x1] : [b.y0, b.y1]
-      if (c - lo < 0.4 || hi - c < 0.4) return null
-      const on = splitPoly(r.poly, ax, c)[0]
-        .filter((q) => Math.abs(q[1 - ax] - c) < 0.001)
-        .map((q) => q[ax])
-      if (on.length < 2) return null
-      return {
-        kind: "wall",
-        room: r,
-        ax,
-        c,
-        a: Math.min(...on),
-        b: Math.max(...on),
-      }
-    }
     return null
   }
 
@@ -594,41 +588,64 @@ export function RoomsEditor({
       const o = { ...g.o, id: newId("o") }
       onChange({ openings: [...level.openings, o] })
       setChosen({ kind: "opening", id: o.id })
-    } else if (g?.kind === "wall") {
-      const [a, b] = splitPoly(g.room.poly, g.ax, g.c)
-      const [big, small] = area(a) >= area(b) ? [a, b] : [b, a]
-      const id = newId("r")
-      const to: PlanRoom[] = [
-        ...level.rooms.map((r) =>
-          r.id === g.room.id ? { ...r, poly: big } : r
-        ),
-        {
-          id,
-          name: t("Nouvelle pièce"),
-          poly: small,
-          cover: g.room.cover,
-          ...(g.room.out && { out: true }),
-          ...(g.room.floor && { floor: g.room.floor }),
-        },
-      ]
-      const between =
-        tool === "share"
-          ? wallsOf(normalize(to))
-              .flatMap((w) => w.segs)
-              .filter(
-                (s) =>
-                  s.ax === g.ax &&
-                  s.c === g.c &&
-                  s.rooms.some((r) => r.id === id) &&
-                  s.rooms.some((r) => r.id === g.room.id)
-              )
-          : []
-      commit(to, setGaps(level.openings, between, true))
-      setChosen({ kind: "room", id })
     } else if (g?.kind === "cut") return cutAt(g.w, g.at)
     else return
     setGhost(null)
     setTool("edit")
+  }
+
+  /** Indoors first: a room may stand on a terrace. */
+  const drawable = [...indoor, ...rooms.filter((r) => r.out)]
+
+  const finish = (made: Path) => {
+    setPath(null)
+    setAhead(null)
+    const wall = tool === "wall"
+    if (!wall && !(made.from && made.to))
+      return void toast.error(
+        t("La limite doit aller d’un mur à un autre mur de la pièce.")
+      )
+    const polys = traced(made)
+    if (polys === "free")
+      return void toast.error(
+        t("Le mur doit toucher un autre mur, au début ou à la fin.")
+      )
+    if (polys === "tight")
+      return void toast.error(
+        t("Le mur ne peut pas partir d’ici. Commencez un peu plus loin.")
+      )
+    const old = level.rooms.find((r) => r.id === made.room.id)!
+    const parts = named(old, polys, t("Nouvelle pièce"))
+    const to = level.rooms.flatMap((r) => (r === old ? parts : [r]))
+    const lines = made.points.slice(1).map((q, i) => {
+      const p = made.points[i]
+      const ax: 0 | 1 = p[1] === q[1] ? 0 : 1
+      return {
+        ax,
+        c: p[1 - ax],
+        a: Math.min(p[ax], q[ax]),
+        b: Math.max(p[ax], q[ax]),
+      }
+    })
+    commit(to, wall ? undefined : setGaps(level.openings, lines, true))
+    setTool("edit")
+    setChosen({ kind: "room", id: (parts[1] ?? parts[0]).id })
+  }
+
+  /** One more place of the wall being traced. */
+  const trail = (p: Point) => {
+    const last = path && ("points" in path ? path.points.at(-1)! : path)
+    if (!path || !last) return setPath(p)
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.2) {
+      // Twice at the same place: it stops there.
+      if ("points" in path) finish(path)
+      return
+    }
+    const to = pathTo(drawable, path, p)
+    if (!to) return
+    setAhead(null)
+    if (to.to) finish(to)
+    else setPath(to)
   }
 
   const trace = (p: Point) => {
@@ -660,6 +677,12 @@ export function RoomsEditor({
     if (e.button || !e.isPrimary) return
     const p = at(e)
     if (tool === "room") return trace(p)
+    if (tool === "wall" || tool === "share") {
+      begun.current = path ? null : p
+      trail(p)
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
     if (tool === "erase") {
       setRub([p, p])
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -700,16 +723,22 @@ export function RoomsEditor({
     } else if (wallKey) {
       const w = walls[Number(wallKey)]
       const held = Math.max(w.a, Math.min(w.b, p[w.ax]))
+      const own = facesOf(w)
+      const range = facesRange(own)
+      // The end of a wall may go as far as the wall across, and close the room.
+      const way = own.length === 1 ? endOf(rooms, w) : null
+      const reach = way && reachOf(w, way)
+      if (way && reach) range[way > 0 ? 1 : 0] = way * reach
       drag.current = {
         kind: "wall",
         w,
-        faces: facesOf(w),
+        faces: own,
         rooms,
         openings: level.openings,
         cuts: shownCuts,
         off: w.c - p[1 - w.ax],
         at: held,
-        range: facesRange(facesOf(w)),
+        range,
       }
       setChosen({ kind: "wall", ax: w.ax, c: w.c, at: held })
     } else {
@@ -804,10 +833,19 @@ export function RoomsEditor({
       return
     }
     if (tool === "room") setNext(points.length ? snap(p) : null)
+    else if (tool === "wall" || tool === "share")
+      setAhead(path && pathTo(drawable, path, p))
     else if (tool !== "edit") setGhost(findGhost(p))
   }
 
-  const onUp = () => {
+  const onUp = (e: ReactPointerEvent) => {
+    const from = begun.current
+    begun.current = null
+    if (from) {
+      const p = at(e)
+      if (Math.hypot(p[0] - from[0], p[1] - from[1]) > 0.3) trail(p)
+      return
+    }
     if (pan.current) {
       pan.current = null
       return
@@ -842,13 +880,19 @@ export function RoomsEditor({
     }
     if (!d || !preview) return
     if (d.kind === "opening") onChange({ openings: preview.openings })
-    else commit(preview.rooms, preview.openings, preview.cuts)
+    else
+      commit(
+        parted(preview.rooms, t("Nouvelle pièce")),
+        preview.openings,
+        preview.cuts
+      )
     setPreview(null)
   }
 
   const onCancel = () => {
     drag.current = null
     pan.current = null
+    begun.current = null
     setPreview(null)
     setRub(null)
   }
@@ -862,7 +906,15 @@ export function RoomsEditor({
       if (e.key.toLowerCase() === "z" && (e.metaKey || e.ctrlKey)) {
         // The last corner first, while a room is being traced; nothing during a move.
         if (points.length) setPoints(points.slice(0, -1))
-        if (points.length || drag.current || rub) e.preventDefault()
+        if (path) {
+          const back =
+            "points" in path && path.points.length > 2
+              ? { ...path, points: path.points.slice(0, -1) }
+              : null
+          setPath(back)
+          setAhead(null)
+        }
+        if (points.length || path || drag.current || rub) e.preventDefault()
         return
       }
       if (e.key === "Escape") pick("edit")
@@ -908,6 +960,9 @@ export function RoomsEditor({
     return () => el.removeEventListener("wheel", on)
   }, [])
 
+  const line =
+    ahead?.points ?? (path && ("points" in path ? path.points : [path]))
+
   const metres = (v: number) => t("{n} m", { n: number(v, 1) })
   const outline = (r: PlanRoom) => r.poly.map((p) => p.join()).join(" ")
 
@@ -930,7 +985,10 @@ export function RoomsEditor({
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onCancel}
-          onPointerLeave={() => setGhost(null)}
+          onPointerLeave={() => {
+            setGhost(null)
+            setAhead(null)
+          }}
         >
           <Grid x={frame.x} y={frame.y} w={frame.w} h={frame.h} />
           {backdrop && <g pointerEvents="none">{behind}</g>}
@@ -1106,14 +1164,24 @@ export function RoomsEditor({
             {ghost?.kind === "opening" && (
               <Opening o={ghost.o} color="var(--warning)" ghost />
             )}
-            {ghost?.kind === "wall" && (
-              <line
-                {...ends(ghost)}
+            {line && (
+              <polyline
+                points={line.map((p) => p.join()).join(" ")}
+                fill="none"
                 stroke="var(--warning)"
                 strokeWidth={0.12}
-                strokeDasharray=".22 .16"
+                strokeDasharray={tool === "share" ? ".12 .12" : undefined}
               />
             )}
+            {line?.map((p, i) => (
+              <circle
+                key={i}
+                cx={p[0]}
+                cy={p[1]}
+                r={0.1}
+                fill="var(--warning)"
+              />
+            ))}
             {ghost?.kind === "cut" && (
               <circle
                 cx={ghost.w.ax ? ghost.w.c : ghost.at}

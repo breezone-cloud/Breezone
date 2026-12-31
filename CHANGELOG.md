@@ -6,6 +6,15 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- 3D home, Rooms page: a wall, or a limit without a wall, is traced from one place to another, with corners when needed;
+  a wall may also stop in the middle of a room.
+
+### Fixed
+
+- 3D home, Rooms page: the end of a wall may be dragged as far as the wall across, which closes the room.
+
 ## [0.20.0-beta.27] - 2026-12-30
 
 ### Added

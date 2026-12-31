@@ -28,7 +28,6 @@ import {
   rectangle,
   slantedWalls,
   spills,
-  splitPoly,
   stand,
   tidy,
   uncovered,
@@ -134,8 +133,7 @@ describe("the walls", () => {
 
 describe("the rooms", () => {
   it("are shared and united again", () => {
-    const [l, r] = splitPoly(rectangle(0, 0, 6, 4), 1, 2)
-    expect([area(l), area(r)]).toEqual([8, 16])
+    const [l, r] = [rectangle(0, 0, 2, 4), rectangle(2, 0, 6, 4)]
     const [a, b] = normalize([room("a", l), room("b", r)])
     const one = normalize([room("a", unite(a.poly, b.poly)!)])[0]
     expect([area(one.poly), one.poly.length]).toEqual([24, 4])

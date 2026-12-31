@@ -165,7 +165,7 @@ export const round = (v: number, step = 0.01) =>
 
 export const turn = (deg: number) => ((deg % 360) + 360) % 360
 
-const edges = (poly: Point[]): [Point, Point][] =>
+export const edges = (poly: Point[]): [Point, Point][] =>
   poly.map((p, i) => [p, poly[(i + 1) % poly.length]])
 
 const signedArea = (poly: Point[]) =>
@@ -565,14 +565,14 @@ export function moveWall(rooms: PlanRoom[], w: Wall, c: number): PlanRoom[] {
 // go together.
 
 /** The two faces of one wall are not further apart. */
-const THICKEST = 0.6
+export const THICKEST = 0.6
 
 const overlap = (v: Segment, w: Segment) =>
   [Math.max(v.a, w.a), Math.min(v.b, w.b)] as const
 
 /** Half of what is left between the two faces, drawn as one line, of a wall that stops in a room: on the
  * very same line, its outline would close and the wall be lost. */
-const THIN = 0.01
+export const THIN = 0.01
 /** Faces this near are those of one line. */
 export const ONE_LINE = 2 * THIN + 0.005
 
@@ -739,26 +739,6 @@ export function withoutFaces(
   if (!poly) return "apart"
   const [keep, gone] = [r, s].sort((x, y) => area(y.poly) - area(x.poly))
   return { keep, gone, poly }
-}
-
-/** A room shared by a straight line (`ax` 1: from back to front). */
-export function splitPoly(
-  poly: Point[],
-  ax: 0 | 1,
-  c: number
-): [Point[], Point[]] {
-  const half = (s: number) =>
-    edges(poly).flatMap(([p, q]) => {
-      const u = s * (p[1 - ax] - c)
-      const v = s * (q[1 - ax] - c)
-      const out: Point[] = u >= 0 ? [p] : []
-      if (u * v < 0) {
-        const t = u / (u - v)
-        out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])])
-      }
-      return out
-    })
-  return [half(-1), half(1)]
 }
 
 /** Two normalized rooms as one: the edges they share go; none when they do not make one outline. */
