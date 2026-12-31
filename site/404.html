@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breezone</title>
+<meta name="robots" content="noindex">
+<script>
+  // GitHub Pages only serves files: a page of the demo opened by its address goes through /demo/.
+  const page = location.pathname.match(/^\/demo(\/.+)$/);
+  if (page) location.replace("/demo/?go=" + encodeURIComponent(page[1] + location.search + location.hash));
+</script>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="flex min-h-screen flex-col items-center justify-center gap-6 px-4 text-center font-sans">
+  <a href="/" class="flex items-center gap-2.5 text-xl font-bold"><img src="/assets/logo.svg" alt="" class="size-9"><span>Bree<span class="text-primary">zone</span></span></a>
+  <h1 class="text-3xl" id="title">Page not found</h1>
+  <a href="/" class="btn-gradient rounded-xl px-6 py-3.5" id="back">Back to the site</a>
+<script>
+  let lang = null;
+  try { lang = localStorage.getItem("lang"); } catch (e) {}
+  lang = lang || (navigator.language || "en").slice(0, 2);
+  const text = { fr: ["Page introuvable", "Retour au site"], es: ["Página no encontrada", "Volver al sitio"] }[lang];
+  if (text) {
+    document.documentElement.lang = lang;
+    document.getElementById("title").textContent = text[0];
+    document.getElementById("back").textContent = text[1];
+  }
+</script>
+</body>
+</html>

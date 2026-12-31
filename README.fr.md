@@ -70,6 +70,9 @@ prendre en charge : d'abord les appareils qu'on trouve dans la plupart des foyer
 
 ## Essayer la démo
 
+**Dans le navigateur**, ouvrez <https://breezone.cloud/demo/> : une maison simulée, sans rien installer. Ce
+que vous changez dure jusqu'au rechargement de la page.
+
 **Sur le téléphone**, installez l'application et touchez « Essayer la démo » sur le premier écran. Une
 maison simulée s'ouvre, sans serveur.
 

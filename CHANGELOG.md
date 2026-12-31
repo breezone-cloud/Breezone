@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A demo of the web interface, at https://breezone.cloud/demo/: a simulated home in the browser, with nothing to install.
+- Mobile app, demo: home battery, solar panels and forecast, heaters, TV, speakers and the Ambience page, robot vacuum,
+  lock, doorbell and camera, sensors, garage door, plugs, waste collection, charging profiles and load shedding.
+
 ## [0.20.0-beta.28] - 2026-12-31
 
 ### Added

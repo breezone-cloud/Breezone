@@ -344,6 +344,19 @@ fn mobile_kinds_are_up_to_date() {
     }
 }
 
+/// The demonstration of the app answers `GET /api/traits` with the catalog, on one line per trait.
+#[test]
+fn mobile_demo_catalog_is_up_to_date() {
+    let mut files: Vec<_> = std::fs::read_dir(repo().join("server/contracts/traits")).unwrap().map(|e| e.unwrap().path()).collect();
+    files.sort();
+    let traits: Vec<String> = files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .map(|p| serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(p).unwrap()).unwrap().to_string())
+        .collect();
+    check(repo().join("mobile/shared/src/commonMain/composeResources/files/demo/traits.json"), format!("[\n{}\n]\n", traits.join(",\n")));
+}
+
 /// Every page a kind names has its traits: a kind without any would leave its page hidden.
 #[test]
 fn every_page_of_a_kind_has_traits() {

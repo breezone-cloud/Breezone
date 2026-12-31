@@ -29,12 +29,25 @@ const pdfDecoders = (): Plugin => ({
   },
 })
 
+/** Where the demonstration of the site is published (https://breezone.cloud/demo/). */
+const DEMO_PATH = "/demo/"
+
+/** The `<base>` the server sets in the page: nobody does it for the demonstration. */
+const demoPage = (): Plugin => ({
+  name: "demo-page",
+  apply: (_, { mode, command }) => mode === "demo" && command === "build",
+  transformIndexHtml: () => [
+    { tag: "base", attrs: { href: DEMO_PATH }, injectTo: "head-prepend" },
+  ],
+})
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative to the page's <base>, which the server sets: the app also works under a sub-path
   // of a reverse proxy (https://nas.local/breezone/).
   base: "./",
-  plugins: [react(), tailwindcss(), pdfDecoders()],
+  plugins: [react(), tailwindcss(), pdfDecoders(), demoPage()],
+  build: { outDir: mode === "demo" ? "dist-demo" : "dist" },
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
@@ -50,4 +63,4 @@ export default defineConfig({
       "/media": { target: server },
     },
   },
-})
+}))

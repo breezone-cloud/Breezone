@@ -15,6 +15,9 @@ import { reloadOnce } from "@/lib/stale-page"
 applyPalette(storedPalette())
 window.addEventListener("vite:preloadError", () => void reloadOnce())
 
+// The demonstration of the site: the server is in the page (left out of any other build).
+if (import.meta.env.MODE === "demo") (await import("@/demo")).startDemo()
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider defaultTheme="dark">

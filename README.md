@@ -70,6 +70,9 @@ everything: the devices found in most homes come first.
 
 ## Try the demo
 
+**In your browser**, open <https://breezone.cloud/demo/>: a simulated home, with nothing to install. What you
+change lasts until the page is reloaded.
+
 **On your phone**, install the app and tap "Try the demo" on the first screen. You get a simulated home,
 without a server.
 

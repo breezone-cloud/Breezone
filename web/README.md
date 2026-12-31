@@ -9,4 +9,6 @@ npm install
 npm run dev      # http://localhost:5173
 npm run lint
 npm run build    # → dist/
+npm run dev:demo    # la démonstration : un serveur simulé dans la page (src/demo)
+npm run build:demo  # → dist-demo/, publié à https://breezone.cloud/demo/ avec le site
 ```

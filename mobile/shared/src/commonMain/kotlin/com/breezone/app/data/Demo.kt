@@ -349,7 +349,9 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
             }
             path.startsWith("/api/comfort/") || (parts.size == 4 && parts[1] == "devices" && parts[3] == "comfort") ->
                 DemoComfort.handle(path, request.method) { body(request) }?.let { json(it) } ?: unavailable()
-            else -> DemoModules.handle(path, { request.url.parameters[it] }, { body(request) })
+            parts.size == 4 && parts[1] == "devices" && parts[3] == "picture" ->
+                DemoModules.picture(parts[2].toLongOrNull())?.let { scope.respond(it, HttpStatusCode.OK, headersOf("Content-Type", "image/jpeg")) } ?: unavailable()
+            else -> DemoModules.handle(path, request.method, { request.url.parameters[it] }, { body(request) })
                 ?.let { json(it) }
                 ?: unavailable()
         }
