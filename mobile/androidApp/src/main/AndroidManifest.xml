@@ -58,6 +58,10 @@
                 <data android:scheme="breezone" android:host="connect" />
             </intent-filter>
         </activity>
+        <!-- Glance relays the taps on the items of a list through these; opened on their own (the robots
+             that try every screen of an app do), they crash. No widget has a list: put them back with one. -->
+        <activity android:name="androidx.glance.appwidget.action.ActionTrampolineActivity" tools:node="remove" />
+        <activity android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity" tools:node="remove" />
     </application>
 
 </manifest>
