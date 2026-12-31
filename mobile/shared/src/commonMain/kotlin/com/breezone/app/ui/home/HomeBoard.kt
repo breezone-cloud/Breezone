@@ -2,6 +2,7 @@ package com.breezone.app.ui.home
 
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.breezone.app.data.LinkedNode
+import com.breezone.app.ui.components.BrandMotion
 import com.breezone.app.ui.components.NoticeCard
 import com.breezone.app.ui.screens.NodeCertificateDialog
 import com.breezone.app.ui.screens.nodeNotices
@@ -19,9 +20,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breezone.app.data.BlockSize
@@ -238,6 +243,10 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
         }
         reviewing?.let { node -> NodeCertificateDialog(serverId, node) { reviewing = null } }
         FzPullRefresh({ hub.reload(serverId) }, Modifier.fillMaxSize(), top = padding.calculateTopPadding(), enabled = !editing) {
+            if (inst == null && server?.authRequired == true) {
+                SignInAgain(server.signedOut, onReauth, Modifier.padding(padding))
+                return@FzPullRefresh
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 24.dp),
@@ -245,14 +254,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
             ) {
                 if (inst == null) {
                     item(key = "missing", contentType = "note") {
-                        if (server?.authRequired == true) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Muted(stringResource(if (server.signedOut) Res.string.settings_signed_out else Res.string.settings_session_expired))
-                                Button(onClick = onReauth) { Text(stringResource(Res.string.settings_reconnect)) }
-                            }
-                        } else {
-                            Muted(server?.error?.takeIf { !server.loaded } ?: stringResource(Res.string.installation_not_found))
-                        }
+                        Muted(server?.error?.takeIf { !server.loaded } ?: stringResource(Res.string.installation_not_found))
                     }
                 } else if (editing) {
                     item(key = "hint", contentType = "note") { Muted(stringResource(Res.string.home_arrange_hint)) }
@@ -293,6 +295,27 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
         }
     }
     if (newsChecked && news == null && !tipsSeen && loaded && inst != null && !editing) HomeTips(onDone = onboarding::tipsDone)
+    }
+}
+
+/** Nothing to show until the user signs in again. */
+@Composable
+private fun SignInAgain(signedOut: Boolean, onReauth: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BrandMotion(Modifier.padding(24.dp))
+        Text(
+            stringResource(if (signedOut) Res.string.settings_signed_out else Res.string.settings_session_expired),
+            Modifier.padding(top = 8.dp, bottom = 24.dp),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = onReauth, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(54.dp), shape = Fz.shapes.field) {
+            Text(stringResource(Res.string.settings_reconnect))
+        }
     }
 }
 
