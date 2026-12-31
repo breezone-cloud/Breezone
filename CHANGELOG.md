@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.28] - 2026-12-31
+
 ### Added
 
 - 3D home, Rooms page: a door may be a sliding one.
