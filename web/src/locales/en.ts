@@ -5639,6 +5639,7 @@ const en: Record<string, string> = {
   "Effacer le tracé": "Erase the outline",
   "Porte-fenêtre": "French window",
   "Jusqu’au sol": "Down to the floor",
+  "Porte coulissante": "Sliding door",
   "Charnières": "Hinges",
   "Ouverture": "Opening side",
   "Réaliste": "Realistic",

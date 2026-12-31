@@ -1,4 +1,5 @@
 import {
+  SLID,
   boxOf,
   buildingBox,
   buildingCentre,
@@ -527,7 +528,7 @@ const FRAME = "#3c4568"
 const LEAF = "#c3a27c"
 
 const placeOf = (o: PlanOpening) =>
-  [o.kind, o.axis, o.at, o.from, o.w, ...openingHeights(o)].join()
+  [o.kind, o.axis, o.at, o.from, o.w, !!o.slide, ...openingHeights(o)].join()
 
 /** The shell of a floor with the walls of its plan; none when they are those of its file. */
 export function reshaped(file: Part[], level: PlanLevel): Reshaped | null {
@@ -785,6 +786,10 @@ export function reshaped(file: Part[], level: PlanLevel): Reshaped | null {
       )
       if (b - a > 1.5)
         frame.push(put((a + b) / 2 - 0.025, (a + b) / 2 + 0.025, 0.03, z0, z1))
+    } else if (o.kind === "door" && o.slide) {
+      const seen = (b - a) * SLID
+      const [l0, l1] = o.hinge ? [b - seen, b] : [a, a + seen]
+      leaves.push(put(l0, l1, 0.02, 0, z1))
     } else if (o.kind === "door") {
       // Ajar, as the plan draws it.
       const s = o.flip ? 1 : -1

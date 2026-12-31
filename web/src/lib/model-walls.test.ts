@@ -219,6 +219,12 @@ describe("a wall of an imported floor", () => {
     expect(crossed(all(l), 3.2, 1.2)).toEqual([0, 0.2, 3.9, 4.1, 7.8, 8])
     expect(crossed(reshaped(shell, l)!.plugs, 2, 1.2)).toEqual([3.9, 4.1])
 
+    // Half in its wall, at one end or the other.
+    const slid = (o: PlanOpening) =>
+      crossed(reshaped(shell, changed({ openings: [o] }))!.fittings, 1.7, 1.2)
+    expect(slid({ ...door, slide: true })).toEqual([3.98, 4.02])
+    expect(slid({ ...door, slide: true, hinge: true })).toEqual([])
+
     const window = { ...door, kind: "window", at: 0.2, off: -0.1 } as const
     const holed = [
       carved(shell[0], [

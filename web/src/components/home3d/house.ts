@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import {
+  SLID,
   altitudes,
   boxOf,
   buildingBox,
@@ -1066,14 +1067,21 @@ export class House {
         if (out) part(open, from, till, 1.5, 2.1, "#cfd6ea", {}, 0.06)
         continue
       }
+      const tall = out ? 2.05 : 1
+      const leaf = out ? "#4f6fae" : "#c3a27c"
+      if (o.slide) {
+        const seen = (till - from) * SLID
+        const [l0, l1] = o.hinge ? [till - seen, till] : [from, from + seen]
+        part(open, l0, l1, 0, tall, leaf, {}, 0.04)
+        continue
+      }
       // Ajar, towards the back or the left unless told otherwise (as drawn on the plan).
       const side = (run.ax ? 1 : -1) * (o.flip ? -1 : 1)
-      const tall = out ? 2.05 : 1
       this.p.box(
         open,
         [0.05, tall, o.w * 0.9],
         [o.hinge ? till : from, 0, side * o.w * 0.45],
-        out ? "#4f6fae" : "#c3a27c"
+        leaf
       )
     }
     part(open, at, end, 0, H, WALL)

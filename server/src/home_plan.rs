@@ -177,6 +177,9 @@ pub struct Opening {
     /// It opens to the other side.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flip: bool,
+    /// A door that slides into its wall.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub slide: bool,
     /// Measured in a 3D model: from which height to which one it goes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sill: Option<f64>,
@@ -586,7 +589,7 @@ mod tests {
             "buildings": [{"id": "b1", "name": " Maison ", "x": 8, "y": 6, "rot": -10, "ground": 0, "levels": [{
                 "id": "l1", "name": "Rez-de-chaussée", "h": 2.5, "slab": 0.2,
                 "rooms": [{"id": "r1", "name": "Salon", "poly": [[0, 0], [6, 0], [6, 5], [0, 5]]}],
-                "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 5, "from": 1, "w": 0.9, "sill": 0.9, "top": 2.1, "off": 0.15}],
+                "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 5, "from": 1, "w": 0.9, "sill": 0.9, "top": 2.1, "off": 0.15}, {"id": "o2", "kind": "door", "axis": "y", "at": 6, "from": 1, "w": 0.9, "slide": true}],
                 "items": [{"id": "i1", "kind": "sofa", "x": 2, "y": 2, "rot": 90, "scale": [1, 1, 1.2], "device_id": 9, "aim": "down"}],
                 "model": "ab".repeat(32),
                 "built": {"rooms": [[[0, 0], [6, 0], [6, 4], [0, 4]]], "openings": [{"id": "o1", "kind": "window", "axis": "x", "at": 4, "from": 1, "w": 0.9}], "erased": [[1, 1, 2, 1.5]]},

@@ -1116,7 +1116,8 @@ degrés dans le sens horaire.
 
 - Un identifiant (`id`) ne sert qu'une fois dans tout le plan : lettres, chiffres, `_` et `-`.
 - Une ouverture d'axe `x` est dans un mur qui va de gauche à droite, à `at` du fond ; d'axe `y`, dans un mur qui va du
-  fond vers l'avant, à `at` de la gauche. Une porte s'ouvre vers les petites valeurs, sauf avec `flip`.
+  fond vers l'avant, à `at` de la gauche. Une porte s'ouvre vers les petites valeurs, sauf avec `flip`,
+  ou coulisse dans son mur avec `slide` : du côté de `from`, ou de l'autre avec `hinge`.
   Facultatifs, mesurés dans un modèle 3D : `sill` et `top`, ses hauteurs depuis le sol, et `off`, son écart avec la
   ligne du mur sur l'autre axe.
 - Une ouverture `gap` est une partie de mur qui n'est pas construite, du sol au plafond : les pièces gardent leur

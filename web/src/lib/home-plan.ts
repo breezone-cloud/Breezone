@@ -47,6 +47,8 @@ export type PlanOpening = {
   full?: boolean
   hinge?: boolean
   flip?: boolean
+  /** A door that slides into its wall. */
+  slide?: boolean
   /** Its own heights over the floor, and how far it is from the line of its wall, when measured. */
   sill?: number
   top?: number
@@ -825,6 +827,9 @@ export const linkedItems = (plan: HomePlan) =>
   )
 
 // ---------- The openings ----------
+
+/** How much of a sliding door is seen: the rest is in its wall. */
+export const SLID = 0.45
 
 const axisOf = (o: Pick<PlanOpening, "axis">): 0 | 1 => (o.axis === "x" ? 0 : 1)
 

@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3D home, Rooms page: a door may be a sliding one.
+
 ### Changed
 
 - 3D home, Rooms page: a wall, or a limit without a wall, is traced from one place to another, with corners when needed;

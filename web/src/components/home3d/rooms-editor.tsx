@@ -248,7 +248,13 @@ function Opening({
           strokeWidth={0.05}
         />
       )}
-      {o.kind === "door" && (
+      {o.kind === "door" && o.slide && (
+        <>
+          <path d={`M0 0H${o.w}M0 -.1V.1M${o.w} -.1V.1`} strokeWidth={0.04} />
+          <path d={`M${h} 0H${o.w / 2}`} strokeWidth={0.12} />
+        </>
+      )}
+      {o.kind === "door" && !o.slide && (
         <>
           <path
             d={`M${o.w - h} 0A${o.w} ${o.w} 0 0 ${!!o.hinge !== !!o.flip ? 1 : 0} ${h} ${side * o.w}`}
@@ -1467,6 +1473,23 @@ function OpeningSettings({
         </label>
       )}
       {o.kind === "door" && (
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          {t("Porte coulissante")}
+          <Switch
+            checked={!!o.slide}
+            onCheckedChange={(slide) => onChange({ ...o, slide })}
+          />
+        </label>
+      )}
+      {o.kind === "door" && o.slide && (
+        <Button
+          variant="outline"
+          onClick={() => onChange({ ...o, hinge: !o.hinge })}
+        >
+          <ArrowLeftRight /> {t("Ouverture")}
+        </Button>
+      )}
+      {o.kind === "door" && !o.slide && (
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"

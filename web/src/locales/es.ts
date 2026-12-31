@@ -5695,6 +5695,7 @@ const es: Record<string, string> = {
   "Effacer le tracé": "Borrar el trazado",
   "Porte-fenêtre": "Puerta ventana",
   "Jusqu’au sol": "Hasta el suelo",
+  "Porte coulissante": "Puerta corredera",
   "Charnières": "Bisagras",
   "Ouverture": "Sentido",
   "Réaliste": "Realista",
