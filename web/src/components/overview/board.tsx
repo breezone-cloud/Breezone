@@ -316,6 +316,10 @@ export function Board({
                 <Button
                   variant="outline"
                   size="sm"
+                  // Never from the layout of an earlier visit, which may have changed since.
+                  disabled={
+                    dashboard.isFetching && !dashboard.isFetchedAfterMount
+                  }
                   onClick={() => setDraft(blocks)}
                 >
                   <Pencil /> {t("Modifier")}

@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.29] - 2026-12-31
+
 ### Added
 
 - Moving in from another home automation box: Gladys, Jeedom, Domoticz and openHAB, from their backup or their
@@ -14,6 +16,26 @@ All notable changes are documented here. The format follows
 - Mobile app, demo: home battery, solar panels and forecast, heaters, TV, speakers and the Ambience page, robot vacuum,
   lock, doorbell and camera, sensors, garage door, plugs, waste collection, charging profiles and load shedding.
 - Internet connection card: a small button measures the speed at once.
+
+### Changed
+
+- Energy over a year or more: the past days are computed once instead of every minute, which spares the processor and
+  the memory of the server.
+- Web: the first page downloads less, the translations of the other languages and the player of the live videos being
+  left out until they are needed.
+- Web: the home shows at once as it was last seen in this browser, then as the server tells it. Signing out erases what
+  was kept.
+- Mobile app: the home shows at once as it was last seen, with the time of that state, then as the server tells it.
+- Mobile app: the installation is chosen from a sheet, with the houses next to the pencil; the top bar no longer moves
+  from one page to another.
+- Mobile app: only what changed is drawn again.
+- Mobile app: the animated logo shows on the home when the session has expired.
+
+### Fixed
+
+- Mobile app: crash when a chart went to a shorter period.
+- Energy: looking at a long period no longer adds days at 0 kWh before the first reading; the periods offered stop again
+  where the history starts, also for the days already kept that way.
 
 ## [0.20.0-beta.28] - 2026-12-31
 

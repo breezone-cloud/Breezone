@@ -8,16 +8,27 @@ use crate::db::{self, Room};
 use crate::devices::{self, ActionInput, DeviceView, ROLES};
 use crate::drivers::DriverError;
 use crate::error::{ApiError, ApiResult};
-use crate::traits::Trait;
 use crate::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
 /// The catalog of traits: what each kind of device holds and accepts (descriptors, ADR 0012).
-pub async fn traits(_user: AuthUser) -> Json<&'static [Trait]> {
-    Json(crate::traits::catalog())
+///
+/// It changes only with the version of the server: a client that has it already is told so.
+pub async fn traits(_user: AuthUser, headers: axum::http::HeaderMap) -> Response {
+    use axum::http::header::{CACHE_CONTROL, ETAG, IF_NONE_MATCH, VARY};
+    // The words of the catalog are in the language of the request.
+    let body = serde_json::to_vec(crate::traits::catalog()).unwrap_or_default();
+    let tag = format!("W/\"{}\"", hex::encode(&<sha2::Sha256 as sha2::Digest>::digest(&body)[..12]));
+    let known = headers.get(IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == tag));
+    let caching = [(ETAG, tag), (CACHE_CONTROL, "private, no-cache".into()), (VARY, "Authorization, Accept-Language".into())];
+    if known {
+        return (StatusCode::NOT_MODIFIED, caching).into_response();
+    }
+    (caching, [(axum::http::header::CONTENT_TYPE, "application/json")], body).into_response()
 }
 
 /// The words of the presentation of traits: kinds of devices, widgets, icons (`contracts/ui.json`).

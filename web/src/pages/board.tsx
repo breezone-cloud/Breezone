@@ -14,7 +14,7 @@ export function BoardPage() {
   const entry = menu.all.home.find((e) => e.board && e.id === id)
   if (menu.loading) return null
   // Deleted, or of another installation than the one chosen.
-  if (!entry) return <Navigate to="/maison" replace />
+  if (!entry) return menu.reading ? null : <Navigate to="/maison" replace />
   return (
     <Board
       // Nothing being arranged goes from one to the next.

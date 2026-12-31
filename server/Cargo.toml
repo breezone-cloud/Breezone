@@ -1,6 +1,6 @@
 [package]
 name = "breezone-server"
-version = "0.20.0-beta.28"
+version = "0.20.0-beta.29"
 edition = "2021"
 license = "Apache-2.0"
 description = "Breezone — self-hosted hub that drives the local Airzone API and serves the mobile app and web UI"
@@ -105,7 +105,8 @@ wasm = ["dep:wasmtime", "dep:wasmtime-wasi", "dep:tokio-tungstenite", "dep:tokio
 
 # Built for a small memory footprint at run time (100 MB), not for the size of the binary: the
 # dependencies keep their parallel code generation and the link-time optimisation is the thin one,
-# which compile several times faster for a few more megabytes of binary.
+# which compile several times faster for a few more megabytes of binary. Optimised for speed (3, not
+# "z"): the long computations (energy, modules) take about a fifth less, for the same memory.
 # The tests compile modules with cranelift: optimised, even in a development build.
 [profile.dev.package.cranelift-codegen]
 opt-level = 3
@@ -117,7 +118,7 @@ opt-level = 3
 debug = "line-tables-only"
 
 [profile.release]
-opt-level = "z"
+opt-level = 3
 lto = "thin"
 strip = true
 panic = "abort"

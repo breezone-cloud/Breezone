@@ -3,6 +3,7 @@ import { useNavigate } from "react-router"
 
 import { forgetCameraPictures } from "@/components/camera-picture"
 import { api } from "@/lib/api"
+import { forgetQueries } from "@/lib/query-client"
 
 /** Ends the session of this browser and goes back to the sign-in page. */
 export function useLogout() {
@@ -10,7 +11,7 @@ export function useLogout() {
   const navigate = useNavigate()
   return async () => {
     await api.logout()
-    qc.clear()
+    forgetQueries(qc)
     forgetCameraPictures()
     navigate("/login")
   }

@@ -79,7 +79,7 @@ pub struct Span {
 }
 
 impl Span {
-    fn mid(&self) -> i64 {
+    pub fn mid(&self) -> i64 {
         self.start + (self.end - self.start) / 2
     }
 }

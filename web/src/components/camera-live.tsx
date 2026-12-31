@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import Hls from "hls.js"
+import type Hls from "hls.js"
 import { CircleAlert, Image, Loader2, Maximize, RefreshCw } from "lucide-react"
 import type { DeviceView } from "@/lib/api"
 import { ApiError, openLive } from "@/lib/api"
@@ -15,6 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+
+/** The player of the live videos, heavy: downloaded with the first one watched. */
+const loadPlayer = () => import("hls.js").then((m) => m.default)
 
 type Phase =
   | { kind: "connecting" }
@@ -48,8 +51,8 @@ function LivePlayer({
     let hls: Hls | null = null
     let gone = false
     setPhase({ kind: "connecting" })
-    openLive(device.id)
-      .then((live) => {
+    Promise.all([openLive(device.id), loadPlayer()])
+      .then(([live, Player]) => {
         if (gone) return
         if (!playable(live.codec, el)) {
           setPhase({ kind: "codec", codec: live.codec })
@@ -61,12 +64,12 @@ function LivePlayer({
             kind: "failed",
             message: t("La vidéo s'est interrompue."),
           })
-        if (Hls.isSupported()) {
-          hls = new Hls({
+        if (Player.isSupported()) {
+          hls = new Player({
             liveSyncDurationCount: 2,
             maxLiveSyncPlaybackRate: 1.5,
           })
-          hls.on(Hls.Events.ERROR, (_, data) => {
+          hls.on(Player.Events.ERROR, (_, data) => {
             if (data.fatal) fail()
           })
           hls.loadSource(src)

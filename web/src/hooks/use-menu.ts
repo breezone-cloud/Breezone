@@ -19,7 +19,9 @@ import {
 import { api, hasLiveFigure, type MenuItem } from "@/lib/api"
 import { boardIcon } from "@/lib/board-icons"
 import { givesPage } from "@/lib/device-icons"
+import type { HomePlanView } from "@/lib/home-plan"
 import { lang, t } from "@/lib/i18n"
+import { keptAnswer } from "@/lib/kept-answers"
 import { wholeMenu } from "@/lib/menu"
 import { onPlugsPage } from "@/lib/plug-kinds"
 import {
@@ -191,6 +193,7 @@ function useSections() {
     queryKey: ["home-plan"],
     queryFn: api.homePlan,
     staleTime: 60_000,
+    placeholderData: () => keptAnswer<HomePlanView>(["home-plan"]),
   }).data
   const plan = modules.ours && !!(drawn?.plan || drawn?.can_edit)
   const shown = ({ when }: Section) =>
@@ -269,6 +272,8 @@ export function useMenu() {
   return {
     ours,
     loading,
+    /** Being read again: an entry not there yet may have been added since. */
+    reading: status.isFetching || kept.isFetching,
     installation,
     canEdit: !!kept.data?.can_edit,
     items,

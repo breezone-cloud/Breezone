@@ -1,34 +1,7 @@
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
-import { QueryClientProvider } from "@tanstack/react-query"
-
 import "./index.css"
-import App from "./App.tsx"
-import { CrashScreen } from "@/components/crash-screen"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { Toaster } from "@/components/ui/sonner"
-import { queryClient } from "@/lib/query-client"
-import { applyPalette, storedPalette } from "@/lib/palette"
-import { reloadOnce } from "@/lib/stale-page"
+import { loadTranslation } from "@/lib/i18n"
 
-applyPalette(storedPalette())
-window.addEventListener("vite:preloadError", () => void reloadOnce())
-
-// The demonstration of the site: the server is in the page (left out of any other build).
-if (import.meta.env.MODE === "demo") (await import("@/demo")).startDemo()
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ThemeProvider defaultTheme="dark">
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={300}>
-          <CrashScreen>
-            <App />
-          </CrashScreen>
-          <Toaster position="top-center" richColors />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>
-)
+// The application after its translation: its modules hold texts, translated as they load. The page
+// asks for both at once (see `preloadStart` in vite.config.ts). Not awaited here: the application
+// imports what this file holds, and would wait for it in turn.
+void loadTranslation().then(() => import("@/start"))

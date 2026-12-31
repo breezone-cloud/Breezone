@@ -436,14 +436,16 @@ pub async fn view(state: &AppState, n: u64, installation_id: Option<i64>) -> Api
     let tariffs = crate::api::price::tariffs(state, installation_id).await?;
     let known = crate::api::price::colors(state, first - Days::new(1), today).await?;
     let color = |d: NaiveDate| known.get(&d).copied();
-    let measured: std::collections::HashMap<String, f64> = sqlx::query_as::<_, (String, String)>("SELECT day, data FROM energy_days WHERE day >= ? AND day <= ?")
-        .bind(label(first))
-        .bind(label(today))
-        .fetch_all(&state.db)
-        .await?
-        .into_iter()
-        .filter_map(|(day, data)| Some((day, serde_json::from_str::<Value>(&data).ok()?["imported"].as_f64()?)))
-        .collect();
+    // A day without any reading was not measured at 0 kWh.
+    let measured: std::collections::HashMap<String, f64> =
+        sqlx::query_as::<_, (String, String)>("SELECT day, data FROM energy_days WHERE day >= ? AND day <= ? AND json_array_length(data, '$.devices') > 0")
+            .bind(label(first))
+            .bind(label(today))
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .filter_map(|(day, data)| Some((day, serde_json::from_str::<Value>(&data).ok()?["imported"].as_f64()?)))
+            .collect();
     let mut days = vec![];
     for (day, consumption, production) in rows {
         let Ok(date) = NaiveDate::parse_from_str(&day, "%Y-%m-%d") else { continue };

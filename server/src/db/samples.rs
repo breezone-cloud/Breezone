@@ -1,6 +1,7 @@
 //! Device history.
 
 use super::{Db, FromRow, HashMap};
+use sqlx::AssertSqlSafe;
 
 /// A number of a device's state at a point of its history.
 #[derive(Debug, Clone, PartialEq, FromRow)]
@@ -10,6 +11,10 @@ pub struct DeviceSample {
     pub field: String,
     pub value: f64,
 }
+
+/// Held while days of the energy are computed from the history and kept, and while points are added
+/// to its past: a day is never kept as computed from a history that has just changed.
+pub static ENERGY_DAYS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Id of each device of the configured sources, by `source_id/reference`.
 pub async fn source_device_ids(db: &Db) -> sqlx::Result<HashMap<String, i64>> {
@@ -32,8 +37,9 @@ pub async fn insert_device_samples(db: &Db, samples: &[DeviceSample]) -> sqlx::R
 }
 
 /// Adds history points where there is none yet (what the hardware kept of a gap): a point
-/// Breezone recorded is never replaced.
+/// Breezone recorded is never replaced. The days of the energy they belong to are computed again.
 pub async fn add_device_samples(db: &Db, samples: &[DeviceSample]) -> sqlx::Result<u64> {
+    let _settling = ENERGY_DAYS.lock().await;
     let mut tx = db.begin().await?;
     let mut added = 0;
     for s in samples {
@@ -46,6 +52,14 @@ pub async fn add_device_samples(db: &Db, samples: &[DeviceSample]) -> sqlx::Resu
             .await?
             .rows_affected();
     }
+    if let (true, Some(from), Some(until)) = (added > 0, samples.iter().map(|s| s.ts).min(), samples.iter().map(|s| s.ts).max()) {
+        // A day more on each side: the days are local ones, and a point also ends the span before it.
+        sqlx::query("UPDATE energy_days SET basis = NULL WHERE day BETWEEN date(?, 'unixepoch', '-1 day') AND date(?, 'unixepoch', '+1 day')")
+            .bind(from)
+            .bind(until)
+            .execute(&mut *tx)
+            .await?;
+    }
     tx.commit().await?;
     Ok(added)
 }
@@ -53,15 +67,17 @@ pub async fn add_device_samples(db: &Db, samples: &[DeviceSample]) -> sqlx::Resu
 /// History of some devices from `since` to `until` (excluded), sorted by device then time; every
 /// field when `fields` is empty.
 pub async fn device_samples(db: &Db, devices: &[i64], fields: &[&str], since: i64, until: i64) -> sqlx::Result<Vec<DeviceSample>> {
+    // The fields are asked of the base: its key is (device, field, time), without them it reads the
+    // whole history of the device, however short the period.
+    let only = if fields.is_empty() { String::new() } else { format!("AND field IN ({}) ", vec!["?"; fields.len()].join(", ")) };
+    let sql = format!("SELECT device_id, ts, field, value FROM device_samples WHERE device_id = ? {only}AND ts >= ? AND ts < ? ORDER BY ts");
     let mut out = vec![];
     for d in devices {
-        let rows: Vec<DeviceSample> = sqlx::query_as("SELECT device_id, ts, field, value FROM device_samples WHERE device_id = ? AND ts >= ? AND ts < ? ORDER BY ts")
-            .bind(d)
-            .bind(since)
-            .bind(until)
-            .fetch_all(db)
-            .await?;
-        out.extend(rows.into_iter().filter(|r| fields.is_empty() || fields.contains(&r.field.as_str())));
+        let mut query = sqlx::query_as::<_, DeviceSample>(AssertSqlSafe(sql.as_str())).bind(d);
+        for f in fields {
+            query = query.bind(*f);
+        }
+        out.extend(query.bind(since).bind(until).fetch_all(db).await?);
     }
     Ok(out)
 }

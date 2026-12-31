@@ -207,9 +207,13 @@ fn default_days() -> u64 {
     30
 }
 
-/// The energy of the home day by day (local days, oldest first, today included). The days whose
-/// detail is still kept are computed (and kept in `energy_days`); older ones come from what was
-/// kept, so that the page goes back years.
+/// Days computed at once: the history is read a month at a time, whatever the period asked.
+const DAYS_AT_ONCE: usize = 31;
+
+/// The energy of the home day by day (local days, oldest first, today included). A past day is
+/// computed once and kept in `energy_days`, then computed again only if what it comes from changed
+/// (see [`basis`]); the days whose detail is gone stay as they were kept, so that the page goes
+/// back years.
 pub async fn days(State(state): State<AppState>, user: AuthUser, Query(q): Query<DaysQuery>) -> ApiResult<Json<Vec<DayEnergy>>> {
     reads_energy(&state, &user).await?;
     let tz = state.cfg.timezone;
@@ -220,57 +224,105 @@ pub async fn days(State(state): State<AppState>, user: AuthUser, Query(q): Query
     let history_days = crate::retention::get(&state.db, &state.cfg).await?.history_days;
     let deleted_before = crate::rollup::detail_from(&state.db).await?.unwrap_or(i64::MIN);
     let detail = crate::rollup::local_day((db::now() - history_days * 86_400).max(deleted_before), tz) + Days::new(1);
-    let computed_from = first.max(detail);
-    let label = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
-    let kept: HashMap<String, DayEnergy> = if first < computed_from {
-        sqlx::query_as::<_, (String, String)>("SELECT day, data FROM energy_days WHERE day >= ? AND day < ?")
-            .bind(label(first))
-            .bind(label(computed_from))
+    let measures = measures(&state, &devices::list(&state).await?).await?;
+    let tariffs = crate::api::price::tariffs(&state, q.installation_id).await?;
+    let known = crate::api::price::colors(&state, first - Days::new(1), last).await?;
+
+    // Several pages may ask at once: the second one finds the days the first one kept.
+    let settling = db::ENERGY_DAYS.lock().await;
+    let mut kept: HashMap<String, (DayEnergy, Option<String>)> =
+        sqlx::query_as::<_, (String, String, Option<String>)>("SELECT day, data, basis FROM energy_days WHERE day >= ? AND day <= ?")
+            .bind(day_label(first))
+            .bind(day_label(last))
             .fetch_all(&state.db)
             .await?
             .into_iter()
-            .filter_map(|(day, data)| Some((day, serde_json::from_str(&data).ok()?)))
-            .collect()
-    } else {
-        HashMap::new()
-    };
-    let mut out: Vec<DayEnergy> = (0..(computed_from - first).num_days().max(0) as u64)
-        .map(|i| label(first + Days::new(i)))
-        .map(|day| kept.get(&day).cloned().unwrap_or_else(|| DayEnergy { day, ..Default::default() }))
-        .collect();
-    if computed_from <= last {
-        let days: Vec<String> = (0..=(last - computed_from).num_days() as u64).map(|i| label(computed_from + Days::new(i))).collect();
-        let devices = devices::list(&state).await?;
-        let measures = measures(&state, &devices).await?;
-        let spans = spans(&state, &measures, midnight(computed_from, tz), midnight(last + Days::new(1), tz)).await?;
-        let mut computed = energy::daily(&measures, &spans, tz, &days);
-        // Each day at the prices of its moments.
-        let tariffs = crate::api::price::tariffs(&state, q.installation_id).await?;
-        let known = crate::api::price::colors(&state, computed_from - Days::new(1), last).await?;
-        let color = |d: NaiveDate| known.get(&d).copied();
-        for d in computed.iter_mut() {
-            let Ok(date) = NaiveDate::parse_from_str(&d.day, "%Y-%m-%d") else { continue };
-            let (from, until) = (midnight(date, tz), midnight(date + Days::new(1), tz));
-            let points = energy::curve(&measures, &spans, from, BUCKET, ((until - from) / BUCKET).max(1) as usize);
-            d.cost = crate::price::day_cost(&tariffs, &color, tz, date, &points, BUCKET);
+            .filter_map(|(day, data, basis)| Some((day, (serde_json::from_str(&data).ok()?, basis))))
+            .collect();
+    let mut out = Vec::with_capacity(n as usize);
+    let mut missing = vec![];
+    for date in (0..n).map(|i| first + Days::new(i)) {
+        let day = day_label(date);
+        let found = kept.remove(&day);
+        if date >= detail {
+            let basis = basis(&state, &measures, &tariffs, &known, date);
+            if !found.as_ref().is_some_and(|(_, b)| b.as_ref() == Some(&basis)) {
+                missing.push((out.len(), date, basis));
+            }
         }
-        // The past days are kept: they stay once their detail is deleted.
-        let today_label = label(last);
+        out.push(found.map_or_else(|| DayEnergy { day, ..Default::default() }, |(d, _)| d));
+    }
+    // Runs of days that follow each other, a month at most.
+    for run in missing.chunk_by(|a, b| a.1 + Days::new(1) == b.1).flat_map(|run| run.chunks(DAYS_AT_ONCE)) {
+        let dates: Vec<NaiveDate> = run.iter().map(|(_, date, _)| *date).collect();
+        let computed = compute_days(&state, &measures, &tariffs, &known, &dates).await?;
         let mut tx = state.db.begin().await?;
-        for d in computed.iter().filter(|d| d.day != today_label && (d.consumption.is_some() || d.production.is_some() || d.imported.is_some())) {
-            sqlx::query("INSERT INTO energy_days (day, data) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET data = excluded.data")
-                .bind(&d.day)
-                .bind(serde_json::to_string(d).unwrap_or_default())
-                .execute(&mut *tx)
-                .await?;
+        for ((at, date, basis), d) in run.iter().zip(computed) {
+            // Today goes on; the past days stay once their detail is deleted.
+            if *date != last && (d.consumption.is_some() || d.production.is_some() || d.imported.is_some()) {
+                // The last span of a day ends with the first reading of the next one.
+                let over = midnight(*date + Days::new(1), tz) + max_span(&state) < db::now();
+                sqlx::query("INSERT INTO energy_days (day, data, basis) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET data = excluded.data, basis = excluded.basis")
+                    .bind(&d.day)
+                    .bind(serde_json::to_string(&d).unwrap_or_default())
+                    .bind(over.then_some(basis))
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            out[*at] = d;
         }
         tx.commit().await?;
-        out.extend(computed);
     }
-    let devices = devices::list(&state).await?;
-    let measures = measures(&state, &devices).await?;
+    drop(settling);
     with_linky(&state, &mut out, &measures, q.installation_id).await?;
     Ok(Json(out))
+}
+
+fn day_label(day: NaiveDate) -> String {
+    day.format("%Y-%m-%d").to_string()
+}
+
+/// What a past day is computed from, beside its history (points added to it afterwards forget the
+/// basis, see [`db::add_device_samples`]): the measures of the home, the prices of that day, and
+/// the version of Breezone, which may compute otherwise.
+fn basis(state: &AppState, measures: &[Measure], tariffs: &crate::price::Tariffs, colors: &HashMap<NaiveDate, crate::price::DayColor>, day: NaiveDate) -> String {
+    let color = |d: NaiveDate| colors.get(&d);
+    let from =
+        format!("{} {} {} {measures:?} {} {:?} {:?}", env!("CARGO_PKG_VERSION"), state.cfg.timezone, max_span(state), tariffs.basis(day), color(day - Days::new(1)), color(day));
+    hex::encode(&<sha2::Sha256 as sha2::Digest>::digest(from.as_bytes())[..16])
+}
+
+/// The energy and the cost of days that follow each other, from the history.
+async fn compute_days(
+    state: &AppState,
+    measures: &[Measure],
+    tariffs: &crate::price::Tariffs,
+    colors: &HashMap<NaiveDate, crate::price::DayColor>,
+    dates: &[NaiveDate],
+) -> ApiResult<Vec<DayEnergy>> {
+    let (Some(first), Some(last)) = (dates.first(), dates.last()) else { return Ok(vec![]) };
+    let tz = state.cfg.timezone;
+    let labels: Vec<String> = dates.iter().copied().map(day_label).collect();
+    // The midnights around the days, and the spans of each day: its curve reads only its own.
+    let midnights: Vec<i64> = dates.iter().copied().chain([*last + Days::new(1)]).map(|d| midnight(d, tz)).collect();
+    // Up to a reading after the last midnight: the span across it may belong to the last day.
+    let spans = spans(state, measures, midnight(*first, tz), midnight(*last + Days::new(1), tz) + max_span(state)).await?;
+    let mut computed = energy::daily(measures, &spans, tz, &labels);
+    let mut by_day: Vec<Vec<energy::Span>> = vec![vec![]; dates.len()];
+    for s in spans {
+        let after = midnights.partition_point(|m| *m <= s.mid());
+        if let Some(day) = after.checked_sub(1).and_then(|i| by_day.get_mut(i)) {
+            day.push(s);
+        }
+    }
+    let color = |d: NaiveDate| colors.get(&d).copied();
+    for (i, (d, date)) in computed.iter_mut().zip(dates).enumerate() {
+        let (from, until) = (midnights[i], midnights[i + 1]);
+        let points = energy::curve(measures, &by_day[i], from, BUCKET, ((until - from) / BUCKET).max(1) as usize);
+        // Each day at the prices of its moments.
+        d.cost = crate::price::day_cost(tariffs, &color, tz, *date, &points, BUCKET);
+    }
+    Ok(computed)
 }
 
 #[derive(Serialize)]
@@ -285,8 +337,11 @@ pub async fn range(State(state): State<AppState>, user: AuthUser) -> ApiResult<J
     let tz = state.cfg.timezone;
     let devices = devices::list(&state).await?;
     let measures = measures(&state, &devices).await?;
-    let mut first: Option<NaiveDate> =
-        sqlx::query_scalar::<_, Option<String>>("SELECT MIN(day) FROM energy_days").fetch_one(&state.db).await?.and_then(|d| NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok());
+    // The days kept without any reading (before the meter was there) are not of the history.
+    let mut first: Option<NaiveDate> = sqlx::query_scalar::<_, String>("SELECT day FROM energy_days WHERE json_array_length(data, '$.devices') > 0 ORDER BY day LIMIT 1")
+        .fetch_optional(&state.db)
+        .await?
+        .and_then(|d| NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok());
     for m in &measures {
         if let Some(ts) = crate::rollup::device_oldest(&state.db, m.device_id).await? {
             let day = crate::rollup::local_day(ts, tz);

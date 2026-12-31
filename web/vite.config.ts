@@ -29,6 +29,27 @@ const pdfDecoders = (): Plugin => ({
   },
 })
 
+/** Has the page download the application with its entry, not once the entry has run. */
+const preloadStart = (): Plugin => ({
+  name: "preload-start",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler: (_, { bundle }) =>
+      Object.values(bundle ?? {})
+        .filter((f) => f.type === "chunk" && f.name === "start")
+        .map((f) => ({
+          tag: "link",
+          attrs: {
+            rel: "modulepreload",
+            crossorigin: true,
+            href: `./${f.fileName}`,
+          },
+          injectTo: "head",
+        })),
+  },
+})
+
 /** Where the demonstration of the site is published (https://breezone.cloud/demo/). */
 const DEMO_PATH = "/demo/"
 
@@ -46,8 +67,22 @@ export default defineConfig(({ mode }) => ({
   // Relative to the page's <base>, which the server sets: the app also works under a sub-path
   // of a reverse proxy (https://nas.local/breezone/).
   base: "./",
-  plugins: [react(), tailwindcss(), pdfDecoders(), demoPage()],
-  build: { outDir: mode === "demo" ? "dist-demo" : "dist" },
+  plugins: [react(), tailwindcss(), pdfDecoders(), preloadStart(), demoPage()],
+  build: {
+    outDir: mode === "demo" ? "dist-demo" : "dist",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // The application and all it imports in one file: shared with the pages loaded on demand,
+          // it would be cut into some eighty small ones. The entry it waits for stays apart.
+          groups: [
+            { name: "entry", tags: ["$initial"], priority: 2 },
+            { name: "start", test: /\/src\/start\.tsx$/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),

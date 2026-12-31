@@ -238,6 +238,12 @@ impl Tariffs {
         self.0.is_empty()
     }
 
+    /// What the prices of a local day come from, to tell whether they changed: the tariff of that day
+    /// and of the one before (whose calendar day may end in the morning).
+    pub fn basis(&self, day: NaiveDate) -> String {
+        format!("{:?} {:?}", self.on(day - chrono::Days::new(1)), self.on(day))
+    }
+
     /// The tariff of a (calendar) day: the last one that starts on it or before.
     fn on(&self, day: NaiveDate) -> Option<&Tariff> {
         self.0.iter().rev().find(|(from, _)| *from <= day).map(|(_, t)| t)

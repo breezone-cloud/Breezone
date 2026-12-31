@@ -644,7 +644,11 @@ export function DashboardPage({
     () => systemModePlacement(selected?.zones ?? []),
     [selected]
   )
+  // The list of an earlier visit does not say that an installation is gone.
+  const unsure =
+    status.isFetching && !installations.some((i) => i.id === selectedId)
   useEffect(() => {
+    if (unsure) return
     if (selected) rememberInstallation(selected.id)
     if (
       params.id &&
@@ -652,7 +656,7 @@ export function DashboardPage({
       !installations.some((i) => i.id === Number(params.id))
     )
       navigate("/", { replace: true })
-  }, [selected, params.id, installations, navigate])
+  }, [unsure, selected, params.id, installations, navigate])
 
   if (status.isLoading) {
     return (

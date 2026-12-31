@@ -190,7 +190,8 @@ function Gate() {
     staleTime: Infinity,
   })
   const signedIn = useSignedIn()
-  if (setup.isLoading) return null
+  // Someone signed in does not wait for it: the server was set up, unless it was emptied since.
+  if (setup.isLoading && !signedIn) return null
   if (setup.data?.needs_setup) {
     return (
       <Routes>
