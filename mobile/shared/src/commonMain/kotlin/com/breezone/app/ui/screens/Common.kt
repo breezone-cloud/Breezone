@@ -76,20 +76,23 @@ val LocalBarPage = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FzTopBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+fun FzTopBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, note: String? = null, actions: @Composable () -> Unit = {}) {
     if (LocalBarPage.current && onBack == null) {
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
-        ) { actions() }
+        ) {
+            if (note != null) Text(note, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1)
+            actions()
+        }
         return
     }
     TopAppBar(
         title = {
             Column {
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1)
+                (note ?: subtitle)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1) }
             }
         },
         navigationIcon = {

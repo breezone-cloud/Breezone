@@ -18,7 +18,7 @@ import platform.UIKit.UIDevice
  * simply not kept, and the user is asked for the password again.
  */
 @OptIn(ExperimentalSettingsImplementation::class, ExperimentalSettingsApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
-actual class SecureStore {
+actual class SecureStore : KeyValues {
     private val keychain = KeychainSettings(
         kSecAttrService to CFBridgingRetain("com.breezone.app.session"),
         kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
@@ -30,7 +30,7 @@ actual class SecureStore {
     /** False until the phone is unlocked once since it started. */
     val readable: Boolean get() = runCatching { keychain.getStringOrNull(PHONE_ID_KEY) }.isSuccess
 
-    actual fun get(key: String): String? = runCatching { keychain.getStringOrNull(key) ?: moved(key) }
+    actual override fun get(key: String): String? = runCatching { keychain.getStringOrNull(key) ?: moved(key) }
         .onFailure { println("Breezone: keychain read failed: ${it.message}") }
         .getOrNull()
 
@@ -39,14 +39,14 @@ actual class SecureStore {
         before.remove(key)
     }
 
-    actual fun set(key: String, value: String) {
+    actual override fun set(key: String, value: String) {
         runCatching {
             keychain.putString(key, value)
             before.remove(key)
         }.onFailure { println("Breezone: keychain write failed: ${it.message}") }
     }
 
-    actual fun remove(key: String) {
+    actual override fun remove(key: String) {
         val _ = runCatching { keychain.remove(key) }
         val _ = runCatching { before.remove(key) }
     }

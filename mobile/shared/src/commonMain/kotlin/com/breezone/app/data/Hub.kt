@@ -1,18 +1,26 @@
 package com.breezone.app.data
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.io.files.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
@@ -34,6 +42,7 @@ import com.breezone.app.resources.installation_group_default
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.random.Random
+import kotlin.time.Clock
 
 enum class Live { Connecting, Live, Offline }
 
@@ -58,6 +67,8 @@ data class ServerState(
     val error: String? = null,
     /** The other Breezone servers linked to this one, and whether they answer. */
     val nodes: List<LinkedNode> = emptyList(),
+    /** What is shown was true then: the server has not confirmed it since. Null while it does. */
+    val asOf: Long? = null,
 )
 
 
@@ -79,8 +90,10 @@ data class CurrentInstallation(val serverId: String, val installationId: Long)
 
 class Hub(
     private val http: HttpClient,
-    private val store: SecureStore,
+    private val store: KeyValues,
     private val scope: CoroutineScope,
+    /** Where the last state of the servers is kept. */
+    private val cache: String? = cacheDirectory(),
 ) {
     private val _servers = MutableStateFlow<List<ServerState>>(emptyList())
     val servers: StateFlow<List<ServerState>> = _servers.asStateFlow()
@@ -93,15 +106,6 @@ class Hub(
     private fun httpFor(account: ServerAccount) = if (isDemo(account.url)) demoHttp else http
     private val jobs = mutableMapOf<String, Job>()
     val discovery = BreezoneDiscovery(http)
-
-    init {
-        val saved = store.get(SERVERS_KEY)?.let {
-            runCatching { FzJson.decodeFromString(ListSerializer(ServerAccount.serializer()), it) }.getOrNull()
-        } ?: emptyList()
-        saved.forEach { a -> a.certificate?.let { TlsTrust.pin(a.url, it) } }
-        _servers.value = saved.map { ServerState(it, authRequired = it.refreshToken == null) }
-        saved.filter { it.refreshToken != null }.forEach { start(it) }
-    }
 
     private val _current = MutableStateFlow(
         store.get(CURRENT_KEY)?.let { runCatching { FzJson.decodeFromString(CurrentInstallation.serializer(), it) }.getOrNull() },
@@ -116,6 +120,68 @@ class Hub(
     }
 
     fun api(serverId: String): BreezoneApi? = apis[serverId]
+
+    private val answers = mutableMapOf<String, Answers>()
+
+    private fun answersOf(account: ServerAccount) = answers.getOrPut(account.id) {
+        Answers(scope, cache?.takeUnless { isDemo(account.url) }?.let { Path(it, "answers", account.id) }) { read ->
+            (apis[account.id] ?: throw AuthRequiredException("")).read(read)
+        }
+    }
+
+    /** The last answer of a server, while it is in memory. */
+    fun <T : Any> last(serverId: String, read: Read<T>): T? = answers[serverId]?.last(read)
+
+    /** Its last answer at once, if any, then what it answers now. */
+    fun <T : Any> read(serverId: String, read: Read<T>): Flow<T> = answers[serverId]?.read(read) ?: emptyFlow()
+
+    /** What was just saved on a server: shown when the screen comes back. */
+    suspend fun <T : Any> keep(serverId: String, read: Read<T>, value: T) {
+        answers[serverId]?.keep(read, value)
+    }
+
+    private val restoring = mutableMapOf<String, Job>()
+
+    /** Shows a server as it was last seen, until it answers. */
+    private fun restore(id: String, kept: KeptServer) {
+        updateDevices(id) {
+            ServerDevices(kept.devices, kept.rooms, kept.scenes, kept.pages, loaded = kept.devicesLoaded, linkyGrid = kept.linkyGrid, home = kept.home)
+        }
+        _menus.update { menus ->
+            menus + kept.menus.map { (installation, menu) ->
+                val of = CurrentInstallation(id, installation)
+                of to menu.copy(own = menus[of]?.own.orEmpty(), order = menus[of]?.order.orEmpty())
+            }
+        }
+        updateServer(id) {
+            it.copy(user = kept.user, installations = kept.installations, remote = kept.remote, nodes = kept.nodes, serverVersion = kept.serverVersion, loaded = true, asOf = kept.at)
+        }
+    }
+
+    private val lastKept = mutableMapOf<String, KeptServer>()
+    private val keeping = Mutex()
+
+    /** Keeps a server as it is now, if it confirmed it. */
+    private suspend fun keep(id: String): Unit = keeping.withLock {
+        val s = server(id)?.takeIf { it.loaded && it.asOf == null && !isDemo(it.account.url) } ?: return@withLock
+        val d = _devices.value[id] ?: ServerDevices()
+        val now = KeptServer(
+            at = Clock.System.now().epochSeconds, user = s.user, installations = s.installations, remote = s.remote, nodes = s.nodes, serverVersion = s.serverVersion,
+            devices = d.devices, rooms = d.rooms, scenes = d.scenes, pages = d.pages, linkyGrid = d.linkyGrid, home = d.home, devicesLoaded = d.loaded,
+            menus = _menus.value.filterKeys { it.serverId == id }.mapKeys { it.key.installationId },
+        )
+        val before = lastKept[id]
+        if (before != null && now.at - before.at < 60 && now.copy(at = before.at) == before) return@withLock
+        val into = answers[id] ?: return@withLock
+        lastKept[id] = now
+        into.keepServer(now)
+    }
+
+    private fun forgetAnswers(id: String) {
+        answers.remove(id)?.forget()
+        restoring.remove(id)?.cancel()
+        lastKept.remove(id)
+    }
 
     private val phonePlayers = mutableMapOf<String, PhonePlayer>()
     private val _phoneDecks = MutableStateFlow<Map<String, Long>>(emptyMap())
@@ -228,6 +294,7 @@ class Hub(
     fun removeServer(id: String) {
         val api = apis.remove(id)
         jobs.remove(id)?.cancel()
+        forgetAnswers(id)
         _servers.update { list -> list.filterNot { it.account.id == id } }
         _devices.update { it - id }
         CameraPictures.forget(id)
@@ -246,11 +313,12 @@ class Hub(
     fun signOut(id: String) {
         val api = apis.remove(id)
         jobs.remove(id)?.cancel()
+        forgetAnswers(id)
         _devices.update { it - id }
         CameraPictures.forget(id)
         HomeScenes.forget(id)
         updateAccount(id) { it.copy(refreshToken = null) }
-        updateServer(id) { it.copy(authRequired = true, signedOut = true, live = Live.Offline, user = null, installations = emptyList()) }
+        updateServer(id) { it.copy(authRequired = true, signedOut = true, live = Live.Offline, user = null, installations = emptyList(), asOf = null) }
         scope.launch { api?.logout() }
     }
 
@@ -262,27 +330,41 @@ class Hub(
         val api = BreezoneApi(httpFor(account), account) { rotated -> updateAccount(account.id) { it.copy(refreshToken = rotated) } }
         pair?.let(api::seed)
         apis[account.id] = api
+        answersOf(account)
         jobs[account.id] = scope.launch { follow(account.id, api) }
     }
 
     private suspend fun follow(id: String, api: BreezoneApi) {
+        // Never over what the server answered.
+        restoring[id]?.join()
         var attempt = 0
         while (true) {
             try {
                 updateServer(id) { it.copy(live = Live.Connecting) }
-                val health = api.health()
-                updateServer(id) { it.copy(serverVersion = health.version, appUpdateAvailable = appUpdateAvailable(health)) }
-                checkCompatible(health)
-                val user = api.me()
-                val installations = api.status()
-                val remote = runCatching { api.cloud().installations.filter { !it.reachable && it.access != null } }.getOrDefault(emptyList())
-                updateServer(id) { it.copy(user = user, installations = installations, remote = remote, loaded = true, error = null, authRequired = false, update = null, minAppVersion = null) }
-                // What the server's modules provide: the screens of an installation depend on it.
-                scope.launch { refreshDevices(id) }
+                coroutineScope {
+                    // Asked together; an incompatible server is told as such, whatever these answered.
+                    val me = async { runCatching { api.me() } }
+                    val status = async { runCatching { api.status() } }
+                    val health = api.health()
+                    updateServer(id) { it.copy(serverVersion = health.version, appUpdateAvailable = appUpdateAvailable(health)) }
+                    checkCompatible(health)
+                    // What the server's modules provide: the screens of an installation depend on it.
+                    scope.launch { refreshDevices(id) }
+                    val user = me.await().getOrThrow()
+                    val installations = status.await().getOrThrow()
+                    updateServer(id) { it.copy(user = user, installations = installations, loaded = true, asOf = null, error = null, authRequired = false, update = null, minAppVersion = null) }
+                }
+                // Asked to Airzone: nothing waits for it.
+                scope.launch {
+                    val remote = runCatching { api.cloud().installations.filter { !it.reachable && it.access != null } }.getOrDefault(emptyList())
+                    if (apis[id] === api) updateServer(id) { it.copy(remote = remote) }
+                }
                 // A linked server that stops answering is told on the pages (its certificate changed…).
                 val nodes = scope.launch {
                     while (true) {
                         refreshNodes(id)
+                        // Even unchanged: it was confirmed until now.
+                        keep(id)
                         delay(60_000)
                     }
                 }
@@ -298,17 +380,24 @@ class Hub(
                 throw e
             } catch (e: IncompatibleException) {
                 // Retrying will not help: wait for an update (checked again when the app comes back).
-                updateServer(id) { it.copy(update = e.update, minAppVersion = e.minAppVersion, live = Live.Offline, error = e.message) }
+                // What was kept is not shown: nothing could be done with it.
+                if (server(id)?.asOf != null) _devices.update { it - id }
+                updateServer(id) { s ->
+                    s.copy(update = e.update, minAppVersion = e.minAppVersion, live = Live.Offline, error = e.message, installations = if (s.asOf != null) emptyList() else s.installations, asOf = null)
+                }
                 return
             } catch (e: AuthRequiredException) {
                 updateAccount(id) { it.copy(refreshToken = null) }
-                updateServer(id) { it.copy(authRequired = true, live = Live.Offline) }
+                // The access may have been withdrawn: nothing of the home stays on this phone.
+                forgetAnswers(id)
+                _devices.update { it - id }
+                updateServer(id) { it.copy(authRequired = true, live = Live.Offline, user = null, installations = emptyList(), remote = emptyList(), asOf = null) }
                 return
             } catch (e: Exception) {
                 val message = explain(e, api.account.url) ?: e.message
                 updateServer(id) { it.copy(live = Live.Offline, error = message) }
             }
-            updateServer(id) { it.copy(live = Live.Offline) }
+            updateServer(id) { it.copy(live = Live.Offline, asOf = it.asOf ?: Clock.System.now().epochSeconds.takeIf { _ -> it.loaded }) }
             delay(minOf(30_000L, 1_000L shl minOf(attempt++, 5)))
         }
     }
@@ -318,7 +407,7 @@ class Hub(
             "hello" -> updateServer(id) { it.copy(live = Live.Live) }
             "snapshot" -> {
                 val list = FzJson.decodeFromJsonElement(ListSerializer(Installation.serializer()), msg["installations"]!!.jsonArray)
-                updateServer(id) { it.copy(installations = list, live = Live.Live, loaded = true) }
+                updateServer(id) { it.copy(installations = list, live = Live.Live, loaded = true, asOf = null) }
                 scope.launch {
                     runCatching { apis[id]?.me() }.getOrNull()?.let { user -> updateServer(id) { it.copy(user = user) } }
                 }
@@ -453,7 +542,7 @@ class Hub(
 
     private suspend fun resync(serverId: String) {
         val api = apis[serverId] ?: return
-        runCatching { api.status() }.onSuccess { list -> updateServer(serverId) { it.copy(installations = list) } }
+        runCatching { api.status() }.onSuccess { list -> updateServer(serverId) { it.copy(installations = list, asOf = null) } }
     }
 
     /** Installation of a zone this user can only look at (read-only access, or shared read-only by its node): commands are not sent. */
@@ -485,21 +574,28 @@ class Hub(
     /** Reads the devices, rooms and scenes of a server; a server without modules gives none. */
     suspend fun refreshDevices(serverId: String, withScenes: Boolean = false) {
         val api = apis[serverId] ?: return
-        val devices = runCatching { api.devices() }.getOrNull()
-        val rooms = runCatching { api.rooms() }.getOrNull()
-        val scenes = if (withScenes) runCatching { api.scenes() }.getOrNull() else null
-        val pages = runCatching { api.uiPages() }.getOrNull()
-        // Asked only of a home without any energy measure: Linky may then stand for the grid.
-        val linkyGrid = if (devices != null && devices.none { it.role != null }) runCatching { api.energyLive() }.getOrNull()?.linky == "grid" else null
-        updateDevices(serverId) { d ->
-            d.copy(
-                devices = devices?.withExpected(serverId) ?: d.devices,
-                rooms = rooms ?: d.rooms,
-                scenes = scenes ?: d.scenes,
-                pages = pages ?: d.pages,
-                loaded = d.loaded || devices != null,
-                linkyGrid = linkyGrid ?: (devices == null && d.linkyGrid),
-            )
+        coroutineScope {
+            val roomsRead = async { runCatching { api.rooms() }.getOrNull() }
+            val scenesRead = async { if (withScenes) runCatching { api.scenes() }.getOrNull() else null }
+            val pagesRead = async { runCatching { api.uiPages() }.getOrNull() }
+            val devices = runCatching { api.devices() }.getOrNull()
+            // Asked only of a home without any energy measure: Linky may then stand for the grid.
+            val linkyGrid = if (devices != null && devices.none { it.role != null }) runCatching { api.energyLive() }.getOrNull()?.linky == "grid" else null
+            val rooms = roomsRead.await()
+            val scenes = scenesRead.await()
+            val pages = pagesRead.await()
+            // Signed out meanwhile.
+            if (apis[serverId] !== api) return@coroutineScope
+            updateDevices(serverId) { d ->
+                d.copy(
+                    devices = devices?.withExpected(serverId) ?: d.devices,
+                    rooms = rooms ?: d.rooms,
+                    scenes = scenes ?: d.scenes,
+                    pages = pages ?: d.pages,
+                    loaded = d.loaded || devices != null,
+                    linkyGrid = linkyGrid ?: (devices == null && d.linkyGrid),
+                )
+            }
         }
     }
 
@@ -755,6 +851,28 @@ class Hub(
     }
 
     fun launchAttempt(scope: CoroutineScope, block: suspend () -> Unit) = scope.launch { attempt(block) }
+
+    // Last: what it starts uses everything above.
+    init {
+        val saved = store.get(SERVERS_KEY)?.let {
+            runCatching { FzJson.decodeFromString(ListSerializer(ServerAccount.serializer()), it) }.getOrNull()
+        } ?: emptyList()
+        saved.forEach { a -> a.certificate?.let { TlsTrust.pin(a.url, it) } }
+        _servers.value = saved.map { ServerState(it, authRequired = it.refreshToken == null) }
+        saved.filter { it.refreshToken != null }.forEach { a ->
+            val kept = answersOf(a)
+            restoring[a.id] = scope.launch { kept.keptServer()?.let { restore(a.id, it) } }
+            start(a)
+        }
+        scope.launch {
+            combine(_servers, _devices, _menus) { _, _, _ -> }.conflate().collect {
+                // Several changes come together, and the figures of the energy change all the time.
+                delay(3_000)
+                _servers.value.forEach { keep(it.account.id) }
+                delay(5_000)
+            }
+        }
+    }
 }
 
 enum class CommandStatus { Pending, Done, Error }

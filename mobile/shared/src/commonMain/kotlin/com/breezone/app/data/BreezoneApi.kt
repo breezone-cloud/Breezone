@@ -210,7 +210,11 @@ class BreezoneApi(
         if (!response.status.isSuccess()) throw ApiException(response.status.value, errorMessage(response.bodyAsText(), response.status))
     }
 
-    private fun zonePath(z: Zone) = "/api/installations/${z.installationId}/zones/${z.systemId}/${z.zoneId}"
+    suspend fun <T : Any> read(read: Read<T>): T {
+        val response = send(HttpMethod.Get, read.path, null)
+        if (!response.status.isSuccess()) throw ApiException(response.status.value, errorMessage(response.bodyAsText(), response.status))
+        return withContext(Dispatchers.Default) { FzJson.decodeFromString(read.serializer, response.bodyAsText()) }
+    }
 
     /** Versions of the server, checked at every (re)connection. */
     suspend fun health(): Health =
@@ -237,11 +241,11 @@ class BreezoneApi(
     /** Administrators only; 404 when no border router is chosen for Matter. */
     suspend fun threadCredentials(): ThreadCredentials = call(HttpMethod.Get, "/api/thread/credentials")
     /** The weather of an installation (servers before 0.11.0-beta.19 give that of the home). */
-    suspend fun weather(installationId: Long): WeatherView = call(HttpMethod.Get, "/api/weather?installation_id=$installationId")
-    suspend fun energyLive(): EnergyLive = call(HttpMethod.Get, "/api/energy/live")
+    suspend fun weather(installationId: Long): WeatherView = read(Reads.weather(installationId))
+    suspend fun energyLive(): EnergyLive = read(Reads.energyLive)
 
     /** The devices automations put on the solar surplus, in the order it is shared. */
-    suspend fun surplus(): SurplusView = call(HttpMethod.Get, "/api/surplus")
+    suspend fun surplus(): SurplusView = read(Reads.surplus)
 
     /** Load shedding and the open windows (none before Breezone 0.17.1). */
     suspend fun shedding(): SheddingView = call(HttpMethod.Get, "/api/shedding")
@@ -269,20 +273,18 @@ class BreezoneApi(
     suspend fun openLive(deviceId: Long): LiveOpened = call(HttpMethod.Post, "/api/devices/$deviceId/live")
 
     /** Costed at the tariff of [installationId]; a home another server shares is asked of that server. */
-    suspend fun linky(days: Int = 30, installationId: Long? = null): LinkyView =
-        call(HttpMethod.Get, "/api/energy/linky?days=$days" + (installationId?.let { "&installation_id=$it" } ?: ""))
+    suspend fun linky(days: Int = 30, installationId: Long? = null): LinkyView = read(Reads.linky(days, installationId))
     /** The energy of a local day ("YYYY-MM-DD"), today by default. */
-    suspend fun energyDay(date: String? = null): EnergyDay = call(HttpMethod.Get, "/api/energy/day" + (date?.let { "?date=$it" } ?: ""))
+    suspend fun energyDay(date: String? = null): EnergyDay = read(Reads.energyDay(date))
     /** The energy day by day, over the last [days]. */
-    suspend fun energyDays(days: Int): List<DayEnergy> = call(HttpMethod.Get, "/api/energy/days?days=$days")
+    suspend fun energyDays(days: Int): List<DayEnergy> = read(Reads.energyDays(days))
     /** The first day the home has an energy measure of. */
-    suspend fun energyRange(): EnergyRange = call(HttpMethod.Get, "/api/energy/range")
+    suspend fun energyRange(): EnergyRange = read(Reads.energyRange)
     /** The price of electricity of an installation now, and the Tempo colours. */
     suspend fun price(installationId: Long): PriceView = call(HttpMethod.Get, "/api/installations/$installationId/electricity/price?hours=24")
     /** The same with the periods of the whole local day (servers before 0.12.1 give the next 24 hours). */
     suspend fun priceToday(installationId: Long): PriceView = call(HttpMethod.Get, "/api/installations/$installationId/electricity/price?today=true")
-    suspend fun deviceHistoryOver(deviceId: Long, hours: Int): DeviceHistory =
-        call(HttpMethod.Get, "/api/devices/$deviceId/history?hours=$hours&bucket=${Periods.bucket(hours)}")
+    suspend fun deviceHistoryOver(deviceId: Long, hours: Int): DeviceHistory = read(Reads.deviceHistoryOver(deviceId, hours))
     suspend fun chargeProfiles(): List<ChargeProfileView> = call(HttpMethod.Get, "/api/charging/profiles")
     suspend fun createChargeProfile(p: ChargeProfileWrite): ChargeProfileView =
         call(HttpMethod.Post, "/api/charging/profiles", FzJson.encodeToString(ChargeProfileWrite.serializer(), p))
@@ -306,18 +308,15 @@ class BreezoneApi(
     suspend fun deviceComfort(deviceId: Long): DeviceComfort = call(HttpMethod.Get, "/api/devices/$deviceId/comfort")
     suspend fun applyComfort(command: ComfortCommand): RunResult =
         call(HttpMethod.Post, "/api/comfort/apply", FzJson.encodeToString(ComfortCommand.serializer(), command))
-    suspend fun deviceForecast(deviceId: Long): DeviceForecast = call(HttpMethod.Get, "/api/devices/$deviceId/forecast")
-    suspend fun deviceHistory(deviceId: Long, hours: Int = 24, points: Int = 96): DeviceHistory =
-        call(HttpMethod.Get, "/api/devices/$deviceId/history?hours=$hours&points=$points")
+    suspend fun deviceForecast(deviceId: Long): DeviceForecast = read(Reads.deviceForecast(deviceId))
+    suspend fun deviceHistory(deviceId: Long, hours: Int = 24, points: Int = 96): DeviceHistory = read(Reads.deviceHistory(deviceId, hours, points))
     /** The outdoor temperature over the last hours: `[ts, °C]` points. */
-    suspend fun outdoorHistory(hours: Int, installationId: Long): List<List<Double>> =
-        call(HttpMethod.Get, "/api/weather/history?hours=$hours&installation_id=$installationId")
+    suspend fun outdoorHistory(hours: Int, installationId: Long): List<List<Double>> = read(Reads.outdoorHistory(hours, installationId))
     suspend fun scenes(): List<SceneView> = call(HttpMethod.Get, "/api/scenes")
     /** The devices that keep a history, and its fields: what a chart can show. */
     suspend fun charted(): List<Charted> = call(HttpMethod.Get, "/api/devices/charted")
     /** A page of an installation as cards (the app's home: [MOBILE_PAGE]). */
-    suspend fun dashboard(installationId: Long, page: String): DashboardView =
-        call(HttpMethod.Get, "/api/installations/$installationId/dashboard?page=$page")
+    suspend fun dashboard(installationId: Long, page: String): DashboardView = read(Reads.dashboard(installationId, page))
     suspend fun saveDashboard(installationId: Long, page: String, layout: DashboardLayout): DashboardView =
         call(HttpMethod.Put, "/api/installations/$installationId/dashboard?page=$page", FzJson.encodeToString(DashboardLayout.serializer(), layout))
     /** The layout everyone sees on the page (administrators of the installation). */
@@ -347,13 +346,12 @@ class BreezoneApi(
     suspend fun batch(actions: List<Action>): RunResult =
         call(HttpMethod.Post, "/api/control/batch", FzJson.encodeToString(BatchBody.serializer(), BatchBody(actions)))
 
-    suspend fun history(zone: Zone, hours: Int): List<Reading> = call(HttpMethod.Get, "${zonePath(zone)}/history?hours=$hours")
+    suspend fun history(zone: Zone, hours: Int): List<Reading> = read(Reads.history(zone, hours))
     /** How far back the history of a zone goes. */
-    suspend fun historyRange(zone: Zone): HistoryRange = call(HttpMethod.Get, "${zonePath(zone)}/history/range")
-    suspend fun daily(zone: Zone, days: Int): List<DayStats> = call(HttpMethod.Get, "${zonePath(zone)}/daily?days=$days")
-    suspend fun trends(installationId: Long, hours: Int = 24): List<ZoneTrend> =
-        call(HttpMethod.Get, "/api/installations/$installationId/trends?hours=$hours")
-    suspend fun routines(): List<Routine> = call(HttpMethod.Get, "/api/routines")
+    suspend fun historyRange(zone: Zone): HistoryRange = read(Reads.historyRange(zone))
+    suspend fun daily(zone: Zone, days: Int): List<DayStats> = read(Reads.daily(zone, days))
+    suspend fun trends(installationId: Long, hours: Int = 24): List<ZoneTrend> = read(Reads.trends(installationId, hours))
+    suspend fun routines(): List<Routine> = read(Reads.routines)
     suspend fun createRoutine(input: RoutineInput): Routine =
         call(HttpMethod.Post, "/api/routines", FzJson.encodeToString(RoutineInput.serializer(), input))
 

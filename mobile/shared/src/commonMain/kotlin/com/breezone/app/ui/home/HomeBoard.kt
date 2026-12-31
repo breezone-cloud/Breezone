@@ -1,5 +1,8 @@
 package com.breezone.app.ui.home
 
+import com.breezone.app.ui.unconfirmedNote
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.breezone.app.data.LinkedNode
 import com.breezone.app.ui.components.BrandMotion
@@ -61,8 +64,6 @@ import com.breezone.app.data.EnergyRoles
 import com.breezone.app.data.HomeFacts
 import com.breezone.app.data.Hub
 import com.breezone.app.data.MOBILE_PAGE
-import com.breezone.app.data.Routine
-import com.breezone.app.data.WeatherView
 import com.breezone.app.data.generateMobileLayout
 import com.breezone.app.data.installation
 import com.breezone.app.resources.*
@@ -74,7 +75,6 @@ import com.breezone.app.ui.screens.LoadingWave
 import com.breezone.app.ui.screens.Muted
 import com.breezone.app.ui.screens.rememberEnergy
 import com.breezone.app.ui.theme.Fz
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.breezone.app.data.Onboarding
 import com.breezone.app.data.News
@@ -107,11 +107,14 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
     val notices = nodeNotices(server) { reviewing = it }
 
     // The layout: null while it is read, `generated` when nobody arranged one.
-    var saved by remember(serverId, installationId) { mutableStateOf<DashboardLayout?>(null) }
-    var loaded by remember(serverId, installationId) { mutableStateOf(false) }
+    val lastView = remember(serverId, installationId) { hub.last(serverId, Reads.dashboard(installationId, MOBILE_PAGE)) }
+    var saved by remember(serverId, installationId) { mutableStateOf(lastView?.layout) }
+    var loaded by remember(serverId, installationId) { mutableStateOf(lastView != null) }
     LaunchedEffect(serverId, installationId) {
-        val view = runCatching { hub.api(serverId)?.dashboard(installationId, MOBILE_PAGE) }.getOrNull()
-        saved = view?.layout
+        hub.read(serverId, Reads.dashboard(installationId, MOBILE_PAGE)).collect { view ->
+            saved = view.layout
+            loaded = true
+        }
         loaded = true
     }
     var draft by remember { mutableStateOf<List<DashboardBlock>?>(null) }
@@ -121,21 +124,8 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
 
     // The devices of this installation: its own zones, and those of the modules of its server.
     val devices = remember(serverDevices, installationId) { serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId } }
-    var routines by remember(serverId) { mutableStateOf<List<Routine>?>(null) }
-    var weather by remember { mutableStateOf<WeatherView?>(null) }
-    LaunchedEffect(serverId, installationId) {
-        weather = null
-        while (true) {
-            weather = runCatching { hub.api(serverId)?.weather(installationId) }.getOrNull() ?: weather
-            delay(10 * 60_000L)
-        }
-    }
-    LaunchedEffect(serverId) {
-        while (true) {
-            runCatching { hub.api(serverId)?.routines() }.getOrNull()?.let { routines = it }
-            delay(5 * 60_000L)
-        }
-    }
+    val routines by rememberAnswer(hub, serverId, Reads.routines, everyMs = 5 * 60_000L)
+    val weather by rememberAnswer(hub, serverId, Reads.weather(installationId), everyMs = 10 * 60_000L)
     val pages = remember(inst, serverDevices) { AppPage.of(PageContext(inst, serverDevices)) }
     val hasZones = inst?.zones?.isNotEmpty() == true
     val hasRoutines = routines?.isNotEmpty() == true
@@ -183,7 +173,8 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
                 resetting = false
                 draft = null
                 hub.launchAttempt(scope) {
-                    hub.api(serverId)?.resetDashboard(installationId, MOBILE_PAGE)
+                    val view = hub.api(serverId)?.resetDashboard(installationId, MOBILE_PAGE)
+                    if (view != null) hub.keep(serverId, Reads.dashboard(installationId, MOBILE_PAGE), view)
                     saved = null
                 }
             },
@@ -214,7 +205,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
                 Row(Modifier.clickable(onClick = onInstallations), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f, fill = false)) {
                         Text(inst?.name ?: stringResource(Res.string.house_title), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        inst?.location?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1) }
+                        (unconfirmedNote(server) ?: inst?.location?.takeIf(String::isNotBlank))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1) }
                     }
                     Icon(FzIcons.ChevronDown, stringResource(Res.string.home_switch_installation), Modifier.padding(start = 4.dp).size(18.dp), tint = Fz.colors.muted)
                 }
@@ -226,7 +217,9 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
                         val next = DashboardLayout(blocks = draft.orEmpty())
                         draft = null
                         saved = next
-                        hub.launchAttempt(scope) { hub.api(serverId)?.saveDashboard(installationId, MOBILE_PAGE, next) }
+                        hub.launchAttempt(scope) {
+                            hub.api(serverId)?.saveDashboard(installationId, MOBILE_PAGE, next)?.let { hub.keep(serverId, Reads.dashboard(installationId, MOBILE_PAGE), it) }
+                        }
                     }) { Icon(FzIcons.Check, stringResource(Res.string.home_done), tint = MaterialTheme.colorScheme.primary) }
                 } else if (loaded && inst != null) {
                     IconButton(onClick = { draft = blocks }) { Icon(FzIcons.Pencil, stringResource(Res.string.home_arrange)) }

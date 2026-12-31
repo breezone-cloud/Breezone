@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.ClimateHeaterMode
 import com.breezone.app.data.ClimateHeaterState
-import com.breezone.app.data.DeviceHistory
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnvironmentSensorState
 import com.breezone.app.data.Hub
@@ -227,11 +228,8 @@ private fun HeaterRoomCard(ctx: HomeContext, room: HeaterRoom, shedding: Sheddin
     // Held: the colour says what it does, the chips what was chosen.
     val hold = roomHold(room.heaters, shedding)
     val tone = mode?.takeIf { it != ClimateHeaterMode.Off }?.color()
-    var trend by remember(r.reader?.id) { mutableStateOf<List<List<Double>>?>(null) }
-    LaunchedEffect(ctx.serverId, r.reader?.id) {
-        val reader = r.reader ?: return@LaunchedEffect
-        trend = runCatching { ctx.hub.api(ctx.serverId)?.deviceHistory(reader.id) }.getOrNull()?.series?.get(r.field)
-    }
+    val measured by rememberAnswer(ctx.hub, ctx.serverId, r.reader?.let { Reads.deviceHistory(it.id) })
+    val trend = measured?.series?.get(r.field)
     val card = Fz.colors.card
     Column(
         Modifier
@@ -315,11 +313,7 @@ fun HeaterRoomScreen(serverId: String, key: String, onBack: () -> Unit, onProfil
     var refresh by remember { mutableIntStateOf(0) }
     val shedding = rememberShedding(hub, serverId, refresh)
     val r = room?.let { readings(it, server) }
-    var history by remember(r?.reader?.id) { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(serverId, r?.reader?.id, hours) {
-        val reader = r?.reader ?: return@LaunchedEffect
-        history = runCatching { hub.api(serverId)?.deviceHistoryOver(reader.id, hours) }.getOrNull() ?: history
-    }
+    val history by rememberAnswer(hub, serverId, r?.reader?.let { Reads.deviceHistoryOver(it.id, hours) }, of = r?.reader?.id)
     val heaterIds = room?.heaters.orEmpty().map { it.id }
     var modes by remember(heaterIds) { mutableStateOf<Map<Long, List<ModePeriod>>>(emptyMap()) }
     LaunchedEffect(serverId, heaterIds, hours) {

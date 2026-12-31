@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.data.AirQuality
-import com.breezone.app.data.DayStats
 import com.breezone.app.data.Hub
 import com.breezone.app.data.Periods
 import com.breezone.app.ui.nowSeconds
@@ -55,7 +56,6 @@ import com.breezone.app.ui.components.periodLabel
 import com.breezone.app.data.installation
 import com.breezone.app.data.zone
 import com.breezone.app.data.Mode
-import com.breezone.app.data.Reading
 import com.breezone.app.data.Zone
 import com.breezone.app.data.ZoneCommand
 import com.breezone.app.data.zoneRef
@@ -81,7 +81,6 @@ import com.breezone.app.ui.label
 import com.breezone.app.ui.theme.Fz
 import com.breezone.app.ui.theme.TempStyle
 import com.breezone.app.ui.tone
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -262,18 +261,10 @@ private fun Segments(options: List<Pair<Long, String>>, selected: Long?, onSelec
 @Composable
 internal fun ZoneHistorySection(hub: Hub, serverId: String, zone: Zone) {
     var hours by remember { mutableIntStateOf(24) }
-    var readings by remember { mutableStateOf<List<Reading>?>(null) }
     var hidden by remember { mutableStateOf(emptySet<HistorySeries>()) }
-    var oldest by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(zone.installationId, zone.systemId, zone.zoneId) {
-        oldest = runCatching { hub.api(serverId)?.historyRange(zone)?.oldest }.getOrNull()
-    }
-    LaunchedEffect(zone.installationId, zone.systemId, zone.zoneId, hours) {
-        while (true) {
-            readings = runCatching { hub.api(serverId)?.history(zone, hours) }.getOrNull() ?: readings
-            delay(60_000)
-        }
-    }
+    val range by rememberAnswer(hub, serverId, Reads.historyRange(zone))
+    val oldest = range?.oldest
+    val readings by rememberAnswer(hub, serverId, Reads.history(zone, hours), everyMs = 60_000, of = Triple(zone.installationId, zone.systemId, zone.zoneId))
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { SectionTitle(stringResource(Res.string.zone_history_title), FzIcons.Activity) }
@@ -329,13 +320,7 @@ private fun duration(secs: Long): String {
 @Composable
 internal fun ZoneComfortSection(hub: Hub, serverId: String, zone: Zone) {
     var days by remember { mutableIntStateOf(7) }
-    var stats by remember { mutableStateOf<List<DayStats>?>(null) }
-    LaunchedEffect(zone.installationId, zone.systemId, zone.zoneId, days) {
-        while (true) {
-            stats = runCatching { hub.api(serverId)?.daily(zone, days) }.getOrNull() ?: stats
-            delay(300_000)
-        }
-    }
+    val stats by rememberAnswer(hub, serverId, Reads.daily(zone, days), everyMs = 300_000, of = Triple(zone.installationId, zone.systemId, zone.zoneId))
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { SectionTitle(stringResource(Res.string.zone_comfort_title), FzIcons.Thermometer) }
@@ -382,19 +367,10 @@ internal fun ZoneComfortSection(hub: Hub, serverId: String, zone: Zone) {
 @Composable
 internal fun AirQualitySection(hub: Hub, serverId: String, zone: Zone, air: AirQuality) {
     var days by remember { mutableIntStateOf(7) }
-    var stats by remember { mutableStateOf<List<DayStats>?>(null) }
-    LaunchedEffect(zone.installationId, zone.systemId, zone.zoneId, days) {
-        while (true) {
-            stats = runCatching { hub.api(serverId)?.daily(zone, days) }.getOrNull() ?: stats
-            delay(300_000)
-        }
-    }
+    val stats by rememberAnswer(hub, serverId, Reads.daily(zone, days), everyMs = 300_000, of = Triple(zone.installationId, zone.systemId, zone.zoneId))
     // Shown only when the sensor measures something: now, or in the last 24 hours.
-    var measuredToday by remember(zone.installationId, zone.systemId, zone.zoneId) { mutableStateOf(false) }
-    LaunchedEffect(zone.installationId, zone.systemId, zone.zoneId) {
-        measuredToday = runCatching { hub.api(serverId)?.history(zone, 24) }.getOrNull().orEmpty()
-            .any { (it.airQuality ?: 0L) > 0L }
-    }
+    val today by rememberAnswer(hub, serverId, Reads.history(zone, 24))
+    val measuredToday = remember(today) { today.orEmpty().any { (it.airQuality ?: 0L) > 0L } }
     if (air.level == null && !measuredToday) return
     val secs = stats.orEmpty().mapNotNull { it.airQualitySecs }
     val measured = secs.sumOf { it.good + it.regular + it.bad }

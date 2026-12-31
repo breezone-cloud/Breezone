@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import com.breezone.app.data.BlockTypes
 import com.breezone.app.data.MobilePages
 import com.breezone.app.data.fixedBlock
@@ -26,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +59,6 @@ import com.breezone.app.ui.label
 import com.breezone.app.ui.labelRes
 import com.breezone.app.ui.systemModePlacement
 import com.breezone.app.ui.theme.Fz
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -227,16 +227,9 @@ private fun ClimateModes(serverId: String, inst: Installation, header: Boolean, 
 internal fun ClimateGroupCard(serverId: String, inst: Installation, group: String?, onOpenZone: (Zone) -> Unit) {
     val hub = koinInject<Hub>()
     val commandStatus by hub.commandStatus.collectAsState()
-    var trends by remember(inst.id) { mutableStateOf<Map<Pair<Long, Long>, List<List<Double>>>>(emptyMap()) }
     // History points are written every 5 minutes: no need to read the trends more often.
-    LaunchedEffect(serverId, inst.id) {
-        while (true) {
-            runCatching { hub.api(serverId)?.trends(inst.id) }.getOrNull()?.let { list ->
-                trends = list.associate { (it.systemId to it.zoneId) to it.points }
-            }
-            delay(300_000)
-        }
-    }
+    val read by rememberAnswer(hub, serverId, Reads.trends(inst.id), everyMs = 300_000)
+    val trends = remember(read) { read.orEmpty().associate { (it.systemId to it.zoneId) to it.points } }
     val zones = groupZones(inst.zones).firstOrNull { it.first == group }?.second ?: return
     val on = zones.count { it.on }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -292,13 +285,8 @@ internal fun ClimateDevicesBlock(ctx: HomeContext, source: String?) {
                 Caption((rooms + listOfNotNull(brandOf(src))).joinToString(" · "))
             }
             devices.forEach { d ->
-                var trend by remember(d.id) { mutableStateOf<List<List<Double>>?>(null) }
-                LaunchedEffect(ctx.serverId, d.id) {
-                    while (true) {
-                        runCatching { ctx.hub.api(ctx.serverId)?.deviceHistory(d.id) }.getOrNull()?.let { trend = it.series["room_temp"] }
-                        delay(300_000)
-                    }
-                }
+                val history by rememberAnswer(ctx.hub, ctx.serverId, Reads.deviceHistory(d.id), everyMs = 300_000)
+                val trend = history?.series?.get("room_temp")
                 ClimateDeviceCard(
                     device = d,
                     sensors = ctx.server.withTrait(TraitIds.GENERIC_SENSOR).filter { it.source == d.source && it.sourceId == d.sourceId },

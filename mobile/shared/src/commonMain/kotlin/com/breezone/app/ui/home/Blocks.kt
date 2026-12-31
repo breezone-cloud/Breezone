@@ -1,5 +1,8 @@
 package com.breezone.app.ui.home
 
+import kotlinx.coroutines.launch
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,6 @@ import com.breezone.app.data.CoverPositionState
 import com.breezone.app.data.DashboardBlock
 import com.breezone.app.data.DayColor
 import com.breezone.app.data.PriceView
-import com.breezone.app.data.DeviceHistory
 import com.breezone.app.data.DeviceView
 import com.breezone.app.data.EnergyDay
 import com.breezone.app.data.EnergyLive
@@ -636,15 +638,8 @@ internal fun DeviceBlock(id: Long?, ctx: HomeContext) {
 @Composable
 private fun ChartBlock(id: Long?, fields: List<String>, hours: Int, ctx: HomeContext) {
     val d = ctx.devices.firstOrNull { it.id == id }
-    var history by remember(id, hours) { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(ctx.serverId, id, hours) {
-        if (id == null) return@LaunchedEffect
-        while (true) {
-            runCatching { ctx.hub.api(ctx.serverId)?.deviceHistory(id, hours, 96) }.getOrNull()?.let { history = it }
-            // History points are written every 5 minutes.
-            delay(300_000)
-        }
-    }
+    // History points are written every 5 minutes.
+    val history by rememberAnswer(ctx.hub, ctx.serverId, id?.let { Reads.deviceHistory(it, hours) }, everyMs = 300_000)
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(d?.name ?: stringResource(Res.string.block_device_gone), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -668,14 +663,7 @@ private fun ChartBlock(id: Long?, fields: List<String>, hours: Int, ctx: HomeCon
 @Composable
 private fun MeasureBlock(id: Long?, field: String, ctx: HomeContext) {
     val d = ctx.devices.firstOrNull { it.id == id }
-    var history by remember(id) { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(ctx.serverId, id) {
-        if (id == null) return@LaunchedEffect
-        while (true) {
-            runCatching { ctx.hub.api(ctx.serverId)?.deviceHistory(id, 24, 96) }.getOrNull()?.let { history = it }
-            delay(300_000)
-        }
-    }
+    val history by rememberAnswer(ctx.hub, ctx.serverId, id?.let { Reads.deviceHistory(it) }, everyMs = 300_000)
     if (d == null) return Gone()
     val points = history?.series?.get(field).orEmpty()
     val now = (d.state?.get(field) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: points.lastOrNull()?.getOrNull(1)
@@ -697,11 +685,11 @@ private fun MeasureBlock(id: Long?, field: String, ctx: HomeContext) {
 @Composable
 private fun VentilationRoomsBlock(field: String, hours: Int, ctx: HomeContext) {
     val rooms = ctx.server.withTrait(TraitIds.VENTILATION_ROOM).sortedBy { it.name }
-    var histories by remember(field, hours) { mutableStateOf<Map<Long, DeviceHistory>>(emptyMap()) }
+    val historyOf = { id: Long -> Reads.deviceHistory(id, hours, if (hours > 24) 168 else 96) }
+    var histories by remember(ctx.serverId, field, hours) { mutableStateOf(rooms.mapNotNull { r -> ctx.hub.last(ctx.serverId, historyOf(r.id))?.let { r.id to it } }.toMap()) }
     LaunchedEffect(ctx.serverId, rooms.map { it.id }, hours) {
         while (true) {
-            val api = ctx.hub.api(ctx.serverId) ?: break
-            histories = rooms.mapNotNull { r -> runCatching { api.deviceHistory(r.id, hours, if (hours > 24) 168 else 96) }.getOrNull()?.let { r.id to it } }.toMap()
+            rooms.forEach { r -> launch { ctx.hub.read(ctx.serverId, historyOf(r.id)).collect { histories = histories + (r.id to it) } } }
             delay(300_000)
         }
     }

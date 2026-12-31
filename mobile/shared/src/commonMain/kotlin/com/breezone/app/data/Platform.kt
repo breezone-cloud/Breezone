@@ -5,7 +5,14 @@ package com.breezone.app.data
  * Android Keystore (AES-GCM) / iOS Keychain. Values are lost (→ the user is asked for the
  * password again) only if that secure storage is reset, e.g. on a new device.
  */
-expect class SecureStore {
+expect class SecureStore : KeyValues {
+    override fun get(key: String): String?
+    override fun set(key: String, value: String)
+    override fun remove(key: String)
+}
+
+/** What [SecureStore] does, for the tests: there is no keychain there. */
+interface KeyValues {
     fun get(key: String): String?
     fun set(key: String, value: String)
     fun remove(key: String)

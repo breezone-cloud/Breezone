@@ -126,6 +126,10 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
 
+            // The last answers of the servers (data/Answers.kt).
+            implementation(libs.store)
+            implementation(libs.store.cache)
+
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
             // Covers of the music on the ambience page.

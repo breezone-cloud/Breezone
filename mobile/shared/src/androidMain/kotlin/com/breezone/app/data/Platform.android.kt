@@ -15,7 +15,7 @@ private const val KEY_ALIAS = "breezone_secure_store"
 private const val PREFS = "breezone_secure"
 
 /** Values are encrypted with an AES-256 key that never leaves the Android Keystore. */
-actual class SecureStore(context: Context) {
+actual class SecureStore(context: Context) : KeyValues {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun key(): SecretKey {
@@ -32,7 +32,7 @@ actual class SecureStore(context: Context) {
         return generator.generateKey()
     }
 
-    actual fun get(key: String): String? {
+    actual override fun get(key: String): String? {
         val stored = prefs.getString(key, null) ?: return null
         return runCatching {
             val raw = Base64.decode(stored, Base64.NO_WRAP)
@@ -46,7 +46,7 @@ actual class SecureStore(context: Context) {
         }
     }
 
-    actual fun set(key: String, value: String) {
+    actual override fun set(key: String, value: String) {
         runCatching {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -55,7 +55,7 @@ actual class SecureStore(context: Context) {
         }.onFailure { android.util.Log.w("Breezone", "secure store write failed", it) }
     }
 
-    actual fun remove(key: String) {
+    actual override fun remove(key: String) {
         prefs.edit().remove(key).apply()
     }
 }

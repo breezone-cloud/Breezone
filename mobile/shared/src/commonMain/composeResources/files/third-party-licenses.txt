@@ -166,6 +166,10 @@ androidx.window:window-core 1.5.0 — The Apache Software License, Version 2.0
 androidx.window:window-core-android 1.5.0 — The Apache Software License, Version 2.0
 androidx.work:work-runtime 2.12.0 — The Apache Software License, Version 2.0
 androidx.work:work-runtime-ktx 2.12.0 — The Apache Software License, Version 2.0
+co.touchlab:kermit 2.1.0 — The Apache Software License, Version 2.0
+co.touchlab:kermit-android 2.1.0 — The Apache Software License, Version 2.0
+co.touchlab:kermit-core 2.1.0 — The Apache Software License, Version 2.0
+co.touchlab:kermit-core-android 2.1.0 — The Apache Software License, Version 2.0
 co.touchlab:stately-concurrency 2.1.0 — The Apache Software License, Version 2.0
 co.touchlab:stately-concurrency-jvm 2.1.0 — The Apache Software License, Version 2.0
 co.touchlab:stately-concurrent-collections 2.1.0 — The Apache Software License, Version 2.0
@@ -355,6 +359,8 @@ org.jetbrains.kotlin:kotlin-stdlib 2.5.0 — Apache-2.0
 org.jetbrains.kotlin:kotlin-stdlib-common 2.5.0 — Apache-2.0
 org.jetbrains.kotlin:kotlin-stdlib-jdk7 2.1.21 — The Apache License, Version 2.0
 org.jetbrains.kotlin:kotlin-stdlib-jdk8 2.1.21 — The Apache License, Version 2.0
+org.jetbrains.kotlinx:atomicfu 0.33.0 — The Apache Software License, Version 2.0
+org.jetbrains.kotlinx:atomicfu-jvm 0.33.0 — Apache-2.0
 org.jetbrains.kotlinx:kotlinx-coroutines-android 1.11.0 — Apache-2.0
 org.jetbrains.kotlinx:kotlinx-coroutines-bom 1.11.0 — Apache-2.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core 1.11.0 — Apache-2.0
@@ -375,6 +381,14 @@ org.jetbrains.kotlinx:kotlinx-serialization-json-io 1.11.0 — Apache-2.0
 org.jetbrains.kotlinx:kotlinx-serialization-json-io-jvm 1.11.0 — Apache-2.0
 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm 1.11.0 — Apache-2.0
 org.jspecify:jspecify 1.0.0 — The Apache License, Version 2.0
+org.mobilenativefoundation.store:cache5 5.1.0 — Apache License
+org.mobilenativefoundation.store:cache5-android 5.1.0 — Apache License
+org.mobilenativefoundation.store:core5 5.1.0 — Apache License
+org.mobilenativefoundation.store:core5-android 5.1.0 — Apache License
+org.mobilenativefoundation.store:multicast5 5.1.0 — Apache License
+org.mobilenativefoundation.store:multicast5-android 5.1.0 — Apache License
+org.mobilenativefoundation.store:store5 5.1.0 — Apache License
+org.mobilenativefoundation.store:store5-android 5.1.0 — Apache License
 org.slf4j:slf4j-api 2.0.20 — MIT
 
 ==============================================================================

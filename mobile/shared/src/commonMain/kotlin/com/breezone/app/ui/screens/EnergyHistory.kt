@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.breezone.app.data.DayEnergy
-import com.breezone.app.data.EnergyDay
 import com.breezone.app.data.EnergyRoles
 import com.breezone.app.data.Hub
 import com.breezone.app.resources.Res
@@ -60,7 +60,6 @@ import com.breezone.app.ui.components.PowerDayChart
 import com.breezone.app.ui.components.PowerSeries
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.theme.Fz
-import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -94,29 +93,15 @@ internal fun EnergyHistoryCard(hub: Hub, serverId: String, roles: EnergyRoles) {
     var period by remember { mutableStateOf(EnergyPeriod.Day) }
     var date by remember { mutableStateOf(today()) }
     var picking by remember { mutableStateOf(false) }
-    var firstDay by remember { mutableStateOf<LocalDate?>(null) }
-    var day by remember { mutableStateOf<EnergyDay?>(null) }
-    var days by remember { mutableStateOf<List<DayEnergy>?>(null) }
-
-    LaunchedEffect(serverId) {
-        firstDay = runCatching { hub.api(serverId)?.energyRange()?.firstDay?.let(LocalDate::parse) }.getOrNull()
-    }
-    LaunchedEffect(serverId, period, date) {
-        if (period != EnergyPeriod.Day) return@LaunchedEffect
-        day = null
-        while (true) {
-            runCatching { hub.api(serverId)?.energyDay(date.toString()) }.getOrNull()?.let { day = it }
-            if (date != today()) break
-            delay(60_000)
-        }
-    }
-    LaunchedEffect(serverId, period) {
-        if (period == EnergyPeriod.Day) return@LaunchedEffect
-        days = null
-        val count = if (period == EnergyPeriod.Week) 30 else period.days
-        days = runCatching { hub.api(serverId)?.energyDays(count) }.getOrNull()?.let { all ->
-            all.takeLast(period.days).filter { d -> period != EnergyPeriod.Years || firstDay == null || d.day >= firstDay.toString() }
-        }
+    val range by rememberAnswer(hub, serverId, Reads.energyRange)
+    val firstDay = range?.firstDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val day by rememberAnswer(
+        hub, serverId, Reads.energyDay(date.toString()).takeIf { period == EnergyPeriod.Day }, everyMs = if (date == today()) 60_000 else null,
+    )
+    val count = if (period == EnergyPeriod.Week) 30 else period.days
+    val counted by rememberAnswer(hub, serverId, Reads.energyDays(count).takeIf { period != EnergyPeriod.Day }, of = period)
+    val days = remember(counted, period, firstDay) {
+        counted?.takeLast(period.days)?.filter { d -> period != EnergyPeriod.Years || firstDay == null || d.day >= firstDay.toString() }
     }
 
     val age = firstDay?.daysUntil(today()) ?: 0
@@ -137,7 +122,7 @@ internal fun EnergyHistoryCard(hub: Hub, serverId: String, roles: EnergyRoles) {
                     Spacer(Modifier.width(6.dp))
                     Icon(FzIcons.CalendarClock, stringResource(Res.string.energy_pick_day), Modifier.size(16.dp), tint = Fz.colors.muted)
                 }
-                IconButton(onClick = { date = date.minus(1, DateTimeUnit.DAY) }, enabled = firstDay == null || date > firstDay!!) {
+                IconButton(onClick = { date = date.minus(1, DateTimeUnit.DAY) }, enabled = firstDay == null || date > firstDay) {
                     Icon(FzIcons.ChevronLeft, stringResource(Res.string.energy_previous_day))
                 }
                 IconButton(onClick = { date = date.plus(1, DateTimeUnit.DAY) }, enabled = date < today()) {

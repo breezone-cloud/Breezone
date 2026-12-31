@@ -1,5 +1,7 @@
 package com.breezone.app.ui.home
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,8 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.breezone.app.data.DayEnergy
-import com.breezone.app.data.LinkyView
 import com.breezone.app.resources.*
 import com.breezone.app.ui.screens.Caption
 import com.breezone.app.ui.screens.Muted
@@ -36,7 +33,6 @@ import com.breezone.app.ui.screens.SurplusCard
 import com.breezone.app.ui.screens.formatEnergy
 import com.breezone.app.ui.screens.rememberSurplus
 import com.breezone.app.ui.theme.Fz
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /** What the home used, made, drew and returned today. */
@@ -114,13 +110,7 @@ private fun DayBars(title: String, values: List<Pair<String, Double>>, color: Co
 /** What the panels made each of the last 7 days. */
 @Composable
 internal fun SolarDaysBlock(ctx: HomeContext) {
-    var days by remember(ctx.serverId) { mutableStateOf<List<DayEnergy>?>(null) }
-    LaunchedEffect(ctx.serverId) {
-        while (true) {
-            runCatching { ctx.hub.api(ctx.serverId)?.energyDays(7) }.getOrNull()?.let { days = it }
-            delay(30 * 60_000L)
-        }
-    }
+    val days by rememberAnswer(ctx.hub, ctx.serverId, Reads.energyDays(7), everyMs = 30 * 60_000L)
     val list = days.orEmpty().map { it.day to (it.production ?: 0.0) }
     if (list.isEmpty()) return
     DayBars(stringResource(Res.string.block_solar_days), list, Fz.colors.warning)
@@ -130,13 +120,7 @@ internal fun SolarDaysBlock(ctx: HomeContext) {
 @Composable
 internal fun LinkyBlock(ctx: HomeContext, editing: Boolean) {
     val installationId = ctx.installation?.id
-    var linky by remember(ctx.serverId, installationId) { mutableStateOf<LinkyView?>(null) }
-    LaunchedEffect(ctx.serverId, installationId) {
-        while (true) {
-            runCatching { ctx.hub.api(ctx.serverId)?.linky(7, installationId) }.getOrNull()?.let { linky = it }
-            delay(30 * 60_000L)
-        }
-    }
+    val linky by rememberAnswer(ctx.hub, ctx.serverId, Reads.linky(7, installationId), everyMs = 30 * 60_000L)
     val days = linky?.days.orEmpty().mapNotNull { d -> d.consumption?.let { d.day to it } }
     if (linky?.prm == null || days.isEmpty()) {
         if (editing) SectionCard { Muted(stringResource(Res.string.linky_none)) }

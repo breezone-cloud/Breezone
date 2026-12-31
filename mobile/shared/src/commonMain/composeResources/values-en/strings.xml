@@ -37,6 +37,8 @@
     <string name="time_hours_ago">%1$d h ago</string>
     <string name="time_in_hours">in %1$d h</string>
     <string name="time_days_ago">%1$d d ago</string>
+    <string name="state_as_of">Last state: %1$s</string>
+    <string name="state_updating">Updating…</string>
     <string name="time_in_days">in %1$d d</string>
 
     <!-- Days -->

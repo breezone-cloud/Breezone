@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import com.breezone.app.ui.home.installationDevices
 import com.breezone.app.data.BlockTypes
 import com.breezone.app.data.MobilePages
@@ -37,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,10 +130,7 @@ private fun LevelBar(level: Int, color: Color = Fz.colors.air) {
 
 @Composable
 private fun rememberHistory(hub: Hub, serverId: String, deviceId: Long, hours: Int = Periods.DAY): DeviceHistory? {
-    var history by remember(deviceId) { mutableStateOf<DeviceHistory?>(null) }
-    LaunchedEffect(serverId, deviceId, hours) {
-        history = runCatching { hub.api(serverId)?.deviceHistoryOver(deviceId, hours) }.getOrNull() ?: history
-    }
+    val history by rememberAnswer(hub, serverId, Reads.deviceHistoryOver(deviceId, hours), of = deviceId)
     return history
 }
 

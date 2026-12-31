@@ -1,5 +1,7 @@
 package com.breezone.app.ui.home
 
+import kotlinx.coroutines.flow.lastOrNull
+import com.breezone.app.data.Reads
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,13 +124,17 @@ private class Histories(val of: Map<Long, DeviceHistory>, val hours: Int, val no
 /** Those of the former period stay until the new ones are read; null before the first. */
 @Composable
 private fun rememberHistories(hub: Hub, serverId: String, ids: List<Long>, hours: Int, outdoorOf: Long?): Histories? {
-    var read by remember(serverId, ids) { mutableStateOf<Histories?>(null) }
+    val last = {
+        val all = ids.mapNotNull { id -> hub.last(serverId, Reads.deviceHistoryOver(id, hours))?.let { id to it } }.toMap()
+        if (all.isEmpty()) null else Histories(all, hours, nowSeconds(), outdoorOf?.let { hub.last(serverId, Reads.outdoorHistory(hours, it)) }.orEmpty())
+    }
+    var read by remember(serverId, ids) { mutableStateOf(last()) }
     LaunchedEffect(serverId, ids, hours, outdoorOf) {
+        last()?.let { read = it }
         while (true) {
-            val api = hub.api(serverId) ?: break
             coroutineScope {
-                val outdoor = async { outdoorOf?.let { runCatching { api.outdoorHistory(hours, it) }.getOrNull() }.orEmpty() }
-                val all = ids.map { id -> async { runCatching { api.deviceHistoryOver(id, hours) }.getOrNull()?.let { id to it } } }.awaitAll().filterNotNull().toMap()
+                val outdoor = async { outdoorOf?.let { hub.read(serverId, Reads.outdoorHistory(hours, it)).lastOrNull() }.orEmpty() }
+                val all = ids.map { id -> async { hub.read(serverId, Reads.deviceHistoryOver(id, hours)).lastOrNull()?.let { id to it } } }.awaitAll().filterNotNull().toMap()
                 // A read that failed leaves what is shown.
                 if (all.isNotEmpty() || read == null) read = Histories(all, hours, nowSeconds(), outdoor.await())
             }

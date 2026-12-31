@@ -1,5 +1,8 @@
 package com.breezone.app.ui.home
 
+import com.breezone.app.ui.unconfirmedNote
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,9 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.breezone.app.data.BlockTypes
 import com.breezone.app.data.DashboardBlock
 import com.breezone.app.data.DashboardLayout
-import com.breezone.app.data.DashboardView
 import com.breezone.app.data.Hub
-import com.breezone.app.data.Routine
 import com.breezone.app.data.installation
 import com.breezone.app.resources.*
 import com.breezone.app.ui.icons.FzIcons
@@ -48,7 +49,6 @@ import com.breezone.app.ui.screens.LocalCardFillsHeight
 import com.breezone.app.ui.screens.Muted
 import com.breezone.app.ui.screens.rememberEnergy
 import com.breezone.app.ui.theme.Fz
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -87,15 +87,18 @@ fun PageBoard(
     val inst = installationId?.let { servers.installation(serverId, it) }
     val serverDevices = installationDevices(serverId, installationId)
 
-    var saved by remember(serverId, installationId, page) { mutableStateOf<DashboardLayout?>(null) }
+    var view by remember(serverId, installationId, page) { mutableStateOf(installationId?.let { hub.last(serverId, Reads.dashboard(it, page)) }) }
+    var saved by remember(serverId, installationId, page) { mutableStateOf(view?.layout) }
+    // Arranged only from what the server says now: another phone may have changed it.
     var loaded by remember(serverId, installationId, page) { mutableStateOf(installationId == null) }
-    var view by remember(serverId, installationId, page) { mutableStateOf<DashboardView?>(null) }
     LaunchedEffect(serverId, installationId, page) {
         if (installationId == null) return@LaunchedEffect
-        view = runCatching { hub.api(serverId)?.dashboard(installationId, page) }.getOrNull()
-        saved = view?.layout
-        // Not arranged over what could not be read: everyone would lose it.
-        loaded = view != null || !own
+        hub.read(serverId, Reads.dashboard(installationId, page)).collect {
+            view = it
+            saved = it.layout
+        }
+        // Not arranged over what could not be read, or was only kept: everyone would lose it.
+        loaded = !own || (view != null && hub.server(serverId)?.asOf == null)
     }
     var draft by remember { mutableStateOf<List<DashboardBlock>?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -103,17 +106,11 @@ fun PageBoard(
     var resetting by remember { mutableStateOf(false) }
 
     val devices = remember(serverDevices, installationId) { serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId } }
-    var routines by remember(serverId) { mutableStateOf<List<Routine>?>(null) }
+    val routines by rememberAnswer(hub, serverId, Reads.routines, everyMs = 5 * 60_000L)
     val pages = remember(inst, serverDevices) { AppPage.of(PageContext(inst, serverDevices)) }
     val shownBlocks = draft ?: saved?.blocks
     val needsScenes = shownBlocks?.any { it.type in SCENE_BLOCKS } ?: true
     LaunchedEffect(serverId, everyMs, needsScenes) { hub.followDevices(serverId, everyMs = everyMs, withScenes = needsScenes) }
-    LaunchedEffect(serverId) {
-        while (true) {
-            runCatching { hub.api(serverId)?.routines() }.getOrNull()?.let { routines = it }
-            delay(5 * 60_000L)
-        }
-    }
     val hidden = hiddenPages(serverId, installationId)
     // The same as long as nothing it holds changes: the cards are then left as they are.
     val bare = remember(hub, serverId, inst, devices, serverDevices, pages, routines, deviceStatus, commandStatus, nav, hidden) {
@@ -157,6 +154,7 @@ fun PageBoard(
                 hub.launchAttempt(scope) {
                     view = hub.api(serverId)?.resetDashboard(installationId, page)
                     saved = view?.layout.takeIf { own }
+                    view?.let { hub.keep(serverId, Reads.dashboard(installationId, page), it) }
                 }
             },
             onDismiss = { resetting = false },
@@ -164,7 +162,7 @@ fun PageBoard(
     }
 
     Scaffold(topBar = {
-        FzTopBar(title, subtitle, onBack) {
+        FzTopBar(title, subtitle, onBack, note = unconfirmedNote(servers.firstOrNull { it.account.id == serverId })) {
             if (editing && installationId != null) {
                 if (!own || view?.source == "mine") IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
                 IconButton(onClick = {
@@ -175,6 +173,7 @@ fun PageBoard(
                         val api = hub.api(serverId)
                         val kept = if (own && view?.canSetDefault == true) api?.saveDefaultDashboard(installationId, page, next) else api?.saveDashboard(installationId, page, next)
                         view = kept ?: view
+                        if (kept != null) hub.keep(serverId, Reads.dashboard(installationId, page), kept)
                     }
                 }) { Icon(FzIcons.Check, stringResource(Res.string.home_done), tint = MaterialTheme.colorScheme.primary) }
             } else {

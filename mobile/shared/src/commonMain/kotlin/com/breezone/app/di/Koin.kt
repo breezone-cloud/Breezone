@@ -7,6 +7,7 @@ import com.breezone.app.data.Onboarding
 import com.breezone.app.data.PhoneHome
 import com.breezone.app.data.Push
 import com.breezone.app.data.PushLinks
+import com.breezone.app.data.SecureStore
 import com.breezone.app.data.Telemetry
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -36,7 +37,7 @@ val appModule = module {
             defaultRequest { header(HttpHeaders.AcceptLanguage, phoneLanguage()) }
         }
     }
-    single { Hub(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+    single { Hub(get(), get<SecureStore>(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     single { PushLinks(get()) }
     single { Push(get<Hub>().servers, get<Hub>()::api, get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     single { PhoneHome(get<Hub>().servers, get<Hub>()::api, get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }

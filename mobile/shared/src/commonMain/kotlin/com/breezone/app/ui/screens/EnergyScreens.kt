@@ -1,5 +1,7 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.data.Reads
+import com.breezone.app.ui.rememberAnswer
 import com.breezone.app.ui.home.installationDevices
 import com.breezone.app.data.BlockTypes
 import com.breezone.app.data.MobilePages
@@ -34,7 +36,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -113,18 +114,8 @@ fun formatEnergy(kwh: Double?): String {
 /** Reads the energy of the home now (every 5 s) and of today (every minute) while shown. */
 @Composable
 internal fun rememberEnergy(hub: Hub, serverId: String): Pair<EnergyLive?, EnergyDay?> {
-    var live by remember { mutableStateOf<EnergyLive?>(null) }
-    var day by remember { mutableStateOf<EnergyDay?>(null) }
-    LaunchedEffect(serverId) {
-        var n = 0
-        while (true) {
-            val api = hub.api(serverId)
-            runCatching { api?.energyLive() }.getOrNull()?.let { live = it }
-            if (n % 12 == 0) runCatching { api?.energyDay() }.getOrNull()?.let { day = it }
-            n++
-            delay(5_000)
-        }
-    }
+    val live by rememberAnswer(hub, serverId, Reads.energyLive, everyMs = 5_000)
+    val day by rememberAnswer(hub, serverId, Reads.energyDay(), everyMs = 60_000)
     return live to day
 }
 
@@ -240,17 +231,8 @@ fun SolarScreen(serverId: String, installationId: Long?, nav: HomeNav, onBack: (
 /** The power a forecast device expects along today and tomorrow, read again every 10 minutes. */
 @Composable
 internal fun rememberSolarForecast(hub: Hub, serverId: String, deviceId: Long?): List<Pair<Long, Double>> {
-    var points by remember(serverId, deviceId) { mutableStateOf(emptyList<Pair<Long, Double>>()) }
-    LaunchedEffect(serverId, deviceId) {
-        if (deviceId == null) return@LaunchedEffect
-        while (true) {
-            runCatching { hub.api(serverId)?.deviceForecast(deviceId) }.getOrNull()?.let { f ->
-                points = f.series["power"].orEmpty().mapNotNull { p -> if (p.size >= 2) p[0].toLong() to p[1] else null }
-            }
-            delay(600_000)
-        }
-    }
-    return points
+    val forecast by rememberAnswer(hub, serverId, deviceId?.let(Reads::deviceForecast), everyMs = 600_000)
+    return remember(forecast) { forecast?.series?.get("power").orEmpty().mapNotNull { p -> if (p.size >= 2) p[0].toLong() to p[1] else null } }
 }
 
 /** The points of a curve within the day that starts at [dayStart]. */
@@ -301,13 +283,7 @@ internal fun SolarForecastCard(device: DeviceView, forecast: List<Pair<Long, Dou
 /** The devices on the solar surplus, read again every 10 s while the screen shows. */
 @Composable
 internal fun rememberSurplus(hub: Hub, serverId: String): SurplusView? {
-    var view by remember { mutableStateOf<SurplusView?>(null) }
-    LaunchedEffect(serverId) {
-        while (true) {
-            runCatching { hub.api(serverId)?.surplus() }.getOrNull()?.let { view = it }
-            delay(10_000)
-        }
-    }
+    val view by rememberAnswer(hub, serverId, Reads.surplus, everyMs = 10_000)
     return view
 }
 
@@ -627,14 +603,10 @@ internal fun ChargerHero(serverId: String, charger: DeviceView, onChargeNow: (()
 @Composable
 internal fun ChargerPowerCard(serverId: String, charger: DeviceView) {
     val hub = koinInject<Hub>()
-    var history by remember { mutableStateOf<List<List<Double>>>(emptyList()) }
-    var oldest by remember { mutableStateOf<Long?>(null) }
     var hours by remember { mutableIntStateOf(Periods.DAY) }
-    LaunchedEffect(serverId, charger.id, hours) {
-        val read = runCatching { hub.api(serverId)?.deviceHistoryOver(charger.id, hours) }.getOrNull() ?: return@LaunchedEffect
-        history = read.series["power"].orEmpty()
-        oldest = read.oldest
-    }
+    val read by rememberAnswer(hub, serverId, Reads.deviceHistoryOver(charger.id, hours), of = charger.id)
+    val history = read?.series?.get("power").orEmpty()
+    val oldest = read?.oldest
     if (history.size < 2) return
     SectionCard {
         SectionTitle(stringResource(Res.string.charger_power))
