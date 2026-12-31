@@ -5,8 +5,9 @@ mod support;
 
 use std::io::Write;
 
-use breezone_server::import::homeassistant::{read, ReadError};
+use breezone_server::import::homeassistant::read;
 use breezone_server::import::securetar::{self, write};
+use breezone_server::import::ReadError;
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 
@@ -171,7 +172,7 @@ fn an_encrypted_v3_backup_over_several_chunks_is_read_whole() {
 #[test]
 fn what_is_not_a_backup_is_refused() {
     assert!(matches!(read(&b"hello, this is not a tar archive at all"[..], None), Err(ReadError::NotABackup | ReadError::Broken(_))));
-    assert!(matches!(read(&tar(&[("core_mosquitto.tar.gz", gzip(b"x"))])[..], None), Err(ReadError::NoHomeAssistant)));
+    assert!(matches!(read(&tar(&[("core_mosquitto.tar.gz", gzip(b"x"))])[..], None), Err(ReadError::NoConfiguration)));
     // Encrypted in the first way (no header), which Home Assistant itself no longer reads.
     assert!(matches!(read(&backup("homeassistant.tar.gz", vec![0x42; 4096], true)[..], Some(KEY)), Err(ReadError::TooOld)));
     // A registry over its ceiling.
@@ -270,7 +271,7 @@ async fn the_report_comes_to_the_admin_only_without_a_secret_and_writes_nothing(
     for private in ["192.0.2", "Salon", "Pont Hue", "Maison d'essai", "Une marque"] {
         assert!(!told.contains(private), "{private} in {told}");
     }
-    assert_eq!(report["left"], json!({"history": true, "addons": ["Mosquitto broker"]}));
+    assert_eq!(report["left"], json!({"history": true, "addons": ["Mosquitto broker"], "files": []}));
 
     // The report again, for its admin only; then forgotten.
     let id = report["id"].as_str().unwrap();

@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils"
 import { Brand } from "@/components/brand"
 import { BrandTile } from "@/components/brand-tile"
 import { ImportSources } from "@/components/import-source"
+import { sourceInfo, type SourceInfo } from "@/lib/import-sources"
 import {
   canRequest,
   IntegrationRequest,
@@ -121,12 +122,14 @@ function Note({ children }: { children: ReactNode }) {
 // ---- Backup -------------------------------------------------------------------------------
 
 function BackupStep({
+  source,
   file,
   setFile,
   secret,
   setSecret,
   error,
 }: {
+  source: SourceInfo
   file: File | null
   setFile: (f: File | null) => void
   secret: string
@@ -173,16 +176,14 @@ function BackupStep({
               {file?.name ?? t("Choisir la sauvegarde")}
             </span>
             <span className="block text-xs text-muted-foreground">
-              {file
-                ? size(file.size)
-                : t("ou déposez ici le fichier .tar téléchargé")}
+              {file ? size(file.size) : source.drop}
             </span>
           </span>
         </button>
         <input
           ref={input}
           type="file"
-          accept=".tar,application/x-tar"
+          accept={source.accept}
           className="hidden"
           aria-label={t("Choisir la sauvegarde")}
           onChange={(e) => {
@@ -190,24 +191,26 @@ function BackupStep({
             e.target.value = ""
           }}
         />
-        <div className="grid gap-1.5">
-          <Label htmlFor="backup-key">{t("Clé de chiffrement")}</Label>
-          <Input
-            id="backup-key"
-            value={secret}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-            className="font-mono"
-            aria-invalid={aboutKey}
-            onChange={(e) => setSecret(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Les sauvegardes récentes sont chiffrées. La clé est dans le kit de secours que Home Assistant vous a fait enregistrer, ou dans Paramètres › Système › Sauvegardes › Paramètres. Laissez vide si la vôtre ne l'est pas."
-            )}
-          </p>
-        </div>
+        {source.key && (
+          <div className="grid gap-1.5">
+            <Label htmlFor="backup-key">{t("Clé de chiffrement")}</Label>
+            <Input
+              id="backup-key"
+              value={secret}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+              className="font-mono"
+              aria-invalid={aboutKey}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Les sauvegardes récentes sont chiffrées. La clé est dans le kit de secours que Home Assistant vous a fait enregistrer, ou dans Paramètres › Système › Sauvegardes › Paramètres. Laissez vide si la vôtre ne l'est pas."
+              )}
+            </p>
+          </div>
+        )}
         {error != null && (
           <Alert variant="destructive">
             <TriangleAlert />
@@ -224,14 +227,15 @@ function BackupStep({
       <div className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-4 text-sm">
         <h2 className="font-medium">{t("Obtenir la sauvegarde")}</h2>
         <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
-          <li>
-            {t("Dans Home Assistant : Paramètres › Système › Sauvegardes.")}
-          </li>
-          <li>
-            {t("« Sauvegarder maintenant », puis « Sauvegarde complète ».")}
-          </li>
-          <li>{t("Ouvrez la sauvegarde et choisissez « Télécharger ».")}</li>
+          {source.steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
         </ol>
+        {source.command && (
+          <code className="rounded-xl bg-background/60 p-3 text-xs break-words select-all">
+            {source.command}
+          </code>
+        )}
       </div>
     </div>
   )
@@ -269,7 +273,7 @@ function Reading({ file, sent }: { file: File; sent: number }) {
       </div>
       <Note>
         {t(
-          "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu."
+          "L'historique des mesures, souvent la plus grosse partie, passe sans être lu."
         )}
       </Note>
     </div>
@@ -345,9 +349,9 @@ const RADIOS = [
   },
   {
     id: "zha",
-    name: "ZHA",
+    name: "Zigbee",
     text: t(
-      "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin."
+      "Ce réseau ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin."
     ),
     badge: t("À réappairer"),
   },
@@ -498,6 +502,17 @@ function ReportStep({ report }: { report: ImportReport }) {
           />
         )}
       </div>
+
+      {report.left.files.length > 0 && (
+        <Note>
+          {t(
+            "Une partie de cette maison est décrite dans des fichiers texte. Ce qu'ils contiennent n'est pas repris :"
+          )}{" "}
+          <span className="break-words text-foreground">
+            {report.left.files.join(", ")}
+          </span>
+        </Note>
+      )}
 
       {list.length > 0 && (
         <section className="flex flex-col gap-1">
@@ -1082,8 +1097,8 @@ function taskText(k: ImportTask): TaskText {
         icon: <Radio className="size-4" />,
         title: tn(
           k.devices,
-          "Réappairer {n} appareil ZHA",
-          "Réappairer {n} appareils ZHA"
+          "Réappairer {n} appareil Zigbee",
+          "Réappairer {n} appareils Zigbee"
         ),
         detail: t("Avec le Zigbee de Breezone"),
         action: { label: t("Ouvrir"), to: MODULES },
@@ -1400,6 +1415,8 @@ export function ImportPage() {
   const following = params.get("last") !== null
   const admin = currentUser()?.role === "admin"
   const [step, setStep] = useState(welcome ? 1 : 0)
+  // From the welcome page, already chosen there.
+  const [source, setSource] = useState(() => sourceInfo(params.get("source")))
   const [file, setFile] = useState<File | null>(null)
   const [secret, setSecret] = useState("")
   const [sent, setSent] = useState(0)
@@ -1426,7 +1443,13 @@ export function ImportPage() {
     mutationFn: async (f: File) => {
       sending.current = new AbortController()
       setSent(0)
-      return analyzeBackup(f, secret.trim(), setSent, sending.current.signal)
+      return analyzeBackup(
+        source.id,
+        f,
+        source.key ? secret.trim() : "",
+        setSent,
+        sending.current.signal
+      )
     },
     onSuccess: (r) => {
       setReport(r)
@@ -1549,7 +1572,18 @@ export function ImportPage() {
           </Button>
         }
       >
-        <ImportSources onChoose={() => setStep(1)} />
+        <ImportSources
+          onChoose={(id) => {
+            if (id !== source.id) {
+              // The file of one box says nothing to another.
+              setSource(sourceInfo(id))
+              setFile(null)
+              setSecret("")
+              analyze.reset()
+            }
+            setStep(1)
+          }}
+        />
       </Shell>
     )
   }
@@ -1574,7 +1608,7 @@ export function ImportPage() {
     return (
       <Shell
         step={1}
-        title={t("Envoyez la sauvegarde de Home Assistant")}
+        title={t("Envoyez votre sauvegarde {box}", { box: source.name })}
         onBack={welcome ? undefined : () => setStep(0)}
         back={welcome ? back : undefined}
         actions={
@@ -1584,6 +1618,7 @@ export function ImportPage() {
         }
       >
         <BackupStep
+          source={source}
           file={file}
           setFile={(f) => {
             setFile(f)
@@ -1605,8 +1640,9 @@ export function ImportPage() {
         title={t("Voici ce que Breezone peut reprendre")}
         text={[
           name &&
-            t("Maison « {name} » de Home Assistant {version}.", {
+            t("Maison « {name} » de {box} {version}.", {
               name,
+              box: sourceInfo(report.source).name,
               version: version ?? "",
             }).replace(" .", "."),
           t("Rien n'est encore importé."),

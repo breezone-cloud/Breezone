@@ -7,6 +7,7 @@ import {
 } from "@/lib/integration-request"
 
 const missing = (n: number): ImportMissing => ({
+  source: "homeassistant",
   box_version: "2026.12.3",
   breezone: "0.20.0",
   system: "linux aarch64",
@@ -55,6 +56,10 @@ describe("the request of integrations", () => {
   it("tells the versions and what the home has", () => {
     const text = requestText(missing(1))
     expect(text).toContain("0.20.0 · linux aarch64")
+    expect(text).toContain("Home Assistant : 2026.12.3")
+    expect(requestText({ ...missing(1), source: "jeedom" })).toContain(
+      "Jeedom : 2026.12.3"
+    )
     expect(text).toContain("- tuya_local : tuya 1.4.0, 12")
     expect(text).toContain("- zha : ")
     expect(text).toContain("met 1.0.1")

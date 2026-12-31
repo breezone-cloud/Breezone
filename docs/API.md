@@ -1555,15 +1555,23 @@ Le rapport de synchronisation contient `notes` : pourquoi une installation n'a p
 
 ## Importer depuis une autre box 👑
 
-La sauvegarde d'une autre box est envoyée telle quelle et lue au passage : rien n'est écrit sur
-le disque ni dans Breezone. Ce qui est lu reste en mémoire 30 min au plus, pour l'administrateur
+La sauvegarde d'une autre box est envoyée telle quelle et lue au passage : rien n'est écrit dans
+Breezone, ni sur le disque, sauf une base SQLite (Gladys, Domoticz), mise de côté dans un dossier à part
+du dossier de données le temps de la lecture, puis effacée (au prochain démarrage si celui-ci est coupé). Ce qui est lu reste en mémoire 30 min au plus, pour l'administrateur
 qui l'a envoyée (une nouvelle lecture remplace la précédente) ; les secrets des intégrations n'en
-sortent jamais. Source lue : `homeassistant` (sauvegarde `.tar`, chiffrée ou non : SecureTar v2 et
-v3 ; le chiffrement le plus ancien, sans en-tête, est refusé).
+sortent jamais. Sources lues :
+
+- `homeassistant` : sauvegarde `.tar`, chiffrée ou non (SecureTar v2 et v3 ; le chiffrement le plus
+  ancien, sans en-tête, est refusé) ;
+- `gladys` : la base `gladys-production.db`, seule ou dans une archive `.tar` ou `.tar.gz` avec son
+  journal `-wal` (8 Go au plus) ;
+- `jeedom` : sauvegarde `.tar.gz` ;
+- `domoticz` : la base `domoticz.db`, compressée ou non (8 Go au plus) ;
+- `openhab` : sauvegarde `.zip` d'`openhab-cli backup` ; ce qui est réglé dans son interface, pas les fichiers texte.
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| POST 👑 | `/api/import/analyze?source=homeassistant` | Corps : la sauvegarde, brute (64 Go au plus) ; sa clé dans l'en-tête `Breezone-Backup-Key`, jamais dans l'adresse → le rapport. `400` avec `reason: key_needed` (chiffrée, sans clé) ou `wrong_key` ; `400` si ce n'est pas une sauvegarde complète ou si elle est abîmée ; `413` si un fichier lu dépasse sa limite |
+| POST 👑 | `/api/import/analyze?source=homeassistant\|gladys\|jeedom\|domoticz\|openhab` | Corps : la sauvegarde, brute (64 Go au plus) ; sa clé (Home Assistant) dans l'en-tête `Breezone-Backup-Key`, jamais dans l'adresse → le rapport. `400` avec `reason: key_needed` (chiffrée, sans clé) ou `wrong_key` ; `400` si ce n'est pas une sauvegarde complète ou si elle est abîmée ; `413` si un fichier lu dépasse sa limite |
 | GET 👑 | `/api/import/{id}` | Le rapport de nouveau ; `404` une fois expiré ou oublié |
 | DELETE 👑 | `/api/import/{id}` | Oublie la lecture et ses secrets → `204` |
 | POST 👑 | `/api/import/{id}/run` | `{rooms:[{id, name}], integrations:[id], scenes:[id], automations:[id]}` : lance l'import de ce qui est choisi → `202`. Une pièce du même nom est reprise, une intégration déjà là n'est pas ajoutée une seconde fois. `400` (identifiant inconnu, nom vide), `404` (lecture expirée), `409` (un import est déjà en cours) |
@@ -1577,7 +1585,7 @@ module, module_name, radio, status}]`, `radios:{zigbee2mqtt, zha, zwave_js, matt
 zigbee2mqtt_config}`, `scenes:[{id, name, entities, actions, reason}]` (`actions` : ce que Breezone sait régler
 sur les `entities` de la scène, `0` : elle n'est pas reprise), `automations:[{id, name, enabled, reason}]`
 (`reason`, en trois langues : pourquoi elle ne se traduit pas, `null` : elle se traduit),
-`left:{history, addons}, missing, containers}`. `status` ∈ `ready` (module installé, accès repris) `| install` (accès
+`left:{history, addons, files}, missing, containers}` (`files` : les fichiers texte où la maison est décrite, non repris). `status` ∈ `ready` (module installé, accès repris) `| install` (accès
 repris, module à installer) `| reconnect` (l'accès ne se reprend pas : `need` dit quoi faire, `account`
 un compte à reconnecter, `pair` un appareil à associer de nouveau, `address` une adresse à chercher ou
 à saisir) `| radio | unsupported`. Les intégrations

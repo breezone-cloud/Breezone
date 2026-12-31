@@ -338,7 +338,9 @@ export function WelcomePage() {
           <div className={last ? undefined : "min-h-48"}>
             {step === 1 && (
               <ImportSources
-                onChoose={() => navigate("/import?from=welcome")}
+                onChoose={(source) =>
+                  navigate(`/import?from=welcome&source=${source}`)
+                }
               />
             )}
             {step === 2 && <HomeTab saveRef={savePlace} />}

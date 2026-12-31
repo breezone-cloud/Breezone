@@ -2,6 +2,7 @@
 // user reads, changes and sends. Nothing leaves by itself.
 import type { ImportMissing } from "@/lib/import-home"
 import { t, tn } from "@/lib/i18n"
+import { sourceInfo } from "@/lib/import-sources"
 
 /** Where the requests go. Empty: nothing is offered. */
 export const REQUESTS_TO: string = "contact@breezone.cloud"
@@ -30,7 +31,7 @@ function technical(m: ImportMissing, detail: Detail) {
     total > 0 ? `${understood}/${total}` : "0"
   return [
     `Breezone : ${[m.breezone, m.system].filter(Boolean).join(" · ")}`,
-    `Home Assistant : ${m.box_version ?? "?"}`,
+    `${sourceInfo(m.source).name} : ${m.box_version ?? "?"}`,
     [
       `${t("Pièces")} : ${rooms}`,
       `${t("Appareils")} : ${devices}`,

@@ -61,11 +61,11 @@ pub const MAX_CONDITIONS: usize = 8;
 /// Steps of each branch (then, else).
 pub const MAX_ACTIONS: usize = 12;
 /// Longest time a measure or a state may have to hold (minutes).
-const MAX_FOR_MINUTES: i64 = 24 * 60;
+pub const MAX_FOR_MINUTES: i64 = 24 * 60;
 /// Longest wait (seconds).
-const MAX_WAIT: i64 = 24 * 3600;
+pub const MAX_WAIT: i64 = 24 * 3600;
 /// Largest shift from a sun event (minutes).
-const MAX_SUN_OFFSET: i64 = 180;
+pub const MAX_SUN_OFFSET: i64 = 180;
 /// A fixed time missed while the server was stopped still runs within this time (seconds).
 const CATCH_UP: i64 = 15 * 60;
 /// A rule starts at most once in this time (seconds).

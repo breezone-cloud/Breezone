@@ -10,14 +10,14 @@ use serde_json::{json, Map, Value};
 use super::mapping::{self, Fate};
 use super::model::{Automation, Device, Home, Scene};
 use super::rules::{self, label, Do, If, Is, Note, Rule, Sign, Thing, Way, When};
-use crate::automations::{Condition, RunMode, Step, SunEvent, Trigger};
+use crate::automations::{Condition, RunMode, Step, SunEvent, Trigger, MAX_ACTIONS, MAX_CONDITIONS, MAX_FOR_MINUTES, MAX_SUN_OFFSET, MAX_TRIGGERS, MAX_WAIT};
 use crate::i18n::Text;
 
 /// Longest message Breezone sends.
 const MAX_MESSAGE: usize = 200;
 const DAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-type Understood<T> = Result<T, Text>;
+pub(super) type Understood<T> = Result<T, Text>;
 
 /// An entity, as the registry of the box tells it.
 #[derive(Debug, Clone, Default)]
@@ -45,7 +45,7 @@ pub struct Raw {
     pub entities: Vec<Known>,
 }
 
-struct Reader<'a> {
+pub(super) struct Reader<'a> {
     entities: HashMap<&'a str, &'a Known>,
     by_uuid: HashMap<&'a str, &'a Known>,
     all: &'a [Known],
@@ -144,7 +144,7 @@ fn seconds(v: &Value) -> Option<i64> {
 }
 
 /// How long something must last, in whole minutes.
-fn lasting(v: Option<&Value>) -> Understood<i64> {
+pub(super) fn lasting(v: Option<&Value>) -> Understood<i64> {
     match v {
         None | Some(Value::Null) => Ok(0),
         Some(v) => seconds(v)
@@ -169,19 +169,19 @@ fn days(v: Option<&Value>) -> Understood<Vec<u32>> {
     texts(v).iter().map(|d| DAYS.iter().position(|x| x == d).map(|n| n as u32 + 1).ok_or_else(|| unknown_setting("weekday"))).collect()
 }
 
-fn unknown_setting(name: &str) -> Text {
+pub(super) fn unknown_setting(name: &str) -> Text {
     crate::text!("réglage « {0} » non géré", "setting “{0}” not supported", "ajuste «{0}» no compatible", name)
 }
 
-fn unknown_trigger(kind: &str) -> Text {
+pub(super) fn unknown_trigger(kind: &str) -> Text {
     crate::text!("déclencheur « {0} » non géré", "trigger “{0}” not supported", "disparador «{0}» no compatible", kind)
 }
 
-fn unknown_condition(kind: &str) -> Text {
+pub(super) fn unknown_condition(kind: &str) -> Text {
     crate::text!("condition « {0} » non gérée", "condition “{0}” not supported", "condición «{0}» no compatible", kind)
 }
 
-fn unknown_action(kind: &str) -> Text {
+pub(super) fn unknown_action(kind: &str) -> Text {
     crate::text!("action « {0} » non gérée", "action “{0}” not supported", "acción «{0}» no compatible", kind)
 }
 
@@ -224,7 +224,7 @@ fn domain(entity: &str) -> &str {
     entity.split_once('.').map_or(entity, |(d, _)| d)
 }
 
-fn percent(v: f64) -> i64 {
+pub(super) fn percent(v: f64) -> i64 {
     v.round().clamp(0.0, 100.0) as i64
 }
 
@@ -355,12 +355,12 @@ fn gauges(k: &Known) -> Option<(Vec<(&'static str, &'static str)>, f64)> {
 }
 
 /// The name of an entity no registry holds.
-fn stray(entity: &str) -> Text {
+pub(super) fn stray(entity: &str) -> Text {
     crate::text!("« {0} » n'est pas rattaché à un appareil", "“{0}” does not belong to a device", "«{0}» no pertenece a un dispositivo", entity)
 }
 
 impl<'a> Reader<'a> {
-    fn new(home: &'a Home, raw: &'a Raw) -> Self {
+    pub(super) fn new(home: &'a Home, raw: &'a Raw) -> Self {
         let mut r = Reader {
             entities: raw.entities.iter().map(|e| (e.entity.as_str(), e)).collect(),
             by_uuid: raw.entities.iter().filter(|e| !e.uuid.is_empty()).map(|e| (e.uuid.as_str(), e)).collect(),
@@ -383,7 +383,7 @@ impl<'a> Reader<'a> {
         r
     }
 
-    fn known(&self, id: &str) -> Understood<&'a Known> {
+    pub(super) fn known(&self, id: &str) -> Understood<&'a Known> {
         self.entities.get(id).or_else(|| self.by_uuid.get(id)).copied().ok_or_else(|| stray(id))
     }
 
@@ -391,7 +391,11 @@ impl<'a> Reader<'a> {
     fn thing(&self, k: &Known) -> Understood<Thing> {
         let device = k.device.as_deref().and_then(|d| self.devices.get(d)).ok_or_else(|| stray(&k.entity))?;
         let kind = device.integration.as_deref().and_then(|i| self.kinds.get(i)).copied().unwrap_or("");
-        if !mapping::is_zigbee2mqtt(&device.identifiers) && matches!(mapping::fate(kind), None | Some(Fate::Ignored)) {
+        let zigbee2mqtt = mapping::is_zigbee2mqtt(&device.identifiers);
+        if !zigbee2mqtt && kind == mapping::OWN {
+            return Err(crate::text!("« {0} » n'existe que dans l'autre box", "“{0}” only exists in the other box", "«{0}» solo existe en el otro sistema", device.name));
+        }
+        if !zigbee2mqtt && matches!(mapping::fate(kind), None | Some(Fate::Ignored)) {
             return Err(crate::text!(
                 "« {0} » vient de « {1} », que Breezone ne gère pas encore",
                 "“{0}” comes from “{1}”, which Breezone does not support yet",
@@ -495,17 +499,23 @@ impl<'a> Reader<'a> {
         Ok(When::Holds { thing, signs, for_minutes })
     }
 
-    fn state(&self, k: &Known, state: &str) -> Understood<(Thing, Vec<Sign>)> {
+    pub(super) fn state(&self, k: &Known, state: &str) -> Understood<(Thing, Vec<Sign>)> {
         let thing = self.thing(k)?;
         let signs = signs(k, state).ok_or_else(|| unknown_state(&thing.name, state))?;
         Ok((thing, signs))
     }
 
-    fn level(&self, k: &Known, (up, value): (bool, f64)) -> Understood<(Thing, Vec<Sign>)> {
+    pub(super) fn level(&self, k: &Known, (up, value): (bool, f64)) -> Understood<(Thing, Vec<Sign>)> {
         let thing = self.thing(k)?;
         let (list, factor) = gauges(k).ok_or_else(|| crate::text!("mesure de « {0} » non gérée", "measure of “{0}” not supported", "medida de «{0}» no compatible", thing.name))?;
         let signs = list.into_iter().map(|(t, f)| if up { above(t, f, value * factor) } else { below(t, f, value * factor) }).collect();
         Ok((thing, signs))
+    }
+
+    /// How far open a shutter is.
+    pub(super) fn opening(&self, k: &Known, (up, value): (bool, f64)) -> Understood<(Thing, Vec<Sign>)> {
+        let to = if up { above } else { below };
+        Ok((self.thing(k)?, vec![to("cover.position", "position", value)]))
     }
 
     /// The entity a trigger, a condition or an action on a device speaks of, and its type.
@@ -730,7 +740,7 @@ impl<'a> Reader<'a> {
         Ok(Do::Scene { id: id.clone(), name: name.clone() })
     }
 
-    fn drive(&self, k: &Known, service: &str, data: &Value) -> Understood<Do> {
+    pub(super) fn drive(&self, k: &Known, service: &str, data: &Value) -> Understood<Do> {
         let thing = self.thing(k)?;
         // « homeassistant.turn_on » does it to anything.
         let own = domain(&k.entity);
@@ -760,15 +770,8 @@ impl<'a> Reader<'a> {
         }
         let kept = |v| list(v).into_iter().filter(|x| !skipped(x)).collect::<Vec<_>>();
         let when = kept(triggers).into_iter().map(|t| self.trigger(t)).collect::<Understood<Vec<_>>>()?.concat();
-        if when.is_empty() {
-            return Err(crate::text!("n'a pas de déclencheur", "has no trigger", "no tiene disparador"));
-        }
-        let (joined, conditions) = rules::shape(If::All(self.conditions(conditions)?))
-            .ok_or_else(|| crate::text!("des conditions trop imbriquées", "conditions nested too deep", "condiciones demasiado anidadas"))?;
+        let conditions = If::All(self.conditions(conditions)?);
         let steps = kept(actions).into_iter().map(|s| self.action(s)).collect::<Understood<Vec<_>>>()?.concat();
-        if steps.is_empty() {
-            return Err(crate::text!("ne fait rien", "does nothing", "no hace nada"));
-        }
         // Several runs at once only differ from one when a run lasts.
         let lasts = steps.iter().any(|s| matches!(s, Do::Fixed(Step::Wait { .. })));
         let mode = match a.get("mode").and_then(text).as_deref() {
@@ -777,7 +780,7 @@ impl<'a> Reader<'a> {
             Some(_) if !lasts => RunMode::Single,
             Some(m) => return Err(unknown_setting(&format!("mode: {m}"))),
         };
-        Ok(Rule { when, joined, conditions, steps, mode })
+        assemble(when, conditions, steps, vec![], mode)
     }
 
     fn scene(&self, n: usize, s: &Value) -> Option<Scene> {
@@ -855,6 +858,55 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// A rule, once its parts are understood.
+pub(super) fn assemble(when: Vec<When>, conditions: If, steps: Vec<Do>, otherwise: Vec<Do>, mode: RunMode) -> Understood<Rule> {
+    if when.is_empty() {
+        return Err(crate::text!("n'a pas de déclencheur", "has no trigger", "no tiene disparador"));
+    }
+    let (joined, conditions) =
+        rules::shape(conditions).ok_or_else(|| crate::text!("des conditions trop imbriquées", "conditions nested too deep", "condiciones demasiado anidadas"))?;
+    if steps.is_empty() {
+        return Err(crate::text!("ne fait rien", "does nothing", "no hace nada"));
+    }
+    let rule = Rule { when, joined, conditions, steps, otherwise, mode };
+    within(&rule)?;
+    Ok(rule)
+}
+
+/// Whether an automation of Breezone can hold this: told in the report, not once it is imported.
+fn within(r: &Rule) -> Understood<()> {
+    if r.when.len() > MAX_TRIGGERS {
+        return Err(crate::text!("plus de {0} déclencheurs", "more than {0} triggers", "más de {0} disparadores", MAX_TRIGGERS));
+    }
+    r.when.iter().try_for_each(starts_within)?;
+    let leaves: usize = r.conditions.iter().map(|c| if let If::All(l) | If::Any(l) = c { l.len() } else { 1 }).sum();
+    if leaves > MAX_CONDITIONS {
+        return Err(crate::text!("plus de {0} conditions", "more than {0} conditions", "más de {0} condiciones", MAX_CONDITIONS));
+    }
+    if r.steps.len().max(r.otherwise.len()) > MAX_ACTIONS {
+        return Err(crate::text!("plus de {0} actions", "more than {0} actions", "más de {0} acciones", MAX_ACTIONS));
+    }
+    if r.steps.iter().chain(&r.otherwise).any(|s| matches!(s, Do::Fixed(Step::Wait { seconds }) if *seconds > MAX_WAIT)) {
+        return Err(crate::text!("attend plus de 24 heures", "waits for more than 24 hours", "espera más de 24 horas"));
+    }
+    Ok(())
+}
+
+/// The same for what starts it.
+pub(super) fn starts_within(w: &When) -> Understood<()> {
+    match w {
+        When::Fixed(Trigger::Sun { offset_minutes, .. }) if offset_minutes.unsigned_abs() > MAX_SUN_OFFSET.unsigned_abs() => Err(crate::text!(
+            "à plus de 3 heures du lever ou du coucher du soleil",
+            "more than 3 hours away from sunrise or sunset",
+            "a más de 3 horas de la salida o la puesta del sol"
+        )),
+        When::Holds { for_minutes, .. } if *for_minutes > MAX_FOR_MINUTES => {
+            Err(crate::text!("attend un état qui dure plus de 24 heures", "waits for a state that lasts more than 24 hours", "espera un estado que dure más de 24 horas"))
+        }
+        _ => Ok(()),
+    }
+}
+
 fn pick(v: &Value, keys: &[&str]) -> Value {
     Value::Object(keys.iter().filter_map(|k| v.get(*k).map(|x| (k.to_string(), x.clone()))).collect())
 }
@@ -908,7 +960,7 @@ fn sun(after: Option<&str>, before: Option<&str>) -> Understood<If> {
     })
 }
 
-fn tell(data: &Value) -> Understood<Step> {
+pub(super) fn tell(data: &Value) -> Understood<Step> {
     // The options of a phone (its sound, its buttons) are left out; the words are what counts.
     let of = |k: &str| data.get(k).and_then(text).filter(|t| !t.is_empty());
     let message = of("message").ok_or_else(|| unknown_setting("message"))?;

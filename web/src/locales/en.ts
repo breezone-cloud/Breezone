@@ -3494,6 +3494,36 @@ const en: Record<string, string> = {
   "Aucun appareil trouvé sur ce réseau.": "No device found on this network.",
   "Ajouter un autre appareil": "Add another device",
   "À partir d'une sauvegarde complète (.tar)": "From a full backup (.tar)",
+  "À partir de sa base de données": "From its database",
+  "À partir d'une sauvegarde (.tar.gz)": "From a backup (.tar.gz)",
+  "À partir de sa base de données (.db)": "From its database (.db)",
+  "ou déposez ici le fichier .tar.gz ou .db":
+    "or drop the .tar.gz or .db file here",
+  "ou déposez ici le fichier .tar.gz téléchargé":
+    "or drop the downloaded .tar.gz file here",
+  "ou déposez ici le fichier .db téléchargé":
+    "or drop the downloaded .db file here",
+  "Sur la machine de Gladys, ouvrez un terminal et tapez la commande ci-dessous.":
+    "On the machine that runs Gladys, open a terminal and type the command below.",
+  "Récupérez le fichier gladys.tar.gz, créé dans votre dossier personnel.":
+    "Get the file gladys.tar.gz, made in your home folder.",
+  "Dans Jeedom : Réglages › Système › Sauvegardes.":
+    "In Jeedom: Settings › System › Backups.",
+  "« Lancer une sauvegarde », puis attendez la fin.":
+    "“Start a backup”, then wait for it to end.",
+  "Choisissez-la dans les sauvegardes disponibles, puis « Télécharger la sauvegarde ».":
+    "Choose it among the available backups, then “Download backup”.",
+  "À partir d'une sauvegarde (.zip)": "From a backup (.zip)",
+  "ou déposez ici le fichier .zip": "or drop the .zip file here",
+  "Sur la machine d'openHAB, ouvrez un terminal et tapez la commande ci-dessous.":
+    "On the machine of openHAB, open a terminal and type the command below.",
+  "Récupérez le fichier openhab.zip, créé dans votre dossier personnel.":
+    "Get the openhab.zip file, made in your home folder.",
+  "Une partie de cette maison est décrite dans des fichiers texte. Ce qu'ils contiennent n'est pas repris :":
+    "Part of this home is described in text files. What they hold is not taken over:",
+  "Dans Domoticz : Configuration › Paramètres › Sauvegarde/restauration.":
+    "In Domoticz: Setup › Settings › Backup/Restore.",
+  "« Sauvegarder la base de données ».": "“Backup Database”.",
   "Ses appareils sont gardés, sans pièce.":
     "Its devices are kept, without a room.",
   "Tous les appareils ont une pièce.": "Every device has a room.",
@@ -4481,8 +4511,8 @@ const en: Record<string, string> = {
   "Envoyée, lecture en cours…": "Sent, being read…",
   "{sent} sur {total}": "{sent} of {total}",
   "Envoi de la sauvegarde": "Sending the backup",
-  "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu.":
-    "The history of Home Assistant, often the largest part, goes by unread.",
+  "L'historique des mesures, souvent la plus grosse partie, passe sans être lu.":
+    "The history of measures, often the largest part, goes by unread.",
   Repris: "Taken over",
   "Module à installer": "Module to install",
   "À ajouter": "To add",
@@ -4505,8 +4535,8 @@ const en: Record<string, string> = {
   "Breezone s'ajoute comme box supplémentaire sur chaque appareil, sans rien retirer à l'ancienne. Il faut un code d'appairage par appareil.":
     "Breezone is added to each device as one more hub, taking nothing from the former one. It takes one pairing code per device.",
   "En parallèle": "Side by side",
-  "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
-    "ZHA cannot be taken over: these devices are to be paired again with the Zigbee of Breezone. The list will be waiting at the end.",
+  "Ce réseau ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
+    "This network cannot be taken over: these devices are to be paired again with the Zigbee of Breezone. The list will be waiting at the end.",
   "À réappairer": "To pair again",
   "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables.":
     "The “thread” service was not found: without it, the Matter devices on Thread may stay out of reach.",
@@ -4598,11 +4628,10 @@ const en: Record<string, string> = {
   "Lecture de la sauvegarde…": "Reading the backup…",
   "Gardez cette page ouverte le temps de l'envoi.":
     "Keep this page open while the file is sent.",
-  "Envoyez la sauvegarde de Home Assistant": "Send the Home Assistant backup",
+  "Envoyez votre sauvegarde {box}": "Send the {box} backup",
   Analyser: "Analyse",
   "Voici ce que Breezone peut reprendre": "Here is what Breezone can take over",
-  "Maison « {name} » de Home Assistant {version}.":
-    "Home “{name}” of Home Assistant {version}.",
+  "Maison « {name} » de {box} {version}.": "Home “{name}” of {box} {version}.",
   "Rien n'est encore importé.": "Nothing is imported yet.",
   "Choisir quoi importer": "Choose what to import",
   "Que voulez-vous importer ?": "What do you want to import?",
@@ -4703,8 +4732,8 @@ const en: Record<string, string> = {
   "{n} créées": "{n} created",
   "{n} fusionnée": "{n} merged",
   "{n} fusionnées": "{n} merged",
-  "Réappairer {n} appareil ZHA": "Pair {n} ZHA device again",
-  "Réappairer {n} appareils ZHA": "Pair {n} ZHA devices again",
+  "Réappairer {n} appareil Zigbee": "Pair {n} Zigbee device again",
+  "Réappairer {n} appareils Zigbee": "Pair {n} Zigbee devices again",
   "Ajouter {n} appareil Matter": "Add {n} Matter device",
   "Ajouter {n} appareils Matter": "Add {n} Matter devices",
   "Refaire {n} automatisation": "Make {n} automation again",

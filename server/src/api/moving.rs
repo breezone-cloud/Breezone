@@ -368,7 +368,7 @@ pub(super) async fn run(State(state): State<AppState>, AdminUser(admin): AdminUs
         let begun = Moved {
             source: Some(session.source),
             home: session.home.name.clone(),
-            missing: report::missing(&session.home),
+            missing: report::missing(session.source, &session.home),
             started_at: chrono::Utc::now().timestamp(),
             integrations: Progress { total: input.integrations.len(), done: 0 },
             ..Default::default()
@@ -910,7 +910,7 @@ async fn make_rules(state: &AppState) -> ApiResult<()> {
                     joined: rule.joined,
                     conditions: rule.conditions,
                     actions: rule.actions,
-                    otherwise: vec![],
+                    otherwise: rule.otherwise,
                     mode: rule.mode,
                     over: vec![],
                 };

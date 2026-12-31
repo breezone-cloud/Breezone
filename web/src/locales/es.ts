@@ -3534,6 +3534,38 @@ const es: Record<string, string> = {
   "Ajouter un autre appareil": "Añadir otro dispositivo",
   "À partir d'une sauvegarde complète (.tar)":
     "Desde una copia de seguridad completa (.tar)",
+  "À partir de sa base de données": "A partir de su base de datos",
+  "À partir d'une sauvegarde (.tar.gz)":
+    "A partir de una copia de seguridad (.tar.gz)",
+  "À partir de sa base de données (.db)": "A partir de su base de datos (.db)",
+  "ou déposez ici le fichier .tar.gz ou .db":
+    "o suelte aquí el archivo .tar.gz o .db",
+  "ou déposez ici le fichier .tar.gz téléchargé":
+    "o suelte aquí el archivo .tar.gz descargado",
+  "ou déposez ici le fichier .db téléchargé":
+    "o suelte aquí el archivo .db descargado",
+  "Sur la machine de Gladys, ouvrez un terminal et tapez la commande ci-dessous.":
+    "En la máquina de Gladys, abra un terminal y escriba el comando siguiente.",
+  "Récupérez le fichier gladys.tar.gz, créé dans votre dossier personnel.":
+    "Recupere el archivo gladys.tar.gz, creado en su carpeta personal.",
+  "Dans Jeedom : Réglages › Système › Sauvegardes.":
+    "En Jeedom: Ajustes › Sistema › Copias de seguridad.",
+  "« Lancer une sauvegarde », puis attendez la fin.":
+    "«Comience una copia de seguridad» y espere a que termine.",
+  "Choisissez-la dans les sauvegardes disponibles, puis « Télécharger la sauvegarde ».":
+    "Elíjala entre las copias de seguridad disponibles y descárguela.",
+  "À partir d'une sauvegarde (.zip)":
+    "A partir de una copia de seguridad (.zip)",
+  "ou déposez ici le fichier .zip": "o suelte aquí el archivo .zip",
+  "Sur la machine d'openHAB, ouvrez un terminal et tapez la commande ci-dessous.":
+    "En la máquina de openHAB, abra un terminal y escriba el comando siguiente.",
+  "Récupérez le fichier openhab.zip, créé dans votre dossier personnel.":
+    "Recupere el archivo openhab.zip, creado en su carpeta personal.",
+  "Une partie de cette maison est décrite dans des fichiers texte. Ce qu'ils contiennent n'est pas repris :":
+    "Una parte de esta casa está descrita en archivos de texto. Lo que contienen no se importa:",
+  "Dans Domoticz : Configuration › Paramètres › Sauvegarde/restauration.":
+    "En Domoticz: Configuración › Ajustes › Copia de seguridad/Restaurar.",
+  "« Sauvegarder la base de données ».": "«Backup de la Base de Datos».",
   "Ses appareils sont gardés, sans pièce.":
     "Sus dispositivos se conservan, sin habitación.",
   "Tous les appareils ont une pièce.":
@@ -4529,8 +4561,8 @@ const es: Record<string, string> = {
   "Envoyée, lecture en cours…": "Enviada, leyendo…",
   "{sent} sur {total}": "{sent} de {total}",
   "Envoi de la sauvegarde": "Envío de la copia de seguridad",
-  "L'historique de Home Assistant, souvent la plus grosse partie, passe sans être lu.":
-    "El historial de Home Assistant, a menudo la parte más grande, pasa sin leerse.",
+  "L'historique des mesures, souvent la plus grosse partie, passe sans être lu.":
+    "El historial de medidas, a menudo la parte más grande, pasa sin leerse.",
   Repris: "Se conserva",
   "Module à installer": "Módulo por instalar",
   "À ajouter": "Por añadir",
@@ -4554,8 +4586,8 @@ const es: Record<string, string> = {
   "Breezone s'ajoute comme box supplémentaire sur chaque appareil, sans rien retirer à l'ancienne. Il faut un code d'appairage par appareil.":
     "Breezone se añade a cada dispositivo como un sistema más, sin quitarle nada al anterior. Hace falta un código de vinculación por dispositivo.",
   "En parallèle": "En paralelo",
-  "ZHA ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
-    "ZHA no se puede conservar: habrá que volver a vincular estos dispositivos con el Zigbee de Breezone. La lista le esperará al final.",
+  "Ce réseau ne peut pas être repris : ces appareils seront à réappairer avec le Zigbee de Breezone. La liste vous attendra à la fin.":
+    "Esta red no se puede conservar: habrá que volver a vincular estos dispositivos con el Zigbee de Breezone. La lista le esperará al final.",
   "À réappairer": "Por vincular de nuevo",
   "Le service « thread » n'a pas été trouvé : sans lui, les appareils Matter en Thread peuvent rester injoignables.":
     "No se encontró el servicio «thread»: sin él, los dispositivos Matter por Thread pueden quedar inaccesibles.",
@@ -4651,13 +4683,11 @@ const es: Record<string, string> = {
   "Lecture de la sauvegarde…": "Leyendo la copia de seguridad…",
   "Gardez cette page ouverte le temps de l'envoi.":
     "Mantenga esta página abierta durante el envío.",
-  "Envoyez la sauvegarde de Home Assistant":
-    "Envíe la copia de seguridad de Home Assistant",
+  "Envoyez votre sauvegarde {box}": "Envíe la copia de seguridad de {box}",
   Analyser: "Analizar",
   "Voici ce que Breezone peut reprendre":
     "Esto es lo que Breezone puede conservar",
-  "Maison « {name} » de Home Assistant {version}.":
-    "Casa «{name}» de Home Assistant {version}.",
+  "Maison « {name} » de {box} {version}.": "Casa «{name}» de {box} {version}.",
   "Rien n'est encore importé.": "Todavía no se ha importado nada.",
   "Choisir quoi importer": "Elegir qué importar",
   "Que voulez-vous importer ?": "¿Qué quiere importar?",
@@ -4758,8 +4788,9 @@ const es: Record<string, string> = {
   "{n} créées": "{n} creadas",
   "{n} fusionnée": "{n} fusionada",
   "{n} fusionnées": "{n} fusionadas",
-  "Réappairer {n} appareil ZHA": "Volver a vincular {n} dispositivo ZHA",
-  "Réappairer {n} appareils ZHA": "Volver a vincular {n} dispositivos ZHA",
+  "Réappairer {n} appareil Zigbee": "Volver a vincular {n} dispositivo Zigbee",
+  "Réappairer {n} appareils Zigbee":
+    "Volver a vincular {n} dispositivos Zigbee",
   "Ajouter {n} appareil Matter": "Añadir {n} dispositivo Matter",
   "Ajouter {n} appareils Matter": "Añadir {n} dispositivos Matter",
   "Refaire {n} automatisation": "Rehacer {n} automatización",

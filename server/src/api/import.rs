@@ -4,10 +4,9 @@
 use super::radio_state::{self, Containers};
 use crate::auth::AdminUser;
 use crate::error::{ApiError, ApiResult};
-use crate::import::homeassistant::ReadError;
 use crate::import::model::Source;
 use crate::import::report::{self, Report};
-use crate::import::{self as imp, ChannelReader};
+use crate::import::{self as imp, sqlite, ChannelReader, ReadError};
 use crate::AppState;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::StatusCode;
@@ -37,14 +36,23 @@ async fn told(state: &AppState, report: Report) -> ApiResult<Json<Told>> {
     Ok(Json(Told { report, containers }))
 }
 
-fn read_error(e: ReadError) -> ApiError {
+fn read_error(e: ReadError, source: Source) -> ApiError {
     match e {
-        ReadError::NotABackup => ApiError::bad_request(crate::text!(
-            "Ce fichier n'est pas une sauvegarde (une archive .tar est attendue)",
-            "This file is not a backup (a .tar archive is expected)",
-            "Este archivo no es una copia de seguridad (se espera un archivo .tar)"
-        )),
-        ReadError::NoHomeAssistant => ApiError::bad_request(crate::text!(
+        ReadError::NotABackup => {
+            let expected = match source {
+                Source::HomeAssistant => ".tar",
+                Source::Jeedom => ".tar.gz",
+                Source::OpenHab => ".zip",
+                Source::Gladys | Source::Domoticz => ".db",
+            };
+            ApiError::bad_request(crate::text!(
+                "Ce fichier n'est pas une sauvegarde de cette box (un fichier {0} est attendu)",
+                "This file is not a backup of this box (a {0} file is expected)",
+                "Este archivo no es una copia de seguridad de este sistema (se espera un archivo {0})",
+                expected
+            ))
+        }
+        ReadError::NoConfiguration => ApiError::bad_request(crate::text!(
             "Cette sauvegarde ne contient pas la configuration de la box : choisissez une sauvegarde complète",
             "This backup does not hold the configuration of the box: choose a full backup",
             "Esta copia no contiene la configuración del sistema: elija una copia completa"
@@ -75,14 +83,13 @@ fn read_error(e: ReadError) -> ApiError {
     }
 }
 
-/// `POST /api/import/analyze?source=homeassistant`: the backup as the body, its key (if any) in
+/// `POST /api/import/analyze?source=homeassistant|gladys|jeedom|domoticz|openhab`: the backup as the body, its key (if any) in
 /// `Breezone-Backup-Key`. Reads it and gives the report.
 pub async fn analyze(State(state): State<AppState>, AdminUser(admin): AdminUser, Query(q): Query<AnalyzeQuery>, request: Request) -> ApiResult<Json<Told>> {
     let key = request.headers().get(KEY_HEADER).map(|v| Zeroizing::new(String::from_utf8_lossy(v.as_bytes()).trim().to_string())).filter(|k| !k.is_empty());
     let (tx, rx) = tokio::sync::mpsc::channel::<std::io::Result<axum::body::Bytes>>(8);
-    let reading = tokio::task::spawn_blocking(move || match q.source {
-        Source::HomeAssistant => crate::import::homeassistant::read(ChannelReader::new(rx), key.as_deref().map(String::as_str)),
-    });
+    let aside = sqlite::aside(&state.cfg.data_dir);
+    let reading = tokio::task::spawn_blocking(move || imp::read(q.source, ChannelReader::new(rx), key.as_deref().map(String::as_str), &aside));
 
     let mut body = request.into_body().into_data_stream();
     let mut sent = 0u64;
@@ -115,7 +122,7 @@ pub async fn analyze(State(state): State<AppState>, AdminUser(admin): AdminUser,
     if too_large {
         return Err(ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, crate::text!("64 Go au plus", "64 GB at most", "64 GB como máximo")));
     }
-    let home = home.map_err(read_error)?;
+    let home = home.map_err(|e| read_error(e, q.source))?;
     let report = report::build(String::new(), q.source, &home);
     let id = imp::keep(admin.id, q.source, home);
     told(&state, Report { id, ..report }).await

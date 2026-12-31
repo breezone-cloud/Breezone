@@ -112,6 +112,9 @@ pub struct Rule {
     pub joined: Match,
     pub conditions: Vec<If>,
     pub steps: Vec<Do>,
+    /// What is done instead when the conditions are not met.
+    #[serde(default)]
+    pub otherwise: Vec<Do>,
     pub mode: RunMode,
 }
 
@@ -128,6 +131,7 @@ impl Rule {
             }
         }
         let mut out = drives(&self.steps);
+        out.extend(drives(&self.otherwise));
         out.extend(self.when.iter().filter_map(|w| if let When::Holds { thing, .. } = w { Some(thing.device.as_str()) } else { None }));
         self.conditions.iter().for_each(|i| of(i, &mut out));
         out
@@ -344,26 +348,33 @@ impl Here<'_> {
         let triggers: Vec<_> = r.when.iter().filter_map(|w| self.when(w).map_err(&mut keep).ok()).collect();
         let conditions: Vec<_> = r.conditions.iter().filter_map(|i| self.condition(i).map_err(&mut keep).ok()).collect();
         let actions: Vec<_> = r.steps.iter().filter_map(|s| self.step(s).map_err(&mut keep).ok()).collect();
+        let otherwise: Vec<_> = r.otherwise.iter().filter_map(|s| self.step(s).map_err(&mut keep).ok()).collect();
         if missing.is_empty() {
-            Ok(crate::automations::Automation { triggers, joined: r.joined, conditions, actions, otherwise: vec![], mode: r.mode, over: vec![] })
+            Ok(crate::automations::Automation { triggers, joined: r.joined, conditions, actions, otherwise, mode: r.mode, over: vec![] })
         } else {
             Err(missing)
         }
     }
 
-    /// The actions of a routine, and what is missing.
+    /// The actions of a routine, and what is missing. It waits in whole minutes only: what comes
+    /// after a wait is done that much later.
     pub fn routine(&self, steps: &[Do]) -> (Vec<RoutineAction>, Vec<Miss>) {
         let mut missing = vec![];
+        let mut waited = 0;
         let actions = steps
             .iter()
             .filter_map(|s| match s {
                 Do::Drive { thing, ways } => match self.drive(thing, ways) {
-                    Ok(command) => Some(RoutineAction::Device(DeviceAction { command, delay_minutes: None })),
+                    Ok(command) => Some(RoutineAction::Device(DeviceAction { command, delay_minutes: (waited > 0).then_some(waited) })),
                     Err(m) => {
                         missing.push(m);
                         None
                     }
                 },
+                Do::Fixed(Step::Wait { seconds }) => {
+                    waited += seconds / 60;
+                    None
+                }
                 Do::Fixed(_) | Do::Scene { .. } => None,
             })
             .collect();

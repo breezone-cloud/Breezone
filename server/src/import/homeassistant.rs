@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use super::ha_rules::{self, Known, Raw};
 use super::model::{Addon, Device, Entity, Floor, Home, Integration, Room, Secret};
-use super::securetar;
+use super::{broken, clean, securetar, ReadError};
 
 /// Entries of the outer archive (Home Assistant, its add-ons and folders).
 const MAX_OUTER: usize = 10_000;
@@ -27,22 +27,6 @@ const MAX_SMALL: u64 = 1024 * 1024;
 /// What is gone through of the archive of Home Assistant, once deciphered and unzipped.
 const MAX_PLAIN: u64 = 64 * 1024 * 1024 * 1024;
 
-#[derive(Debug)]
-pub enum ReadError {
-    /// Not a tar archive at all.
-    NotABackup,
-    /// A backup without the configuration of Home Assistant (add-ons only).
-    NoHomeAssistant,
-    KeyNeeded,
-    WrongKey,
-    /// Encrypted the oldest way, which Home Assistant itself no longer reads.
-    TooOld,
-    /// A file over its ceiling.
-    TooBig(String),
-    /// Cut short, or not what it says.
-    Broken(String),
-}
-
 impl From<securetar::Error> for ReadError {
     fn from(e: securetar::Error) -> Self {
         match e {
@@ -52,19 +36,6 @@ impl From<securetar::Error> for ReadError {
             securetar::Error::Io(e) => ReadError::Broken(e.to_string()),
         }
     }
-}
-
-fn broken(e: impl std::fmt::Display) -> ReadError {
-    ReadError::Broken(e.to_string())
-}
-
-/// The name of an entry, without `./`.
-fn clean(path: &[u8]) -> String {
-    let mut name = String::from_utf8_lossy(path).into_owned();
-    while let Some(rest) = name.strip_prefix("./") {
-        name = rest.to_string();
-    }
-    name
 }
 
 /// Reads the home out of a backup.
@@ -96,7 +67,7 @@ pub fn read<R: Read>(input: R, key: Option<&str>) -> Result<Home, ReadError> {
         }
     }
     if !found {
-        return Err(ReadError::NoHomeAssistant);
+        return Err(ReadError::NoConfiguration);
     }
     rooms_of_entities(&mut home);
     // Once everything is read: the order of the files is not known.

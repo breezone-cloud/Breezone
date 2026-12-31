@@ -470,6 +470,10 @@ mod tests {
         // before the module is installed (to say it is to be installed).
         ("import/mapping.rs", "the modules of the integrations of another box"),
         ("import/access.rs", "how each integration of another box keeps its address and its access"),
+        ("import/gladys.rs", "the services of Gladys, some named like a module"),
+        ("import/jeedom.rs", "the plugins of Jeedom, some named like a module"),
+        ("import/domoticz.rs", "the hardware of Domoticz, some named like a module"),
+        ("import/openhab.rs", "the bindings of openHAB, some named like a module"),
     ];
 
     /// The core names no module but Airzone: what a module is, does and needs is in its manifest.

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use super::access::{self, Need};
 use super::mapping::{self, Fate, Radio};
 use super::model::{Home, Integration, Source};
+use super::rules::Do;
 use crate::traits::Label;
 
 #[derive(Debug, Serialize)]
@@ -124,6 +125,8 @@ pub struct AutomationOut {
 pub struct Left {
     pub history: bool,
     pub addons: Vec<String>,
+    /// The text files the home is described in.
+    pub files: Vec<String>,
 }
 
 /// What Breezone has no module for, as its user may ask us for it, with what helps to understand
@@ -131,6 +134,9 @@ pub struct Left {
 /// (the title of an integration is often one).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Missing {
+    /// The box it is of.
+    #[serde(default)]
+    pub source: Source,
     /// The version of the box, and that of this server.
     pub box_version: Option<String>,
     pub breezone: String,
@@ -229,7 +235,7 @@ pub struct MissingIntegration {
 const MAX_MODELS: usize = 5;
 
 /// The integrations with devices and no module, those with the most devices first.
-pub fn missing(home: &Home) -> Missing {
+pub fn missing(source: Source, home: &Home) -> Missing {
     let mut integrations: Vec<MissingIntegration> = vec![];
     for i in home.integrations.iter().filter(|i| mapping::fate(&i.kind).is_none()) {
         for d in home.devices.iter().filter(|d| d.integration.as_ref() == Some(&i.id)) {
@@ -257,7 +263,7 @@ pub fn missing(home: &Home) -> Missing {
         automations: home.automations.len(),
         automations_understood: home.automations.iter().filter(|a| a.rule.is_ok()).count(),
     };
-    let mut out = Missing { box_version: home.version.clone(), integrations, known: known(home), totals, ..Default::default() };
+    let mut out = Missing { source, box_version: home.version.clone(), integrations, known: known(home), totals, ..Default::default() };
     out.refresh();
     out
 }
@@ -363,14 +369,20 @@ pub fn build(id: String, source: Source, home: &Home) -> Report {
         scenes: home
             .scenes
             .iter()
-            .map(|s| SceneOut { id: s.id.clone(), name: s.name.clone(), entities: s.entities, actions: s.steps.len(), reason: s.left.first().map(|n| n.reason.clone()) })
+            .map(|s| SceneOut {
+                id: s.id.clone(),
+                name: s.name.clone(),
+                entities: s.entities,
+                actions: s.steps.iter().filter(|s| matches!(s, Do::Drive { .. })).count(),
+                reason: s.left.first().map(|n| n.reason.clone()),
+            })
             .collect(),
         automations: home
             .automations
             .iter()
             .map(|a| AutomationOut { id: a.id.clone(), name: a.name.clone(), enabled: a.enabled, reason: a.rule.as_ref().err().cloned() })
             .collect(),
-        left: Left { history: home.history, addons: home.addons.iter().map(|a| a.name.clone()).collect() },
-        missing: missing(home),
+        left: Left { history: home.history, addons: home.addons.iter().map(|a| a.name.clone()).collect(), files: home.files.clone() },
+        missing: missing(source, home),
     }
 }

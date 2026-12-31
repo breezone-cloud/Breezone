@@ -279,6 +279,9 @@ const MODULES: &[(&str, &str)] = &[
     ("tesla_wall_connector", "tesla_wall_connector"),
 ];
 
+/// The kind given to what a box makes up itself (a virtual switch, a mode, a thermostat of its own).
+pub const OWN: &str = "own";
+
 /// The box's own tools, its hardware, its phones, the router of the network: nothing to take over.
 const IGNORED: &[&str] = &[
     "backup",
@@ -295,6 +298,7 @@ const IGNORED: &[&str] = &[
     "ibeacon",
     "mobile_app",
     "otbr",
+    OWN,
     "radio_browser",
     "shopping_list",
     "sun",
@@ -316,6 +320,21 @@ pub fn fate(domain: &str) -> Option<Fate> {
         return Some(Fate::Ignored);
     }
     MODULES.iter().find(|(d, _)| *d == domain).map(|(_, m)| Fate::Module(m))
+}
+
+/// The kind of something of another box Breezone does not know: under its own name, unless a domain
+/// of Home Assistant is called the same (it could be something else).
+pub fn unknown(name: &str, source: &str) -> String {
+    if fate(name).is_some() {
+        format!("{name} ({source})")
+    } else {
+        name.to_string()
+    }
+}
+
+/// How a device of Zigbee2MQTT is told from the others, whatever the box: see `is_zigbee2mqtt`.
+pub fn zigbee2mqtt(id: &str) -> (String, String) {
+    ("mqtt".into(), format!("zigbee2mqtt_{id}"))
 }
 
 /// A device that Zigbee2MQTT gives Home Assistant through MQTT (`zigbee2mqtt_0x…`).

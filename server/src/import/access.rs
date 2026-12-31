@@ -220,7 +220,7 @@ impl Drop for Kept {
     }
 }
 
-fn wipe(v: &mut Value) {
+pub(super) fn wipe(v: &mut Value) {
     match v {
         Value::String(s) => zeroize::Zeroize::zeroize(s),
         Value::Array(l) => l.iter_mut().for_each(wipe),
@@ -285,6 +285,9 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         | "yamaha_musiccast"
         | "yeelight" => plain(form(&[("host", Some(host()?))])),
         "shelly" => plain(form(&[("host", Some(k.host_port(80)?))])),
+        // Home Assistant keeps none for these two: see `of`.
+        "sonos" => plain(form(&[("host", Some(host()?))])),
+        "tasmota" => plain(form(&[("host", Some(host()?)), ("password", t("password"))])),
         "bluesound" => plain(form(&[("host", Some(k.host_port(11000)?))])),
         "dlna_dmr" => plain(form(&[("host", Some(t("url").filter(|u| reachable(u))?))])),
         // An address and an account of the hardware.
@@ -383,8 +386,12 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
         "pushover" => plain(form(&[("user", Some(t("user_key")?)), ("token", Some(t("api_key")?))])),
         "entsoe" => plain(form(&[("token", Some(t("api_key")?))])),
         "heatzy" | "panasonic_cc" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?))])),
-        // MELCloud keeps no password there: its account is typed again.
-        "flipr" | "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
+        // Home Assistant keeps no password of MELCloud: its account is then typed again.
+        "ariston" | "flipr" | "melcloud" | "melcloud_home" | "melcloudhome" => plain(form(&[("email", Some(t("email")?)), ("password", Some(t("password")?))])),
+        "tuya" => {
+            let form = form(&[("access_id", Some(t("access_id")?)), ("access_secret", Some(t("access_secret")?)), ("uid", Some(t("uid")?)), ("region", t("region"))]);
+            plain(form)
+        }
         "lg_thinq" => plain(form(&[("token", Some(t("access_token")?)), ("country", t("country"))])),
         "anker_solix" => plain(form(&[("email", Some(t("username")?)), ("password", Some(t("password")?)), ("country", t("country"))])),
         "co2signal" => {
@@ -401,6 +408,7 @@ fn single(kind: &str, k: &Kept) -> Option<Access> {
             plain(form(&[("token", Some(t("api_key")?)), ("chats", (!chats.is_empty()).then(|| chats.join(",")))]))
         }
         "remote_calendar" | "caldav" => plain(form(&[("url", Some(t("url")?)), ("username", t("username")), ("password", t("password"))])),
+        "rfxtrx" => plain(form(&[("host", Some(host()?)), ("port", k.port().map(|p| p.to_string()))])),
         "dsmr" => {
             // A reader on a USB port of the other box has no address.
             let mut fields = form(&[("host", Some(host()?)), ("key", t("encryption_key"))]);
@@ -461,10 +469,10 @@ pub fn of(home: &Home, i: &Integration) -> Vec<Access> {
     if !matches!(mapping::fate(&i.kind), Some(Fate::Module(_))) {
         return vec![];
     }
-    if matches!(i.kind.as_str(), "sonos" | "tasmota") {
+    let kept = Kept(serde_json::from_str(i.settings.expose()).unwrap_or_default());
+    if matches!(i.kind.as_str(), "sonos" | "tasmota") && kept.host().is_none() {
         return devices_of(home, &i.id).filter_map(by_device).collect();
     }
-    let kept = Kept(serde_json::from_str(i.settings.expose()).unwrap_or_default());
     single(&i.kind, &kept).into_iter().collect()
 }
 
@@ -520,6 +528,17 @@ mod tests {
         assert_eq!(fields("solaredge_modbus_multi", json!({"host": "192.0.2.1", "port": 1502})), Some(json!({"host": "192.0.2.1", "port": "1502"})));
         assert!(fields("frigate", json!({"url": "http://ccab4aaf-frigate:5000"})).is_none(), "inside the other box");
         assert_eq!(fields("met", json!({})), Some(json!({})));
+        // What the boxes other than Home Assistant keep.
+        assert_eq!(fields("tasmota", json!({"host": "192.0.2.1", "username": "admin", "password": "p"})), Some(json!({"host": "192.0.2.1", "password": "p"})));
+        assert_eq!(fields("mqtt", json!({"broker": "192.0.2.9", "port": "1884"})), Some(json!({"host": "192.0.2.9:1884"})));
+        assert_eq!(fields("melcloud", json!({"email": "u", "password": "p"})), Some(json!({"email": "u", "password": "p"})));
+        assert!(fields("melcloud", json!({"username": "u", "token": "t"})).is_none(), "Home Assistant keeps no password of it");
+        assert_eq!(fields("rfxtrx", json!({"host": "192.0.2.1", "port": "10001"})), Some(json!({"host": "192.0.2.1", "port": "10001"})));
+        assert_eq!(
+            fields("tuya", json!({"access_id": "i", "access_secret": "s", "uid": "u", "region": "us"})),
+            Some(json!({"access_id": "i", "access_secret": "s", "uid": "u", "region": "us"}))
+        );
+        assert!(fields("tuya", json!({"user_code": "x"})).is_none(), "the sign-in of the maker");
         assert_eq!(read("ping", json!({}), json!({"host": "192.0.2.4", "count": 5}), json!([])).unwrap().0, json!({"host": "192.0.2.4"}));
     }
 

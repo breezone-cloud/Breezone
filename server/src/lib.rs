@@ -122,6 +122,7 @@ pub async fn init_state(cfg: Config) -> anyhow::Result<AppState> {
     let cfg = Arc::new(cfg);
     modules::set_timezone(cfg.timezone.name());
     migrate_legacy_database(&cfg.data_dir);
+    import::sqlite::sweep(&cfg.data_dir);
     let db = db::connect(&cfg.data_dir.join("breezone.db")).await?;
     // The drivers once compiled into the server are modules now: their rows go.
     db::forget_native_modules(&db).await?;

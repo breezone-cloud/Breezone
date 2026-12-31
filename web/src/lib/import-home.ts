@@ -2,6 +2,7 @@
 import { appUrl } from "@/lib/base"
 import { ApiError, getAccessToken, request, type Room } from "@/lib/api"
 import { lang } from "@/lib/i18n"
+import type { ImportSource } from "@/lib/import-sources"
 
 export type Words = { fr: string; en: string; es: string }
 
@@ -9,7 +10,7 @@ export type ImportNeed = "account" | "pair" | "address"
 
 export type ImportIntegration = {
   id: string
-  /** The domain in Home Assistant. */
+  /** The domain in Home Assistant, whatever the box. */
   domain: string
   title: string
   host: string | null
@@ -47,6 +48,7 @@ export const containerOf = (kind: RadioKind) =>
 
 /** What Breezone has no module for: brands and models only. */
 export type ImportMissing = {
+  source: ImportSource
   box_version: string | null
   breezone: string
   system: string
@@ -73,6 +75,7 @@ export type ImportMissing = {
 
 export type ImportReport = {
   id: string
+  source: ImportSource
   home: { name: string | null; version: string | null; encrypted: boolean }
   floors: { id: string; name: string }[]
   rooms: ImportRoom[]
@@ -100,7 +103,8 @@ export type ImportReport = {
     enabled: boolean
     reason: Words | null
   }[]
-  left: { history: boolean; addons: string[] }
+  /** `files`: the text files the home is described in, which are not read. */
+  left: { history: boolean; addons: string[]; files: string[] }
   missing: ImportMissing
   containers: RadioContainers
 }
@@ -165,6 +169,7 @@ export const importApi = {
  * can be several gigabytes: hence the older request.
  */
 export async function analyzeBackup(
+  source: ImportSource,
   file: File,
   key: string,
   onSent: (bytes: number) => void,
@@ -173,8 +178,8 @@ export async function analyzeBackup(
   const token = await getAccessToken()
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open("POST", appUrl("/api/import/analyze?source=homeassistant"))
-    xhr.setRequestHeader("Content-Type", "application/x-tar")
+    xhr.open("POST", appUrl(`/api/import/analyze?source=${source}`))
+    xhr.setRequestHeader("Content-Type", "application/octet-stream")
     xhr.setRequestHeader("Accept-Language", lang())
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`)
     if (key) xhr.setRequestHeader("Breezone-Backup-Key", key)

@@ -1,17 +1,26 @@
 //! Moving a home from another box to Breezone. A backup of the box is read as it is sent, never
-//! kept on disk; what is read stays in memory, in a session of the admin, for half an hour at most.
+//! kept on disk, but for a database, put aside while it is read (see `sqlite`); what is read stays in memory, in a session of the admin, for half an hour at most.
 //! Reading writes nothing in Breezone: the report says what an import would take and how. The import
 //! itself (`api::moving`) takes the session: its secrets are wiped when it ends.
 
 pub mod access;
+pub mod domoticz;
+pub mod gladys;
 pub mod ha_rules;
 pub mod homeassistant;
+pub mod jeedom;
 pub mod mapping;
 pub mod model;
+pub mod openhab;
 pub mod place;
 pub mod report;
 pub mod rules;
 pub mod securetar;
+pub mod sqldump;
+pub mod sqlite;
+pub mod table;
+pub mod terms;
+pub mod zip;
 
 use std::collections::HashMap;
 use std::io::{self, Read};
@@ -26,6 +35,48 @@ use model::{Home, Source};
 pub const TTL: Duration = Duration::from_secs(30 * 60);
 /// The largest backup sent (the history of a box can be large).
 pub const MAX_BACKUP: u64 = 64 * 1024 * 1024 * 1024;
+
+/// Why a backup could not be read.
+#[derive(Debug)]
+pub enum ReadError {
+    /// Not a backup of this box at all.
+    NotABackup,
+    /// A backup without its configuration (the add-ons only, another database).
+    NoConfiguration,
+    KeyNeeded,
+    WrongKey,
+    /// Encrypted the oldest way, which Home Assistant itself no longer reads.
+    TooOld,
+    /// A file over its ceiling.
+    TooBig(String),
+    /// Cut short, or not what it says.
+    Broken(String),
+}
+
+fn broken(e: impl std::fmt::Display) -> ReadError {
+    ReadError::Broken(e.to_string())
+}
+
+/// The name of an entry of an archive, without `./`.
+fn clean(path: &[u8]) -> String {
+    let mut name = String::from_utf8_lossy(path).into_owned();
+    while let Some(rest) = name.strip_prefix("./") {
+        name = rest.to_string();
+    }
+    name
+}
+
+/// Reads the home out of a backup of `source`. Blocking. `aside`: where a database is put while it
+/// is read.
+pub fn read<R: Read>(source: Source, input: R, key: Option<&str>, aside: &std::path::Path) -> Result<Home, ReadError> {
+    match source {
+        Source::HomeAssistant => homeassistant::read(input, key),
+        Source::Gladys => gladys::read(input, aside),
+        Source::Jeedom => jeedom::read(input),
+        Source::Domoticz => domoticz::read(input, aside),
+        Source::OpenHab => openhab::read(input),
+    }
+}
 
 pub struct Session {
     pub user: i64,
