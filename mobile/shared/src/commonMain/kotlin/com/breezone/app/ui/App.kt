@@ -1,5 +1,8 @@
 package com.breezone.app.ui
 
+import com.breezone.app.data.ServerDevices
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.derivedStateOf
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -217,6 +220,45 @@ private fun UsageQuestion(telemetry: Telemetry) {
 /** An entry of the bottom bar: its words from the app's resources, or those of a module's page. */
 private data class BarItem(val route: Any, val label: StringResource?, val icon: ImageVector, val text: String? = null)
 
+/** What the bar shows, with every page there is to choose from and their usual order. */
+private data class AppBar(val items: List<BarItem>, val choices: List<PageChoice> = emptyList(), val usual: List<String> = emptyList())
+
+/** The pages of the installation shown; without one, its list and the settings. */
+private fun appBar(
+    servers: List<ServerState>,
+    devices: Map<String, ServerDevices>,
+    menus: Map<CurrentInstallation, InstallationMenu>,
+    current: CurrentInstallation?,
+): AppBar {
+    val c = current ?: return AppBar(listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon)))
+    val inst = servers.installation(c.serverId, c.installationId)
+    val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
+    val pages = AppPage.of(ctx)
+    val item = { p: AppPage -> BarItem(p.route(c), p.label, p.icon) }
+    // The home and the settings stay whatever the menu hides: the app starts from them.
+    val sections = pages.filter { it.menuId != null && it != AppPage.Routines }.map { it.menuId!! to item(it) } +
+        ctx.devices.pages.map { p ->
+            "module:${p.module}/${p.id}" to BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
+        }
+    val menu = menus[c] ?: InstallationMenu()
+    val arranged = menu.ordered(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
+    val followed = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
+    val usual = followed.map { it.first }
+    val all = menu.arranged(followed)
+    val choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route) }
+    return AppBar(listOf(item(AppPage.Home)) + all.filterNot { menu.hides(it.first) }.map { it.second } + item(AppPage.Settings), choices, usual)
+}
+
+/** Asked once per launch for each server whose API this app no longer speaks. */
+@Composable
+private fun StoreUpdateQuestion(hub: Hub) {
+    val servers by hub.servers.collectAsState()
+    var asked by remember { mutableStateOf(emptySet<String>()) }
+    servers.firstOrNull { it.update == UpdateNeeded.App && it.account.id !in asked }?.let { s ->
+        StoreUpdateDialog(s) { asked = asked + s.account.id }
+    }
+}
+
 @Composable
 fun App() {
     val http = koinInject<HttpClient>()
@@ -230,6 +272,7 @@ fun App() {
     BreezoneTheme(theme, dark = mode.isDark()) {
         val hub = koinInject<Hub>()
         val onboarding = koinInject<Onboarding>()
+        // Read only where they are needed: they change at each reading, the navigation does not.
         val servers by hub.servers.collectAsState()
         val devices by hub.devices.collectAsState()
         val current by hub.current.collectAsState()
@@ -244,16 +287,12 @@ fun App() {
         }
         // Created here: it tells the servers of a new token or of a server that left.
         koinInject<Push>()
-        // Asked once per launch for each server whose API this app no longer speaks.
-        var storeAsked by remember { mutableStateOf(emptySet<String>()) }
-        servers.firstOrNull { it.update == UpdateNeeded.App && it.account.id !in storeAsked }?.let { s ->
-            StoreUpdateDialog(s) { storeAsked = storeAsked + s.account.id }
-        }
+        StoreUpdateQuestion(hub)
         InstallationNavigation(current) { nav ->
             val backStack by nav.currentBackStackEntryAsState()
             val destination = backStack?.destination
             // Computed once per installation: the saved servers are loaded synchronously by the Hub.
-            val start: Any = remember { startRoute(servers, current, onboarding.welcomed.value) }
+            val start: Any = remember { startRoute(hub.servers.value, current, onboarding.welcomed.value) }
 
             val menus by hub.menus.collectAsState()
             LaunchedEffect(current) {
@@ -263,30 +302,12 @@ fun App() {
                 while (current?.let { hub.refreshHome(it.serverId) } == false) delay(15_000)
             }
 
-            // The pages of the installation shown; without one, its list and the settings.
-            var choices = emptyList<PageChoice>()
-            var usual = emptyList<String>()
-            val items = current?.let { c ->
-                val inst = servers.installation(c.serverId, c.installationId)
-                val ctx = PageContext(inst, servers.devicesOf(devices, c.serverId, c.installationId))
-                val pages = AppPage.of(ctx)
-                val item = { p: AppPage -> BarItem(p.route(c), p.label, p.icon) }
-                // The home and the settings stay whatever the menu hides: the app starts from them.
-                val sections = pages.filter { it.menuId != null && it != AppPage.Routines }.map { it.menuId!! to item(it) } +
-                    ctx.devices.pages.map { p ->
-                        "module:${p.module}/${p.id}" to BarItem(ModulePageRoute(c.serverId, c.installationId, p.module, p.id), null, uiIcon(p.icon), p.label.text())
-                    }
-                val menu = menus[c] ?: InstallationMenu()
-                val arranged = menu.ordered(sections) { id, b -> BarItem(BoardRoute(c.serverId, c.installationId, id), null, boardIcon(b.icon), b.name) }
-                val followed = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
-                usual = followed.map { it.first }
-                val all = menu.arranged(followed)
-                choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route) }
-                listOf(item(AppPage.Home)) + all.filterNot { menu.hides(it.first) }.map { it.second } + item(AppPage.Settings)
-            } ?: listOf(BarItem(HomeRoute, Res.string.tab_installations, FzIcons.House), BarItem(SettingsRoute, AppPage.Settings.label, AppPage.Settings.icon))
+            // The same bar as long as its pages do: a new reading of the devices leaves the navigation alone.
+            val bar by remember { derivedStateOf(structuralEqualityPolicy()) { appBar(servers, devices, menus, current) } }
+            val items = bar.items
             // As states: the graph of the navigation is not built again when they change.
-            val pageChoices by rememberUpdatedState(choices)
-            val usualOrder by rememberUpdatedState(usual)
+            val pageChoices by rememberUpdatedState(bar.choices)
+            val usualOrder by rememberUpdatedState(bar.usual)
             val schedulesInBar by rememberUpdatedState(items.any { it.route is SchedulesRoute })
             // A page hidden, opened from a device or from the settings, keeps the bar: there is no other way out of it.
             val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } + ModulePageRoute::class + BoardRoute::class }.orEmpty()

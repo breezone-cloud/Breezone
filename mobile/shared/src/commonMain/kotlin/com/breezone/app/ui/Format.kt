@@ -1,5 +1,11 @@
 package com.breezone.app.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -146,10 +152,23 @@ fun clampSetpoint(zone: Zone, value: Double): Double = SetpointLimits.of(listOf(
 
 fun nowSeconds() = Clock.System.now().epochSeconds
 
+/** [nowSeconds], read again twice a minute: a text drawn from it does not wait for its device to change. */
+@Composable
+fun tickingSeconds(): Long {
+    var ticks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            ticks++
+        }
+    }
+    return ticks.let { nowSeconds() }
+}
+
 @Composable
 fun relativeTime(ts: Long?): String {
     if (ts == null) return stringResource(Res.string.time_never)
-    val diff = ts - nowSeconds()
+    val diff = ts - tickingSeconds()
     val a = abs(diff)
     val future = diff > 0
     return when {

@@ -1,5 +1,7 @@
 package com.breezone.app.data
 
+import kotlinx.serialization.Transient
+import kotlin.concurrent.Volatile
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -49,9 +51,19 @@ data class DeviceView(
     /** Its controls are enabled: it answers, and this user may drive it. */
     val usable get() = available && canControl != false
 
+    /** The states already decoded, by serializer: the cards ask for them at each composition. */
+    @Transient
+    @Volatile
+    private var decoded: Map<KSerializer<*>, Any?> = emptyMap()
+
     /** The state as a trait describes it (its defaults when unknown). */
-    fun <T> stateAs(serializer: KSerializer<T>): T? =
-        state?.let { runCatching { FzJson.decodeFromJsonElement(serializer, it) }.getOrNull() }
+    @Suppress("UNCHECKED_CAST")
+    fun <T> stateAs(serializer: KSerializer<T>): T? {
+        val state = state ?: return null
+        val known = decoded
+        if (serializer in known) return known[serializer] as T?
+        return runCatching { FzJson.decodeFromJsonElement(serializer, state) }.getOrNull().also { decoded = known + (serializer to it) }
+    }
 }
 
 @Serializable
@@ -138,7 +150,7 @@ data class ServerDevices(
     val home: HomePlanView? = null,
 ) {
     /** The devices of modules (not the Airzone zones, shown by the climate screens). */
-    val modules: List<DeviceView> get() = devices.filter { it.sourceId != null }
+    val modules: List<DeviceView> = devices.filter { it.sourceId != null }
     fun withTrait(traitId: String) = modules.filter { it.has(traitId) }
 
     /** The lights, and the plugs said to feed a lamp. */

@@ -48,7 +48,6 @@ import com.breezone.app.data.RoomLine
 import com.breezone.app.data.TEMPERATURE_KEY
 import com.breezone.app.data.TraitIds
 import com.breezone.app.data.deviceCharts
-import com.breezone.app.data.devicesOf
 import com.breezone.app.data.installation
 import com.breezone.app.data.isNumber
 import com.breezone.app.data.measures
@@ -93,18 +92,19 @@ import org.koin.compose.koinInject
 internal fun rememberDetailContext(serverId: String, installationId: Long?, nav: HomeNav): HomeContext {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
-    val all by hub.devices.collectAsState()
     val deviceStatus by hub.deviceStatus.collectAsState()
     val commandStatus by hub.commandStatus.collectAsState()
     LaunchedEffect(serverId) { hub.followDevices(serverId, everyMs = 5_000) }
     val inst = installationId?.let { servers.installation(serverId, it) }
-    val data = servers.devicesOf(all, serverId, installationId)
-    return HomeContext(
-        hub = hub, serverId = serverId, installation = inst,
-        devices = data.devices.filter { d -> d.sourceId != null || d.installationId == installationId },
-        rooms = data.rooms, server = data, pages = AppPage.of(PageContext(inst, data)), live = null, day = null, weather = null,
-        routines = null, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
-    )
+    val data = installationDevices(serverId, installationId)
+    return remember(hub, serverId, installationId, inst, data, deviceStatus, commandStatus, nav) {
+        HomeContext(
+            hub = hub, serverId = serverId, installation = inst,
+            devices = data.devices.filter { d -> d.sourceId != null || d.installationId == installationId },
+            rooms = data.rooms, server = data, pages = AppPage.of(PageContext(inst, data)), live = null, day = null, weather = null,
+            routines = null, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+        )
+    }
 }
 
 /** The catalog, null while it is read. */

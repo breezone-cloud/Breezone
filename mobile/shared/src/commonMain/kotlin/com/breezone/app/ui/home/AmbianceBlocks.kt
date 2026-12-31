@@ -1,5 +1,6 @@
 package com.breezone.app.ui.home
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -131,7 +132,8 @@ private fun DrawScope.driver(c: Offset, r: Float, beat: Float) {
 /** A speaker drawn as one: a cabinet, a tweeter, a woofer that beats while it plays. */
 @Composable
 fun SpeakerDrawing(model: String?, playing: Boolean, ring: Color?) {
-    val beat by rememberInfiniteTransition().animateFloat(1f, if (playing) .94f else 1f, infiniteRepeatable(tween(460), RepeatMode.Reverse))
+    // At rest, no animation runs: an endless one keeps drawing frames.
+    val beat = if (playing) rememberInfiniteTransition().animateFloat(1f, .94f, infiniteRepeatable(tween(460), RepeatMode.Reverse)) else null
     val bar = isBar(model)
     Canvas(if (bar) Modifier.width(200.dp).height(64.dp) else Modifier.width(84.dp).height(120.dp)) {
         val w = size.width
@@ -139,14 +141,14 @@ fun SpeakerDrawing(model: String?, playing: Boolean, ring: Color?) {
         if (bar) {
             drawRoundRect(Brush.linearGradient(Cabinet), Offset(0f, h * .1f), Size(w, h * .72f), CornerRadius(h * .36f))
             if (playing && ring != null) drawRoundRect(ring, Offset(-2f, h * .1f - 2f), Size(w + 4f, h * .72f + 4f), CornerRadius(h * .38f), style = Stroke(2.dp.toPx()))
-            listOf(.22f, .5f, .78f).forEach { x -> driver(Offset(w * x, h * .46f), h * .22f, beat) }
+            listOf(.22f, .5f, .78f).forEach { x -> driver(Offset(w * x, h * .46f), h * .22f, beat?.value ?: 1f) }
         } else {
             drawRoundRect(Color(0xFF101217), Offset(w * .82f, h * .04f), Size(w * .16f, h * .94f), CornerRadius(6f))
             drawRoundRect(Brush.linearGradient(Cabinet), Offset.Zero, Size(w * .84f, h), CornerRadius(10.dp.toPx()))
             driver(Offset(w * .42f, h * .22f), w * .15f, 1f)
             val woofer = Offset(w * .42f, h * .62f)
             if (playing && ring != null) drawCircle(ring, w * .34f, woofer, style = Stroke(2.dp.toPx()))
-            driver(woofer, w * .3f, beat)
+            driver(woofer, w * .3f, beat?.value ?: 1f)
         }
     }
 }
@@ -166,9 +168,10 @@ private fun DeckTag(deck: Int?) {
 @Composable
 private fun Equalizer(level: Float, modifier: Modifier) {
     val shown by androidx.compose.animation.core.animateFloatAsState(level, tween(1200))
+    val faded by remember { derivedStateOf { shown < .01f } }
+    if (level == 0f && faded) return
     val t by rememberInfiniteTransition().animateFloat(0f, 100f, infiniteRepeatable(tween(100_000, easing = LinearEasing)))
     Canvas(modifier) {
-        if (shown < .01f) return@Canvas
         val columns = 24
         val cw = size.width / columns
         val base = size.height * .74f
@@ -336,10 +339,9 @@ private fun Fader(value: Int, color: Color, enabled: Boolean, height: Dp, onComm
  * 20 s), and the speakers go there once it is let go. */
 @Composable
 private fun Jog(letter: String, color: Color, playing: Boolean, position: Int?, duration: Int?, size: Dp, onSeek: (Int) -> Unit) {
-    val spin by rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(1800, easing = LinearEasing)))
+    val spin = if (playing) rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(1800, easing = LinearEasing))) else null
     var turned by remember { mutableFloatStateOf(0f) }
     var shift by remember { mutableStateOf<Float?>(null) }
-    val base = if (playing && shift == null) spin else 0f
     Box(contentAlignment = Alignment.TopCenter) {
         Canvas(
             Modifier.size(size).pointerInput(position, duration) {
@@ -369,7 +371,8 @@ private fun Jog(letter: String, color: Color, playing: Boolean, position: Int?, 
             val r = this.size.minDimension / 2f
             drawCircle(Color(0xFF0E1015), r)
             drawCircle(Brush.radialGradient(listOf(Color(0xFF2A2E38), Color(0xFF16181E))), r * .96f)
-            rotate(turned + base) {
+            // Read here only: the wheel turns without being composed again at each frame.
+            rotate(turned + (spin?.value?.takeIf { shift == null } ?: 0f)) {
                 for (k in 0 until 60) rotate(k * 6f) { drawLine(Color.White.copy(alpha = .14f), Offset(center.x, center.y - r * .94f), Offset(center.x, center.y - r * .62f), 1.5f) }
                 for (k in 1..10) drawCircle(Color.White.copy(alpha = .035f), r * (.38f + k * .022f), style = Stroke(1f))
                 drawCircle(color, r * .24f)

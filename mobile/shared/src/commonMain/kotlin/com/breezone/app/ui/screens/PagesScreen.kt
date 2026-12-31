@@ -57,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
 /** A page the installation has; [shown]: in the bar. Its words are the app's, or those of a module or a dashboard. */
-class PageChoice(val id: String, val label: StringResource?, val text: String?, val icon: ImageVector, val shown: Boolean, val route: Any)
+data class PageChoice(val id: String, val label: StringResource?, val text: String?, val icon: ImageVector, val shown: Boolean, val route: Any)
 
 /** Every page of the installation: those of the bar are chosen and arranged here, and all are opened from here. */
 @Composable

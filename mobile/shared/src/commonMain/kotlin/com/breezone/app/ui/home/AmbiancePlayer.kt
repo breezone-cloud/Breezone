@@ -1,5 +1,6 @@
 package com.breezone.app.ui.home
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -148,9 +149,10 @@ fun AmbiancePlayer(decks: List<DeviceView?>, ctx: HomeContext, module: String, c
     val tints = remember { mutableStateMapOf<String, Color>() }
     val current = shown.getOrNull(pager.currentPage)
     val tint = stateOf(current)?.text("art")?.let { tints[it] }
-    val background by animateColorAsState(tint?.let { lerp(it, Color.Black, .45f) } ?: deckColor(pager.currentPage).copy(alpha = .22f).compositeOver(MaterialTheme.colorScheme.background), tween(700))
+    val background = animateColorAsState(tint?.let { lerp(it, Color.Black, .45f) } ?: deckColor(pager.currentPage).copy(alpha = .22f).compositeOver(MaterialTheme.colorScheme.background), tween(700))
+    val under = MaterialTheme.colorScheme.background
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background, MaterialTheme.colorScheme.background)))
+        Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(background.value, under))) }
             .padding(top = contentPadding.calculateTopPadding()),
     ) {
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1) { i ->

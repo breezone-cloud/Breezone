@@ -38,10 +38,10 @@ fun Sparkline(points: List<List<Double>>, color: Color, modifier: Modifier = Mod
     // A flat line sits in the middle rather than at the bottom.
     val pad = (0.5 - (values.max() - values.min())).coerceAtLeast(0.0) / 2
     val line = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(Fill(color)),
-        areaFill = LineCartesianLayer.AreaFill.single(Fill(Brush.verticalGradient(listOf(color.copy(alpha = 0.18f), Color.Transparent)))),
-        stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.75.dp),
-        pointConnector = LineCartesianLayer.PointConnector.cubic(),
+        fill = remember(color) { LineCartesianLayer.LineFill.single(Fill(color)) },
+        areaFill = remember(color) { LineCartesianLayer.AreaFill.single(Fill(Brush.verticalGradient(listOf(color.copy(alpha = 0.18f), Color.Transparent)))) },
+        stroke = remember { LineCartesianLayer.LineStroke.Continuous(thickness = 1.75.dp) },
+        pointConnector = remember { LineCartesianLayer.PointConnector.cubic() },
     )
     CartesianChartHost(
         chart = rememberCartesianChart(

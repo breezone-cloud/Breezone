@@ -1,12 +1,12 @@
 package com.breezone.app.ui.screens
 
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +65,9 @@ private data class FlowNode(
     val power: Double?,
     /** The energy goes toward the home (else away from it). */
     val towardHome: Boolean,
-)
+) {
+    val idle get() = power == null || abs(power) < 5
+}
 
 /**
  * What the home draws and makes now, as the web shows it: the sources above (solar, battery,
@@ -115,9 +116,10 @@ internal fun EnergyNowCard(live: EnergyLive, titled: Boolean = true) {
     }
     val surplus = live.grid?.takeIf { it < 0 }?.let { -it }
 
-    val transition = rememberInfiniteTransition()
-    // From 0 to 1 again and again: how far the dots of the links have moved.
-    val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart))
+    // From 0 to 1 again and again: how far the dots of the links have moved. Nothing runs while every link rests.
+    val moving = (sources + consumers.take(2)).any { !it.idle }
+    val dots = if (moving) rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart)) else null
+    val phase = { dots?.value ?: 0f }
 
     SectionCard {
         if (titled) {
@@ -131,11 +133,11 @@ internal fun EnergyNowCard(live: EnergyLive, titled: Boolean = true) {
         }
         if (sources.isNotEmpty()) {
             NodeRow(sources, keepColumns = false)
-            Links(sources, phase = { phase }, fromTop = true)
+            Links(sources, phase, fromTop = true)
         }
         HomeCircle(formatPower(home), covered)
         if (consumers.isNotEmpty()) {
-            Links(consumers.take(2), phase = { phase }, fromTop = false)
+            Links(consumers.take(2), phase, fromTop = false)
             consumers.chunked(2).forEachIndexed { i, row -> NodeRow(row, keepColumns = i > 0) }
         }
     }
@@ -207,31 +209,37 @@ private fun HomeCircle(power: String, covered: Int?) {
  */
 @Composable
 private fun Links(nodes: List<FlowNode>, phase: () -> Float, fromTop: Boolean) {
-    Canvas(Modifier.fillMaxWidth().height(36.dp)) {
-        val n = nodes.size
-        val dot = 2.dp.toPx()
-        val gap = 8.dp.toPx()
-        val period = dot + gap
-        val center = Offset(size.width / 2, if (fromTop) size.height else 0f)
-        nodes.forEachIndexed { i, node ->
-            val column = Offset(size.width * (i + 0.5f) / n, if (fromTop) 0f else size.height)
-            // Drawn in the way the energy goes, so that the dots move along with it.
-            val toHome = if (fromTop) node.towardHome else !node.towardHome
-            val (from, to) = if (toHome == fromTop) column to center else center to column
-            val idle = node.power == null || abs(node.power) < 5
-            val path = Path().apply {
-                moveTo(from.x, from.y)
-                lineTo(to.x, to.y)
+    Spacer(
+        Modifier.fillMaxWidth().height(36.dp).drawWithCache {
+            val n = nodes.size
+            val dot = 2.dp.toPx()
+            val gap = 8.dp.toPx()
+            val period = dot + gap
+            val center = Offset(size.width / 2, if (fromTop) size.height else 0f)
+            val pattern = floatArrayOf(0.01f, period)
+            val paths = nodes.mapIndexed { i, node ->
+                val column = Offset(size.width * (i + 0.5f) / n, if (fromTop) 0f else size.height)
+                // Drawn in the way the energy goes, so that the dots move along with it.
+                val toHome = if (fromTop) node.towardHome else !node.towardHome
+                val (from, to) = if (toHome == fromTop) column to center else center to column
+                Path().apply {
+                    moveTo(from.x, from.y)
+                    lineTo(to.x, to.y)
+                }
             }
-            drawPath(
-                path,
-                color = node.color.copy(alpha = if (idle) 0.25f else 0.9f),
-                style = Stroke(
-                    width = dot,
-                    cap = StrokeCap.Round,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, period), if (idle) 0f else -phase() * period),
-                ),
-            )
-        }
-    }
+            onDrawBehind {
+                nodes.forEachIndexed { i, node ->
+                    drawPath(
+                        paths[i],
+                        color = node.color.copy(alpha = if (node.idle) 0.25f else 0.9f),
+                        style = Stroke(
+                            width = dot,
+                            cap = StrokeCap.Round,
+                            pathEffect = PathEffect.dashPathEffect(pattern, if (node.idle) 0f else -phase() * period),
+                        ),
+                    )
+                }
+            }
+        },
+    )
 }

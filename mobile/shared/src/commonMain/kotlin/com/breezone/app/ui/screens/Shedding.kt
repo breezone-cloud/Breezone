@@ -1,5 +1,6 @@
 package com.breezone.app.ui.screens
 
+import com.breezone.app.ui.tickingSeconds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -254,4 +255,5 @@ internal fun RoomWindowCard(hub: Hub, serverId: String, roomId: Long?, view: She
 }
 
 /** Minutes since a moment (seconds). */
-internal fun minutesSince(ts: Long): Long = (nowSeconds() - ts) / 60
+@Composable
+internal fun minutesSince(ts: Long): Long = (tickingSeconds() - ts) / 60

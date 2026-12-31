@@ -176,7 +176,7 @@ class Hub(
     }
 
     private fun updateServer(id: String, transform: (ServerState) -> ServerState) {
-        _servers.update { list -> list.map { if (it.account.id == id) transform(it) else it } }
+        _servers.update { list -> list.map { if (it.account.id == id) transform(it).sharing(it) else it } }
     }
 
     private fun updateAccount(id: String, transform: (ServerAccount) -> ServerAccount) {
@@ -476,7 +476,10 @@ class Hub(
     val deviceStatus: StateFlow<Map<String, CommandStatus>> = _deviceStatus.asStateFlow()
 
     private fun updateDevices(serverId: String, transform: (ServerDevices) -> ServerDevices) {
-        _devices.update { it + (serverId to transform(it[serverId] ?: ServerDevices())) }
+        _devices.update {
+            val before = it[serverId] ?: ServerDevices()
+            it + (serverId to transform(before).sharing(before))
+        }
     }
 
     /** Reads the devices, rooms and scenes of a server; a server without modules gives none. */

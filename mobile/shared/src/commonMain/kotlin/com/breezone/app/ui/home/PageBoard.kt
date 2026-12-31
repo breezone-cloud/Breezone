@@ -1,6 +1,6 @@
 package com.breezone.app.ui.home
 
-import com.breezone.app.data.devicesOf
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,12 +81,11 @@ fun PageBoard(
 ) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
-    val all by hub.devices.collectAsState()
     val deviceStatus by hub.deviceStatus.collectAsState()
     val commandStatus by hub.commandStatus.collectAsState()
     val scope = rememberCoroutineScope()
     val inst = installationId?.let { servers.installation(serverId, it) }
-    val serverDevices = servers.devicesOf(all, serverId, installationId)
+    val serverDevices = installationDevices(serverId, installationId)
 
     var saved by remember(serverId, installationId, page) { mutableStateOf<DashboardLayout?>(null) }
     var loaded by remember(serverId, installationId, page) { mutableStateOf(installationId == null) }
@@ -103,9 +102,9 @@ fun PageBoard(
     var settingsOf by remember { mutableStateOf<String?>(null) }
     var resetting by remember { mutableStateOf(false) }
 
-    val devices = serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId }
+    val devices = remember(serverDevices, installationId) { serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId } }
     var routines by remember(serverId) { mutableStateOf<List<Routine>?>(null) }
-    val pages = AppPage.of(PageContext(inst, serverDevices))
+    val pages = remember(inst, serverDevices) { AppPage.of(PageContext(inst, serverDevices)) }
     val shownBlocks = draft ?: saved?.blocks
     val needsScenes = shownBlocks?.any { it.type in SCENE_BLOCKS } ?: true
     LaunchedEffect(serverId, everyMs, needsScenes) { hub.followDevices(serverId, everyMs = everyMs, withScenes = needsScenes) }
@@ -115,18 +114,22 @@ fun PageBoard(
             delay(5 * 60_000L)
         }
     }
-    val bare = HomeContext(
-        hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
-        server = serverDevices, pages = pages, live = null, day = null, weather = null,
-        routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
-        hidden = hiddenPages(serverId, installationId),
-    )
+    val hidden = hiddenPages(serverId, installationId)
+    // The same as long as nothing it holds changes: the cards are then left as they are.
+    val bare = remember(hub, serverId, inst, devices, serverDevices, pages, routines, deviceStatus, commandStatus, nav, hidden) {
+        HomeContext(
+            hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
+            server = serverDevices, pages = pages, live = null, day = null, weather = null,
+            routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+            hidden = hidden,
+        )
+    }
     // The energy is read only while a card of the page shows it.
     val reads = { list: List<DashboardBlock> -> list.any { it.type in ENERGY_BLOCKS || it.type.startsWith("energy_") || it.type.startsWith("solar_") } }
     val needsEnergy = (draft != null || (shownBlocks?.let(reads) ?: (readsEnergy || reads(generated(bare)))))
     val (live, day) = if (needsEnergy) rememberEnergy(hub, serverId) else null to null
-    val ctx = bare.copy(live = live, day = day)
-    val blocks = shownBlocks ?: generated(ctx)
+    val ctx = remember(bare, live, day) { bare.copy(live = live, day = day) }
+    val blocks = shownBlocks ?: remember(ctx, generated) { generated(ctx) }
     val editing = draft != null
     val canArrange = installationId != null && inst != null && loaded
 
@@ -189,8 +192,7 @@ fun PageBoard(
                 if (editing) {
                     item(key = "hint", contentType = "note") { Muted(stringResource(if (own) Res.string.board_arrange_hint else Res.string.home_arrange_hint)) }
                     val list = draft.orEmpty()
-                    items(list, key = { "edit-${it.id}" }, contentType = { "edit" }) { b ->
-                        val i = list.indexOf(b)
+                    itemsIndexed(list, key = { _, b -> "edit-${b.id}" }, contentType = { _, _ -> "edit" }) { i, b ->
                         EditFrame(
                             b = b,
                             ctx = ctx,

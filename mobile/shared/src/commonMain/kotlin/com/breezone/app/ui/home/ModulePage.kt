@@ -1,7 +1,6 @@
 package com.breezone.app.ui.home
 
 import com.breezone.app.data.TraitIds
-import com.breezone.app.data.devicesOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,18 +103,19 @@ private fun DeviceView.isHere() = source != "breezone.node" && !has(TraitIds.LIG
 fun ModulePageScreen(serverId: String, installationId: Long?, module: String, pageId: String, nav: HomeNav) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
-    val all by hub.devices.collectAsState()
     val deviceStatus by hub.deviceStatus.collectAsState()
     val commandStatus by hub.commandStatus.collectAsState()
     val inst = installationId?.let { servers.installation(serverId, it) }
-    val data = servers.devicesOf(all, serverId, installationId)
+    val data = installationDevices(serverId, installationId)
     LaunchedEffect(serverId) { hub.followDevices(serverId, withScenes = true) }
     val page = data.pages.firstOrNull { it.module == module && it.id == pageId }
-    val ctx = HomeContext(
-        hub = hub, serverId = serverId, installation = inst, devices = data.modules, rooms = data.rooms,
-        server = data, pages = AppPage.of(PageContext(inst, data)), live = null, day = null, weather = null,
-        routines = null, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
-    )
+    val ctx = remember(hub, serverId, inst, data, deviceStatus, commandStatus, nav) {
+        HomeContext(
+            hub = hub, serverId = serverId, installation = inst, devices = data.modules, rooms = data.rooms,
+            server = data, pages = AppPage.of(PageContext(inst, data)), live = null, day = null, weather = null,
+            routines = null, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+        )
+    }
     var focus by remember { mutableStateOf<Int?>(null) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()

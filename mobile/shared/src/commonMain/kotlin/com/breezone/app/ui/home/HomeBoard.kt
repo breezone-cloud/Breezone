@@ -1,10 +1,10 @@
 package com.breezone.app.ui.home
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.breezone.app.data.LinkedNode
 import com.breezone.app.ui.components.NoticeCard
 import com.breezone.app.ui.screens.NodeCertificateDialog
 import com.breezone.app.ui.screens.nodeNotices
-import com.breezone.app.data.devicesOf
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,14 +90,13 @@ internal val ENERGY_BLOCKS = setOf(BlockTypes.ENERGY, BlockTypes.ENERGY_FLOW, Bl
 fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallations: () -> Unit, onReauth: () -> Unit) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
-    val all by hub.devices.collectAsState()
     val deviceStatus by hub.deviceStatus.collectAsState()
     val commandStatus by hub.commandStatus.collectAsState()
     val scope = rememberCoroutineScope()
     val server = servers.firstOrNull { it.account.id == serverId }
     val inst = servers.installation(serverId, installationId)
     val installations = server?.installations.orEmpty()
-    val serverDevices = servers.devicesOf(all, serverId, installationId)
+    val serverDevices = installationDevices(serverId, installationId)
     LaunchedEffect(serverId) { hub.followDevices(serverId, everyMs = 10_000) }
     var reviewing by remember(serverId) { mutableStateOf<LinkedNode?>(null) }
     val notices = nodeNotices(server) { reviewing = it }
@@ -116,7 +115,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
     var resetting by remember { mutableStateOf(false) }
 
     // The devices of this installation: its own zones, and those of the modules of its server.
-    val devices = serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId }
+    val devices = remember(serverDevices, installationId) { serverDevices.devices.filter { d -> d.sourceId != null || d.installationId == installationId } }
     var routines by remember(serverId) { mutableStateOf<List<Routine>?>(null) }
     var weather by remember { mutableStateOf<WeatherView?>(null) }
     LaunchedEffect(serverId, installationId) {
@@ -132,22 +131,28 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
             delay(5 * 60_000L)
         }
     }
-    val pages = AppPage.of(PageContext(inst, serverDevices))
-    val measured = serverDevices.modules.mapNotNull { it.role }.toSet()
-    val roles = EnergyRoles(grid = "grid" in measured, solar = "solar" in measured, battery = "battery" in measured, consumption = "consumption" in measured)
-    val generated = generateMobileLayout(
-        HomeFacts(devices, serverDevices.rooms, roles, hasZones = inst?.zones?.isNotEmpty() == true, hasRoutines = routines?.isNotEmpty() == true),
-    ).blocks
+    val pages = remember(inst, serverDevices) { AppPage.of(PageContext(inst, serverDevices)) }
+    val hasZones = inst?.zones?.isNotEmpty() == true
+    val hasRoutines = routines?.isNotEmpty() == true
+    val generated = remember(devices, serverDevices, hasZones, hasRoutines) {
+        val measured = serverDevices.modules.mapNotNull { it.role }.toSet()
+        val roles = EnergyRoles(grid = "grid" in measured, solar = "solar" in measured, battery = "battery" in measured, consumption = "consumption" in measured)
+        generateMobileLayout(HomeFacts(devices, serverDevices.rooms, roles, hasZones, hasRoutines)).blocks
+    }
     val blocks = draft ?: saved?.blocks ?: generated
     val needsEnergy = draft != null || blocks.any { it.type in ENERGY_BLOCKS }
     val (live, day) = if (needsEnergy) rememberEnergy(hub, serverId) else null to null
 
-    val ctx = HomeContext(
-        hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
-        server = serverDevices, pages = pages, live = live, day = day, weather = weather,
-        routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
-        hidden = hiddenPages(serverId, installationId),
-    )
+    val hidden = hiddenPages(serverId, installationId)
+    // The same as long as nothing it holds changes: the cards are then left as they are.
+    val ctx = remember(hub, serverId, inst, devices, serverDevices, pages, live, day, weather, routines, deviceStatus, commandStatus, nav, hidden) {
+        HomeContext(
+            hub = hub, serverId = serverId, installation = inst, devices = devices, rooms = serverDevices.rooms,
+            server = serverDevices, pages = pages, live = live, day = day, weather = weather,
+            routines = routines, deviceStatus = deviceStatus, commandStatus = commandStatus, nav = nav,
+            hidden = hidden,
+        )
+    }
     val editing = draft != null
 
     if (adding) {
@@ -252,8 +257,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
                 } else if (editing) {
                     item(key = "hint", contentType = "note") { Muted(stringResource(Res.string.home_arrange_hint)) }
                     val list = draft.orEmpty()
-                    items(list, key = { "edit-${it.id}" }, contentType = { "edit" }) { b ->
-                        val i = list.indexOf(b)
+                    itemsIndexed(list, key = { _, b -> "edit-${b.id}" }, contentType = { _, _ -> "edit" }) { i, b ->
                         EditFrame(
                             b = b,
                             ctx = ctx,
@@ -303,8 +307,16 @@ internal fun EqualPair(gap: Dp, first: @Composable () -> Unit, second: @Composab
         val gapPx = gap.roundToPx()
         val width = ((constraints.maxWidth - gapPx) / 2).coerceAtLeast(0)
         val loose = Constraints(minWidth = width, maxWidth = width)
-        val height = listOf(subcompose("first-probe", first), subcompose("second-probe", second))
-            .maxOf { parts -> parts.maxOfOrNull { it.measure(loose).height } ?: 0 }
+        val probes = listOf(subcompose("first-probe", first), subcompose("second-probe", second)).map { parts -> parts.map { it.measure(loose) } }
+        val heights = probes.map { parts -> parts.maxOfOrNull { it.height } ?: 0 }
+        val height = heights.max()
+        // As tall as each other (two energy cards): nothing to stretch, the cards are not composed twice.
+        if (heights.first() == heights.last()) {
+            return@SubcomposeLayout layout(constraints.maxWidth, height) {
+                probes.first().forEach { it.place(0, 0) }
+                probes.last().forEach { it.place(width + gapPx, 0) }
+            }
+        }
         val fixed = Constraints.fixed(width, height)
         val left = subcompose("first", first).map { it.measure(fixed) }
         val right = subcompose("second", second).map { it.measure(fixed) }

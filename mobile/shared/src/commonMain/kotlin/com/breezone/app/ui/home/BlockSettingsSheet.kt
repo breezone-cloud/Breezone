@@ -165,7 +165,7 @@ fun BlockSettingsSheet(initial: DashboardBlock, ctx: HomeContext, onDismiss: () 
 @Composable
 private fun Checklist(entries: List<Triple<String, ImageVector, String>>, checked: Set<String>, onChange: (Set<String>) -> Unit) {
     LazyColumn(Modifier.fillMaxWidth()) {
-        items(entries, key = { it.first }) { (key, icon, name) ->
+        items(entries, key = { it.first }, contentType = { "entry" }) { (key, icon, name) ->
             val on = key in checked
             Row(
                 Modifier.fillMaxWidth().clickable { onChange(if (on) checked - key else checked + key) }.padding(horizontal = 4.dp, vertical = 4.dp),

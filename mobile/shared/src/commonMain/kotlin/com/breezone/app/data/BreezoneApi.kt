@@ -1,5 +1,7 @@
 package com.breezone.app.data
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.header
@@ -198,9 +200,9 @@ class BreezoneApi(
 
     private suspend inline fun <reified T> call(method: HttpMethod, path: String, body: String? = null): T {
         val response = send(method, path, body)
-        val text = response.bodyAsText()
-        if (!response.status.isSuccess()) throw ApiException(response.status.value, errorMessage(text, response.status))
-        return FzJson.decodeFromString(text)
+        if (!response.status.isSuccess()) throw ApiException(response.status.value, errorMessage(response.bodyAsText(), response.status))
+        // The screens call from the main thread: a long answer decoded there makes the scroll stutter.
+        return withContext(Dispatchers.Default) { FzJson.decodeFromString<T>(response.bodyAsText()) }
     }
 
     private suspend fun callUnit(method: HttpMethod, path: String, body: String? = null) {
