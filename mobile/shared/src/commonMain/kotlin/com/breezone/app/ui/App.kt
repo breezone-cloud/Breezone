@@ -68,8 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -309,6 +311,8 @@ fun App() {
             val pageChoices by rememberUpdatedState(bar.choices)
             val usualOrder by rememberUpdatedState(bar.usual)
             val schedulesInBar by rememberUpdatedState(items.any { it.route is SchedulesRoute })
+            val barItems by rememberUpdatedState(items)
+            val inBar = remember { { entry: NavBackStackEntry -> barItems.any { it.isShown(entry) } } }
             // A page hidden, opened from a device or from the settings, keeps the bar: there is no other way out of it.
             val roots = items.map { it.route::class } + current?.let { c -> (AppPage.entries - AppPage.Schedules).map { it.route(c)::class } + ModulePageRoute::class + BoardRoute::class }.orEmpty()
             val onRoot = roots.any { destination?.hasRoute(it) == true } && !(current != null && destination?.hasRoute<HomeRoute>() == true)
@@ -380,10 +384,8 @@ fun App() {
 
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
-                bottomBar = { if (onRoot) PageBar(nav, destination, items) },
+                bottomBar = { if (onRoot) PageBar(nav, backStack, items) },
             ) { padding ->
-                // A page that is not in the bar shows its own name.
-                CompositionLocalProvider(LocalBarPage provides items.any { it.isShown(nav, destination) }) {
                 NavHost(
                     navController = nav,
                     startDestination = start,
@@ -395,44 +397,43 @@ fun App() {
                             onOpenInstallation = choose,
                             onReauth = { nav.navigate(AddServerRoute(it)) },
                             onAddServer = { nav.navigate(AddServerRoute()) },
-                            onBack = if (current != null && nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null,
                         )
                     }
-                    composable<HouseRoute> { entry ->
+                    page<HouseRoute>(inBar) { entry ->
                         val r = entry.toRoute<HouseRoute>()
                         HomeBoard(
                             serverId = r.serverId,
                             installationId = r.installationId,
                             nav = homeNav(r.serverId),
-                            onInstallations = { nav.navigate(HomeRoute) },
-                            onReauth = { nav.navigate(AddServerRoute(r.serverId)) },
+                            onChoose = choose,
+                            onReauth = { nav.navigate(AddServerRoute(it)) },
                         )
                     }
-                    composable<Home3dRoute> { entry ->
+                    page<Home3dRoute>(inBar) { entry ->
                         val r = entry.toRoute<Home3dRoute>()
                         Home3dScreen(r.serverId, r.installationId, homeNav(r.serverId))
                     }
-                    composable<InstallationRoute> { entry ->
+                    page<InstallationRoute>(inBar) { entry ->
                         val r = entry.toRoute<InstallationRoute>()
                         InstallationScreen(r.serverId, r.installationId, section = 0, onBack = null, nav = homeNav(r.serverId))
                     }
-                    composable<RoutinesRoute> { entry ->
+                    page<RoutinesRoute>(inBar) { entry ->
                         val r = entry.toRoute<RoutinesRoute>()
                         InstallationScreen(r.serverId, r.installationId, section = 1, onBack = null, nav = homeNav(r.serverId))
                     }
-                    composable<SchedulesRoute> { entry ->
+                    page<SchedulesRoute>(inBar) { entry ->
                         val r = entry.toRoute<SchedulesRoute>()
                         InstallationScreen(r.serverId, r.installationId, section = 2, onBack = { nav.popBackStack(); Unit }.takeIf { !schedulesInBar }, nav = homeNav(r.serverId))
                     }
-                    composable<EnergyRoute> { entry ->
+                    page<EnergyRoute>(inBar) { entry ->
                         val id = entry.toRoute<EnergyRoute>().serverId
                         EnergyScreen(id, layoutOf(id), homeNav(id))
                     }
-                    composable<SolarRoute> { entry ->
+                    page<SolarRoute>(inBar) { entry ->
                         val id = entry.toRoute<SolarRoute>().serverId
                         SolarScreen(id, layoutOf(id), homeNav(id))
                     }
-                    composable<ChargingRoute> { entry ->
+                    page<ChargingRoute>(inBar) { entry ->
                         val id = entry.toRoute<ChargingRoute>().serverId
                         ChargingScreen(id, layoutOf(id), homeNav(id))
                     }
@@ -442,7 +443,7 @@ fun App() {
                     composable<ComfortProfilesRoute> { entry ->
                         ComfortProfilesScreen(entry.toRoute<ComfortProfilesRoute>().serverId, onBack = { nav.popBackStack() })
                     }
-                    composable<LightsRoute> { entry ->
+                    page<LightsRoute>(inBar) { entry ->
                         val r = entry.toRoute<LightsRoute>()
                         LightsScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
                     }
@@ -450,11 +451,11 @@ fun App() {
                         val r = entry.toRoute<LightRoute>()
                         LightScreen(r.serverId, r.deviceId, onBack = { nav.popBackStack() })
                     }
-                    composable<ShuttersRoute> { entry ->
+                    page<ShuttersRoute>(inBar) { entry ->
                         val r = entry.toRoute<ShuttersRoute>()
                         ShuttersScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
                     }
-                    composable<PlugsRoute> { entry ->
+                    page<PlugsRoute>(inBar) { entry ->
                         val r = entry.toRoute<PlugsRoute>()
                         PlugsScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
                     }
@@ -466,16 +467,16 @@ fun App() {
                         val r = entry.toRoute<ShutterRoute>()
                         ShutterScreen(r.serverId, r.deviceId, onBack = { nav.popBackStack() })
                     }
-                    composable<ModulePageRoute> { entry ->
+                    page<ModulePageRoute>(inBar) { entry ->
                         val r = entry.toRoute<ModulePageRoute>()
                         ModulePageScreen(r.serverId, r.installationId, r.module, r.page, homeNav(r.serverId))
                     }
-                    composable<BoardRoute> { entry ->
+                    page<BoardRoute>(inBar) { entry ->
                         val r = entry.toRoute<BoardRoute>()
                         val name = menus[CurrentInstallation(r.serverId, r.installationId)]?.items?.firstOrNull { it.id == r.board }?.board?.name
                         PageBoard(r.serverId, r.installationId, r.board, name.orEmpty(), null, onBack = null, nav = homeNav(r.serverId), generated = { emptyList() }, own = true)
                     }
-                    composable<VentilationRoute> { entry ->
+                    page<VentilationRoute>(inBar) { entry ->
                         val r = entry.toRoute<VentilationRoute>()
                         VentilationScreen(r.serverId, layoutOf(r.serverId), homeNav(r.serverId), onBack = null)
                     }
@@ -483,7 +484,7 @@ fun App() {
                         val r = entry.toRoute<VentilationRoomRoute>()
                         VentilationRoomScreen(r.serverId, r.deviceId, onBack = { nav.popBackStack() })
                     }
-                    composable<CamerasRoute> { entry ->
+                    page<CamerasRoute>(inBar) { entry ->
                         val r = entry.toRoute<CamerasRoute>()
                         CamerasScreen(r.serverId, layoutOf(r.serverId), onLive = { nav.navigate(CameraLiveRoute(r.serverId, it)) })
                     }
@@ -569,7 +570,6 @@ fun App() {
                         )
                     }
                 }
-                }
             }
         }
     }
@@ -607,12 +607,18 @@ internal fun switchTo(nav: NavHostController, route: Any) {
 }
 
 /** The pages of the modules share a route, and so do the dashboards: told apart by its arguments. */
-private fun BarItem.isShown(nav: NavHostController, destination: NavDestination?): Boolean = when (route) {
-    is ModulePageRoute -> destination?.hasRoute<ModulePageRoute>() == true &&
-        runCatching { nav.currentBackStackEntry?.toRoute<ModulePageRoute>() }.getOrNull() == route
-    is BoardRoute -> destination?.hasRoute<BoardRoute>() == true &&
-        runCatching { nav.currentBackStackEntry?.toRoute<BoardRoute>() }.getOrNull() == route
-    else -> destination?.hasRoute(route::class) == true
+private fun BarItem.isShown(entry: NavBackStackEntry?): Boolean = when (route) {
+    is ModulePageRoute -> entry?.destination?.hasRoute<ModulePageRoute>() == true && runCatching { entry.toRoute<ModulePageRoute>() }.getOrNull() == route
+    is BoardRoute -> entry?.destination?.hasRoute<BoardRoute>() == true && runCatching { entry.toRoute<BoardRoute>() }.getOrNull() == route
+    else -> entry?.destination?.hasRoute(route::class) == true
+}
+
+/**
+ * A page the bottom bar may hold: when it does not, the page shows its own name. Asked of the page
+ * itself: the one being left would otherwise change its top bar while it fades out.
+ */
+private inline fun <reified T : Any> NavGraphBuilder.page(noinline inBar: (NavBackStackEntry) -> Boolean, noinline content: @Composable (NavBackStackEntry) -> Unit) {
+    composable<T> { entry -> CompositionLocalProvider(LocalBarPage provides inBar(entry)) { content(entry) } }
 }
 
 /**
@@ -620,7 +626,7 @@ private fun BarItem.isShown(nav: NavHostController, destination: NavDestination?
  * all fit, the one shown highlighted.
  */
 @Composable
-private fun PageBar(nav: NavHostController, destination: NavDestination?, items: List<BarItem>) {
+private fun PageBar(nav: NavHostController, shown: NavBackStackEntry?, items: List<BarItem>) {
     val scroll = rememberScrollState()
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         // As wide as the screen at least: the entries share it when they all fit, else scroll.
@@ -633,7 +639,7 @@ private fun PageBar(nav: NavHostController, destination: NavDestination?, items:
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
             items.forEach { item ->
-                val selected = item.isShown(nav, destination)
+                val selected = item.isShown(shown)
                 val color = if (selected) MaterialTheme.colorScheme.primary else Fz.colors.muted
                 Column(
                     Modifier

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,7 +72,7 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 
-/** True on the pages of the bottom bar: it names them, their top bar does not. */
+/** True on the pages of the bottom bar: it names them, their top bar does not, and has the same height on all of them. */
 val LocalBarPage = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +80,7 @@ val LocalBarPage = staticCompositionLocalOf { false }
 fun FzTopBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, note: String? = null, actions: @Composable () -> Unit = {}) {
     if (LocalBarPage.current && onBack == null) {
         Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {

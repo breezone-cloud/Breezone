@@ -1321,7 +1321,7 @@
     <string name="tips_arrange_title">Make the home yours</string>
     <string name="tips_arrange_text">The pencil moves, enlarges or removes the cards, and adds new ones.</string>
     <string name="tips_installation_title">Switch installations</string>
-    <string name="tips_installation_text">Tap the name of the home to go to another installation or another server.</string>
+    <string name="tips_installation_text">Tap the houses, next to the pencil, to go to another installation or another server.</string>
     <string name="tips_pages_title">All your pages</string>
     <string name="tips_pages_text">The bottom bar leads to comfort, energy, lights… Swipe it when there are more.</string>
     <string name="tips_count">%1$d of %2$d</string>

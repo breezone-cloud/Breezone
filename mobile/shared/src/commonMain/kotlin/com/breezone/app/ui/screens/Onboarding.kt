@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breezone.app.APP_VERSION
@@ -256,15 +257,15 @@ private fun NewsRow(item: NewsItem) {
     }
 }
 
-private enum class Tip(val title: StringResource, val text: StringResource, val align: Alignment, val arrowEnd: Boolean, val arrowUp: Boolean) {
+private enum class Tip(val title: StringResource, val text: StringResource, val align: Alignment, val arrowEnd: Boolean, val arrowUp: Boolean, val arrowInset: Dp = 18.dp) {
     Arrange(Res.string.tips_arrange_title, Res.string.tips_arrange_text, Alignment.TopEnd, arrowEnd = true, arrowUp = true),
-    Installation(Res.string.tips_installation_title, Res.string.tips_installation_text, Alignment.TopStart, arrowEnd = false, arrowUp = true),
+    Installation(Res.string.tips_installation_title, Res.string.tips_installation_text, Alignment.TopEnd, arrowEnd = true, arrowUp = true, arrowInset = 52.dp),
     Pages(Res.string.tips_pages_title, Res.string.tips_pages_text, Alignment.BottomCenter, arrowEnd = false, arrowUp = false),
 }
 
 /**
  * The tips of the home, the first time: one bubble at a time, near what it tells of (the pencil,
- * the name of the installation, the bar of the pages).
+ * the installations, the bar of the pages).
  */
 @Composable
 fun BoxScope.HomeTips(onDone: () -> Unit) {
@@ -273,10 +274,10 @@ fun BoxScope.HomeTips(onDone: () -> Unit) {
     val last = index == Tip.entries.lastIndex
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = {}, indication = null, interactionSource = null))
     Column(
-        Modifier.align(tip.align).statusBarsPadding().padding(horizontal = 16.dp, vertical = 64.dp).widthIn(max = 320.dp),
+        Modifier.align(tip.align).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 48.dp, bottom = 64.dp).widthIn(max = 320.dp),
         horizontalAlignment = if (tip.arrowEnd) Alignment.End else Alignment.Start,
     ) {
-        if (tip.arrowUp) Arrow(Modifier.padding(horizontal = 18.dp))
+        if (tip.arrowUp) Arrow(Modifier.padding(horizontal = tip.arrowInset))
         Column(
             Modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary).padding(14.dp),
         ) {

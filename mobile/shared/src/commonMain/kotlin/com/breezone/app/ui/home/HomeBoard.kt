@@ -10,7 +10,6 @@ import com.breezone.app.ui.components.NoticeCard
 import com.breezone.app.ui.screens.NodeCertificateDialog
 import com.breezone.app.ui.screens.nodeNotices
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,15 +29,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breezone.app.data.BlockSize
 import com.breezone.app.data.BlockTypes
+import com.breezone.app.data.CurrentInstallation
 import com.breezone.app.data.DashboardBlock
 import com.breezone.app.data.DashboardLayout
 import com.breezone.app.data.EnergyRoles
@@ -70,6 +67,8 @@ import com.breezone.app.resources.*
 import com.breezone.app.ui.icons.FzIcons
 import com.breezone.app.ui.screens.ConfirmDialog
 import com.breezone.app.ui.screens.FzPullRefresh
+import com.breezone.app.ui.screens.FzTopBar
+import com.breezone.app.ui.screens.InstallationsSheet
 import com.breezone.app.ui.screens.LocalCardFillsHeight
 import com.breezone.app.ui.screens.LoadingWave
 import com.breezone.app.ui.screens.Muted
@@ -90,9 +89,8 @@ internal val ENERGY_BLOCKS = setOf(BlockTypes.ENERGY, BlockTypes.ENERGY_FLOW, Bl
  * The home of an installation: cards each user arranges for the phone, apart from the web's
  * overview (the server keeps them as the page [MOBILE_PAGE]). Without any, the app composes one.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallations: () -> Unit, onReauth: () -> Unit) {
+fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onChoose: (String, Long) -> Unit, onReauth: (String) -> Unit) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
     val deviceStatus by hub.deviceStatus.collectAsState()
@@ -118,6 +116,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
         loaded = true
     }
     var draft by remember { mutableStateOf<List<DashboardBlock>?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var settingsOf by remember { mutableStateOf<String?>(null) }
     var resetting by remember { mutableStateOf(false) }
@@ -150,6 +149,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
     }
     val editing = draft != null
 
+    if (choosing) InstallationsSheet(CurrentInstallation(serverId, installationId), onChoose, onReauth, onDismiss = { choosing = false })
     if (adding) {
         AddBlockSheet(ctx, onDismiss = { adding = false }) { b ->
             draft = draft.orEmpty() + b
@@ -200,33 +200,22 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
 
     Box(Modifier.fillMaxSize()) {
     Scaffold(topBar = {
-        TopAppBar(
-            title = {
-                Row(Modifier.clickable(onClick = onInstallations), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f, fill = false)) {
-                        Text(inst?.name ?: stringResource(Res.string.house_title), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        (unconfirmedNote(server) ?: inst?.location?.takeIf(String::isNotBlank))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Fz.colors.muted, maxLines = 1) }
+        FzTopBar(inst?.name ?: stringResource(Res.string.house_title), note = unconfirmedNote(server)) {
+            if (editing) {
+                IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
+                IconButton(onClick = {
+                    val next = DashboardLayout(blocks = draft.orEmpty())
+                    draft = null
+                    saved = next
+                    hub.launchAttempt(scope) {
+                        hub.api(serverId)?.saveDashboard(installationId, MOBILE_PAGE, next)?.let { hub.keep(serverId, Reads.dashboard(installationId, MOBILE_PAGE), it) }
                     }
-                    Icon(FzIcons.ChevronDown, stringResource(Res.string.home_switch_installation), Modifier.padding(start = 4.dp).size(18.dp), tint = Fz.colors.muted)
-                }
-            },
-            actions = {
-                if (editing) {
-                    IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
-                    IconButton(onClick = {
-                        val next = DashboardLayout(blocks = draft.orEmpty())
-                        draft = null
-                        saved = next
-                        hub.launchAttempt(scope) {
-                            hub.api(serverId)?.saveDashboard(installationId, MOBILE_PAGE, next)?.let { hub.keep(serverId, Reads.dashboard(installationId, MOBILE_PAGE), it) }
-                        }
-                    }) { Icon(FzIcons.Check, stringResource(Res.string.home_done), tint = MaterialTheme.colorScheme.primary) }
-                } else if (loaded && inst != null) {
-                    IconButton(onClick = { draft = blocks }) { Icon(FzIcons.Pencil, stringResource(Res.string.home_arrange)) }
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
+                }) { Icon(FzIcons.Check, stringResource(Res.string.home_done), tint = MaterialTheme.colorScheme.primary) }
+            } else {
+                IconButton(onClick = { choosing = true }) { Icon(FzIcons.Houses, stringResource(Res.string.home_switch_installation)) }
+                if (loaded && inst != null) IconButton(onClick = { draft = blocks }) { Icon(FzIcons.Pencil, stringResource(Res.string.home_arrange)) }
+            }
+        }
     }) { padding ->
         // The server or the layout still being read: the wave, not an empty or missing home.
         val waiting = if (inst == null) server != null && !server.loaded && !server.authRequired && server.error == null else !loaded
@@ -237,7 +226,7 @@ fun HomeBoard(serverId: String, installationId: Long, nav: HomeNav, onInstallati
         reviewing?.let { node -> NodeCertificateDialog(serverId, node) { reviewing = null } }
         FzPullRefresh({ hub.reload(serverId) }, Modifier.fillMaxSize(), top = padding.calculateTopPadding(), enabled = !editing) {
             if (inst == null && server?.authRequired == true) {
-                SignInAgain(server.signedOut, onReauth, Modifier.padding(padding))
+                SignInAgain(server.signedOut, { onReauth(serverId) }, Modifier.padding(padding))
                 return@FzPullRefresh
             }
             LazyColumn(

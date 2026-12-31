@@ -1300,7 +1300,7 @@
     <string name="tips_arrange_title">Personalice la casa</string>
     <string name="tips_arrange_text">El lápiz mueve, amplía o quita las tarjetas, y añade otras nuevas.</string>
     <string name="tips_installation_title">Cambie de instalación</string>
-    <string name="tips_installation_text">Toque el nombre de la casa para pasar a otra instalación u otro servidor.</string>
+    <string name="tips_installation_text">Toque las casas, junto al lápiz, para pasar a otra instalación u otro servidor.</string>
     <string name="tips_pages_title">Todas sus páginas</string>
     <string name="tips_pages_text">La barra inferior lleva al confort, la energía, las luces… Deslícela si hay más.</string>
     <string name="tips_count">%1$d de %2$d</string>

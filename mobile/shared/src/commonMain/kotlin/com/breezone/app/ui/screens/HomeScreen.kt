@@ -57,7 +57,7 @@ private const val TYPE_REMOTE = "remote"
 private const val TYPE_EMPTY = "empty"
 
 @Composable
-fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> Unit, onReauth: (String) -> Unit, onAddServer: () -> Unit, onBack: (() -> Unit)? = null) {
+fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> Unit, onReauth: (String) -> Unit, onAddServer: () -> Unit) {
     val hub = koinInject<Hub>()
     val servers by hub.servers.collectAsState()
     var remoteInfo by remember { mutableStateOf<CloudInstallation?>(null) }
@@ -77,26 +77,7 @@ fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> U
             text = { Text(liveProblem) },
         )
     }
-    val expired = servers.filter { it.authRequired }
-    val outdated = servers.filter { it.update != null }
-    var storeFor by remember { mutableStateOf<ServerState?>(null) }
-    storeFor?.let { StoreUpdateDialog(it) { storeFor = null } }
-    var reviewing by remember { mutableStateOf<Pair<String, LinkedNode>?>(null) }
-    val notices = expired.map { s ->
-        Notice(
-            key = "reauth-${s.account.id}",
-            title = stringResource(Res.string.home_reauth_title, s.account.label),
-            text = stringResource(Res.string.home_reauth_text),
-            action = NoticeAction(stringResource(Res.string.home_reauth_button)) { onReauth(s.account.id) },
-        )
-    } + outdated.map { s ->
-        Notice(
-            key = "update-${s.account.id}",
-            title = stringResource(if (s.update == UpdateNeeded.App) Res.string.update_app_title else Res.string.update_server_title, s.account.label),
-            text = if (s.update == UpdateNeeded.App) appUpdateText(s) else stringResource(Res.string.update_server_text, s.serverVersion ?: "?"),
-            action = if (s.update == UpdateNeeded.App) NoticeAction(stringResource(Res.string.update_app_store)) { storeFor = s } else null,
-        )
-    } + servers.flatMap { s -> nodeNotices(s) { node -> reviewing = s.account.id to node } }
+    val notices = serverNotices(servers, onReauth)
     val empty = servers.isEmpty() || (!loading && servers.all { it.loaded && it.installations.isEmpty() } && remote.isEmpty())
 
     FzPullRefresh({ hub.reload() }, Modifier.fillMaxSize().statusBarsPadding()) {
@@ -107,11 +88,6 @@ fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> U
         ) {
             item(key = TYPE_HEADER, contentType = TYPE_HEADER) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onBack != null) {
-                        androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.padding(end = 4.dp)) {
-                            Icon(FzIcons.ChevronLeft, stringResource(Res.string.common_back))
-                        }
-                    }
                     Text(stringResource(Res.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                     if (servers.isNotEmpty()) {
                         // Installations loaded but no live channel: say why instead of "connecting…".
@@ -165,7 +141,6 @@ fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> U
         }
     }
 
-    reviewing?.let { (serverId, node) -> NodeCertificateDialog(serverId, node) { reviewing = null } }
     remoteInfo?.let { r ->
         AlertDialog(
             onDismissRequest = { remoteInfo = null },
@@ -174,6 +149,32 @@ fun HomeScreen(onOpenInstallation: (serverId: String, installationId: Long) -> U
             confirmButton = { TextButton(onClick = { remoteInfo = null }) { Text(stringResource(Res.string.common_close)) } },
         )
     }
+}
+
+/** What the servers ask of the user: to sign in again, an update, a certificate to check. */
+@Composable
+internal fun serverNotices(servers: List<ServerState>, onReauth: (String) -> Unit): List<Notice> {
+    val expired = servers.filter { it.authRequired }
+    val outdated = servers.filter { it.update != null }
+    var storeFor by remember { mutableStateOf<ServerState?>(null) }
+    storeFor?.let { StoreUpdateDialog(it) { storeFor = null } }
+    var reviewing by remember { mutableStateOf<Pair<String, LinkedNode>?>(null) }
+    reviewing?.let { (serverId, node) -> NodeCertificateDialog(serverId, node) { reviewing = null } }
+    return expired.map { s ->
+        Notice(
+            key = "reauth-${s.account.id}",
+            title = stringResource(Res.string.home_reauth_title, s.account.label),
+            text = stringResource(Res.string.home_reauth_text),
+            action = NoticeAction(stringResource(Res.string.home_reauth_button)) { onReauth(s.account.id) },
+        )
+    } + outdated.map { s ->
+        Notice(
+            key = "update-${s.account.id}",
+            title = stringResource(if (s.update == UpdateNeeded.App) Res.string.update_app_title else Res.string.update_server_title, s.account.label),
+            text = if (s.update == UpdateNeeded.App) appUpdateText(s) else stringResource(Res.string.update_server_text, s.serverVersion ?: "?"),
+            action = if (s.update == UpdateNeeded.App) NoticeAction(stringResource(Res.string.update_app_store)) { storeFor = s } else null,
+        )
+    } + servers.flatMap { s -> nodeNotices(s) { node -> reviewing = s.account.id to node } }
 }
 
 /** Says why the app must be updated before sending to its store page. */
