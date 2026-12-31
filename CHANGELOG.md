@@ -10,9 +10,6 @@ All notable changes are documented here. The format follows
 
 - Moving in from another home automation box: Gladys, Jeedom, Domoticz and openHAB, from their backup or their
   database (rooms, devices, access to the integrations, scenes and simple automations).
-
-### Added
-
 - A demo of the web interface, at https://breezone.cloud/demo/: a simulated home in the browser, with nothing to install.
 - Mobile app, demo: home battery, solar panels and forecast, heaters, TV, speakers and the Ambience page, robot vacuum,
   lock, doorbell and camera, sensors, garage door, plugs, waste collection, charging profiles and load shedding.
