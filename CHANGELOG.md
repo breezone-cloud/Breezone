@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.30] - 2027-01-01
+
 ### Added
 
 - Dashboards of one's own: each account adds its own to the menu of an installation, and no one else sees them. On the web
@@ -15,6 +17,7 @@ All notable changes are documented here. The format follows
 
 - Mobile app: the bottom bar scrolls to the page shown when it was out of sight.
 - Mobile app: the Weather card shows on every page and dashboard, no longer on the home only.
+- 3D home: the side looked at is always lit, and the shadows of the realistic style are lighter.
 
 ## [0.20.0-beta.29] - 2026-12-31
 
