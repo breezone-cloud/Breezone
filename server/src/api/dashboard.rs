@@ -39,31 +39,52 @@ fn overview() -> String {
 }
 
 impl PageQuery {
-    /// A page of every installation, or a dashboard added to the menu of this one.
-    async fn checked(self, state: &AppState, id: i64) -> ApiResult<String> {
-        if !menu::is_board(&self.page) || !db::menu(&state.db, id).await?.iter().any(|i| i.id == self.page) {
-            dashboard::check_page(&self.page)?;
+    /// A page of every installation, or a dashboard added to the menu of this one: for everyone, or
+    /// by this user for themselves.
+    async fn checked(self, state: &AppState, user: &AuthUser, id: i64) -> ApiResult<Page> {
+        if menu::is_board(&self.page) {
+            for user in [Some(user.id), None] {
+                if db::menu(&state.db, id, user).await?.iter().any(|i| i.id == self.page) {
+                    return Ok(Page { id: self.page, mine: user.is_some() });
+                }
+            }
         }
-        Ok(self.page)
+        dashboard::check_page(&self.page)?;
+        Ok(Page { id: self.page, mine: false })
     }
 }
 
-async fn view_of(state: &AppState, access: &Access, user: &AuthUser, id: i64, page: &str) -> ApiResult<DashboardView> {
-    let mine = read(db::dashboard(&state.db, id, page, Some(user.id)).await?);
-    let default = read(db::dashboard(&state.db, id, page, None).await?);
+struct Page {
+    id: String,
+    /// A dashboard of the user's own: it has no layout for everyone.
+    mine: bool,
+}
+
+impl Page {
+    fn for_everyone(self) -> ApiResult<Self> {
+        if self.mine {
+            return Err(ApiError::bad_request("a dashboard of one's own has no default"));
+        }
+        Ok(self)
+    }
+}
+
+async fn view_of(state: &AppState, access: &Access, user: &AuthUser, id: i64, page: &Page) -> ApiResult<DashboardView> {
+    let mine = read(db::dashboard(&state.db, id, &page.id, Some(user.id)).await?);
+    let default = read(db::dashboard(&state.db, id, &page.id, None).await?);
     let has_default = default.is_some();
     let (layout, source) = match (mine, default) {
         (Some(l), _) => (Some(l), Source::Mine),
         (None, Some(l)) => (Some(l), Source::Installation),
         (None, None) => (None, Source::Generated),
     };
-    Ok(DashboardView { layout, source, has_default, can_set_default: access.manages(id) })
+    Ok(DashboardView { layout, source, has_default, can_set_default: access.manages(id) && !page.mine })
 }
 
 pub(super) async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
-    let page = q.checked(&state, id).await?;
+    let page = q.checked(&state, &user, id).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
@@ -77,8 +98,8 @@ pub(super) async fn save_mine(
 ) -> ApiResult<Json<DashboardView>> {
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
-    let page = q.checked(&state, id).await?;
-    db::set_dashboard(&state.db, id, &page, Some(user.id), &dashboard::validate(&layout)?).await?;
+    let page = q.checked(&state, &user, id).await?;
+    db::set_dashboard(&state.db, id, &page.id, Some(user.id), &dashboard::validate(&layout)?).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
@@ -86,8 +107,8 @@ pub(super) async fn save_mine(
 pub(super) async fn delete_mine(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<Json<DashboardView>> {
     let access = Access::of(&state.db, &user).await?;
     access.view(id)?;
-    let page = q.checked(&state, id).await?;
-    db::delete_dashboard(&state.db, id, &page, Some(user.id)).await?;
+    let page = q.checked(&state, &user, id).await?;
+    db::delete_dashboard(&state.db, id, &page.id, Some(user.id)).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
@@ -101,18 +122,18 @@ pub(super) async fn save_default(
 ) -> ApiResult<Json<DashboardView>> {
     let access = Access::of(&state.db, &user).await?;
     access.manage(id)?;
-    let page = q.checked(&state, id).await?;
-    db::set_dashboard(&state.db, id, &page, None, &dashboard::validate(&layout)?).await?;
+    let page = q.checked(&state, &user, id).await?.for_everyone()?;
+    db::set_dashboard(&state.db, id, &page.id, None, &dashboard::validate(&layout)?).await?;
     // The one just set is what this user sees from now on.
-    db::delete_dashboard(&state.db, id, &page, Some(user.id)).await?;
+    db::delete_dashboard(&state.db, id, &page.id, Some(user.id)).await?;
     Ok(Json(view_of(&state, &access, &user, id, &page).await?))
 }
 
 pub(super) async fn delete_default(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>, Query(q): Query<PageQuery>) -> ApiResult<StatusCode> {
     let access = Access::of(&state.db, &user).await?;
     access.manage(id)?;
-    let page = q.checked(&state, id).await?;
-    if !db::delete_dashboard(&state.db, id, &page, None).await? {
+    let page = q.checked(&state, &user, id).await?.for_everyone()?;
+    if !db::delete_dashboard(&state.db, id, &page.id, None).await? {
         return Err(ApiError::not_found("no default overview"));
     }
     Ok(StatusCode::NO_CONTENT)

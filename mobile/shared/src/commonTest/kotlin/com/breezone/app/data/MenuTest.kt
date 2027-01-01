@@ -53,6 +53,17 @@ class MenuTest {
     }
 
     @Test
+    fun aDashboardOfOnesOwnIsToldFromThoseOfEveryone() {
+        val menu = FzJson.decodeFromString(
+            InstallationMenu.serializer(),
+            """{"items": [{"id": "board_1", "hidden": false, "board": {"name": "Soirée", "icon": "moon"}},
+                {"id": "board_2", "hidden": false, "board": {"name": "Mes plantes", "icon": "tree"}, "mine": true}], "can_edit": false}""",
+        )
+        assertEquals(listOf(null, MenuBoard("Mes plantes", "tree"), null), listOf("board_1", "board_2", "lights").map(menu::myBoard))
+        assertEquals(sections.map { it.first } + listOf("Soirée", "Mes plantes"), menu.shown())
+    }
+
+    @Test
     fun aPhoneArrangesItsPagesOverTheMenu() {
         val usual = listOf("climate", "energy", "lights")
         val pages = usual.map { it to it }

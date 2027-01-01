@@ -76,7 +76,7 @@ fun PageBoard(
     readsEnergy: Boolean = false,
     actions: @Composable () -> Unit = {},
     header: (LazyListScope.(HomeContext) -> Unit)? = null,
-    /** A dashboard added to the menu: the same on the web, filled for everyone by the administrators. */
+    /** A dashboard added to the menu: the same on the web, filled for everyone by the administrators, or by the user when it is theirs. */
     own: Boolean = false,
 ) {
     val hub = koinInject<Hub>()
@@ -164,7 +164,7 @@ fun PageBoard(
     Scaffold(topBar = {
         FzTopBar(title, subtitle, onBack, note = unconfirmedNote(servers.firstOrNull { it.account.id == serverId })) {
             if (editing && installationId != null) {
-                if (!own || view?.source == "mine") IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
+                if (!own || (view?.source == "mine" && view?.hasDefault == true)) IconButton(onClick = { resetting = true }) { Icon(FzIcons.RotateCcw, stringResource(Res.string.home_reset)) }
                 IconButton(onClick = {
                     val next = DashboardLayout(blocks = draft.orEmpty())
                     draft = null

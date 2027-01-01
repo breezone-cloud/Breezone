@@ -1058,13 +1058,27 @@ y ajoutent des tableaux de bord vides à remplir. Masquer une section la retire 
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| GET 🔒 | `/api/installations/{id}/menu` | `{items, can_edit}` : `items` est vide tant que rien n'a été rangé |
+| GET 🔒 | `/api/installations/{id}/menu` | `{items, can_edit}` : `items` est vide tant que rien n'a été rangé ; les tableaux de bord du compte (`mine`) viennent à la fin |
 | PUT 🔒 | `/api/installations/{id}/menu` | `{items: [{id, hidden}]}`, dans l'ordre voulu → la même réponse que GET. Un tableau de bord oublié n'est pas supprimé : il passe à la fin |
 | POST 🔒 | `/api/installations/{id}/menu/boards` | `{name, icon}` → 201, l'entrée ajoutée, à la fin du menu (30 au plus) |
 | PUT 🔒 | `/api/installations/{id}/menu/boards/{board}` | `{name, icon}` → l'entrée |
 | DELETE 🔒 | `/api/installations/{id}/menu/boards/{board}` | Supprime le tableau de bord et ses blocs, pour tout le monde → 204 |
 
-Toutes ces écritures sont réservées aux administrateurs de l'installation. Une entrée : `{id, hidden, board?}`. Les
+Toutes ces écritures sont réservées aux administrateurs de l'installation.
+
+Chaque compte peut aussi s'ajouter des tableaux de bord dans une installation qu'il voit. Personne d'autre ne les voit, pas
+même un administrateur, et l'export de la configuration ne les contient pas.
+
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| PUT 🔒 | `/api/installations/{id}/menu/mine` | `{items: [{id, hidden}]}`, les siens dans l'ordre voulu → la même réponse que GET `/menu` |
+| POST 🔒 | `/api/installations/{id}/menu/mine/boards` | `{name, icon}` → 201, l'entrée ajoutée (30 au plus) |
+| PUT 🔒 | `/api/installations/{id}/menu/mine/boards/{board}` | `{name, icon}` → l'entrée |
+| DELETE 🔒 | `/api/installations/{id}/menu/mine/boards/{board}` | Supprime le tableau de bord et ses blocs → 204 |
+
+Leurs blocs s'enregistrent par PUT `/api/installations/{id}/dashboard?page=board_…` ; `/dashboard/default` les refuse (400).
+
+Une entrée : `{id, hidden, board?, mine?}`. Les
 sections : `overview`, `home_3d`, `climate`, `energy`, `lights`, `shutters`, `plugs`, `ventilation`, `cameras`, `solar`,
 `charging`, `schedules`, `routines`, `activity`, et `module:{module}/{page}` pour la page d'un module. Une section absente
 de la liste se place après celle qu'elle suit d'habitude, affichée sauf `home_3d`, masquée tant qu'on ne l'active pas.

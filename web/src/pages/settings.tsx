@@ -56,7 +56,7 @@ import {
   settingsTabs,
 } from "@/lib/settings-tabs"
 import { HomeTab } from "@/components/home-tab"
-import { MenuSettings } from "@/components/menu-settings"
+import { MenuSettings, MyBoards } from "@/components/menu-settings"
 import { SideMenu, SideMenuItem } from "@/components/side-menu"
 import { useChosenInstallation } from "@/lib/selected-installation"
 import { ConnectionBadge, ConnectionDot } from "@/components/connection-badge"
@@ -1040,6 +1040,7 @@ function AccountTab() {
     <div className="grid gap-6">
       <ThemeCard />
       <LanguageCard />
+      <MyBoards />
       <Card className="rounded-3xl sm:max-w-lg">
         <CardHeader>
           <CardTitle>{t("Mot de passe")}</CardTitle>

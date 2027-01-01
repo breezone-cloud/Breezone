@@ -1793,6 +1793,8 @@ export type MenuItem = {
   id: string
   hidden: boolean
   board?: MenuBoard
+  /** A dashboard of the user's own, which no one else sees. */
+  mine?: boolean
 }
 export type MenuBoard = { name: string; icon: string }
 export type MenuView = { items: MenuItem[]; can_edit: boolean }
@@ -2360,6 +2362,9 @@ export type ZigbeeCoordinator = {
   recommended: boolean
 }
 
+const menuPath = (installationId: number, mine: boolean) =>
+  `/api/installations/${installationId}/menu${mine ? "/mine" : ""}`
+
 export const api = {
   comfortProfiles: () =>
     request<ComfortProfile[]>("GET", "/api/comfort/profiles"),
@@ -2467,30 +2472,33 @@ export const api = {
       `/api/installations/${installationId}/dashboard/default?page=${page}`,
       layout
     ),
-  /** The menu of an installation, the same for everyone. */
+  /** The menu of an installation, the same for everyone, then the user's own dashboards (`mine`:
+   * those are changed, not everyone's). */
   menu: (installationId: number) =>
     request<MenuView>("GET", `/api/installations/${installationId}/menu`),
-  saveMenu: (installationId: number, items: MenuItem[]) =>
-    request<MenuView>("PUT", `/api/installations/${installationId}/menu`, {
+  saveMenu: (installationId: number, items: MenuItem[], mine: boolean) =>
+    request<MenuView>("PUT", menuPath(installationId, mine), {
       items: items.map(({ id, hidden }) => ({ id, hidden })),
     }),
-  addBoard: (installationId: number, board: MenuBoard) =>
+  addBoard: (installationId: number, board: MenuBoard, mine: boolean) =>
     request<MenuItem>(
       "POST",
-      `/api/installations/${installationId}/menu/boards`,
+      `${menuPath(installationId, mine)}/boards`,
       board
     ),
-  updateBoard: (installationId: number, id: string, board: MenuBoard) =>
+  updateBoard: (
+    installationId: number,
+    id: string,
+    board: MenuBoard,
+    mine: boolean
+  ) =>
     request<MenuItem>(
       "PUT",
-      `/api/installations/${installationId}/menu/boards/${id}`,
+      `${menuPath(installationId, mine)}/boards/${id}`,
       board
     ),
-  deleteBoard: (installationId: number, id: string) =>
-    request<void>(
-      "DELETE",
-      `/api/installations/${installationId}/menu/boards/${id}`
-    ),
+  deleteBoard: (installationId: number, id: string, mine: boolean) =>
+    request<void>("DELETE", `${menuPath(installationId, mine)}/boards/${id}`),
   automations: () => request<Automation[]>("GET", "/api/automations"),
   moduleConditions: () =>
     request<ModuleConditions[]>("GET", "/api/automations/conditions"),

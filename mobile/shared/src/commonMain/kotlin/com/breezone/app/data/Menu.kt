@@ -7,9 +7,9 @@ import kotlinx.serialization.Transient
 @Serializable
 data class MenuBoard(val name: String = "", val icon: String = "")
 
-/** An entry of the menu of an installation: a section, or a dashboard added to it. */
+/** An entry of the menu of an installation: a section, or a dashboard added to it ([mine]: by the user, who alone sees it). */
 @Serializable
-data class MenuItem(val id: String, val hidden: Boolean = false, val board: MenuBoard? = null)
+data class MenuItem(val id: String, val hidden: Boolean = false, val board: MenuBoard? = null, val mine: Boolean = false)
 
 /** The sections hidden until the menu says otherwise, as on the web (`menu.ts`). */
 private val OFF = setOf("home_3d")
@@ -28,6 +28,9 @@ data class InstallationMenu(
     @Transient val own: Map<String, Boolean> = emptyMap(),
     @Transient val order: List<String> = emptyList(),
 ) {
+    /** The dashboard [id] when it is the user's own. */
+    fun myBoard(id: String) = items.firstOrNull { it.id == id && it.mine }?.board
+
     fun hides(id: String?) = id != null && !(own[id] ?: usual(id))
 
     /** Shown when nothing was chosen on this phone. */

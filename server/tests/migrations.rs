@@ -82,6 +82,7 @@ const APPLIED: &[(&str, &str)] = &[
     ("0075_home_proposal.sql", "7b6e96281d8980dd096a4243d39ca589ae47c41f0e6abe9608cbf64b17974d6c"),
     ("0076_home_scene.sql", "c5093ed761d75b69f6cd13ee1cf9a1ba80dcbc51c51aa233f89cf7dcf79b1109"),
     ("0077_energy_days_basis.sql", "928ee9599ba55bc41bc91962183139099df0e4fd3c6c80c10e0f4c666579caf1"),
+    ("0078_user_menus.sql", "ab037519fcc41d861c251343cda0522c74cd7ceab492c0d5c5ed1f82b58d0a76"),
 ];
 
 #[test]

@@ -474,6 +474,22 @@ class Hub(
         return true
     }
 
+    /** Adds a dashboard of the user's own, or changes the one named [id]; null when it failed. */
+    suspend fun saveMyBoard(of: CurrentInstallation, id: String?, board: MenuBoard): MenuItem? = attempt {
+        val api = apis[of.serverId] ?: return@attempt null
+        val item = if (id == null) api.addMyBoard(of.installationId, board) else api.updateMyBoard(of.installationId, id, board)
+        refreshMenu(of)
+        item
+    }
+
+    /** `false` when it failed. */
+    suspend fun deleteMyBoard(of: CurrentInstallation, id: String): Boolean = attempt {
+        val api = apis[of.serverId] ?: return@attempt false
+        api.deleteMyBoard(of.installationId, id)
+        refreshMenu(of)
+        true
+    } ?: false
+
     /** Shows or hides a page on this phone only. */
     fun showPage(of: CurrentInstallation, id: String, shown: Boolean) {
         _menus.update { it + (of to (it[of] ?: InstallationMenu()).choosing(id, shown)) }

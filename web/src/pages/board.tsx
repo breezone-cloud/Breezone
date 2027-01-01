@@ -6,12 +6,14 @@ import { useHomeData } from "@/components/overview/home-data"
 
 const NOTHING: never[] = []
 
-/** A dashboard added to the menu of the installation. */
+/** A dashboard added to the menu of the installation, for everyone or by the user for themselves. */
 export function BoardPage() {
   const { id } = useParams()
   const menu = useMenu()
   const home = useHomeData()
-  const entry = menu.all.home.find((e) => e.board && e.id === id)
+  const entry = [...menu.all.home, ...menu.all.mine].find(
+    (e) => e.board && e.id === id
+  )
   if (menu.loading) return null
   // Deleted, or of another installation than the one chosen.
   if (!entry) return menu.reading ? null : <Navigate to="/maison" replace />

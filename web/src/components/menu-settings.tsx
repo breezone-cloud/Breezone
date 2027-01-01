@@ -32,6 +32,8 @@ import {
   Card,
   CardAction,
   CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -66,7 +68,7 @@ function Row({
     transition,
     isDragging,
   } = useSortable({ id: entry.id })
-  const { label, hidden, board, icon: Icon } = entry
+  const { label, hidden, board, mine, icon: Icon } = entry
   return (
     <li
       ref={setNodeRef}
@@ -113,7 +115,11 @@ function Row({
           </Button>
           <Confirm
             title={t("Supprimer « {name} » ?", { name: label })}
-            description={t("Ses blocs sont supprimés pour tout le monde.")}
+            description={
+              mine
+                ? t("Ses blocs sont supprimés.")
+                : t("Ses blocs sont supprimés pour tout le monde.")
+            }
             onConfirm={onDelete}
           >
             <Button
@@ -218,8 +224,8 @@ function BoardDialog({
   )
 }
 
-/** The menu of the installation chosen: its order, what it hides, the dashboards added to it. */
-export function MenuSettings() {
+/** Arranges the menu of everyone, or (`mine`) the user's own dashboards. */
+function useMenuEditor(mine: boolean) {
   const menu = useMenu()
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -237,20 +243,27 @@ export function MenuSettings() {
   }
 
   const save = useMutation({
-    mutationFn: (items: MenuItem[]) => api.saveMenu(id!, items),
+    mutationFn: (items: MenuItem[]) => api.saveMenu(id!, items, mine),
     // One after the other: the last change asked is the one kept.
     scope: { id: "menu" },
     onMutate: (items) => {
       void qc.cancelQueries({ queryKey: key })
-      qc.setQueryData<MenuView>(key, (v) => v && { ...v, items })
+      qc.setQueryData<MenuView>(key, (v) => {
+        if (!v) return v
+        const others = v.items.filter((x) => !!x.mine !== mine)
+        return {
+          ...v,
+          items: mine ? [...others, ...items] : [...items, ...others],
+        }
+      })
     },
     onError: failed,
   })
   const write = useMutation({
     mutationFn: (board: { name: string; icon: string }) =>
       dialog?.entry
-        ? api.updateBoard(id!, dialog.entry.id, board)
-        : api.addBoard(id!, board),
+        ? api.updateBoard(id!, dialog.entry.id, board, mine)
+        : api.addBoard(id!, board, mine),
     onSuccess: async (item) => {
       const added = !dialog?.entry
       await again()
@@ -260,32 +273,15 @@ export function MenuSettings() {
     onError: failed,
   })
   const remove = useMutation({
-    mutationFn: (board: string) => api.deleteBoard(id!, board),
+    mutationFn: (board: string) => api.deleteBoard(id!, board, mine),
     onSuccess: again,
     onError: failed,
   })
 
-  if (menu.loading) return <Skeleton className="h-96 rounded-3xl" />
-  if (id === undefined)
-    return (
-      <p className="text-sm text-muted-foreground">
-        {t("Ajoutez d’abord une installation.")}
-      </p>
-    )
-  if (!menu.canEdit)
-    return (
-      <p className="text-sm text-muted-foreground">
-        {t(
-          "Seuls ses administrateurs modifient le menu de cette installation."
-        )}
-      </p>
-    )
-
+  const items = mine ? menu.mine : menu.items
   const onDragEnd = (e: DragEndEvent) => {
     if (e.over && e.active.id !== e.over.id)
-      save.mutate(
-        movedEntry(menu.items, String(e.active.id), String(e.over.id))
-      )
+      save.mutate(movedEntry(items, String(e.active.id), String(e.over.id)))
   }
   const list = (entries: MenuEntry[]) => (
     <DndContext
@@ -304,7 +300,7 @@ export function MenuSettings() {
               entry={entry}
               onShown={(shown) =>
                 save.mutate(
-                  menu.items.map((x) =>
+                  items.map((x) =>
                     x.id === entry.id ? { ...x, hidden: !shown } : x
                   )
                 )
@@ -318,16 +314,50 @@ export function MenuSettings() {
     </DndContext>
   )
 
+  return {
+    menu,
+    list,
+    add: (
+      <Button variant="outline" size="sm" onClick={() => setDialog({})}>
+        <Plus /> {t("Ajouter un tableau de bord")}
+      </Button>
+    ),
+    dialog: dialog && (
+      <BoardDialog
+        board={dialog.entry?.board}
+        busy={write.isPending}
+        onClose={() => setDialog(null)}
+        onDone={(board) => write.mutate(board)}
+      />
+    ),
+  }
+}
+
+/** The menu of the installation chosen: its order, what it hides, the dashboards added to it. */
+export function MenuSettings() {
+  const { menu, list, add, dialog } = useMenuEditor(false)
+  if (menu.loading) return <Skeleton className="h-96 rounded-3xl" />
+  if (!menu.installation)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("Ajoutez d’abord une installation.")}
+      </p>
+    )
+  if (!menu.canEdit)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t(
+          "Seuls ses administrateurs modifient le menu de cette installation."
+        )}
+      </p>
+    )
+
   return (
     <>
       <Card>
         <CardHeader>
           <CardTitle>{t("Maison")}</CardTitle>
-          <CardAction>
-            <Button variant="outline" size="sm" onClick={() => setDialog({})}>
-              <Plus /> {t("Ajouter un tableau de bord")}
-            </Button>
-          </CardAction>
+          <CardAction>{add}</CardAction>
         </CardHeader>
         <CardContent>{list(menu.all.home)}</CardContent>
       </Card>
@@ -337,14 +367,30 @@ export function MenuSettings() {
         </CardHeader>
         <CardContent>{list(menu.all.automations)}</CardContent>
       </Card>
-      {dialog && (
-        <BoardDialog
-          board={dialog.entry?.board}
-          busy={write.isPending}
-          onClose={() => setDialog(null)}
-          onDone={(board) => write.mutate(board)}
-        />
-      )}
+      {dialog}
     </>
+  )
+}
+
+/** The dashboards of the user's own, in the installation chosen. */
+export function MyBoards() {
+  const { menu, list, add, dialog } = useMenuEditor(true)
+  if (menu.loading || !menu.installation) return null
+  return (
+    <Card className="rounded-3xl sm:max-w-lg">
+      <CardHeader>
+        <CardTitle>{t("Mes tableaux de bord")}</CardTitle>
+        <CardDescription>
+          {t("Dans {name}. Personne d’autre ne les voit.", {
+            name: menu.installation.name,
+          })}
+        </CardDescription>
+      </CardHeader>
+      {menu.all.mine.length > 0 && (
+        <CardContent>{list(menu.all.mine)}</CardContent>
+      )}
+      <CardFooter>{add}</CardFooter>
+      {dialog}
+    </Card>
   )
 }

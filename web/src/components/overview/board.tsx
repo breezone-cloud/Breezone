@@ -183,7 +183,8 @@ export function Board({
   aside?: ReactNode
   /** Between the title and the blocks (the installation of the climate page, its modes). */
   intro?: ReactNode
-  /** A dashboard added to the menu: empty at first, the administrators fill it for everyone. */
+  /** A dashboard added to the menu: empty at first, the administrators fill it for everyone, or
+   * its user when it is theirs. */
   own?: boolean
 }) {
   const qc = useQueryClient()

@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,7 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.breezone.app.data.MenuBoard
 import com.breezone.app.resources.Res
+import com.breezone.app.resources.board_add
+import com.breezone.app.resources.board_edit
+import com.breezone.app.resources.board_mine_note
 import com.breezone.app.resources.home_move_down
 import com.breezone.app.resources.home_move_up
 import com.breezone.app.resources.pages_note
@@ -56,8 +62,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
-/** A page the installation has; [shown]: in the bar. Its words are the app's, or those of a module or a dashboard. */
-data class PageChoice(val id: String, val label: StringResource?, val text: String?, val icon: ImageVector, val shown: Boolean, val route: Any)
+/**
+ * A page the installation has; [shown]: in the bar. Its words are the app's, or those of a module or a dashboard.
+ * [board]: a dashboard of the user's own.
+ */
+data class PageChoice(val id: String, val label: StringResource?, val text: String?, val icon: ImageVector, val shown: Boolean, val route: Any, val board: MenuBoard? = null)
 
 /** Every page of the installation: those of the bar are chosen and arranged here, and all are opened from here. */
 @Composable
@@ -66,6 +75,8 @@ fun PagesScreen(
     onShow: (String, Boolean) -> Unit,
     onArrange: (List<String>) -> Unit,
     onOpen: (PageChoice) -> Unit,
+    onSaveBoard: suspend (String?, MenuBoard) -> Boolean,
+    onDeleteBoard: suspend (String) -> Boolean,
     onBack: () -> Unit,
 ) {
     val kept = pages.map { it.id }
@@ -94,6 +105,11 @@ fun PagesScreen(
         if (moved(id, if (pulled > 0) 1 else -1) == null) pulled = 0f
     }
 
+    var adding by remember { mutableStateOf(false) }
+    var edited by remember { mutableStateOf<PageChoice?>(null) }
+    if (adding) MyBoardDialog(null, onSave = { onSaveBoard(null, it) }, onDelete = { false }, onDismiss = { adding = false })
+    edited?.let { p -> MyBoardDialog(p.board, onSave = { onSaveBoard(p.id, it) }, onDelete = { onDeleteBoard(p.id) }, onDismiss = { edited = null }) }
+
     Scaffold(topBar = { FzTopBar(stringResource(Res.string.settings_pages), null, onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
@@ -111,6 +127,7 @@ fun PagesScreen(
                                     .graphicsLayer { translationY = if (held == p.id) pulled else 0f },
                                 onShow = { onShow(p.id, it) },
                                 onOpen = { onOpen(p) },
+                                onEdit = { edited = p }.takeIf { p.board != null },
                                 onHold = { held = p.id; pulled = 0f },
                                 onPull = { pull(p.id, it) },
                                 onDrop = {
@@ -123,6 +140,12 @@ fun PagesScreen(
                     }
                 }
             }
+            OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(FzIcons.Plus, null, Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(Res.string.board_add))
+            }
+            Muted(stringResource(Res.string.board_mine_note))
         }
     }
 }
@@ -135,6 +158,7 @@ private fun PageRow(
     modifier: Modifier,
     onShow: (Boolean) -> Unit,
     onOpen: () -> Unit,
+    onEdit: (() -> Unit)?,
     onHold: () -> Unit,
     onPull: (Float) -> Unit,
     onDrop: () -> Unit,
@@ -163,6 +187,7 @@ private fun PageRow(
         IconBadge(p.icon, MaterialTheme.colorScheme.primary, active = p.shown)
         Spacer(Modifier.size(12.dp))
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        onEdit?.let { IconButton(onClick = it) { Icon(FzIcons.Pencil, stringResource(Res.string.board_edit), Modifier.size(18.dp), tint = Fz.colors.muted) } }
         Switch(p.shown, onShow, Modifier.semantics { contentDescription = name })
     }
 }

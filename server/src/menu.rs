@@ -4,7 +4,8 @@
 //! usual place. Hiding a section takes it out of the menu, nothing more: it gives or takes no right.
 //!
 //! A dashboard added is a page of the installation like the others (see `dashboard`): its id is
-//! the page its layouts are kept under.
+//! the page its layouts are kept under. Each user may also add some for themselves (`mine`), kept
+//! apart, after the others: no one else sees them, administrators included.
 
 use crate::error::{ApiError, ApiResult};
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,9 @@ pub struct Item {
     /// Of a dashboard added.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub board: Option<Board>,
+    /// A dashboard of the user's own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mine: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -60,9 +64,10 @@ pub fn arrange(kept: &[Item], places: Vec<Place>) -> ApiResult<Vec<Item>> {
         if !section_ok(&id) || !seen.insert(id.clone()) {
             return Err(ApiError::bad_request(format!("unknown or repeated entry: {id}")));
         }
-        let board = kept.iter().find(|k| k.id == id).and_then(|k| k.board.clone());
-        if board.is_some() || !is_board(&id) {
-            items.push(Item { id, hidden, board });
+        match kept.iter().find(|k| k.id == id && k.board.is_some()) {
+            Some(k) => items.push(Item { hidden, ..k.clone() }),
+            None if !is_board(&id) => items.push(Item { id, hidden, board: None, mine: false }),
+            None => {}
         }
     }
     items.extend(kept.iter().filter(|k| k.board.is_some() && !seen.contains(&k.id)).cloned());
@@ -84,13 +89,13 @@ pub fn check_board(board: Board) -> ApiResult<Board> {
     Ok(Board { name, icon: board.icon })
 }
 
-/// A new dashboard, last in the menu.
-pub fn add_board(items: &mut Vec<Item>, board: Board) -> ApiResult<Item> {
+/// A new dashboard, last in the menu; `mine`: for one user only.
+pub fn add_board(items: &mut Vec<Item>, board: Board, mine: bool) -> ApiResult<Item> {
     let board = check_board(board)?;
     if items.iter().filter(|i| i.board.is_some()).count() >= MAX_BOARDS {
         return Err(ApiError::bad_request(crate::text!("30 tableaux de bord au plus", "at most 30 dashboards", "30 paneles como máximo")));
     }
-    let item = Item { id: format!("{BOARD}{}", hex::encode(rand::random::<[u8; 6]>())), hidden: false, board: Some(board) };
+    let item = Item { id: format!("{BOARD}{}", hex::encode(rand::random::<[u8; 6]>())), hidden: false, board: Some(board), mine };
     items.push(item.clone());
     Ok(item)
 }
@@ -106,8 +111,8 @@ mod tests {
     #[test]
     fn arranging_neither_makes_nor_loses_a_dashboard() {
         let mut kept = Vec::new();
-        let a = add_board(&mut kept, Board { name: " Soirée ".into(), icon: "moon".into() }).unwrap();
-        let b = add_board(&mut kept, Board { name: "Matin".into(), icon: "sun".into() }).unwrap();
+        let a = add_board(&mut kept, Board { name: " Soirée ".into(), icon: "moon".into() }, false).unwrap();
+        let b = add_board(&mut kept, Board { name: "Matin".into(), icon: "sun".into() }, false).unwrap();
         assert_eq!(a.board.as_ref().unwrap().name, "Soirée");
         // Asked by a page that did not know of the second yet.
         let items = arrange(&kept, vec![place("lights", true), place(&a.id, false), place("board_gone", false)]).unwrap();

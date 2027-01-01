@@ -799,16 +799,20 @@ function installation(
 }
 
 function changeMenu(
-  [boards, id]: string[],
+  path: string[],
   method: string,
   body: () => unknown
 ): Answer {
+  const mine = path[0] === "mine"
+  const [boards, id] = mine ? path.slice(1) : path
   if (!boards && method === "PUT") {
     const kept = new Map(menu.map((x) => [x.id, x]))
-    menu = (body() as { items: MenuItem[] }).items.map((x) => ({
+    const others = menu.filter((x) => !!x.mine !== mine)
+    const items = (body() as { items: MenuItem[] }).items.map((x) => ({
       ...kept.get(x.id),
       ...x,
     }))
+    menu = mine ? [...others, ...items] : [...items, ...others]
   }
   if (boards) {
     if (method === "DELETE") {
@@ -819,6 +823,7 @@ function changeMenu(
       id: id ?? `board_${rules.newId()}`,
       hidden: false,
       board: body() as MenuBoard,
+      ...(mine && { mine }),
     }
     menu = id ? menu.map((x) => (x.id === id ? item : x)) : [...menu, item]
     return ok(item)

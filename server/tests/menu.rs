@@ -1,5 +1,6 @@
 //! The menu of an installation: its administrators arrange it and add dashboards to it, for
-//! everyone; nothing of it reaches another installation.
+//! everyone; each user adds their own, which no one else sees. Nothing of it reaches another
+//! installation.
 
 mod support;
 
@@ -38,9 +39,19 @@ async fn token(http: &reqwest::Client, base: &str, path: &str, user: &str) -> St
     v["access_token"].as_str().unwrap_or_else(|| panic!("{v}")).to_string()
 }
 
-#[tokio::test]
-async fn the_menu_is_arranged_by_the_administrators_for_everyone() {
-    let dir = breezone_server::scratch::dir().join(format!("breezone-menu-{}", std::process::id()));
+struct Homes {
+    db: breezone_server::db::Db,
+    http: reqwest::Client,
+    base: String,
+    admin: Client,
+    /// Of the first installation only (one of its zones).
+    user: Client,
+    home: i64,
+    studio: i64,
+}
+
+async fn two_homes(name: &str) -> Homes {
+    let dir = breezone_server::scratch::dir().join(format!("breezone-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut cfg = support::config(&dir);
     cfg.scan_port = 9;
@@ -56,7 +67,6 @@ async fn the_menu_is_arranged_by_the_administrators_for_everyone() {
         homes.push(v["id"].as_i64().unwrap_or_else(|| panic!("{v}")));
     }
     let (home, studio) = (homes[0], homes[1]);
-    // A user of the first installation only (one of its zones).
     let (_, devices) = admin.call(Method::GET, "/api/devices", None).await;
     let zone = devices.as_array().unwrap().iter().find(|d| d["installation_id"] == json!(home)).unwrap()["id"].to_string();
     admin
@@ -67,6 +77,12 @@ async fn the_menu_is_arranged_by_the_administrators_for_everyone() {
         )
         .await;
     let user = Client { token: token(&http, &base, "/api/auth/login", "camille").await, base: base.clone(), http: http.clone() };
+    Homes { db, http, base, admin, user, home, studio }
+}
+
+#[tokio::test]
+async fn the_menu_is_arranged_by_the_administrators_for_everyone() {
+    let Homes { db, http, base, admin, user, home, studio } = two_homes("menu").await;
     let menu = format!("/api/installations/{home}/menu");
     let others = format!("/api/installations/{studio}/menu");
 
@@ -129,4 +145,62 @@ async fn the_menu_is_arranged_by_the_administrators_for_everyone() {
     assert!(s.is_success());
     let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM menus").fetch_one(&db).await.unwrap();
     assert_eq!(left, 0);
+}
+
+#[tokio::test]
+async fn a_dashboard_of_ones_own_is_seen_by_no_one_else() {
+    let Homes { db, admin, user, home, studio, .. } = two_homes("own-boards").await;
+    let menu = format!("/api/installations/{home}/menu");
+    let boards = format!("{menu}/mine/boards");
+    let (_, shared) = admin.call(Method::POST, &format!("{menu}/boards"), Some(json!({"name": "Soirée", "icon": "moon"}))).await;
+
+    // No right needed but to see the installation; it goes after what everyone has.
+    let (s, first) = user.call(Method::POST, &boards, Some(json!({"name": "Mes plantes", "icon": "tree"}))).await;
+    assert_eq!((s, &first["mine"]), (StatusCode::CREATED, &json!(true)), "{first}");
+    let (_, second) = user.call(Method::POST, &boards, Some(json!({"name": "Bureau", "icon": "sun"}))).await;
+    let (s, v) = user.call(Method::PUT, &format!("{menu}/mine"), Some(json!({"items": [{"id": "lights"}, {"id": second["id"], "hidden": true}, {"id": first["id"]}]}))).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let mut hidden = second.clone();
+    hidden["hidden"] = json!(true);
+    assert_eq!(v, json!({"items": [shared, hidden, first], "can_edit": false}));
+    let id = first["id"].as_str().unwrap();
+    let (s, v) = user.call(Method::PUT, &format!("{boards}/{id}"), Some(json!({"name": "Jardin", "icon": "tree"}))).await;
+    assert_eq!((s, &v["board"]["name"]), (StatusCode::OK, &json!("Jardin")), "{v}");
+
+    // Filled by its user, for them only.
+    let layout = json!({"version": 1, "blocks": [{"id": "w", "type": "weather", "size": "half", "config": {}}]});
+    let page = |installation: i64| format!("/api/installations/{installation}/dashboard?page={id}");
+    let (s, v) = user.call(Method::PUT, &page(home), Some(layout.clone())).await;
+    assert_eq!((s, &v["source"], &v["can_set_default"]), (StatusCode::OK, &json!("mine"), &json!(false)), "{v}");
+
+    // Not the administrator, whatever they try.
+    let (_, v) = admin.call(Method::GET, &menu, None).await;
+    assert_eq!(v["items"], json!([shared]), "{v}");
+    assert_eq!(admin.call(Method::GET, &page(home), None).await.0, StatusCode::BAD_REQUEST);
+    for path in [format!("{boards}/{id}"), format!("{menu}/boards/{id}")] {
+        assert_eq!(admin.call(Method::DELETE, &path, None).await.0, StatusCode::NOT_FOUND, "{path}");
+    }
+    // Their own has no layout for everyone, even set by an administrator.
+    let (_, own) = admin.call(Method::POST, &boards, Some(json!({"name": "À moi", "icon": "star"}))).await;
+    let default = format!("/api/installations/{home}/dashboard/default?page={}", own["id"].as_str().unwrap());
+    assert_eq!(admin.call(Method::PUT, &default, Some(layout)).await.0, StatusCode::BAD_REQUEST);
+    // Arranging everyone's menu neither takes them in nor loses them.
+    let (s, v) = admin.call(Method::PUT, &menu, Some(json!({"items": [{"id": own["id"]}, {"id": "lights"}, {"id": shared["id"]}]}))).await;
+    assert_eq!((s, &v["items"]), (StatusCode::OK, &json!([{"id": "lights", "hidden": false}, shared, own])), "{v}");
+
+    // Nor the other installation, or a user who does not see it.
+    let others = format!("/api/installations/{studio}/menu");
+    let (_, v) = admin.call(Method::GET, &others, None).await;
+    assert_eq!(v["items"], json!([]), "the other installation has none of them");
+    assert_eq!(admin.call(Method::GET, &page(studio), None).await.0, StatusCode::BAD_REQUEST);
+    assert!(user.call(Method::POST, &format!("{others}/mine/boards"), Some(json!({"name": "X", "icon": "sun"}))).await.0.is_client_error());
+
+    // Deleted, its blocks go; the user gone, all of theirs does.
+    assert_eq!(user.call(Method::DELETE, &format!("{boards}/{id}"), None).await.0, StatusCode::NO_CONTENT);
+    let count = |sql: &'static str| sqlx::query_scalar::<_, i64>(sql).fetch_one(&db);
+    assert_eq!(count("SELECT COUNT(*) FROM dashboards").await.unwrap(), 0);
+    let (_, users) = admin.call(Method::GET, "/api/users", None).await;
+    let camille = users.as_array().unwrap().iter().find(|u| u["username"] == "camille").unwrap()["id"].to_string();
+    assert!(admin.call(Method::DELETE, &format!("/api/users/{camille}"), None).await.0.is_success());
+    assert_eq!(count("SELECT COUNT(*) FROM user_menus").await.unwrap(), 1, "the administrator's are left");
 }

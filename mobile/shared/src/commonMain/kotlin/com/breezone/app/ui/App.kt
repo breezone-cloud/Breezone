@@ -247,7 +247,7 @@ private fun appBar(
     val followed = arranged + pages.filter { it == AppPage.Routines }.map { it.menuId!! to item(it) }
     val usual = followed.map { it.first }
     val all = menu.arranged(followed)
-    val choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route) }
+    val choices = all.map { (id, i) -> PageChoice(id, i.label, i.text, i.icon, shown = !menu.hides(id), i.route, menu.myBoard(id)) }
     return AppBar(listOf(item(AppPage.Home)) + all.filterNot { menu.hides(it.first) }.map { it.second } + item(AppPage.Settings), choices, usual)
 }
 
@@ -530,6 +530,14 @@ fun App() {
                             onArrange = { ids -> current?.let { hub.arrangePages(it, ids, usualOrder) } },
                             // The schedules keep a way back while they are not in the bar.
                             onOpen = { p -> if (p.route is SchedulesRoute && !p.shown) nav.navigate(p.route) else switchTo(nav, p.route) },
+                            onSaveBoard = { id, board ->
+                                val of = current
+                                val saved = of?.let { hub.saveMyBoard(it, id, board) }
+                                // A new one is empty: opened to be filled.
+                                if (saved != null && id == null) switchTo(nav, BoardRoute(of.serverId, of.installationId, saved.id))
+                                saved != null
+                            },
+                            onDeleteBoard = { id -> current?.let { hub.deleteMyBoard(it, id) } == true },
                             onBack = { nav.popBackStack() },
                         )
                     }

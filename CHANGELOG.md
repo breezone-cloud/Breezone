@@ -6,6 +6,11 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Dashboards of one's own: each account adds its own to the menu of an installation, and no one else sees them. On the web
+  in Settings › My account, in the mobile app in Settings › Pages.
+
 ## [0.20.0-beta.29] - 2026-12-31
 
 ### Added

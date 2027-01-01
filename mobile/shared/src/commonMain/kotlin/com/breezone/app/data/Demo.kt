@@ -79,6 +79,7 @@ object DemoServer {
     private var routines = mutableListOf<Routine>()
     private var nextRoutineId = 3L
 private val dashboards = mutableMapOf<String, DashboardLayout>()
+    private val boards = mutableMapOf<String, List<MenuItem>>()
     private val user = User(1, "demo", "admin")
 
     private fun now() = Clock.System.now().epochSeconds
@@ -290,7 +291,20 @@ private val dashboards = mutableMapOf<String, DashboardLayout>()
                 val mine = dashboards[key]
                 ok(DashboardView.serializer(), DashboardView(mine, if (mine != null) "mine" else "generated"))
             }
-            parts.size == 4 && parts[1] == "installations" && parts[3] == "menu" -> ok(InstallationMenu.serializer(), InstallationMenu())
+            parts.size == 4 && parts[1] == "installations" && parts[3] == "menu" -> ok(InstallationMenu.serializer(), InstallationMenu(boards[parts[2]].orEmpty()))
+            parts.size in 6..7 && parts[1] == "installations" && parts.subList(3, 6) == listOf("menu", "mine", "boards") -> {
+                val kept = boards[parts[2]].orEmpty()
+                val id = parts.getOrNull(6)
+                if (request.method == HttpMethod.Delete) {
+                    boards[parts[2]] = kept.filterNot { it.id == id }
+                    dashboards.remove("${parts[2]}/$id")
+                    json("{}")
+                } else {
+                    val item = MenuItem(id ?: "board_${newBlockId()}", board = FzJson.decodeFromString(MenuBoard.serializer(), body(request)), mine = true)
+                    boards[parts[2]] = if (id == null) kept + item else kept.map { if (it.id == id) item else it }
+                    ok(MenuItem.serializer(), item)
+                }
+            }
             parts.size == 4 && parts[1] == "installations" && parts[3] == "trends" -> {
                 val inst = installations?.firstOrNull { it.id == parts[2].toLongOrNull() }
                     ?: return@withLock json("""{"error":"installation not found"}""", HttpStatusCode.NotFound)

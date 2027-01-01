@@ -43,7 +43,7 @@ type Section = {
 
 /** An entry of the menu: a section of the application, or a dashboard added to it. */
 export type MenuEntry = Omit<Section, "when"> &
-  Pick<MenuItem, "hidden" | "board">
+  Pick<MenuItem, "hidden" | "board" | "mine">
 
 const HOME: Section[] = [
   { id: "overview", to: "/maison", label: t("Vue d'ensemble"), icon: House },
@@ -227,7 +227,8 @@ export const menuKey = (installationId: number | undefined) => [
 
 /**
  * The menu of the installation chosen, as its administrators arranged it. `home` and
- * `automations` are what it shows, `all` what it has, hidden entries included, to arrange it.
+ * `automations` are what it shows, `all` what it has, hidden entries included, to arrange it. The
+ * user's own dashboards (`mine`) go after the rest of the home.
  */
 export function useMenu() {
   const { ours, home, order } = useSections()
@@ -246,26 +247,33 @@ export function useMenu() {
   })
   // Not drawn before it is read: what is hidden would show for a moment.
   const loading = status.isPending || (installation !== null && kept.isPending)
-  const items = wholeMenu(kept.data?.items ?? [], order)
+  const answer = kept.data?.items ?? []
+  const items = wholeMenu(
+    answer.filter((x) => !x.mine),
+    order
+  )
+  const mine = answer.filter((x) => x.mine)
+  const boardEntry = (item: MenuItem): MenuEntry[] =>
+    item.board
+      ? [
+          {
+            ...item,
+            to: `/tableaux/${item.id}`,
+            label: item.board.name,
+            icon: boardIcon(item.board.icon),
+          },
+        ]
+      : []
   const entries = (sections: Section[], boards: boolean): MenuEntry[] =>
     items.flatMap((item) => {
-      if (item.board)
-        return boards
-          ? [
-              {
-                ...item,
-                to: `/tableaux/${item.id}`,
-                label: item.board.name,
-                icon: boardIcon(item.board.icon),
-              },
-            ]
-          : []
+      if (item.board) return boards ? boardEntry(item) : []
       const s = sections.find((x) => x.id === item.id)
       return s ? [{ ...s, hidden: item.hidden }] : []
     })
   const all = {
     home: entries(home, true),
     automations: entries(AUTOMATIONS, false),
+    mine: mine.flatMap(boardEntry),
   }
   const drawn = (list: MenuEntry[]) =>
     loading ? [] : list.filter((e) => !e.hidden)
@@ -277,8 +285,9 @@ export function useMenu() {
     installation,
     canEdit: !!kept.data?.can_edit,
     items,
+    mine,
     all,
-    home: drawn(all.home),
+    home: drawn([...all.home, ...all.mine]),
     automations: drawn(all.automations),
   }
 }

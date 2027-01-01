@@ -14,6 +14,14 @@ import com.breezone.app.data.devicesOf
 import com.breezone.app.data.ServerDevices
 import com.breezone.app.data.PAGE_TRAITS
 import com.breezone.app.resources.Res
+import com.breezone.app.resources.board_icon_baby
+import com.breezone.app.resources.board_icon_dashboard
+import com.breezone.app.resources.board_icon_heart
+import com.breezone.app.resources.board_icon_moon
+import com.breezone.app.resources.board_icon_star
+import com.breezone.app.resources.board_icon_sun
+import com.breezone.app.resources.board_icon_tree
+import com.breezone.app.resources.board_icon_tv
 import com.breezone.app.resources.home3d_title
 import com.breezone.app.resources.house_cameras
 import com.breezone.app.resources.house_charging
@@ -92,17 +100,21 @@ fun hiddenPages(serverId: String, installationId: Long?): Set<AppPage> {
     return AppPage.entries.filter { menu.hides(it.menuId) }.toSet()
 }
 
-/** The icon of a dashboard added to the menu (the web has the same). */
-fun boardIcon(name: String): ImageVector = when (name) {
-    "moon" -> FzIcons.Moon
-    "sun" -> FzIcons.Sun
-    "tv" -> FzIcons.Tv
-    "heart" -> FzIcons.Heart
-    "star" -> FzIcons.Star
-    "baby" -> FzIcons.Baby
-    "tree" -> FzIcons.TreePine
-    else -> FzIcons.LayoutDashboard
-}
+data class BoardIcon(val icon: ImageVector, val label: StringResource)
+
+/** The icons of the dashboards added to the menu (the web has the same). */
+val BOARD_ICONS: Map<String, BoardIcon> = linkedMapOf(
+    "dashboard" to BoardIcon(FzIcons.LayoutDashboard, Res.string.board_icon_dashboard),
+    "moon" to BoardIcon(FzIcons.Moon, Res.string.board_icon_moon),
+    "sun" to BoardIcon(FzIcons.Sun, Res.string.board_icon_sun),
+    "tv" to BoardIcon(FzIcons.Tv, Res.string.board_icon_tv),
+    "heart" to BoardIcon(FzIcons.Heart, Res.string.board_icon_heart),
+    "star" to BoardIcon(FzIcons.Star, Res.string.board_icon_star),
+    "baby" to BoardIcon(FzIcons.Baby, Res.string.board_icon_baby),
+    "tree" to BoardIcon(FzIcons.TreePine, Res.string.board_icon_tree),
+)
+
+fun boardIcon(name: String): ImageVector = BOARD_ICONS[name]?.icon ?: FzIcons.LayoutDashboard
 
 /** Whether a device of a module has a trait of the page, whatever its version. */
 private fun PageContext.gives(page: String) = PAGE_TRAITS[page].orEmpty().any { name -> devices.modules.any { it.hasTrait(name) } }

@@ -95,4 +95,16 @@ class DemoServerTest {
         assertEquals(403, ask("/api/devices/101/picture").status.value)
         assertEquals(403, ask("/api/users").status.value)
     }
+
+    @Test
+    fun aDashboardOfOnesOwnIsAddedRenamedAndDeleted() = runTest {
+        val boards = "/api/installations/1/menu/mine/boards"
+        suspend fun send(method: HttpMethod, path: String, board: MenuBoard): MenuItem = FzJson.decodeFromString(ask(path, method, FzJson.encodeToString(board)).bodyAsText())
+        val added = send(HttpMethod.Post, boards, MenuBoard("Mes plantes", "tree"))
+        val renamed = send(HttpMethod.Put, "$boards/${added.id}", MenuBoard("Jardin", "sun"))
+        assertEquals(listOf(renamed), get<InstallationMenu>("/api/installations/1/menu").items)
+        assertEquals(MenuItem(added.id, board = MenuBoard("Jardin", "sun"), mine = true), renamed)
+        assertEquals(200, ask("$boards/${added.id}", HttpMethod.Delete).status.value)
+        assertEquals(emptyList(), get<InstallationMenu>("/api/installations/1/menu").items)
+    }
 }
