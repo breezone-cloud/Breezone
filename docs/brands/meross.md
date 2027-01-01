@@ -1,6 +1,6 @@
 # Meross
 
-*Français : [meross.fr.md](meross.fr.md)*
+*Français : [meross.fr.md](meross.fr.md) · Español: [meross.es.md](meross.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

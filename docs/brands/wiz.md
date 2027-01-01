@@ -1,6 +1,6 @@
 # WiZ
 
-*Français : [wiz.fr.md](wiz.fr.md)*
+*Français : [wiz.fr.md](wiz.fr.md) · Español: [wiz.es.md](wiz.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # VeSync (Levoit, Etekcity)
 
-*English: [vesync.md](vesync.md)*
+*English: [vesync.md](vesync.md) · Español: [vesync.es.md](vesync.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

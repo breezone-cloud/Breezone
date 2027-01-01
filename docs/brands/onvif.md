@@ -1,6 +1,6 @@
 # ONVIF
 
-*Français : [onvif.fr.md](onvif.fr.md)*
+*Français : [onvif.fr.md](onvif.fr.md) · Español: [onvif.es.md](onvif.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

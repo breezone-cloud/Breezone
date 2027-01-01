@@ -1,6 +1,6 @@
 # UniFi Protect
 
-*English: [unifi.md](unifi.md)*
+*English: [unifi.md](unifi.md) · Español: [unifi.es.md](unifi.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

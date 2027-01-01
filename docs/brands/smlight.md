@@ -1,6 +1,6 @@
 # SMLIGHT
 
-*Français : [smlight.fr.md](smlight.fr.md)*
+*Français : [smlight.fr.md](smlight.fr.md) · Español: [smlight.es.md](smlight.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

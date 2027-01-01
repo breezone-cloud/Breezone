@@ -1,6 +1,6 @@
 # MSunPV
 
-*Français : [msunpv.fr.md](msunpv.fr.md)*
+*Français : [msunpv.fr.md](msunpv.fr.md) · Español: [msunpv.es.md](msunpv.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

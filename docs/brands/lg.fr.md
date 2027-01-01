@@ -1,10 +1,10 @@
 # LG
 
-*English: [lg.md](lg.md)*
+*English: [lg.md](lg.md) · Español: [lg.es.md](lg.es.md)*
 
 | | |
 |---|---|
-| Module | `webos` (TV, local), `lg_thinq` (appliances, cloud) |
+| Module | `webos` (TV, local), `lg_thinq` (électroménager, cloud) |
 | Connexion | réseau local et compte cloud |
 
 ## Comment l'ajouter
@@ -25,4 +25,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # Renson
 
-*Français : [renson.fr.md](renson.fr.md)*
+*Français : [renson.fr.md](renson.fr.md) · Español: [renson.es.md](renson.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

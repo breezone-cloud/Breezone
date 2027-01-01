@@ -1,6 +1,6 @@
-# Table of ambience
+# Table d'ambiance
 
-*English: [ambience.md](ambience.md)*
+*English: [ambience.md](ambience.md) · Español: [ambience.es.md](ambience.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Rien à installer : il est fourni avec Breezone.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

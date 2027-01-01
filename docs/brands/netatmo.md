@@ -1,6 +1,6 @@
 # Netatmo · Legrand
 
-*Français : [netatmo.fr.md](netatmo.fr.md)*
+*Français : [netatmo.fr.md](netatmo.fr.md) · Español: [netatmo.es.md](netatmo.es.md)*
 
 | | |
 |---|---|
@@ -28,4 +28,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

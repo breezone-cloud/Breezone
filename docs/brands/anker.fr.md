@@ -1,6 +1,6 @@
 # Anker SOLIX
 
-*English: [anker.md](anker.md)*
+*English: [anker.md](anker.md) · Español: [anker.es.md](anker.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

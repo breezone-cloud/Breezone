@@ -1,10 +1,10 @@
 # Airzone
 
-*English: [airzone.md](airzone.md)*
+*English: [airzone.md](airzone.md) · Español: [airzone.es.md](airzone.es.md)*
 
 | | |
 |---|---|
-| Module | built in (`airzone_local`) |
+| Module | intégré (`airzone_local`) |
 | Connexion | réseau local et compte cloud |
 
 ## Comment l'ajouter
@@ -32,4 +32,4 @@ Merci à [`aioairzone`](https://github.com/Noltari/aioairzone) et
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

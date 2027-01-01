@@ -1,6 +1,6 @@
 # Sungrow
 
-*English: [sungrow.md](sungrow.md)*
+*English: [sungrow.md](sungrow.md) · Español: [sungrow.es.md](sungrow.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

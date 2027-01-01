@@ -1,6 +1,6 @@
 # Android TV · Google TV
 
-*Français : [androidtv.fr.md](androidtv.fr.md)*
+*Français : [androidtv.fr.md](androidtv.fr.md) · Español: [androidtv.es.md](androidtv.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

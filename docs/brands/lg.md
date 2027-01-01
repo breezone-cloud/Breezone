@@ -1,6 +1,6 @@
 # LG
 
-*Français : [lg.fr.md](lg.fr.md)*
+*Français : [lg.fr.md](lg.fr.md) · Español: [lg.es.md](lg.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

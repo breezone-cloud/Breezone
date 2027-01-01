@@ -1,6 +1,6 @@
 # Peugeot, Citroën, DS, Opel, Vauxhall
 
-*English: [stellantis.md](stellantis.md)*
+*English: [stellantis.md](stellantis.md) · Español: [stellantis.es.md](stellantis.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. D
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

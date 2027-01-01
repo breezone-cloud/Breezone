@@ -1,6 +1,6 @@
 # Philips Hue
 
-*Français : [hue.fr.md](hue.fr.md)*
+*Français : [hue.fr.md](hue.fr.md) · Español: [hue.es.md](hue.es.md)*
 
 | | |
 |---|---|
@@ -16,13 +16,8 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 - Hue Bridge (BSB002): lights, groups, scenes, sensors
 - Entertainment streaming, used by the « In rhythm » mode of the table of ambience
 - Hue Bridge Pro
-
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
-
 - Philips Hue Play HDMI Sync Box: sync, mode, intensity, brightness, input
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

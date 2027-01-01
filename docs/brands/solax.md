@@ -1,6 +1,6 @@
 # SolaX
 
-*Français : [solax.fr.md](solax.fr.md)*
+*Français : [solax.fr.md](solax.fr.md) · Español: [solax.es.md](solax.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Zehnder ComfoAir
 
-*Français : [zehnder.fr.md](zehnder.fr.md)*
+*Français : [zehnder.fr.md](zehnder.fr.md) · Español: [zehnder.es.md](zehnder.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

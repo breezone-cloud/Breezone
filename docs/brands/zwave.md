@@ -1,6 +1,6 @@
 # Z-Wave
 
-*Français : [zwave.fr.md](zwave.fr.md)*
+*Français : [zwave.fr.md](zwave.fr.md) · Español: [zwave.es.md](zwave.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Only tried with zwave-bridge's simulator so far.
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

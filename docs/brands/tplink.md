@@ -1,6 +1,6 @@
 # TP-Link Kasa · Tapo
 
-*Français : [tplink.fr.md](tplink.fr.md)*
+*Français : [tplink.fr.md](tplink.fr.md) · Español: [tplink.es.md](tplink.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

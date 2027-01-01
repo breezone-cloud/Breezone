@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import * as THREE from "three"
-import { skyKind, sunFrom, wet } from "./sky"
+import { skyKind, sunBeside, sunFrom, wet } from "./sky"
 
 it("whitens the ground even seen through, not the glass", () => {
   const painted = (ground: boolean) => {
@@ -45,4 +45,13 @@ it("puts the sun where it is", () => {
   expect(sunFrom({ azimuth: 180, elevation: 0 }, 0)![2]).toBeGreaterThan(0.9)
   expect(sunFrom({ azimuth: 180, elevation: 0 }, 90)![0]).toBeLessThan(-0.9)
   expect(sunFrom({ azimuth: 300, elevation: -5 }, 0)).toBeNull()
+})
+
+it("lights the side looked at, from wherever it is", () => {
+  for (const around of [0, 0.62, Math.PI / 2, Math.PI, -2]) {
+    const [x, y, z] = sunBeside(around)
+    expect(y).toBeGreaterThan(0)
+    const facing = x * Math.sin(around) + z * Math.cos(around)
+    expect(facing / Math.hypot(x, y, z)).toBeGreaterThan(0.45)
+  }
 })

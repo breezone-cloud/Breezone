@@ -1,6 +1,6 @@
 # Blink
 
-*Français : [blink.fr.md](blink.fr.md)*
+*Français : [blink.fr.md](blink.fr.md) · Español: [blink.es.md](blink.es.md)*
 
 | | |
 |---|---|
@@ -29,4 +29,4 @@ Install the module from **Settings › Modules › Add a module**, then link the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

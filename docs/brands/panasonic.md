@@ -1,6 +1,6 @@
 # Panasonic
 
-*Français : [panasonic.fr.md](panasonic.fr.md)*
+*Français : [panasonic.fr.md](panasonic.fr.md) · Español: [panasonic.es.md](panasonic.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Install the **Panasonic Comfort Cloud** module from **Settings › Modules › Add a module**, then link the account in **Settings › Accounts and services** with the e-mail and password of the Comfort Cloud app (Panasonic ID). If the account has the two-step verification, Breezone then asks for the code. The password is not kept.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Wall, floor, cassette and ducted air conditioners linked to the Comfort Cloud app: on, mode, setpoint, fan speed, room temperature
 - Outdoor temperature, when the unit tells it
@@ -27,4 +25,4 @@ Install the **Panasonic Comfort Cloud** module from **Settings › Modules › A
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

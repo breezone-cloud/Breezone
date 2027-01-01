@@ -1,6 +1,6 @@
 # Sonoff · eWeLink
 
-*Français : [sonoff.fr.md](sonoff.fr.md)*
+*Français : [sonoff.fr.md](sonoff.fr.md) · Español: [sonoff.es.md](sonoff.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

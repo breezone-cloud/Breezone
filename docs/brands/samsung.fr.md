@@ -1,6 +1,6 @@
 # Samsung TV
 
-*English: [samsung.md](samsung.md)*
+*English: [samsung.md](samsung.md) · Español: [samsung.es.md](samsung.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

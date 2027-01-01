@@ -1,6 +1,6 @@
 # Amazon Echo
 
-*Français : [amazon-echo.fr.md](amazon-echo.fr.md)*
+*Français : [amazon-echo.fr.md](amazon-echo.fr.md) · Español: [amazon-echo.es.md](amazon-echo.es.md)*
 
 | | |
 |---|---|
@@ -32,4 +32,4 @@ Breezone does not keep the password. A device named « Breezone » appears in th
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

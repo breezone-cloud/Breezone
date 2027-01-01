@@ -1,6 +1,6 @@
 # iopool
 
-*Français : [iopool.fr.md](iopool.fr.md)*
+*Français : [iopool.fr.md](iopool.fr.md) · Español: [iopool.es.md](iopool.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the API key of the iopool app (More, Settings, API key).
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Pool analysers: temperature, pH, redox, advised filtration time
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Xiaomi
 
-*Français : [xiaomi.fr.md](xiaomi.fr.md)*
+*Français : [xiaomi.fr.md](xiaomi.fr.md) · Español: [xiaomi.es.md](xiaomi.es.md)*
 
 | | |
 |---|---|
@@ -26,4 +26,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

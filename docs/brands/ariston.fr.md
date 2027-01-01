@@ -1,6 +1,6 @@
 # Ariston, Chaffoteaux, Elco
 
-*English: [ariston.md](ariston.md)*
+*English: [ariston.md](ariston.md) · Español: [ariston.es.md](ariston.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

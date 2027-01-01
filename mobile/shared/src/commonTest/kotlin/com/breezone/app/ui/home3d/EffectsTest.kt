@@ -32,4 +32,13 @@ class EffectsTest {
         assertTrue(AIR.indices.all { it in 0 until AIR.positions.size / 3 })
         assertTrue(AIR.positions.size / 3 == AIR.uvs.size / 2 && AIR.positions.size == AIR.normals.size)
     }
+
+    @Test
+    fun theSunOfAStyleLightsTheSideLookedAt() {
+        for (around in listOf(0f, 0.62f, 1.57f, 3.14f, -2f)) {
+            val (x, y, z) = sunBeside(around)
+            val facing = x * kotlin.math.sin(around) + z * kotlin.math.cos(around)
+            assertTrue(y > 0 && facing / kotlin.math.sqrt(x * x + y * y + z * z) > 0.45f)
+        }
+    }
 }

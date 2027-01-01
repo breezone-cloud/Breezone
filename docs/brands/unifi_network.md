@@ -1,6 +1,6 @@
 # UniFi Network
 
-*Français : [unifi_network.fr.md](unifi_network.fr.md)*
+*Français : [unifi_network.fr.md](unifi_network.fr.md) · Español: [unifi_network.es.md](unifi_network.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Sonos
 
-*English: [sonos.md](sonos.md)*
+*English: [sonos.md](sonos.md) · Español: [sonos.es.md](sonos.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

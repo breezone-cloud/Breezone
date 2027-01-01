@@ -1,6 +1,6 @@
 # F1ATB
 
-*English: [f1atb.md](f1atb.md)*
+*English: [f1atb.md](f1atb.md) · Español: [f1atb.es.md](f1atb.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

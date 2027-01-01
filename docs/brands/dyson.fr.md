@@ -1,6 +1,6 @@
 # Dyson
 
-*English: [dyson.md](dyson.md)*
+*English: [dyson.md](dyson.md) · Español: [dyson.es.md](dyson.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ L'appareil demande une clé. Relier le compte de l'appli MyDyson dans **Réglage
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

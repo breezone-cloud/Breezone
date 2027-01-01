@@ -1,6 +1,6 @@
 # iRobot Roomba
 
-*Français : [roomba.fr.md](roomba.fr.md)*
+*Français : [roomba.fr.md](roomba.fr.md) · Español: [roomba.es.md](roomba.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

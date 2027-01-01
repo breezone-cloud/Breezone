@@ -1,6 +1,6 @@
 # Ecovacs
 
-*English: [ecovacs.md](ecovacs.md)*
+*English: [ecovacs.md](ecovacs.md) · Español: [ecovacs.es.md](ecovacs.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

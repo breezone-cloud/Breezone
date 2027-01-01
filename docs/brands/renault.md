@@ -1,6 +1,6 @@
 # Renault, Dacia, Alpine
 
-*Français : [renault.fr.md](renault.fr.md)*
+*Français : [renault.fr.md](renault.fr.md) · Español: [renault.es.md](renault.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

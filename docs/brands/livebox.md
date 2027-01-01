@@ -1,6 +1,6 @@
 # Livebox
 
-*Français : [livebox.fr.md](livebox.fr.md)*
+*Français : [livebox.fr.md](livebox.fr.md) · Español: [livebox.es.md](livebox.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

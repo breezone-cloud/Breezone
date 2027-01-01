@@ -1,6 +1,6 @@
 # Zigbee
 
-*Français : [zigbee.fr.md](zigbee.fr.md)*
+*Français : [zigbee.fr.md](zigbee.fr.md) · Español: [zigbee.es.md](zigbee.es.md)*
 
 | | |
 |---|---|
@@ -45,4 +45,4 @@ that also holds Z-Wave and the Matter server. Details in [radio/README.md](../..
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

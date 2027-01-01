@@ -1,6 +1,6 @@
 # Philips Air+
 
-*Français : [philips-air.fr.md](philips-air.fr.md)*
+*Français : [philips-air.fr.md](philips-air.fr.md) · Español: [philips-air.es.md](philips-air.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Give the appliance a fixed address in your router. No account is needed.
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

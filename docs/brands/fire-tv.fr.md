@@ -1,6 +1,6 @@
 # Fire TV
 
-*English: [fire-tv.md](fire-tv.md)*
+*English: [fire-tv.md](fire-tv.md) · Español: [fire-tv.es.md](fire-tv.es.md)*
 
 | | |
 |---|---|
@@ -30,4 +30,4 @@ Pour aller plus loin, activer le **débogage ADB** du Fire TV : **Paramètres �
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

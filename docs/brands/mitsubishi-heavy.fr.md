@@ -1,6 +1,6 @@
 # Mitsubishi Heavy
 
-*English: [mitsubishi-heavy.md](mitsubishi-heavy.md)*
+*English: [mitsubishi-heavy.md](mitsubishi-heavy.md) · Español: [mitsubishi-heavy.es.md](mitsubishi-heavy.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Donner une adresse fixe à l'unité dans la box. L'appareil retient quatre clien
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

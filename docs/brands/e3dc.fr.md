@@ -1,6 +1,6 @@
 # E3/DC
 
-*English: [e3dc.md](e3dc.md)*
+*English: [e3dc.md](e3dc.md) · Español: [e3dc.es.md](e3dc.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

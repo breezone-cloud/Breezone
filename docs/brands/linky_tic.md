@@ -1,6 +1,6 @@
 # Linky (TIC)
 
-*Français : [linky_tic.fr.md](linky_tic.fr.md)*
+*Français : [linky_tic.fr.md](linky_tic.fr.md) · Español: [linky_tic.es.md](linky_tic.es.md)*
 
 | | |
 |---|---|
@@ -19,8 +19,8 @@ Install the module from **Settings › Modules › Add a module**, then give the
 ## Notes
 
 - It takes a reader wired to the terminals I1 and I2 of the meter, which sends its frames over TCP. The mode of the meter, historical or standard, is recognized by itself. The standard mode, which tells more (voltage, solar feed-in), is free to ask your supplier.
-- The Enedis module gives the history of your consumption, one day late: the two complete each other.
+- The [Linky](linky.md) module gives the history of your consumption, one day late: the two complete each other.
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

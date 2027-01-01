@@ -1,6 +1,6 @@
 # eufy Security
 
-*Français : [eufy.fr.md](eufy.fr.md)*
+*Français : [eufy.fr.md](eufy.fr.md) · Español: [eufy.es.md](eufy.es.md)*
 
 | | |
 |---|---|
@@ -26,4 +26,4 @@ Install the module, then add your account in **Settings › Modules**. Preferabl
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

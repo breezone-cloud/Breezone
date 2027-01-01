@@ -1,6 +1,6 @@
 # Google Nest
 
-*Français : [nest.fr.md](nest.fr.md)*
+*Français : [nest.fr.md](nest.fr.md) · Español: [nest.es.md](nest.es.md)*
 
 | | |
 |---|---|
@@ -18,9 +18,7 @@ Google asks for a project in your name, and a one-time payment of $5.
 5. Back on Device Access, create a project with that client ID, without enabling events, and copy the project ID.
 6. In Breezone, install the **Google Nest** module from **Settings › Modules › Add a module**, then fill in **Settings › Accounts and services** and open the authorisation link. Tick the home and its thermostats. At the end, the browser reaches Google: copy its address in **Code**.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Nest Learning Thermostat (3rd and 4th generation), Nest Thermostat E, Nest Thermostat: on, mode, setpoint, Eco, fan, temperature and humidity of the room
 
@@ -35,4 +33,4 @@ Google asks for a project in your name, and a one-time payment of $5.
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

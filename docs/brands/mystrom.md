@@ -1,6 +1,6 @@
 # myStrom
 
-*Français : [mystrom.fr.md](mystrom.fr.md)*
+*Français : [mystrom.fr.md](mystrom.fr.md) · Español: [mystrom.es.md](mystrom.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # evcc
 
-*English: [evcc.md](evcc.md)*
+*English: [evcc.md](evcc.md) · Español: [evcc.es.md](evcc.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis donner l'adresse du serveur evcc, et son mot de passe s'il en demande un.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Bornes gérées par evcc : charge, mode, intensité maximale, limite de charge
 - Production solaire, réseau et batterie mesurés par evcc
@@ -24,4 +22,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

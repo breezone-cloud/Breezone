@@ -1,6 +1,6 @@
 # AlphaESS
 
-*Français : [alphaess.fr.md](alphaess.fr.md)*
+*Français : [alphaess.fr.md](alphaess.fr.md) · Español: [alphaess.es.md](alphaess.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then fill in 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

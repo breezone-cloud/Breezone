@@ -1,6 +1,6 @@
 # OCPP
 
-*English: [ocpp.md](ocpp.md)*
+*English: [ocpp.md](ocpp.md) · Español: [ocpp.es.md](ocpp.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**. Il n
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

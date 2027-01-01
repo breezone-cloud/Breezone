@@ -1,6 +1,6 @@
 # Mi-Light
 
-*Français : [milight.fr.md](milight.fr.md)*
+*Français : [milight.fr.md](milight.fr.md) · Español: [milight.es.md](milight.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

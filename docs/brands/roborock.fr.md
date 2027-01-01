@@ -1,6 +1,6 @@
 # Roborock
 
-*English: [roborock.md](roborock.md)*
+*English: [roborock.md](roborock.md) · Español: [roborock.es.md](roborock.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

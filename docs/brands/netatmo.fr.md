@@ -1,6 +1,6 @@
 # Netatmo · Legrand
 
-*English: [netatmo.md](netatmo.md)*
+*English: [netatmo.md](netatmo.md) · Español: [netatmo.es.md](netatmo.es.md)*
 
 | | |
 |---|---|
@@ -28,4 +28,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

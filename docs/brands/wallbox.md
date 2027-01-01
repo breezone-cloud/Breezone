@@ -1,6 +1,6 @@
 # Wallbox
 
-*Français : [wallbox.fr.md](wallbox.fr.md)*
+*Français : [wallbox.fr.md](wallbox.fr.md) · Español: [wallbox.es.md](wallbox.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # SFR Box
 
-*Français : [sfr_box.fr.md](sfr_box.fr.md)*
+*Français : [sfr_box.fr.md](sfr_box.fr.md) · Español: [sfr_box.es.md](sfr_box.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -41,6 +41,12 @@ internal fun sunFrom(sky: SkyState, north: Double): FloatArray? {
     return floatArrayOf((sin(a) * cos(up)).toFloat(), sin(up).toFloat(), (-cos(a) * cos(up)).toFloat())
 }
 
+/** The sun of a style, out of the weather: to the left of the eye ([around], in radians from the front), so that the side looked at is lit. */
+internal fun sunBeside(around: Float): FloatArray {
+    val a = around - 0.7f
+    return floatArrayOf(sin(a) * 15f, 18f, cos(a) * 15f)
+}
+
 /** Where it rains: around the middle, a hole ([dryW], [dryD]) where a home seen from inside stays dry. */
 internal data class SkyRoom(val w: Float, val d: Float, val h: Float, val dryW: Float = 0f, val dryD: Float = 0f)
 

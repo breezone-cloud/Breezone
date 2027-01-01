@@ -1,6 +1,6 @@
 # Victron Energy
 
-*English: [victron.md](victron.md)*
+*English: [victron.md](victron.md) · Español: [victron.es.md](victron.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

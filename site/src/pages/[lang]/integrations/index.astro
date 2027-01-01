@@ -1,0 +1,133 @@
+---
+import Logo from "../../../components/Logo.astro"
+import Tags from "../../../components/Tags.astro"
+import Base from "../../../layouts/Base.astro"
+import { brandsIn, leadOf, pageOf, sectionOf } from "../../../lib/content"
+import { fill, langPaths, texts, type Lang } from "../../../lib/i18n"
+import { CATEGORIES, INTEGRATIONS, inCategory, type Category } from "../../../lib/integrations"
+
+export const getStaticPaths = langPaths
+const { lang } = Astro.props as { lang: Lang }
+const t = texts(lang)
+const count = INTEGRATIONS.size
+const pages = await pageOf(lang)
+
+/** Brands with a page that go through the module of another: VELUX by HomeKit, Z-Wave by MQTT. */
+const through = (await brandsIn(lang)).filter((b) => ["velux", "zwave"].includes(b.data.slug))
+
+const sections = (Object.keys(CATEGORIES) as Category[]).map((category) => ({
+  category,
+  title: t[`c_${category}`],
+  cards: [
+    ...inCategory(category, lang).map((i) => ({ id: i.id, name: i.name[lang], models: i.models, local: i.local, cloud: i.cloud, page: pages.get(i.id)! })),
+    ...through.filter((b) => sectionOf(b) === category).map((b) => ({ id: leadOf(b), name: b.data.title, models: [] as string[], local: true, cloud: false, page: b.data.slug })),
+  ].sort((a, b) => a.name.localeCompare(b.name, lang, { sensitivity: "base" })),
+}))
+const shown = (models: string[]) => models.slice(0, 4).join(", ") + (models.length > 4 ? ` +${models.length - 4}` : "")
+---
+
+<Base lang={lang} title={t.integrations_title} description={fill(t.integrations_desc, { count })} path="integrations/" section="integrations">
+<section class="pt-32 pb-10! lg:pt-40">
+  <div class="glow inset-x-0 top-0 h-full w-full opacity-50"></div>
+  <div class="container relative z-10 mx-auto max-w-3xl text-center">
+    <p class="mb-4 font-semibold tracking-widest text-primary uppercase"><span>{count}</span> <span>{t.count}</span></p>
+    <h1 class="mb-6 text-4xl! sm:text-5xl!">{t.title}</h1>
+    <p class="text-lg text-lightpurple">{t.lead}</p>
+  </div>
+  {/* One integration, many devices: the open standards. The figures are those of zigbee2mqtt.io/supported-devices (6037 devices, 633 vendors in December 2026). */}
+  <div class="container relative z-10 mt-10 grid gap-4 md:grid-cols-3">
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90">{t.o_zigbee}</p>
+      <p class="mt-1 text-sm leading-6 text-white/60">{t.o_zigbee_t}</p>
+    </div>
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90">{t.o_matter}</p>
+      <p class="mt-1 text-sm leading-6 text-white/60">{t.o_matter_t}</p>
+    </div>
+    <div class="rounded-2xl border border-white/5 bg-darkmode p-5">
+      <p class="text-lg font-semibold text-white/90">{t.o_more}</p>
+      <p class="mt-1 text-sm leading-6 text-white/60">{t.o_more_t}</p>
+    </div>
+  </div>
+</section>
+
+{/* Filters: a search and the sections. */}
+<div id="filters" class="sticky top-16 z-30 border-y border-white/5 bg-body-bg/90 py-4 backdrop-blur-md">
+  <div class="container flex flex-col gap-3">
+    <div id="chips" class="flex gap-2 overflow-x-auto text-sm [scrollbar-width:none] lg:flex-wrap">
+      <button class="chip shrink-0 rounded-full border border-white/15 px-3 py-1 text-white/70 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-body-bg" data-cat="" aria-pressed="true">{t.all}</button>
+      {sections.map((s) => <button class="chip shrink-0 rounded-full border border-white/15 px-3 py-1 text-white/70 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-body-bg" data-cat={s.category} aria-pressed="false">{s.title}</button>)}
+    </div>
+    <input id="search" type="search" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-darkmode px-4 py-2 text-sm text-white placeholder:text-white/40 focus:border-primary focus:outline-none sm:max-w-md" placeholder={t.search} aria-label={t.search}>
+  </div>
+</div>
+
+<div class="container relative z-10 pt-10">
+{
+    sections.map((s) => (
+      <section class="category scroll-mt-44 py-0! pb-14!" id={s.category} data-cat={s.category}>
+        <h2 class="mb-6 text-2xl! sm:text-3xl!">{s.title}</h2>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {s.cards.map((c) => (
+            <a
+              href={`/${lang}/integrations/${c.page}/`}
+              class="integration flex gap-4 rounded-2xl border border-white/5 bg-darkmode p-5 transition-colors hover:border-primary/40"
+              data-search={[c.name, c.page, ...c.models].join(" ").toLowerCase()}
+            >
+              <Logo id={c.id} name={c.name} />
+              <div class="min-w-0 flex-1">
+                <h3 class="font-medium text-white/90">{c.name}</h3>
+                {c.models.length > 0 && <p class="mt-1 line-clamp-2 text-xs leading-5 text-white/50" title={c.models.join(", ")}>{shown(c.models)}</p>}
+                <div class="mt-2 flex flex-wrap gap-1.5"><Tags lang={lang} local={c.local} cloud={c.cloud} /></div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+  <p id="none" class="hidden py-20 text-center text-lightblue">{t.none}</p>
+</div>
+
+<section class="pt-0!">
+  <div class="container relative z-10">
+    <div class="mx-auto max-w-2xl rounded-2xl bg-linear-to-r from-primary/10 to-secondary/10 p-8 text-center">
+      <h2 class="mb-4 text-2xl! sm:text-3xl!">{t.missing}</h2>
+      <p class="mb-6 text-lightpurple">{t.missing_t}</p>
+      <a href="https://github.com/breezone-cloud/Breezone/issues" class="btn-gradient inline-block rounded-lg px-6 py-3">{t.missing_cta}</a>
+    </div>
+  </div>
+</section>
+</Base>
+
+<script>
+  // Filters: the words searched in the names and models, and a section.
+  const search = document.getElementById("search") as HTMLInputElement
+  const chips = document.getElementById("chips")!
+  const none = document.getElementById("none")!
+  let category = ""
+  function filter() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+    let shown = 0
+    document.querySelectorAll<HTMLElement>(".category").forEach((section) => {
+      const open = !category || section.dataset.cat === category
+      let inside = 0
+      section.querySelectorAll<HTMLElement>(".integration").forEach((card) => {
+        const found = open && words.every((w) => card.dataset.search!.includes(w))
+        card.hidden = !found
+        if (found) inside++
+      })
+      section.hidden = inside === 0
+      shown += inside
+    })
+    none.classList.toggle("hidden", shown > 0)
+  }
+  chips.addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>(".chip")
+    if (!chip) return
+    category = chip.dataset.cat!
+    chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === chip)))
+    filter()
+  })
+  search.addEventListener("input", filter)
+</script>

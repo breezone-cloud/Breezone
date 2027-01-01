@@ -1,6 +1,6 @@
 # Delta Dore Tydom
 
-*Français : [deltadore.fr.md](deltadore.fr.md)*
+*Français : [deltadore.fr.md](deltadore.fr.md) · Español: [deltadore.es.md](deltadore.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

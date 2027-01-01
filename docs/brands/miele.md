@@ -1,6 +1,6 @@
 # Miele
 
-*Français : [miele.fr.md](miele.fr.md)*
+*Français : [miele.fr.md](miele.fr.md) · Español: [miele.es.md](miele.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

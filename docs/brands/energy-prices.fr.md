@@ -1,10 +1,10 @@
-# Electricity prices and grid
+# Prix de l'électricité et réseau
 
-*English: [energy-prices.md](energy-prices.md)*
+*English: [energy-prices.md](energy-prices.md) · Español: [energy-prices.es.md](energy-prices.es.md)*
 
 | | |
 |---|---|
-| Module | `rte`, `linky`, `edf`, `entsoe`, `nordpool`, `octopus`, `pvpc`, `tibber`, `electricity_maps` |
+| Module | `entsoe`, `nordpool`, `octopus`, `pvpc`, `tibber`, `electricity_maps` |
 | Connexion | service en ligne |
 
 ## Comment l'ajouter
@@ -13,9 +13,7 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ## Pris en charge
 
-- RTE : couleur des jours Tempo (France)
-- Linky : consommation par Conso API (France)
-- Offres Tarif Bleu d'EDF (France)
+- En France, voir aussi [Tempo et Tarif Bleu d'EDF](tempo.fr.md) et [Linky](linky.fr.md)
 - ENTSO-E : prix du marché en Europe
 - Nord Pool : prix du marché
 - Octopus Energy (Royaume-Uni)
@@ -25,4 +23,4 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

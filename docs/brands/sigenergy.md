@@ -1,6 +1,6 @@
 # Sigenergy
 
-*Français : [sigenergy.fr.md](sigenergy.fr.md)*
+*Français : [sigenergy.fr.md](sigenergy.fr.md) · Español: [sigenergy.es.md](sigenergy.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

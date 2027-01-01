@@ -1,6 +1,6 @@
 # Jellyfin · Emby
 
-*English: [jellyfin.md](jellyfin.md)*
+*English: [jellyfin.md](jellyfin.md) · Español: [jellyfin.es.md](jellyfin.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis donner l'adresse du serveur et une clé API créée dans son tableau de bord.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Lecteurs connectés au serveur : ce qui est lu, volume, lecture, télécommande
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

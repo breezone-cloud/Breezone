@@ -1,6 +1,6 @@
 # Music Assistant
 
-*Français : [music_assistant.fr.md](music_assistant.fr.md)*
+*Français : [music_assistant.fr.md](music_assistant.fr.md) · Español: [music_assistant.es.md](music_assistant.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install Music Assistant on your side (it does not come with Breezone), then inst
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Ring
 
-*Français : [ring.fr.md](ring.fr.md)*
+*Français : [ring.fr.md](ring.fr.md) · Español: [ring.es.md](ring.es.md)*
 
 | | |
 |---|---|
@@ -33,4 +33,4 @@ Install the module from **Settings › Modules › Add a module**, then link the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

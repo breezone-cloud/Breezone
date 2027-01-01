@@ -1,6 +1,6 @@
 # Daikin
 
-*Français : [daikin.fr.md](daikin.fr.md)*
+*Français : [daikin.fr.md](daikin.fr.md) · Español: [daikin.es.md](daikin.es.md)*
 
 | | |
 |---|---|
@@ -32,4 +32,4 @@ For the units of the Onecta app, use the `daikin_onecta` module, which goes thro
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

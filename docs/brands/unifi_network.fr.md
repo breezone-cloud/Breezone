@@ -1,6 +1,6 @@
 # UniFi Network
 
-*English: [unifi_network.md](unifi_network.md)*
+*English: [unifi_network.md](unifi_network.md) · Español: [unifi_network.es.md](unifi_network.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

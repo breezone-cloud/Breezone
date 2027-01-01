@@ -1,6 +1,6 @@
 # ESPHome
 
-*Français : [esphome.fr.md](esphome.fr.md)*
+*Français : [esphome.fr.md](esphome.fr.md) · Español: [esphome.es.md](esphome.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

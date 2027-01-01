@@ -1,0 +1,14 @@
+---
+import { texts, type Lang } from "../lib/i18n"
+
+interface Props {
+  lang: Lang
+  local: boolean
+  cloud: boolean
+}
+const { lang, local, cloud } = Astro.props
+const t = texts(lang)
+---
+
+{local && <span class="rounded-full border border-primary/40 px-2 py-0.5 text-xs text-primary">{t.tag_local}</span>}
+{cloud && <span class="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/50">{t.tag_cloud}</span>}

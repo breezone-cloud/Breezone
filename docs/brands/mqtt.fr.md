@@ -1,10 +1,10 @@
 # MQTT
 
-*English: [mqtt.md](mqtt.md)*
+*English: [mqtt.md](mqtt.md) · Español: [mqtt.es.md](mqtt.es.md)*
 
 | | |
 |---|---|
-| Module | `mqtt` (with a built-in broker) |
+| Module | `mqtt` (avec un broker intégré) |
 | Connexion | réseau local |
 
 ## Comment l'ajouter
@@ -17,4 +17,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

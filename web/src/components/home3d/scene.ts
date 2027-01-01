@@ -33,7 +33,7 @@ import {
   type ShutterFrame,
 } from "./models"
 import { LAMPS, Paint, remove } from "./paint"
-import { DIM, Sky, sunFrom, wet, type SkyState } from "./sky"
+import { DIM, Sky, sunBeside, sunFrom, wet, type SkyState } from "./sky"
 import { SoftLight, type LitLamp, type Shot } from "./soft-light"
 import type { Style } from "./styles"
 
@@ -189,11 +189,11 @@ export class HomeScene {
     this.orbit.maxDistance = 250
     this.orbit.addEventListener("start", () => (this.turned = true))
     this.orbit.addEventListener("change", () => {
+      this.followEye()
       this.soft?.restart(false)
       this.next()
     })
 
-    this.sun.position.set(-9, 18, 12)
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(2048, 2048)
     this.sun.shadow.bias = -0.0006
@@ -543,6 +543,13 @@ export class HomeScene {
 
   /** The style has its light. */
   private lit = false
+  /** The sun is where the weather puts it. */
+  private realSun = false
+
+  private followEye() {
+    if (!this.realSun)
+      this.sun.position.set(...sunBeside(this.orbit.getAzimuthalAngle()))
+  }
 
   private light(old?: SceneOptions) {
     this.lit = true
@@ -554,13 +561,14 @@ export class HomeScene {
     this.sky.groundColor.set(q.groundColor)
     this.sun.intensity = q.sun * dim.sun
     this.sun.color.set(q.sunColor)
-    this.sun.position.set(-9, 18, 12)
     // A building seen alone does not stand as on the land.
     const alone = view === "site" ? 0 : (this.seen?.b.rot ?? 0)
     const from =
       !night &&
       sky?.sun &&
       sunFrom(sky.sun, (this.plan?.site.north ?? 0) - alone)
+    this.realSun = !!from
+    this.followEye()
     if (from) {
       this.sun.position.set(...from).multiplyScalar(40)
       this.sun.color.lerp(EVENING, Math.max(0, 0.55 - from[1]))

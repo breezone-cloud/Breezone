@@ -1,0 +1,39 @@
+---
+import "../site.css"
+import { texts } from "../lib/i18n"
+
+const words = { fr: [texts("fr").notfound, texts("fr").back], es: [texts("es").notfound, texts("es").back] }
+const t = texts("en")
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Breezone</title>
+    <meta name="robots" content="noindex" />
+    <script is:inline>
+      // GitHub Pages only serves files: a page of the demo opened by its address goes through /demo/.
+      const page = location.pathname.match(/^\/demo(\/.+)$/)
+      if (page) location.replace("/demo/?go=" + encodeURIComponent(page[1] + location.search + location.hash))
+    </script>
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+  </head>
+  <body class="flex min-h-screen flex-col items-center justify-center gap-6 px-4 text-center font-sans">
+    <a href="/" class="flex items-center gap-2.5 text-xl font-bold"><img src="/assets/logo.svg" alt="" class="size-9" /><span>Bree<span class="text-primary">zone</span></span></a>
+    <h1 class="text-3xl" id="title">{t.notfound}</h1>
+    <a href="/" class="btn-gradient rounded-xl px-6 py-3.5" id="back">{t.back}</a>
+    <script is:inline define:vars={{ words }}>
+      // The language of the address, the saved choice or the browser.
+      let saved = null
+      try { saved = localStorage.getItem("lang") } catch (e) {}
+      const lang = (location.pathname.match(/^\/(fr|en|es)\//) || [])[1] || saved || (navigator.language || "en").slice(0, 2)
+      if (words[lang]) {
+        document.documentElement.lang = lang
+        document.getElementById("title").textContent = words[lang][0]
+        document.getElementById("back").textContent = words[lang][1]
+      }
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Philips Air+
 
-*English: [philips-air.md](philips-air.md)*
+*English: [philips-air.md](philips-air.md) · Español: [philips-air.es.md](philips-air.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Donner une adresse fixe à l'appareil dans la box. Aucun compte n'est demandé.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

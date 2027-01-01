@@ -1,6 +1,6 @@
 # Hoymiles
 
-*Français : [hoymiles.fr.md](hoymiles.fr.md)*
+*Français : [hoymiles.fr.md](hoymiles.fr.md) · Español: [hoymiles.es.md](hoymiles.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Tuya · Smart Life
 
-*English: [tuya.md](tuya.md)*
+*English: [tuya.md](tuya.md) · Español: [tuya.es.md](tuya.es.md)*
 
 | | |
 |---|---|
@@ -26,4 +26,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

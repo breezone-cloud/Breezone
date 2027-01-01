@@ -1,6 +1,6 @@
 # Midea
 
-*English: [midea.md](midea.md)*
+*English: [midea.md](midea.md) · Español: [midea.es.md](midea.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Les appareils récents demandent une clé que seul Midea délivre : donner l'e-m
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

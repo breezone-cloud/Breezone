@@ -1,6 +1,6 @@
 # FENECON (OpenEMS)
 
-*Français : [openems.fr.md](openems.fr.md)*
+*Français : [openems.fr.md](openems.fr.md) · Español: [openems.es.md](openems.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

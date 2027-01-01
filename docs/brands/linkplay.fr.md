@@ -1,6 +1,6 @@
 # WiiM · LinkPlay
 
-*English: [linkplay.md](linkplay.md)*
+*English: [linkplay.md](linkplay.md) · Español: [linkplay.es.md](linkplay.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis **Rechercher sur le réseau**. S'il n'est pas trouvé, l'ajouter par son adresse IP.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Lecteurs WiiM, Arylic, Audio Pro et autres LinkPlay : lecture, volume, préréglages, entrées
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

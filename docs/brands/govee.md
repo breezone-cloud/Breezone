@@ -1,6 +1,6 @@
 # Govee
 
-*Français : [govee.fr.md](govee.fr.md)*
+*Français : [govee.fr.md](govee.fr.md) · Español: [govee.es.md](govee.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

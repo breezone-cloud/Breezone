@@ -1,6 +1,6 @@
 # HomeKit
 
-*Français : [homekit.fr.md](homekit.fr.md)*
+*Français : [homekit.fr.md](homekit.fr.md) · Español: [homekit.es.md](homekit.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

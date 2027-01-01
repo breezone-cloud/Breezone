@@ -1,6 +1,6 @@
 # Google Cast
 
-*English: [google-cast.md](google-cast.md)*
+*English: [google-cast.md](google-cast.md) · Español: [google-cast.es.md](google-cast.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

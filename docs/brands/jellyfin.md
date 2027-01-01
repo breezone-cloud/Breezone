@@ -1,6 +1,6 @@
 # Jellyfin · Emby
 
-*Français : [jellyfin.fr.md](jellyfin.fr.md)*
+*Français : [jellyfin.fr.md](jellyfin.fr.md) · Español: [jellyfin.es.md](jellyfin.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the address of the server and an API key made in its dashboard.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Players connected to the server: what plays, volume, playback, remote control
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

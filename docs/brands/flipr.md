@@ -1,6 +1,6 @@
 # Flipr
 
-*Français : [flipr.fr.md](flipr.fr.md)*
+*Français : [flipr.fr.md](flipr.fr.md) · Español: [flipr.es.md](flipr.es.md)*
 
 | | |
 |---|---|
@@ -11,13 +11,11 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the e-mail and the password of the Flipr account.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Pool analysers: temperature, pH, chlorine, redox
 - Flipr Hub socket: power and mode
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

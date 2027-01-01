@@ -1,6 +1,6 @@
 # Hyundai, Kia
 
-*English: [hyundai_kia.md](hyundai_kia.md)*
+*English: [hyundai_kia.md](hyundai_kia.md) · Español: [hyundai_kia.es.md](hyundai_kia.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. C
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # Midea
 
-*Français : [midea.fr.md](midea.fr.md)*
+*Français : [midea.fr.md](midea.fr.md) · Español: [midea.es.md](midea.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Recent units want a key only Midea gives: enter the e-mail and password of the M
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

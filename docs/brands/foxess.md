@@ -1,6 +1,6 @@
 # FoxESS
 
-*Français : [foxess.fr.md](foxess.fr.md)*
+*Français : [foxess.fr.md](foxess.fr.md) · Español: [foxess.es.md](foxess.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then fill in 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

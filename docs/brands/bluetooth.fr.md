@@ -1,6 +1,6 @@
 # Bluetooth
 
-*English: [bluetooth.md](bluetooth.md)*
+*English: [bluetooth.md](bluetooth.md) · Español: [bluetooth.es.md](bluetooth.es.md)*
 
 | | |
 |---|---|
@@ -24,9 +24,7 @@ Installer ensuite le module depuis **Réglages › Modules › Ajouter un module
 
 Un capteur chiffré apparaît avec son adresse, qui sert à donner sa clé dans les réglages du module : `54:48:E6:8F:80:A5=231d39c1…`. La clé d'un capteur Xiaomi (sa « bind key ») est créée à son ajout dans l'appli Xiaomi Home, et gardée dans le compte Xiaomi : une fois ce compte relié (**Compte Xiaomi**, sur la page du module), Breezone la trouve tout seul. Après l'ajout d'un nouveau capteur dans l'appli, utiliser **Tester** sur le compte.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Shelly BLU Button, BLU Door/Window, BLU Motion, BLU H&T, BLU RC Button 4, BLU Wall Switch 4
 - Capteurs au format BTHome v2 : b-parasite, thermomètres avec le firmware ATC/pvvx, montages maison
@@ -49,4 +47,4 @@ Un capteur chiffré apparaît avec son adresse, qui sert à donner sa clé dans 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

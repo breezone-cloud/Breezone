@@ -1,6 +1,6 @@
 # Synology
 
-*Français : [synology.fr.md](synology.fr.md)*
+*Français : [synology.fr.md](synology.fr.md) · Español: [synology.es.md](synology.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

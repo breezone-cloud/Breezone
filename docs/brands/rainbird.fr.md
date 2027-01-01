@@ -1,6 +1,6 @@
 # Rain Bird
 
-*English: [rainbird.md](rainbird.md)*
+*English: [rainbird.md](rainbird.md) · Español: [rainbird.es.md](rainbird.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**. Ajou
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # Withings
 
-*English: [withings.md](withings.md)*
+*English: [withings.md](withings.md) · Español: [withings.es.md](withings.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. I
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

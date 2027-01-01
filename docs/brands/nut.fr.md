@@ -1,6 +1,6 @@
-# UPS (NUT)
+# Onduleurs (NUT)
 
-*English: [nut.md](nut.md)*
+*English: [nut.md](nut.md) · Español: [nut.es.md](nut.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

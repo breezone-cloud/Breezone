@@ -1,6 +1,6 @@
 # Ondilo ICO
 
-*Français : [ondilo.fr.md](ondilo.fr.md)*
+*Français : [ondilo.fr.md](ondilo.fr.md) · Español: [ondilo.es.md](ondilo.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module, then add your account in **Settings › Modules**. Open the 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

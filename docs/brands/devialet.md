@@ -1,6 +1,6 @@
 # Devialet
 
-*Français : [devialet.fr.md](devialet.fr.md)*
+*Français : [devialet.fr.md](devialet.fr.md) · Español: [devialet.es.md](devialet.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Phantom, Dialog and Arch: playback, volume, sources
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # MELCloud · Mitsubishi Electric
 
-*English: [melcloud.md](melcloud.md)*
+*English: [melcloud.md](melcloud.md) · Español: [melcloud.es.md](melcloud.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module de l'appli où sont vos appareils depuis **Réglages › Mod
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

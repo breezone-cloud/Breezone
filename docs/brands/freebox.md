@@ -1,6 +1,6 @@
 # Freebox
 
-*Français : [freebox.fr.md](freebox.fr.md)*
+*Français : [freebox.fr.md](freebox.fr.md) · Español: [freebox.es.md](freebox.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

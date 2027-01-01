@@ -1,6 +1,6 @@
 # WLED
 
-*Français : [wled.fr.md](wled.fr.md)*
+*Français : [wled.fr.md](wled.fr.md) · Español: [wled.es.md](wled.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

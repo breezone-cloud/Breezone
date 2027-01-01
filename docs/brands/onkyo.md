@@ -1,6 +1,6 @@
 # Onkyo · Pioneer · Integra
 
-*Français : [onkyo.fr.md](onkyo.fr.md)*
+*Français : [onkyo.fr.md](onkyo.fr.md) · Español: [onkyo.es.md](onkyo.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - AV receivers: power, volume, input, zones 2 and 3
 
@@ -23,4 +21,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

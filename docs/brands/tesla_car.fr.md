@@ -1,6 +1,6 @@
 # Tesla
 
-*English: [tesla_car.md](tesla_car.md)*
+*English: [tesla_car.md](tesla_car.md) · Español: [tesla_car.es.md](tesla_car.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. I
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

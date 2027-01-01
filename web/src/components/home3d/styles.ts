@@ -124,7 +124,7 @@ export const STYLES: Style[] = [
     id: "real",
     label: t("Réaliste"),
     lush: true,
-    day: light(0.75, 3.1, 0.82, "#dfeaff", "#b9a98f", "#ffe6c2", 0.12, 0.55),
+    day: light(1.4, 2.8, 0.82, "#dfeaff", "#b9a98f", "#ffe6c2", 0.12, 0.55),
     night: light(0.3, 0.4, 1.1, "#8093c8", "#3a3a4c", "#9db4ff", 0.34, 0.1),
     palette: {
       wall: "#f1ebe1",

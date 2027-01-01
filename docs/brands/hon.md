@@ -1,6 +1,6 @@
 # Haier, Candy, Hoover (hOn)
 
-*Français : [hon.fr.md](hon.fr.md)*
+*Français : [hon.fr.md](hon.fr.md) · Español: [hon.es.md](hon.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

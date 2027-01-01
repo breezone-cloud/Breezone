@@ -1,6 +1,6 @@
 # Yamaha MusicCast
 
-*Français : [yamaha.fr.md](yamaha.fr.md)*
+*Français : [yamaha.fr.md](yamaha.fr.md) · Español: [yamaha.es.md](yamaha.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

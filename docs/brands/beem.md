@@ -1,6 +1,6 @@
 # Beem Energy
 
-*Français : [beem.fr.md](beem.fr.md)*
+*Français : [beem.fr.md](beem.fr.md) · Español: [beem.es.md](beem.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then fill in 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

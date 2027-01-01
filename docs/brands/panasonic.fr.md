@@ -1,6 +1,6 @@
 # Panasonic
 
-*English: [panasonic.md](panasonic.md)*
+*English: [panasonic.md](panasonic.md) · Español: [panasonic.es.md](panasonic.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Installer le module **Panasonic Comfort Cloud** depuis **Réglages › Modules › Ajouter un module**, puis relier le compte dans **Réglages › Comptes et services** avec l'e-mail et le mot de passe de l'appli Comfort Cloud (Panasonic ID). Si le compte a la validation en deux étapes, Breezone demande ensuite le code. Le mot de passe n'est pas gardé.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Climatiseurs muraux, consoles, cassettes et gainables reliés à l'appli Comfort Cloud : marche, mode, consigne, vitesse de ventilation, température de la pièce
 - Température extérieure, quand l'unité la donne
@@ -27,4 +25,4 @@ Installer le module **Panasonic Comfort Cloud** depuis **Réglages › Modules �
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

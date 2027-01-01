@@ -1,6 +1,6 @@
 # MELCloud · Mitsubishi Electric
 
-*Français : [melcloud.fr.md](melcloud.fr.md)*
+*Français : [melcloud.fr.md](melcloud.fr.md) · Español: [melcloud.es.md](melcloud.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module of the app your units are in from **Settings › Modules › 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

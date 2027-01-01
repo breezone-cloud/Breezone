@@ -1,6 +1,6 @@
 # Airthings
 
-*Français : [airthings.fr.md](airthings.fr.md)*
+*Français : [airthings.fr.md](airthings.fr.md) · Español: [airthings.es.md](airthings.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the id and the secret of a “confidential” API client made on consumer-api-doc.airthings.com.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Radon, CO₂, VOC, particles, temperature, humidity, pressure, noise
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

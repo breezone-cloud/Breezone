@@ -49,6 +49,15 @@ export function sunFrom(
   return [Math.sin(a) * Math.cos(up), Math.sin(up), -Math.cos(a) * Math.cos(up)]
 }
 
+/**
+ * The sun of a style, out of the weather: to the left of the eye, so that the side looked at is lit.
+ * `around`: where the eye is around the home, in radians from its front.
+ */
+export function sunBeside(around: number): [x: number, y: number, z: number] {
+  const a = around - 0.7
+  return [Math.sin(a) * 15, 18, Math.cos(a) * 15]
+}
+
 /** Where it rains: around the middle, a hole where a home seen from inside stays dry. */
 export type SkyRoom = {
   w: number

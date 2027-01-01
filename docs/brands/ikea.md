@@ -1,6 +1,6 @@
 # IKEA DIRIGERA
 
-*Français : [ikea.fr.md](ikea.fr.md)*
+*Français : [ikea.fr.md](ikea.fr.md) · Español: [ikea.es.md](ikea.es.md)*
 
 | | |
 |---|---|
@@ -26,4 +26,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

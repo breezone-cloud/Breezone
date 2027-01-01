@@ -1,6 +1,6 @@
 # Rain Bird
 
-*Français : [rainbird.fr.md](rainbird.fr.md)*
+*Français : [rainbird.fr.md](rainbird.fr.md) · Español: [rainbird.es.md](rainbird.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**. Add the contr
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

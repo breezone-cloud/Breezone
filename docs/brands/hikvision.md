@@ -1,6 +1,6 @@
 # Hikvision
 
-*Français : [hikvision.fr.md](hikvision.fr.md)*
+*Français : [hikvision.fr.md](hikvision.fr.md) · Español: [hikvision.es.md](hikvision.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

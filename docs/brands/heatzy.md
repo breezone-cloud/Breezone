@@ -1,6 +1,6 @@
 # Heatzy
 
-*Français : [heatzy.fr.md](heatzy.fr.md)*
+*Français : [heatzy.fr.md](heatzy.fr.md) · Español: [heatzy.es.md](heatzy.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)
