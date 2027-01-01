@@ -125,6 +125,7 @@ export class SoftLight {
   private fresh = true
   private dirty = true
   private sunMoved = false
+  private readonly sunWas = new THREE.Vector3()
   private last = 0
   private rounds = 0
   private pass = 0
@@ -223,6 +224,8 @@ export class SoftLight {
     if (resized) for (const t of this.targets) t.setSize(size.x, size.y)
     const reflections = scene.environmentIntensity
     const sunAt = sun.position.clone()
+    if (!sunAt.equals(this.sunWas)) this.sunMoved = true
+    this.sunWas.copy(sunAt)
     const area = sun.shadow.camera
     for (const l of [this.skyLight, ...this.skies]) {
       const c = l.shadow.camera

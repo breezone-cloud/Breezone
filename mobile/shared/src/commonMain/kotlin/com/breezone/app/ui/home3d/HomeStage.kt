@@ -54,6 +54,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
@@ -118,7 +119,7 @@ private class StageLight(
         )
 
         val Day = StageLight(
-            3.1f, Color(0xFFFFE6C2), 0.75f, Color(0xFFDFEAFF), Color(0xFFB9A98F), 0.55f, 0.82f, 0.3f, 0.12f, Color(0xFFAAB3BF),
+            2.8f, Color(0xFFFFE6C2), 1.4f, Color(0xFFDFEAFF), Color(0xFFB9A98F), 0.55f, 0.82f, 0.3f, 0.12f, Color(0xFFAAB3BF),
         )
         val Night = StageLight(
             0.4f, Color(0xFF9DB4FF), 0.3f, Color(0xFF8093C8), Color(0xFF3A3A4C), 0.1f, 1.1f, 1.7f, 0.34f, Color(0xFF1D2430),
@@ -132,7 +133,8 @@ private class StageAir(val light: StageLight, val sky: SkyState?, north: Double,
     private val from = if (night) null else sky?.let { sunFrom(it, north) }
     val around = light.around(kind.sky)
     val sun = light.sun * kind.sun
-    val towards = from?.let { Direction(-it[0], -it[1], -it[2]) } ?: SUN
+    /** Where the weather puts the sun; null: it follows the eye. */
+    val towards = from?.let { Direction(-it[0], -it[1], -it[2]) }
     /** Low, the sun turns orange. */
     val sunColor = light.sunColor.let { c ->
         val k = from?.let { (0.55f - it[1]).coerceAtLeast(0f) } ?: 0f
@@ -204,12 +206,7 @@ internal fun HomeStage(home: SceneFile, models: SceneFile, state: StageState, ca
         )
         SideEffect { ready = matters.read }
         IndirectLight(irradiance = air.around, intensity = air.light.exposure)
-        DirectionalLight(
-            direction = air.towards,
-            color = air.sunColor,
-            intensity = LightIntensity.LuminousPower(air.sun),
-            shadow = if (shadowsWork) SHADOW else null,
-        )
+        Sun(air, camera)
         Home(home, models, state, camera, air, matters)
     }
     // Laid over the background of the app. Not `transparent`: on iOS that view covers its labels.
@@ -222,13 +219,28 @@ internal fun HomeStage(home: SceneFile, models: SceneFile, state: StageState, ca
     }
 }
 
+/** Apart: it reads the camera, which moves at each image. */
+@Composable
+private fun FilamentSceneScope.Sun(air: StageAir, camera: HomeCamera) {
+    val towards = air.towards ?: run {
+        val (eye, target) = camera.state.eye to camera.state.target
+        val at = sunBeside(atan2(eye.x - target.x, eye.z - target.z))
+        Direction(-at[0], -at[1], -at[2])
+    }
+    DirectionalLight(
+        direction = towards,
+        color = air.sunColor,
+        intensity = LightIntensity.LuminousPower(air.sun),
+        shadow = if (shadowsWork) SHADOW else null,
+    )
+}
+
 private suspend fun FilamentViewState.answers() {
     val answer = CompletableDeferred<Unit>()
     pick(1, 1) { answer.complete(Unit) }
     answer.await()
 }
 
-private val SUN = Direction(9f, -18f, -12f)
 private val SHADOW = ShadowConfig(mapSize = 2048, shadowFar = 120f)
 private val LOOK = PostProcessing(colorGrade = ColorGrade(toneMapping = ToneMapping.ACESLegacy), antiAliasing = AntiAliasing(msaaEnabled = true, fxaaEnabled = true))
 
