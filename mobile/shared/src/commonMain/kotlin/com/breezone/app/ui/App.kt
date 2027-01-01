@@ -1,5 +1,9 @@
 package com.breezone.app.ui
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import com.breezone.app.data.ServerDevices
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.derivedStateOf
@@ -43,6 +47,7 @@ import com.breezone.app.ui.screens.PagesScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -631,11 +636,23 @@ private inline fun <reified T : Any> NavGraphBuilder.page(noinline inBar: (NavBa
 
 /**
  * The bottom bar: every page of the installation, in a row that scrolls sideways when they do not
- * all fit, the one shown highlighted.
+ * all fit, the one shown highlighted and brought into view.
  */
 @Composable
 private fun PageBar(nav: NavHostController, shown: NavBackStackEntry?, items: List<BarItem>) {
     val scroll = rememberScrollState()
+    val places = remember { mutableStateMapOf<Any, IntRange>() }
+    val place = items.firstOrNull { it.isShown(shown) }?.let { places[it.route] }
+    val viewport = scroll.viewportSize
+    // Part of the next entry stays visible: it tells there are more.
+    val margin = with(LocalDensity.current) { 32.dp.roundToPx() }
+    LaunchedEffect(place, viewport) {
+        if (place == null || viewport == 0) return@LaunchedEffect
+        when {
+            place.first < scroll.value -> scroll.animateScrollTo((place.first - margin).coerceAtLeast(0))
+            place.last > scroll.value + viewport -> scroll.animateScrollTo(place.last + margin - viewport)
+        }
+    }
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         // As wide as the screen at least: the entries share it when they all fit, else scroll.
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
@@ -651,6 +668,7 @@ private fun PageBar(nav: NavHostController, shown: NavBackStackEntry?, items: Li
                 val color = if (selected) MaterialTheme.colorScheme.primary else Fz.colors.muted
                 Column(
                     Modifier
+                        .onPlaced { at -> at.positionInParent().x.roundToInt().let { places[item.route] = it..it + at.size.width } }
                         .widthIn(min = 68.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .clickable(role = Role.Tab) { if (!selected) switchTo(nav, item.route) }

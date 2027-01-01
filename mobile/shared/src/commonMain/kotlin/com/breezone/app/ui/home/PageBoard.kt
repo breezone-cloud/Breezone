@@ -125,7 +125,9 @@ fun PageBoard(
     val reads = { list: List<DashboardBlock> -> list.any { it.type in ENERGY_BLOCKS || it.type.startsWith("energy_") || it.type.startsWith("solar_") } }
     val needsEnergy = (draft != null || (shownBlocks?.let(reads) ?: (readsEnergy || reads(generated(bare)))))
     val (live, day) = if (needsEnergy) rememberEnergy(hub, serverId) else null to null
-    val ctx = remember(bare, live, day) { bare.copy(live = live, day = day) }
+    val needsWeather = installationId != null && (draft != null || shownBlocks?.any { it.type == BlockTypes.WEATHER } == true)
+    val weather = if (needsWeather) rememberAnswer(hub, serverId, Reads.weather(installationId), everyMs = 10 * 60_000L).value else null
+    val ctx = remember(bare, live, day, weather) { bare.copy(live = live, day = day, weather = weather) }
     val blocks = shownBlocks ?: remember(ctx, generated) { generated(ctx) }
     val editing = draft != null
     val canArrange = installationId != null && inst != null && loaded

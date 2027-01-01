@@ -11,6 +11,11 @@ All notable changes are documented here. The format follows
 - Dashboards of one's own: each account adds its own to the menu of an installation, and no one else sees them. On the web
   in Settings › My account, in the mobile app in Settings › Pages.
 
+### Fixed
+
+- Mobile app: the bottom bar scrolls to the page shown when it was out of sight.
+- Mobile app: the Weather card shows on every page and dashboard, no longer on the home only.
+
 ## [0.20.0-beta.29] - 2026-12-31
 
 ### Added
