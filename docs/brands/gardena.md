@@ -1,6 +1,6 @@
 # Gardena smart system
 
-*Français : [gardena.fr.md](gardena.fr.md)*
+*Français : [gardena.fr.md](gardena.fr.md) · Español: [gardena.es.md](gardena.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module, then add your account in **Settings › Modules**. It takes 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

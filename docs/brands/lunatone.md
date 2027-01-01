@@ -1,6 +1,6 @@
 # Lunatone DALI
 
-*Français : [lunatone.fr.md](lunatone.fr.md)*
+*Français : [lunatone.fr.md](lunatone.fr.md) · Español: [lunatone.es.md](lunatone.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

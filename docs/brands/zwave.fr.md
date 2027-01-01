@@ -1,10 +1,10 @@
 # Z-Wave
 
-*English: [zwave.md](zwave.md)*
+*English: [zwave.md](zwave.md) · Español: [zwave.es.md](zwave.es.md)*
 
 | | |
 |---|---|
-| Module | `mqtt`, `breezone-radio` container |
+| Module | `mqtt`, conteneur `breezone-radio` |
 | Connexion | réseau local |
 
 ## Comment l'ajouter
@@ -27,4 +27,4 @@ Essayé pour l'instant avec le simulateur de zwave-bridge seulement.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

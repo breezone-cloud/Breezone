@@ -1,6 +1,6 @@
 # Easee
 
-*Français : [easee.fr.md](easee.fr.md)*
+*Français : [easee.fr.md](easee.fr.md) · Español: [easee.es.md](easee.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

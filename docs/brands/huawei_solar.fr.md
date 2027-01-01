@@ -1,6 +1,6 @@
 # Huawei Solar
 
-*English: [huawei_solar.md](huawei_solar.md)*
+*English: [huawei_solar.md](huawei_solar.md) · Español: [huawei_solar.es.md](huawei_solar.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

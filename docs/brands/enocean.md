@@ -1,6 +1,6 @@
 # EnOcean
 
-*Français : [enocean.fr.md](enocean.fr.md)*
+*Français : [enocean.fr.md](enocean.fr.md) · Español: [enocean.es.md](enocean.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**. Plug the EnOc
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

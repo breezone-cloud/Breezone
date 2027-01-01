@@ -1,6 +1,6 @@
 # APsystems
 
-*Français : [apsystems.fr.md](apsystems.fr.md)*
+*Français : [apsystems.fr.md](apsystems.fr.md) · Español: [apsystems.es.md](apsystems.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

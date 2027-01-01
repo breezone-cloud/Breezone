@@ -1,6 +1,6 @@
 # Fire TV
 
-*Français : [fire-tv.fr.md](fire-tv.fr.md)*
+*Français : [fire-tv.fr.md](fire-tv.fr.md) · Español: [fire-tv.es.md](fire-tv.es.md)*
 
 | | |
 |---|---|
@@ -30,4 +30,4 @@ To go further, turn on **ADB debugging** on the Fire TV: **Settings › My Fire 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

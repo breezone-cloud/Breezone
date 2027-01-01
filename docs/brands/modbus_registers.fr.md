@@ -1,6 +1,6 @@
 # Modbus TCP
 
-*English: [modbus_registers.md](modbus_registers.md)*
+*English: [modbus_registers.md](modbus_registers.md) · Español: [modbus_registers.es.md](modbus_registers.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

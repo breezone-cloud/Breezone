@@ -1,10 +1,6 @@
 /* Showcase site styles. Layout and look adapted from the MIT-licensed "Crypto" Next.js template
-   by GetNextJsTemplates (github.com/GetNextjsTemplates/crypto-tailwind-nextjs-free).
-   Built by site/build.sh into site/assets/site.css. */
+   by GetNextJsTemplates (github.com/GetNextjsTemplates/crypto-tailwind-nextjs-free). */
 @import "tailwindcss";
-@source "../index.html";
-@source "./integrations.html";
-@source "./integrations.mjs";
 
 @theme {
   --color-primary: #3cc6c9;
@@ -51,3 +47,24 @@
 
 details summary::-webkit-details-marker { display: none; }
 details[open] .chevron { transform: rotate(180deg); }
+
+/* Text written in Markdown: the brands (docs/brands) and the articles. */
+@layer components {
+  .prose {
+    @apply leading-7 text-white/75;
+    h2 { @apply mt-10 mb-4 text-2xl first:mt-0; }
+    h3 { @apply mt-8 mb-3 text-xl font-semibold text-white/90; }
+    p, ul, ol, pre, blockquote, table, figure { @apply my-4; }
+    ul { @apply list-disc space-y-2 pl-5 marker:text-primary; }
+    ol { @apply list-decimal space-y-2 pl-5 marker:text-primary; }
+    a { @apply text-primary underline; }
+    strong { @apply font-semibold text-white/90; }
+    code { overflow-wrap: anywhere; }
+    pre { @apply overflow-x-auto rounded-2xl border border-border p-5 text-sm; }
+    pre code { @apply bg-transparent p-0; }
+    img { @apply h-auto rounded-2xl; }
+    blockquote { @apply border-l-2 border-primary pl-4; }
+    table { @apply block w-full overflow-x-auto text-sm; }
+    th, td { @apply border-b border-white/10 px-3 py-2 text-left; }
+  }
+}

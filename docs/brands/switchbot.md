@@ -1,6 +1,6 @@
 # SwitchBot
 
-*Français : [switchbot.fr.md](switchbot.fr.md)*
+*Français : [switchbot.fr.md](switchbot.fr.md) · Español: [switchbot.es.md](switchbot.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

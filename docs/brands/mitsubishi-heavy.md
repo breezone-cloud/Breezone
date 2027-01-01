@@ -1,6 +1,6 @@
 # Mitsubishi Heavy
 
-*Français : [mitsubishi-heavy.fr.md](mitsubishi-heavy.fr.md)*
+*Français : [mitsubishi-heavy.fr.md](mitsubishi-heavy.fr.md) · Español: [mitsubishi-heavy.es.md](mitsubishi-heavy.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Give the unit a fixed address in your router. The unit remembers four clients at
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

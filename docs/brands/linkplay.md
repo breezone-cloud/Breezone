@@ -1,6 +1,6 @@
 # WiiM · LinkPlay
 
-*Français : [linkplay.fr.md](linkplay.fr.md)*
+*Français : [linkplay.fr.md](linkplay.fr.md) · Español: [linkplay.es.md](linkplay.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - WiiM, Arylic, Audio Pro and other LinkPlay players: playback, volume, presets, inputs
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

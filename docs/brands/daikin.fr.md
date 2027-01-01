@@ -1,6 +1,6 @@
 # Daikin
 
-*English: [daikin.md](daikin.md)*
+*English: [daikin.md](daikin.md) · Español: [daikin.es.md](daikin.es.md)*
 
 | | |
 |---|---|
@@ -32,4 +32,4 @@ Pour les appareils de l'appli Onecta, utiliser le module `daikin_onecta`, qui pa
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

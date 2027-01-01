@@ -1,6 +1,6 @@
 # Kodi
 
-*Français : [kodi.fr.md](kodi.fr.md)*
+*Français : [kodi.fr.md](kodi.fr.md) · Español: [kodi.es.md](kodi.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 In Kodi, allow remote control via HTTP (Settings › Services › Control). Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - What plays, volume, playback, remote control
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

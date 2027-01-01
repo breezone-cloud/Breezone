@@ -1,6 +1,6 @@
 # Dreame
 
-*English: [dreame.md](dreame.md)*
+*English: [dreame.md](dreame.md) · Español: [dreame.es.md](dreame.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

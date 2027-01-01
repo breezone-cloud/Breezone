@@ -1,6 +1,6 @@
 # Waste collection
 
-*Français : [waste.fr.md](waste.fr.md)*
+*Français : [waste.fr.md](waste.fr.md) · Español: [waste.es.md](waste.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ If your town gives an ICS calendar, add it with the [calendars](calendars.md) mo
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

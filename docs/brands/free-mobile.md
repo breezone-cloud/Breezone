@@ -1,6 +1,6 @@
 # Free Mobile
 
-*Français : [free-mobile.fr.md](free-mobile.fr.md)*
+*Français : [free-mobile.fr.md](free-mobile.fr.md) · Español: [free-mobile.es.md](free-mobile.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 In the Free Mobile subscriber area, turn on the option “Notifications par SMS”: it gives a key. Install the module, then connect it in **Settings › Modules** with the identifier and this key.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - The notifications of the automations by SMS, on your own line
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

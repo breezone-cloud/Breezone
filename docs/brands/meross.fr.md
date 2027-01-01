@@ -1,6 +1,6 @@
 # Meross
 
-*English: [meross.md](meross.md)*
+*English: [meross.md](meross.md) · Español: [meross.es.md](meross.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

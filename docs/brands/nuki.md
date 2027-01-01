@@ -1,6 +1,6 @@
 # Nuki
 
-*Français : [nuki.fr.md](nuki.fr.md)*
+*Français : [nuki.fr.md](nuki.fr.md) · Español: [nuki.es.md](nuki.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**. Switch the HT
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

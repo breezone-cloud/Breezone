@@ -21,7 +21,7 @@ of memory.
 Both ways run the same server and keep the same data: you can move from one to the other
 ([Docker → without Docker](linux.md#6-moving-from-docker)).
 
-Which devices work: [the list on the website](https://breezone.cloud/integrations.html?lang=en).
+Which devices work: [the list on the website](https://breezone.cloud/en/integrations/).
 
 ## Contents
 
@@ -160,7 +160,7 @@ Environment variables, all optional (see also [`.env.sample`](../../.env.sample)
 
 Breezone drives each brand through a **module**. Those of the common brands come with Breezone;
 others are installed from *Settings › Modules › Library*, and load only when a device or an
-account uses them. The list: [on the website](https://breezone.cloud/integrations.html?lang=en).
+account uses them. The list: [on the website](https://breezone.cloud/en/integrations/).
 
 - **The library** lists the modules published by Breezone, signed like its updates. Only those
   that work with your version can be installed; an update of a module whose devices then stop

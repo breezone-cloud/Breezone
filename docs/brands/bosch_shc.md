@@ -1,6 +1,6 @@
 # Bosch Smart Home
 
-*Français : [bosch_shc.fr.md](bosch_shc.fr.md)*
+*Français : [bosch_shc.fr.md](bosch_shc.fr.md) · Español: [bosch_shc.es.md](bosch_shc.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

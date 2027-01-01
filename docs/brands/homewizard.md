@@ -1,6 +1,6 @@
 # HomeWizard
 
-*Français : [homewizard.fr.md](homewizard.fr.md)*
+*Français : [homewizard.fr.md](homewizard.fr.md) · Español: [homewizard.es.md](homewizard.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

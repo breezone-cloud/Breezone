@@ -1,6 +1,6 @@
 # F1ATB
 
-*Français : [f1atb.fr.md](f1atb.fr.md)*
+*Français : [f1atb.fr.md](f1atb.fr.md) · Español: [f1atb.es.md](f1atb.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Nuki
 
-*English: [nuki.md](nuki.md)*
+*English: [nuki.md](nuki.md) · Español: [nuki.es.md](nuki.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**. Acti
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

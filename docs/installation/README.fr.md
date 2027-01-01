@@ -21,7 +21,7 @@ processeur 64 bits (x86 ou ARM) et quelques centaines de Mo de mémoire.
 Les deux façons font tourner le même serveur et gardent les mêmes données : on passe de l'une à
 l'autre ([Docker → sans Docker](linux.fr.md#6-venir-de-docker)).
 
-Quels appareils marchent : [la liste sur le site](https://breezone.cloud/integrations.html?lang=fr).
+Quels appareils marchent : [la liste sur le site](https://breezone.cloud/fr/integrations/).
 
 ## Sommaire
 
@@ -166,7 +166,7 @@ chacune.
 Breezone pilote chaque marque par un **module**. Ceux des marques courantes sont livrés avec
 Breezone ; d'autres s'installent depuis *Réglages › Modules › Bibliothèque*, et ne se chargent que
 lorsqu'un appareil ou un compte s'en sert. La liste :
-[sur le site](https://breezone.cloud/integrations.html?lang=fr).
+[sur le site](https://breezone.cloud/fr/integrations/).
 
 - **La bibliothèque** liste les modules publiés par Breezone, signés comme ses mises à jour. Seuls
   ceux qui fonctionnent avec votre version s'installent ; la mise à jour d'un module dont les

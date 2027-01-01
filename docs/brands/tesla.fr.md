@@ -1,6 +1,6 @@
 # Tesla Wall Connector
 
-*English: [tesla.md](tesla.md)*
+*English: [tesla.md](tesla.md) · Español: [tesla.es.md](tesla.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

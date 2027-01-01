@@ -1,6 +1,6 @@
 # Music Assistant
 
-*English: [music_assistant.md](music_assistant.md)*
+*English: [music_assistant.md](music_assistant.md) · Español: [music_assistant.es.md](music_assistant.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer Music Assistant de son côté (il n'est pas fourni avec Breezone), pui
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

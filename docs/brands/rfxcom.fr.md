@@ -1,6 +1,6 @@
 # RFXCOM
 
-*English: [rfxcom.md](rfxcom.md)*
+*English: [rfxcom.md](rfxcom.md) · Español: [rfxcom.es.md](rfxcom.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**. Bran
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

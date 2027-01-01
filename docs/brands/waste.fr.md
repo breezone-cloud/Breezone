@@ -1,6 +1,6 @@
 # Collecte des déchets
 
-*English: [waste.md](waste.md)*
+*English: [waste.md](waste.md) · Español: [waste.es.md](waste.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Si votre commune donne un calendrier ICS, l'ajouter avec le module [agendas](cal
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # Public and school holidays
 
-*Français : [holidays.fr.md](holidays.fr.md)*
+*Français : [holidays.fr.md](holidays.fr.md) · Español: [holidays.es.md](holidays.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then give you
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

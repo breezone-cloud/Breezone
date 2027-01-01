@@ -1,6 +1,6 @@
 # Pollens et qualité de l'air (Atmo France)
 
-*Français : [atmo_france.fr.md](atmo_france.fr.md)*
+*Français : [atmo_france.fr.md](atmo_france.fr.md) · Español: [atmo_france.es.md](atmo_france.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module, then add your account in **Settings › Modules**. It takes 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

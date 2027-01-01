@@ -1,6 +1,6 @@
 # Solar-Log
 
-*English: [solarlog.md](solarlog.md)*
+*English: [solarlog.md](solarlog.md) · Español: [solarlog.es.md](solarlog.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

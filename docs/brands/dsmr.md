@@ -1,6 +1,6 @@
 # DSMR meters (P1 port)
 
-*Français : [dsmr.fr.md](dsmr.fr.md)*
+*Français : [dsmr.fr.md](dsmr.fr.md) · Español: [dsmr.es.md](dsmr.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the address of the reader of the P1 port (SlimmeLezer, ser2net), and its port when it is not 23.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Dutch, Belgian and Luxembourg meters: power, phases, energy taken and given back, gas, water
 
@@ -23,4 +21,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

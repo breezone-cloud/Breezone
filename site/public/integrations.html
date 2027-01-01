@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breezone</title>
+<link rel="canonical" href="https://breezone.cloud/en/integrations/">
+<script>
+  // The address of the integrations before the site had one per language.
+  const asked = new URLSearchParams(location.search).get("lang");
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  const lang = [asked, saved, (navigator.language || "").slice(0, 2)].find(l => ["fr", "en", "es"].includes(l)) || "en";
+  location.replace("/" + lang + "/integrations/" + location.hash);
+</script>
+</head>
+<body><a href="/en/integrations/">Breezone</a></body>
+</html>

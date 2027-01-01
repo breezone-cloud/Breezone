@@ -1,6 +1,6 @@
 # Sensibo
 
-*English: [sensibo.md](sensibo.md)*
+*English: [sensibo.md](sensibo.md) · Español: [sensibo.es.md](sensibo.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Créer une clé sur [home.sensibo.com/me/api](https://home.sensibo.com/me/api), avec le compte de l'appli Sensibo. Installer ensuite le module **Sensibo** depuis **Réglages › Modules › Ajouter un module**, puis coller la clé dans **Réglages › Comptes et services**.
 
-## 🔜 À venir
-
-*Dans les prochaines versions.*
+## Pris en charge
 
 - Climatiseurs pilotés par un Sensibo Sky ou Air : marche, mode, consigne, vitesse de ventilation, température et humidité de la pièce, Climate React
 - Capteur de pièce : mouvement, température, humidité ; présence
@@ -30,4 +28,4 @@ Créer une clé sur [home.sensibo.com/me/api](https://home.sensibo.com/me/api), 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

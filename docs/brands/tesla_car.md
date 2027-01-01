@@ -1,6 +1,6 @@
 # Tesla
 
-*Français : [tesla_car.fr.md](tesla_car.fr.md)*
+*Français : [tesla_car.fr.md](tesla_car.fr.md) · Español: [tesla_car.es.md](tesla_car.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Install the module, then add your account in **Settings › Modules**. It takes 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

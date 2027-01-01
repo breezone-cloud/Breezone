@@ -1,6 +1,6 @@
 # Growatt
 
-*Français : [growatt.fr.md](growatt.fr.md)*
+*Français : [growatt.fr.md](growatt.fr.md) · Español: [growatt.es.md](growatt.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module, then add your account in **Settings › Modules**. The user 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

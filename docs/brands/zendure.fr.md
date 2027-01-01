@@ -1,6 +1,6 @@
 # Zendure
 
-*English: [zendure.md](zendure.md)*
+*English: [zendure.md](zendure.md) · Español: [zendure.es.md](zendure.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

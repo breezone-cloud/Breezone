@@ -1,6 +1,6 @@
 # Ecovacs
 
-*Français : [ecovacs.fr.md](ecovacs.fr.md)*
+*Français : [ecovacs.fr.md](ecovacs.fr.md) · Español: [ecovacs.es.md](ecovacs.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

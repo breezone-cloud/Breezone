@@ -1,6 +1,6 @@
 # Calendars
 
-*Français : [calendars.fr.md](calendars.fr.md)*
+*Français : [calendars.fr.md](calendars.fr.md) · Español: [calendars.es.md](calendars.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

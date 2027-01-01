@@ -1,6 +1,6 @@
 # Matter · Thread
 
-*Français : [matter.fr.md](matter.fr.md)*
+*Français : [matter.fr.md](matter.fr.md) · Español: [matter.es.md](matter.es.md)*
 
 | | |
 |---|---|
@@ -37,4 +37,4 @@ The Matter server has **no password**, so it only listens on Docker's internal n
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # VeSync (Levoit, Etekcity)
 
-*Français : [vesync.fr.md](vesync.fr.md)*
+*Français : [vesync.fr.md](vesync.fr.md) · Español: [vesync.es.md](vesync.es.md)*
 
 | | |
 |---|---|
@@ -20,4 +20,4 @@ Install the module, then add your account in **Settings › Modules**. The devic
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

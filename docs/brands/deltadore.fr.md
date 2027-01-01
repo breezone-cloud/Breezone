@@ -1,10 +1,10 @@
 # Delta Dore Tydom
 
-*English: [deltadore.md](deltadore.md)*
+*English: [deltadore.md](deltadore.md) · Español: [deltadore.es.md](deltadore.es.md)*
 
 | | |
 |---|---|
-| Module | `tydom`, `deltadore` (account) |
+| Module | `tydom`, `deltadore` (compte) |
 | Connexion | réseau local et compte cloud |
 
 ## Comment l'ajouter
@@ -23,4 +23,4 @@ Installer le module et suivre son formulaire : selon l'appareil, il est trouvé 
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

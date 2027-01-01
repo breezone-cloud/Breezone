@@ -1,6 +1,6 @@
 # FRITZ!
 
-*English: [fritzbox.md](fritzbox.md)*
+*English: [fritzbox.md](fritzbox.md) · Español: [fritzbox.es.md](fritzbox.es.md)*
 
 | | |
 |---|---|
@@ -28,4 +28,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

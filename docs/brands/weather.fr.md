@@ -1,10 +1,10 @@
-# Weather and solar forecast
+# Météo et prévision solaire
 
-*English: [weather.md](weather.md)*
+*English: [weather.md](weather.md) · Español: [weather.es.md](weather.es.md)*
 
 | | |
 |---|---|
-| Module | `weather` (built in), `forecast_solar`, `met`, `openweathermap`, `meteo_france`, `solcast` |
+| Module | `weather` (intégré), `forecast_solar`, `met`, `openweathermap`, `meteo_france`, `solcast` |
 | Connexion | service en ligne |
 
 ## Comment l'ajouter
@@ -26,4 +26,4 @@ Installer le module et ajouter le service dans **Réglages › Modules**.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

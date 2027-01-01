@@ -1,6 +1,6 @@
 # evcc
 
-*Français : [evcc.fr.md](evcc.fr.md)*
+*Français : [evcc.fr.md](evcc.fr.md) · Español: [evcc.es.md](evcc.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Install the module from **Settings › Modules › Add a module**, then give the address of the evcc server, and its password if it asks for one.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Chargers managed by evcc: charging, mode, maximum current, charge limit
 - Solar production, grid and battery measured by evcc
@@ -24,4 +22,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

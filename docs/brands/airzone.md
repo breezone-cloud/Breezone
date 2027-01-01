@@ -1,6 +1,6 @@
 # Airzone
 
-*Français : [airzone.fr.md](airzone.fr.md)*
+*Français : [airzone.fr.md](airzone.fr.md) · Español: [airzone.es.md](airzone.es.md)*
 
 | | |
 |---|---|
@@ -33,4 +33,4 @@ Thanks to [`aioairzone`](https://github.com/Noltari/aioairzone) and
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Atlantic, Thermor, Sauter (Cozytouch)
 
-*Français : [cozytouch.fr.md](cozytouch.fr.md)*
+*Français : [cozytouch.fr.md](cozytouch.fr.md) · Español: [cozytouch.es.md](cozytouch.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

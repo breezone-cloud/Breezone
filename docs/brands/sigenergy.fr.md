@@ -1,6 +1,6 @@
 # Sigenergy
 
-*English: [sigenergy.md](sigenergy.md)*
+*English: [sigenergy.md](sigenergy.md) · Español: [sigenergy.es.md](sigenergy.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # BleBox
 
-*English: [blebox.md](blebox.md)*
+*English: [blebox.md](blebox.md) · Español: [blebox.es.md](blebox.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # iRobot Roomba
 
-*English: [roomba.md](roomba.md)*
+*English: [roomba.md](roomba.md) · Español: [roomba.es.md](roomba.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

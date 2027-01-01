@@ -1,6 +1,6 @@
 # Compteurs DSMR (port P1)
 
-*English: [dsmr.md](dsmr.md)*
+*English: [dsmr.md](dsmr.md) · Español: [dsmr.es.md](dsmr.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Installer le module depuis **Réglages › Modules › Ajouter un module**, puis donner l'adresse du lecteur du port P1 (SlimmeLezer, ser2net) et son port s'il n'est pas 23.
 
-## 🔜 À venir
-
-*Développés sur la branche `alpha`, dans les prochaines versions.*
+## Pris en charge
 
 - Compteurs néerlandais, belges et luxembourgeois : puissance, phases, énergie prise et rendue, gaz, eau
 
@@ -23,4 +21,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

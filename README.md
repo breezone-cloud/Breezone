@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="site/assets/logo.svg" width="80" alt="">
+<img src="site/public/assets/logo.svg" width="80" alt="">
 
 # Breezone
 
 **Your whole home in one app, running on your own server.**
 
-[Website](https://breezone.cloud) · [Android](https://play.google.com/store/apps/details?id=com.breezone.app) · [iOS](https://apps.apple.com/app/id6837482814) · [Supported devices](https://breezone.cloud/integrations.html?lang=en) · [Français](README.fr.md)
+[Website](https://breezone.cloud) · [Android](https://play.google.com/store/apps/details?id=com.breezone.app) · [iOS](https://apps.apple.com/app/id6837482814) · [Supported devices](https://breezone.cloud/en/integrations/) · [Français](README.fr.md)
 
 ![CI](https://github.com/breezone-cloud/breezone/actions/workflows/ci.yml/badge.svg)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)
@@ -122,7 +122,7 @@ Step by step: [Docker](docs/installation/docker.md) ·
 <a id="matter-alpha"></a>
 
 Airzone, Philips Hue, Shelly, Sonos, VELUX, Hoymiles, V2C and many others:
-**[see all the integrations](https://breezone.cloud/integrations.html?lang=en)** on the website.
+**[see all the integrations](https://breezone.cloud/en/integrations/)** on the website.
 
 ## 3D home
 

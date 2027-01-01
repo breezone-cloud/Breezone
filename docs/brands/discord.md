@@ -1,6 +1,6 @@
 # Discord
 
-*Français : [discord.fr.md](discord.fr.md)*
+*Français : [discord.fr.md](discord.fr.md) · Español: [discord.es.md](discord.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 In Discord, open the settings of the channel, Integrations, Webhooks, make a webhook and copy its URL. Install the module, then connect it in **Settings › Modules** with this URL.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - The notifications of the automations in a channel
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

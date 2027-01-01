@@ -1,6 +1,6 @@
 # Tasmota
 
-*Français : [tasmota.fr.md](tasmota.fr.md)*
+*Français : [tasmota.fr.md](tasmota.fr.md) · Español: [tasmota.es.md](tasmota.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

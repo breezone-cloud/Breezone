@@ -1,6 +1,6 @@
 # RFXCOM
 
-*Français : [rfxcom.fr.md](rfxcom.fr.md)*
+*Français : [rfxcom.fr.md](rfxcom.fr.md) · Español: [rfxcom.es.md](rfxcom.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**. Plug the RFXt
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

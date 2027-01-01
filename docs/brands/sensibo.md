@@ -1,6 +1,6 @@
 # Sensibo
 
-*Français : [sensibo.fr.md](sensibo.fr.md)*
+*Français : [sensibo.fr.md](sensibo.fr.md) · Español: [sensibo.es.md](sensibo.es.md)*
 
 | | |
 |---|---|
@@ -11,9 +11,7 @@
 
 Create a key at [home.sensibo.com/me/api](https://home.sensibo.com/me/api), with the account of the Sensibo app. Then install the **Sensibo** module from **Settings › Modules › Add a module**, and paste the key in **Settings › Accounts and services**.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Air conditioners driven by a Sensibo Sky or Air: on, mode, setpoint, fan speed, temperature and humidity of the room, Climate React
 - Room sensor: motion, temperature, humidity; presence
@@ -30,4 +28,4 @@ Create a key at [home.sensibo.com/me/api](https://home.sensibo.com/me/api), with
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

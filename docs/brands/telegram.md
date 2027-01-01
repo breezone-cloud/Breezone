@@ -1,6 +1,6 @@
 # Telegram
 
-*Français : [telegram.fr.md](telegram.fr.md)*
+*Français : [telegram.fr.md](telegram.fr.md) · Español: [telegram.es.md](telegram.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ In Telegram, write `/newbot` to @BotFather: it gives the token of your bot. Open
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

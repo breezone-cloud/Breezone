@@ -1,0 +1,44 @@
+---
+import { LANGS } from "../lib/i18n"
+
+interface Props {
+  /** The page to open in the visitor's language: "", "integrations/"… */
+  path: string
+}
+const { path } = Astro.props
+const NAMES = { fr: "Français", en: "English", es: "Español" }
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Breezone</title>
+    <meta name="description" content="Breezone: a simple, open-source home automation, driven from your own server." />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(`/${l}/${path}`, Astro.site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(Astro.url.pathname, Astro.site).href} />
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #040d26; font: 18px system-ui, sans-serif; }
+      a { margin: 0 12px; color: #3cc6c9; }
+    </style>
+    <script is:inline define:vars={{ LANGS, path }}>
+      // ?lang=, the saved choice or the browser; the rest of the address is kept (/?lang=fr#start).
+      const query = new URLSearchParams(location.search)
+      let saved = null
+      try { saved = localStorage.getItem("lang") } catch (e) {}
+      const asked = query.get("lang")
+      const lang = [asked, saved, (navigator.language || "").slice(0, 2)].find((l) => LANGS.includes(l)) || "en"
+      if (LANGS.includes(asked)) try { localStorage.setItem("lang", asked) } catch (e) {}
+      query.delete("lang")
+      const rest = query.size ? "?" + query : ""
+      // The integrations were a section of the home page.
+      const old = !path && location.hash === "#integrations"
+      location.replace("/" + lang + "/" + (old ? "integrations/" : path) + rest + (old ? "" : location.hash))
+    </script>
+  </head>
+  <body>
+    <p>{LANGS.map((l) => <a href={`/${l}/${path}`}>{NAMES[l]}</a>)}</p>
+  </body>
+</html>

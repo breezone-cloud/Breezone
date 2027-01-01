@@ -1,6 +1,6 @@
 # myStrom
 
-*English: [mystrom.md](mystrom.md)*
+*English: [mystrom.md](mystrom.md) · Español: [mystrom.es.md](mystrom.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

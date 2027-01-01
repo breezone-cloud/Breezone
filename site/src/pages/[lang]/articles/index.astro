@@ -1,0 +1,30 @@
+---
+import ArticleCard from "../../../components/ArticleCard.astro"
+import Base from "../../../layouts/Base.astro"
+import { articlesIn } from "../../../lib/content"
+import { langPaths, texts, type Lang } from "../../../lib/i18n"
+
+export const getStaticPaths = langPaths
+const { lang } = Astro.props as { lang: Lang }
+const t = texts(lang)
+const articles = await articlesIn(lang)
+---
+
+<Base lang={lang} title={t.articles_title} description={t.articles_desc} path="articles/" section="articles" noindex={articles.length === 0}>
+  <section class="min-h-[60vh] pt-32 lg:pt-40">
+    <div class="glow inset-x-0 top-0 h-full w-full opacity-50"></div>
+    <div class="container relative z-10">
+      <h1 class="text-4xl! sm:text-5xl!">{t.articles_h1}</h1>
+      <p class="mt-4 text-lg text-lightpurple">{t.articles_lead}</p>
+      {
+        articles.length > 0 ? (
+          <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.map((a) => <ArticleCard article={a} />)}
+          </div>
+        ) : (
+          <p class="mt-12 rounded-2xl border border-white/5 bg-darkmode p-8 text-white/60">{t.articles_none}</p>
+        )
+      }
+    </div>
+  </section>
+</Base>

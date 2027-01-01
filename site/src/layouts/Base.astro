@@ -1,0 +1,159 @@
+---
+import "../site.css"
+import { LANGS, texts, type Lang } from "../lib/i18n"
+
+interface Props {
+  lang: Lang
+  title: string
+  description: string
+  /** The page without its language: "", "integrations/", "articles/x/"… */
+  path: string
+  /** The languages the page exists in; the others lead to `fallback`. */
+  langs?: readonly Lang[]
+  fallback?: string
+  section?: "integrations" | "articles"
+  image?: string
+  noindex?: boolean
+  jsonLd?: object
+  legal?: string
+}
+const { lang, title, description, path, langs = LANGS, fallback = "", section, image = "/assets/app/fr-FR/1-home.jpg", noindex, jsonLd, legal } = Astro.props
+const t = texts(lang)
+const home = `/${lang}/`
+const absolute = (p: string) => new URL(p, Astro.site).href
+const links = [
+  { href: `${home}#features`, text: t.nav_features },
+  { href: `${home}integrations/`, text: t.nav_integrations, here: section === "integrations" },
+  { href: `${home}articles/`, text: t.nav_articles, here: section === "articles" },
+  { href: `${home}#apps`, text: t.nav_apps },
+  { href: `${home}#start`, text: t.nav_start },
+  { href: `${home}#faq`, text: t.nav_faq },
+]
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#040d26" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={absolute(`/${lang}/${path}`)} />
+    {langs.length > 1 && langs.map((l) => <link rel="alternate" hreflang={l} href={absolute(`/${l}/${path}`)} />)}
+    {path === "" && <link rel="alternate" hreflang="x-default" href={absolute("/")} />}
+    <meta property="og:type" content={path.startsWith("articles/") && path !== "articles/" ? "article" : "website"} />
+    <meta property="og:site_name" content="Breezone" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={absolute(`/${lang}/${path}`)} />
+    <meta property="og:image" content={absolute(image)} />
+    <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+    {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")} />}
+  </head>
+  <body class="font-sans">
+    <!-- Transparent over the top of the page, solid once it scrolls. -->
+    <header id="header" class="fixed inset-x-0 top-0 z-40 py-5 transition-all duration-300">
+      <div class="container flex items-center gap-6">
+        <a href={home} class="flex items-center gap-2.5 text-xl font-bold">
+          <img src="/assets/logo.svg" alt="" class="size-9" /><span>Bree<span class="text-primary">zone</span></span>
+        </a>
+        <nav class="ml-auto hidden items-center gap-5 text-white/70 lg:flex xl:gap-8">
+          {links.map((l) => <a href={l.href} class:list={[l.here ? "text-primary" : "hover:text-primary"]}>{l.text}</a>)}
+        </nav>
+        <div class="ml-auto flex items-center gap-1 rounded-full border border-white/15 p-1 text-sm lg:ml-0" role="group" aria-label={t.language}>
+          {
+            LANGS.map((l) => (
+              <a
+                href={`/${l}/${langs.includes(l) ? path : fallback}`}
+                hreflang={l}
+                data-lang={l}
+                aria-current={l === lang ? "true" : undefined}
+                class:list={["rounded-full px-2.5 py-1", l === lang ? "bg-primary font-semibold text-body-bg" : "text-white/70"]}
+              >
+                {l.toUpperCase()}
+              </a>
+            ))
+          }
+        </div>
+        <a href="https://github.com/breezone-cloud/Breezone" class="btn-gradient hidden rounded-lg px-5 py-2.5 lg:block">GitHub</a>
+        <button id="menu-open" class="p-2 lg:hidden" aria-label="Menu" aria-controls="menu" aria-expanded="false">
+          <span class="block h-0.5 w-6 bg-white"></span><span class="mt-1.5 block h-0.5 w-6 bg-white"></span><span class="mt-1.5 block h-0.5 w-6 bg-white"></span>
+        </button>
+      </div>
+      <nav id="menu" class="mx-4 mt-4 hidden flex-col gap-1 rounded-2xl bg-darkmode p-4 text-white/80 sm:mx-6 lg:hidden">
+        {links.map((l) => <a href={l.href} class:list={["rounded-lg px-3 py-2 hover:bg-white/5", l.here && "text-primary"]}>{l.text}</a>)}
+        <a href="https://github.com/breezone-cloud/Breezone" class="btn-gradient mt-2 rounded-lg px-3 py-2 text-center">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="top"><slot /></main>
+
+    <footer class="relative pt-16">
+      <div class="glow top-0 -left-1/2 hidden h-full w-full opacity-30 lg:block"></div>
+      <div class="container relative z-10 grid gap-10 pb-14 sm:grid-cols-2 lg:grid-cols-12">
+        <div class="sm:col-span-2 lg:col-span-6">
+          <a href={home} class="mb-4 flex items-center gap-2.5 text-xl font-bold">
+            <img src="/assets/logo.svg" alt="" class="size-9" /><span>Bree<span class="text-primary">zone</span></span>
+          </a>
+          <p class="max-w-md text-sm leading-7 text-white/60">{t.footer_t}</p>
+        </div>
+        <div class="lg:col-span-3">
+          <p class="mb-6 text-lg font-medium">{t.footer_links}</p>
+          <ul class="space-y-4 text-sm text-white/60">
+            <li><a href={`${home}#features`} class="hover:text-primary">{t.nav_features}</a></li>
+            <li><a href={`${home}integrations/`} class="hover:text-primary">{t.nav_integrations}</a></li>
+            <li><a href={`${home}articles/`} class="hover:text-primary">{t.nav_articles}</a></li>
+            <li><a href={`${home}#start`} class="hover:text-primary">{t.nav_start}</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=com.breezone.app" rel="noopener" class="hover:text-primary">Google Play</a></li>
+            <li><a href="https://apps.apple.com/app/id6837482814" rel="noopener" class="hover:text-primary">App Store</a></li>
+            <li><a href="/privacy.html" class="hover:text-primary">{t.privacy}</a></li>
+          </ul>
+        </div>
+        <div class="lg:col-span-3">
+          <p class="mb-6 text-lg font-medium">{t.footer_project}</p>
+          <ul class="space-y-4 text-sm text-white/60">
+            <li><a href="https://github.com/breezone-cloud/Breezone" class="hover:text-primary">GitHub</a></li>
+            <li><a href="https://github.com/breezone-cloud/Breezone/issues" class="hover:text-primary">{t.contact}</a></li>
+            <li><a href="https://github.com/breezone-cloud/Breezone/blob/main/docs/installation/synology.md" class="hover:text-primary">{t.footer_synology}</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="container relative z-10 border-t border-white/10 py-6">
+        <p class="text-xs leading-6 text-white/40">{legal ?? t.legal}</p>
+      </div>
+    </footer>
+
+    <script>
+      const header = document.getElementById("header")!
+      const solid = ["bg-body-bg/90", "backdrop-blur-md", "shadow-lg", "shadow-black/30", "py-3"]
+      const onScroll = () => {
+        const scrolled = window.scrollY > 10
+        solid.forEach((c) => header.classList.toggle(c, scrolled))
+        header.classList.toggle("py-5", !scrolled)
+      }
+      addEventListener("scroll", onScroll, { passive: true })
+      onScroll()
+
+      const menu = document.getElementById("menu")!
+      const button = document.getElementById("menu-open")!
+      const toggle = (open: boolean) => {
+        menu.classList.toggle("hidden", !open)
+        menu.classList.toggle("flex", open)
+        button.setAttribute("aria-expanded", String(open))
+      }
+      button.addEventListener("click", () => toggle(menu.classList.contains("hidden")))
+      menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => toggle(false)))
+
+      // The language chosen is the one breezone.cloud/ opens next time.
+      document.querySelectorAll<HTMLElement>("[data-lang]").forEach((a) =>
+        a.addEventListener("click", () => {
+          try {
+            localStorage.setItem("lang", a.dataset.lang!)
+          } catch {}
+        })
+      )
+    </script>
+  </body>
+</html>

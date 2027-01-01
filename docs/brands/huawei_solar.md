@@ -1,6 +1,6 @@
 # Huawei Solar
 
-*Français : [huawei_solar.fr.md](huawei_solar.fr.md)*
+*Français : [huawei_solar.fr.md](huawei_solar.fr.md) · Español: [huawei_solar.es.md](huawei_solar.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

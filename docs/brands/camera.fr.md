@@ -1,6 +1,6 @@
-# IP cameras (generic)
+# Caméras IP (générique)
 
-*English: [camera.md](camera.md)*
+*English: [camera.md](camera.md) · Español: [camera.es.md](camera.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

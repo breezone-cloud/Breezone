@@ -1,6 +1,6 @@
 # Frigate
 
-*Français : [frigate.fr.md](frigate.fr.md)*
+*Français : [frigate.fr.md](frigate.fr.md) · Español: [frigate.es.md](frigate.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ For the live video, the camera has to be in `go2rtc`, in the configuration of Fr
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

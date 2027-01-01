@@ -1,6 +1,6 @@
 # SwitchBot
 
-*English: [switchbot.md](switchbot.md)*
+*English: [switchbot.md](switchbot.md) · Español: [switchbot.es.md](switchbot.es.md)*
 
 | | |
 |---|---|
@@ -27,4 +27,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

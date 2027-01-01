@@ -1,6 +1,6 @@
 # Telegram
 
-*English: [telegram.md](telegram.md)*
+*English: [telegram.md](telegram.md) · Español: [telegram.es.md](telegram.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Dans Telegram, écrire `/newbot` à @BotFather : il donne le jeton de votre bot.
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -20,6 +20,13 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
 
+  - package-ecosystem: npm
+    directory: /site
+    schedule: { interval: monthly }
+    groups:
+      site-minor:
+        update-types: [minor, patch]
+
   - package-ecosystem: gradle
     directory: /mobile
     schedule: { interval: monthly }

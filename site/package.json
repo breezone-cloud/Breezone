@@ -2,13 +2,19 @@
   "name": "breezone-site",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Showcase site for breezone.cloud: static HTML, styles compiled by Tailwind.",
+  "description": "Showcase site for breezone.cloud: static pages built by Astro, styles compiled by Tailwind.",
+  "type": "module",
   "scripts": {
-    "build": "tailwindcss -i src/site.css -o assets/site.css --minify",
-    "watch": "tailwindcss -i src/site.css -o assets/site.css --watch"
+    "dev": "astro dev",
+    "build": "astro check && astro build && node scripts/check-links.mjs",
+    "preview": "astro preview"
   },
   "devDependencies": {
-    "@tailwindcss/cli": "4.3.4",
-    "tailwindcss": "4.3.4"
+    "@astrojs/check": "^0.9.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "astro": "^7.5.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
   }
 }

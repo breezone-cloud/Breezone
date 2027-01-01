@@ -1,6 +1,6 @@
 # Dyson
 
-*Français : [dyson.fr.md](dyson.fr.md)*
+*Français : [dyson.fr.md](dyson.fr.md) · Español: [dyson.es.md](dyson.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ The machine wants a key. Link the account of the MyDyson app in **Settings › A
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

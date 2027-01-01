@@ -1,6 +1,6 @@
 # V2C
 
-*English: [v2c.md](v2c.md)*
+*English: [v2c.md](v2c.md) · Español: [v2c.es.md](v2c.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

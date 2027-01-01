@@ -1,6 +1,6 @@
 # Solarman (Deye, Sofar, Solis…)
 
-*English: [solarman.md](solarman.md)*
+*English: [solarman.md](solarman.md) · Español: [solarman.es.md](solarman.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

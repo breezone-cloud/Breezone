@@ -1,6 +1,6 @@
 # Wallbox
 
-*English: [wallbox.md](wallbox.md)*
+*English: [wallbox.md](wallbox.md) · Español: [wallbox.es.md](wallbox.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

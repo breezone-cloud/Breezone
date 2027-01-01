@@ -1,0 +1,62 @@
+---
+import { Image, getImage } from "astro:assets"
+import { render } from "astro:content"
+import Logo from "../../../components/Logo.astro"
+import Base from "../../../layouts/Base.astro"
+import { articleLangs, articleSlug, articlesIn, brandsIn, leadOf, type Article } from "../../../lib/content"
+import { LANGS, fill, longDate, texts, type Lang } from "../../../lib/i18n"
+
+export async function getStaticPaths() {
+  const all = await Promise.all(LANGS.map(async (lang) => (await articlesIn(lang)).map((article) => ({ params: { lang, slug: articleSlug(article) }, props: { lang, article } }))))
+  return all.flat()
+}
+
+const { lang, article } = Astro.props as { lang: Lang; article: Article }
+const t = texts(lang)
+const slug = articleSlug(article)
+const { title, description, date, updated, cover, coverAlt } = article.data
+const { Content } = await render(article)
+const brands = (await brandsIn(lang)).filter((b) => article.data.brands.includes(b.data.slug))
+const shared = cover && (await getImage({ src: cover, width: 1200, height: 630, fit: "cover", format: "jpg" })).src
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: title,
+  description,
+  inLanguage: lang,
+  datePublished: date.toISOString(),
+  dateModified: (updated ?? date).toISOString(),
+  ...(shared && { image: new URL(shared, Astro.site).href }),
+  author: { "@type": "Organization", name: "Breezone", url: Astro.site!.href },
+}
+---
+
+<Base lang={lang} title={`${title} – Breezone`} description={description} path={`articles/${slug}/`} langs={await articleLangs(slug)} fallback="articles/" section="articles" image={shared} jsonLd={jsonLd}>
+  <article class="container relative z-10 max-w-3xl! pt-32 pb-16 lg:pt-40">
+    <a href={`/${lang}/articles/`} class="text-sm text-white/50 hover:text-primary">{t.all_articles}</a>
+    <h1 class="mt-6 text-3xl! text-balance sm:text-5xl!">{title}</h1>
+    <p class="mt-4 text-sm text-white/50">
+      <time datetime={date.toISOString().slice(0, 10)}>{longDate(date, lang)}</time>
+      {updated && <span> · {fill(t.updated, { date: longDate(updated, lang) })}</span>}
+    </p>
+    <p class="mt-6 text-lg text-lightpurple">{description}</p>
+    {cover && <Image src={cover} alt={coverAlt} width={1200} class="mt-8 h-auto w-full rounded-2xl" loading="eager" />}
+    <div class="prose mt-10"><Content /></div>
+    {
+      brands.length > 0 && (
+        <aside class="mt-14 border-t border-white/10 pt-8">
+          <h2 class="mb-4 text-xl!">{t.article_brands}</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {brands.map((b) => (
+              <a href={`/${lang}/integrations/${b.data.slug}/`} class="flex items-center gap-4 rounded-2xl border border-white/5 bg-darkmode p-4 hover:border-primary/40">
+                <Logo id={leadOf(b)} name={b.data.title} />
+                <span class="font-medium text-white/90">{b.data.title}</span>
+              </a>
+            ))}
+          </div>
+        </aside>
+      )
+    }
+  </article>
+</Base>

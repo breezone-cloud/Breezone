@@ -1,6 +1,6 @@
 # Haier, Candy, Hoover (hOn)
 
-*English: [hon.md](hon.md)*
+*English: [hon.md](hon.md) · Español: [hon.es.md](hon.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # E3/DC
 
-*Français : [e3dc.fr.md](e3dc.fr.md)*
+*Français : [e3dc.fr.md](e3dc.fr.md) · Español: [e3dc.es.md](e3dc.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

@@ -1,6 +1,6 @@
 # Fronius
 
-*English: [fronius.md](fronius.md)*
+*English: [fronius.md](fronius.md) · Español: [fronius.es.md](fronius.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

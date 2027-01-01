@@ -1,6 +1,6 @@
 # Electrolux, AEG
 
-*English: [electrolux.md](electrolux.md)*
+*English: [electrolux.md](electrolux.md) · Español: [electrolux.es.md](electrolux.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. S
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

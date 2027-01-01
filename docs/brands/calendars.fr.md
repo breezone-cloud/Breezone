@@ -1,6 +1,6 @@
 # Agendas
 
-*English: [calendars.md](calendars.md)*
+*English: [calendars.md](calendars.md) · Español: [calendars.es.md](calendars.es.md)*
 
 | | |
 |---|---|
@@ -18,4 +18,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,10 +1,10 @@
 # Matter · Thread
 
-*English: [matter.md](matter.md)*
+*English: [matter.md](matter.md) · Español: [matter.es.md](matter.es.md)*
 
 | | |
 |---|---|
-| Module | `matter`, `breezone-radio` container |
+| Module | `matter`, conteneur `breezone-radio` |
 | Connexion | réseau local |
 
 ## Comment l'ajouter
@@ -35,4 +35,4 @@ Le serveur Matter n'a **pas de mot de passe** : il n'écoute donc que sur le ré
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

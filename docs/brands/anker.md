@@ -1,6 +1,6 @@
 # Anker SOLIX
 
-*Français : [anker.fr.md](anker.fr.md)*
+*Français : [anker.fr.md](anker.fr.md) · Español: [anker.es.md](anker.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

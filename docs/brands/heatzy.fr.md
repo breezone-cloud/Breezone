@@ -1,6 +1,6 @@
 # Heatzy
 
-*English: [heatzy.md](heatzy.md)*
+*English: [heatzy.md](heatzy.md) · Español: [heatzy.es.md](heatzy.es.md)*
 
 | | |
 |---|---|
@@ -19,4 +19,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

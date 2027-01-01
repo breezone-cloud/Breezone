@@ -1,6 +1,6 @@
 # Frigate
 
-*English: [frigate.md](frigate.md)*
+*English: [frigate.md](frigate.md) · Español: [frigate.es.md](frigate.es.md)*
 
 | | |
 |---|---|
@@ -22,4 +22,4 @@ Pour le direct vidéo, la caméra doit être dans `go2rtc`, dans la configuratio
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

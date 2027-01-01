@@ -1,6 +1,6 @@
 # Roborock
 
-*Français : [roborock.fr.md](roborock.fr.md)*
+*Français : [roborock.fr.md](roborock.fr.md) · Español: [roborock.es.md](roborock.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module and follow its form: depending on the device, it is found on 
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

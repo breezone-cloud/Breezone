@@ -1,6 +1,6 @@
 # Twinkly
 
-*English: [twinkly.md](twinkly.md)*
+*English: [twinkly.md](twinkly.md) · Español: [twinkly.es.md](twinkly.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Installer le module depuis **Réglages › Modules › Ajouter un module**, puis
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

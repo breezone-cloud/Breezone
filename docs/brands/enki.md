@@ -1,6 +1,6 @@
 # Enki (Leroy Merlin)
 
-*Français : [enki.fr.md](enki.fr.md)*
+*Français : [enki.fr.md](enki.fr.md) · Español: [enki.es.md](enki.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

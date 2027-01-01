@@ -1,6 +1,6 @@
 # EcoFlow
 
-*Français : [ecoflow.fr.md](ecoflow.fr.md)*
+*Français : [ecoflow.fr.md](ecoflow.fr.md) · Español: [ecoflow.es.md](ecoflow.es.md)*
 
 | | |
 |---|---|
@@ -24,4 +24,4 @@ Install the module, then add your account in **Settings › Modules**. Ask for a
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

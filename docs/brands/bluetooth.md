@@ -1,6 +1,6 @@
 # Bluetooth
 
-*Français : [bluetooth.fr.md](bluetooth.fr.md)*
+*Français : [bluetooth.fr.md](bluetooth.fr.md) · Español: [bluetooth.es.md](bluetooth.es.md)*
 
 | | |
 |---|---|
@@ -24,9 +24,7 @@ Then install the module from **Settings › Modules › Add a module**, and give
 
 An encrypted sensor shows up with its address, used to give its key in the settings of the module: `54:48:E6:8F:80:A5=231d39c1…`. The key of a Xiaomi sensor (its « bind key ») is made when it is added to the Xiaomi Home app, and kept in the Xiaomi account: once this account is linked (**Xiaomi account**, on the page of the module), Breezone finds it by itself. After adding a new sensor in the app, use **Test** on the account.
 
-## 🔜 Coming
-
-*In the next versions.*
+## Supported
 
 - Shelly BLU Button, BLU Door/Window, BLU Motion, BLU H&T, BLU RC Button 4, BLU Wall Switch 4
 - Sensors in the BTHome v2 format: b-parasite, thermometers with the ATC/pvvx firmware, homemade ones
@@ -49,4 +47,4 @@ An encrypted sensor shows up with its address, used to give its key in the setti
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

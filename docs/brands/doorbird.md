@@ -1,6 +1,6 @@
 # DoorBird
 
-*Français : [doorbird.fr.md](doorbird.fr.md)*
+*Français : [doorbird.fr.md](doorbird.fr.md) · Español: [doorbird.es.md](doorbird.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 In the DoorBird app, make a user with the “Watch always” and “API operator” permissions. Install the module from **Settings › Modules › Add a module**, then use **Search the network**. If it is not found, add it by its IP address.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - DoorBird door stations: ring, motion, picture, live video, door opening, light
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

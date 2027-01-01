@@ -1,6 +1,6 @@
 # Art-Net (DMX)
 
-*Français : [artnet.fr.md](artnet.fr.md)*
+*Français : [artnet.fr.md](artnet.fr.md) · Español: [artnet.es.md](artnet.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then give the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

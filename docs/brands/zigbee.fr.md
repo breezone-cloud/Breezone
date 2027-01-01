@@ -1,10 +1,10 @@
 # Zigbee
 
-*English: [zigbee.md](zigbee.md)*
+*English: [zigbee.md](zigbee.md) · Español: [zigbee.es.md](zigbee.es.md)*
 
 | | |
 |---|---|
-| Module | `zigbee2mqtt`, `breezone-radio` container |
+| Module | `zigbee2mqtt`, conteneur `breezone-radio` |
 | Connexion | réseau local |
 
 ## Comment l'ajouter
@@ -45,4 +45,4 @@ radio qui porte aussi le Z-Wave et le serveur Matter. Détails (en anglais) dans
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

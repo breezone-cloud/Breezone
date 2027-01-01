@@ -1,6 +1,6 @@
 # sonnen
 
-*Français : [sonnen.fr.md](sonnen.fr.md)*
+*Français : [sonnen.fr.md](sonnen.fr.md) · Español: [sonnen.es.md](sonnen.es.md)*
 
 | | |
 |---|---|
@@ -23,4 +23,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

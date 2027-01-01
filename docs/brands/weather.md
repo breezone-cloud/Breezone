@@ -1,6 +1,6 @@
 # Weather and solar forecast
 
-*Français : [weather.fr.md](weather.fr.md)*
+*Français : [weather.fr.md](weather.fr.md) · Español: [weather.es.md](weather.es.md)*
 
 | | |
 |---|---|
@@ -26,4 +26,4 @@ Install the module and add the service in **Settings › Modules**.
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

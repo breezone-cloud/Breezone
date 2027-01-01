@@ -1,6 +1,6 @@
 # Gaz (GRDF)
 
-*Français : [grdf.fr.md](grdf.fr.md)*
+*Français : [grdf.fr.md](grdf.fr.md) · Español: [grdf.es.md](grdf.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

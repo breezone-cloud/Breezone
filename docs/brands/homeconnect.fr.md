@@ -1,6 +1,6 @@
 # Home Connect (Bosch, Siemens, Neff)
 
-*English: [homeconnect.md](homeconnect.md)*
+*English: [homeconnect.md](homeconnect.md) · Español: [homeconnect.es.md](homeconnect.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Installer le module, puis ajouter votre compte dans **Réglages › Modules**. L
 
 ---
 
-[← Toutes les marques](https://breezone.cloud/integrations.html?lang=fr)
+[← Toutes les marques](https://breezone.cloud/fr/integrations/)

@@ -1,6 +1,6 @@
 # Frisquet
 
-*Français : [frisquet.fr.md](frisquet.fr.md)*
+*Français : [frisquet.fr.md](frisquet.fr.md) · Español: [frisquet.es.md](frisquet.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module, then add your account in **Settings › Modules**. The e-mai
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

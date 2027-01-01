@@ -1,6 +1,6 @@
 # Tedee
 
-*Français : [tedee.fr.md](tedee.fr.md)*
+*Français : [tedee.fr.md](tedee.fr.md) · Español: [tedee.es.md](tedee.es.md)*
 
 | | |
 |---|---|
@@ -11,12 +11,10 @@
 
 In the Tedee app, turn on the local API of the bridge (Settings, Local API). Install the module from **Settings › Modules › Add a module**, then give the IP address of the bridge and this token.
 
-## 🔜 Coming
-
-*Developed on the `alpha` branch, in the next versions.*
+## Supported
 
 - Tedee GO and PRO locks through a Tedee Bridge: lock, unlock, open, battery, door sensor
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

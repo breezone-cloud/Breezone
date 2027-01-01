@@ -1,6 +1,6 @@
 # MQTT
 
-*Français : [mqtt.fr.md](mqtt.fr.md)*
+*Français : [mqtt.fr.md](mqtt.fr.md) · Español: [mqtt.es.md](mqtt.es.md)*
 
 | | |
 |---|---|
@@ -17,4 +17,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

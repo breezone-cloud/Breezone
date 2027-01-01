@@ -1,6 +1,6 @@
 # tado°
 
-*Français : [tado.fr.md](tado.fr.md)*
+*Français : [tado.fr.md](tado.fr.md) · Español: [tado.es.md](tado.es.md)*
 
 | | |
 |---|---|
@@ -25,4 +25,4 @@ Install the module from **Settings › Modules › Add a module**, then link the
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

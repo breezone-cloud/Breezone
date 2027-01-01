@@ -1,6 +1,6 @@
 # V2C
 
-*Français : [v2c.fr.md](v2c.fr.md)*
+*Français : [v2c.fr.md](v2c.fr.md) · Español: [v2c.es.md](v2c.es.md)*
 
 | | |
 |---|---|
@@ -21,4 +21,4 @@ Install the module from **Settings › Modules › Add a module**, then use **Se
 
 ---
 
-[← All brands](https://breezone.cloud/integrations.html?lang=en)
+[← All brands](https://breezone.cloud/en/integrations/)

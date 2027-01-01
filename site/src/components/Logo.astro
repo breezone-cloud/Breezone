@@ -1,0 +1,42 @@
+---
+import { brandOf } from "../../../web/src/lib/brand-logos"
+import { iconOf } from "../lib/icons"
+
+interface Props {
+  id: string
+  name: string
+  large?: boolean
+}
+const { id, name, large } = Astro.props
+const brand = brandOf(id)
+const icon = iconOf(id)
+const box = ["grid shrink-0 place-items-center ring-1 ring-white/10 ring-inset", large ? "size-16 rounded-2xl" : "size-12 rounded-xl"]
+const size = large ? "size-8" : "size-6"
+
+/** Whether a colour is pale enough to take a dark drawing. */
+function pale(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4
+}
+---
+
+{
+  brand ? (
+    <span class:list={box} style={`background:${brand.color}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" class={size} fill={pale(brand.color) ? "#141414" : "#ffffff"}>
+        <path d={brand.path} />
+      </svg>
+    </span>
+  ) : (
+    <span class:list={[box, "bg-white/5 text-sm font-semibold text-primary"]} aria-hidden="true">
+      {icon ? (
+        <svg viewBox="0 0 24 24" class={size} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={icon} />
+      ) : (
+        name[0].toUpperCase()
+      )}
+    </span>
+  )
+}

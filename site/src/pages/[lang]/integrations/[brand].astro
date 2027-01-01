@@ -1,0 +1,153 @@
+---
+import { render } from "astro:content"
+import ArticleCard from "../../../components/ArticleCard.astro"
+import Logo from "../../../components/Logo.astro"
+import Tags from "../../../components/Tags.astro"
+import Base from "../../../layouts/Base.astro"
+import { articlesIn, brandsIn, leadOf, sectionOf, type Brand } from "../../../lib/content"
+import { LANGS, fill, texts } from "../../../lib/i18n"
+import { MODULES, integrationOf, isBeta, traitLabels } from "../../../lib/integrations"
+import { INTROS } from "../../../lib/intros"
+
+export async function getStaticPaths() {
+  const all = await Promise.all(LANGS.map(brandsIn))
+  return all.flat().map((brand) => ({ params: { lang: brand.data.lang, brand: brand.data.slug }, props: { brand } }))
+}
+
+const { brand } = Astro.props as { brand: Brand }
+const { lang, slug, title, connection, modules } = brand.data
+const t = texts(lang)
+const { Content } = await render(brand)
+
+const integrations = modules.flatMap((m) => integrationOf(m) ?? [])
+const local = slug === "airzone" || integrations.some((i) => i.local)
+const cloud = slug === "airzone" || integrations.some((i) => i.cloud)
+const intro = INTROS[slug]?.[lang] ?? modules.map((m) => MODULES.get(m)?.description?.[lang]).find(Boolean)
+if (!intro) throw new Error(`docs/brands/${slug}: no description in its manifest, add one to src/lib/intros.ts`)
+const sentence = /[.!?]$/.test(intro) ? intro : `${intro}.`
+
+const beta = modules.filter(isBeta)
+const known = modules.filter((m) => MODULES.has(m))
+const reads = traitLabels(modules, lang)
+const section = sectionOf(brand)
+const articles = (await articlesIn(lang)).filter((a) => a.data.brands.includes(slug))
+// Six neighbours, starting after this one, so that every page is linked from others.
+const peers = (await brandsIn(lang)).filter((b) => sectionOf(b) === section).sort((a, b) => a.data.slug.localeCompare(b.data.slug))
+const here = peers.findIndex((b) => b.data.slug === slug)
+const related = [...peers.slice(here + 1), ...peers.slice(0, here)].slice(0, 6)
+
+const url = (path: string) => new URL(`/${lang}/${path}`, Astro.site).href
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: t.nav_integrations, item: url("integrations/") },
+    { "@type": "ListItem", position: 2, name: title, item: url(`integrations/${slug}/`) },
+  ],
+}
+---
+
+<Base
+  lang={lang}
+  title={fill(local ? t.brand_title_local : t.brand_title, { name: title })}
+  description={sentence}
+  path={`integrations/${slug}/`}
+  section="integrations"
+  jsonLd={jsonLd}
+>
+  <section class="pt-32 pb-10! lg:pt-40">
+    <div class="glow inset-x-0 top-0 h-full w-full opacity-50"></div>
+    <div class="container relative z-10">
+      <nav class="mb-8 text-sm text-white/50">
+        <a href={`/${lang}/integrations/`} class="hover:text-primary">{t.nav_integrations}</a>
+        <span class="mx-2">›</span>
+        <a href={`/${lang}/integrations/#${section}`} class="hover:text-primary">{t[`c_${section}`]}</a>
+      </nav>
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <Logo id={leadOf(brand)} name={title} large />
+        <div>
+          <h1 class="text-3xl! text-balance sm:text-5xl!">{fill(t.brand_h1, { name: title })}</h1>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <Tags lang={lang} local={local} cloud={cloud} />
+            {beta.length > 0 && <span class="rounded-full border border-accent/50 px-2 py-0.5 text-xs text-accent">{t.beta_tag}</span>}
+          </div>
+        </div>
+      </div>
+      <p class="mt-8 max-w-3xl text-lg text-lightpurple">{sentence}</p>
+    </div>
+  </section>
+
+  <section class="pt-0!">
+    <div class="container relative z-10 grid items-start gap-10 lg:grid-cols-3">
+      <div class="min-w-0 lg:col-span-2">
+        {
+          beta.length > 0 && (
+            <aside class="mb-8 rounded-2xl border border-accent/40 bg-accent/10 p-5">
+              <p class="font-semibold text-accent">{beta.length === known.length ? t.beta_title : fill(t.beta_title_some, { ids: beta.join(", ") })}</p>
+              <p class="mt-1 text-sm leading-6 text-white/70">
+                {t.beta_text}{" "}
+                <a href="https://github.com/breezone-cloud/Breezone/issues" class="text-primary underline">{t.beta_cta}</a>
+              </p>
+            </aside>
+          )
+        }
+        {
+          reads.length > 0 && (
+            <div class="mb-10">
+              <h2 class="mb-4 text-2xl!">{t.brand_reads}</h2>
+              <ul class="flex flex-wrap gap-2 text-sm text-white/80">
+                {reads.map((r) => <li class="rounded-full bg-white/5 px-3 py-1 ring-1 ring-white/10 ring-inset">{r}</li>)}
+              </ul>
+            </div>
+          )
+        }
+        <div class="prose"><Content /></div>
+      </div>
+
+      <aside class="rounded-2xl border border-white/5 bg-darkmode p-6 lg:sticky lg:top-24">
+        <dl class="space-y-4 text-sm">
+          <div>
+            <dt class="text-white/50">{t.brand_connection}</dt>
+            <dd class="mt-1 first-letter:uppercase">{connection}</dd>
+          </div>
+          <div>
+            <dt class="text-white/50">{known.length > 1 ? t.brand_modules : t.brand_module}</dt>
+            <dd class="mt-1">{slug === "airzone" ? t.brand_builtin : known.map((m) => <span class="block">{m} <span class="text-white/50">{MODULES.get(m)?.version}</span></span>)}</dd>
+          </div>
+        </dl>
+        <p class="mt-6 border-t border-white/10 pt-6 text-sm leading-6 text-white/60">{t.brand_cta}</p>
+        <a href={t.install_url} rel="noopener" class="btn-gradient mt-4 block rounded-lg px-5 py-3 text-center">{t.brand_install}</a>
+        <a href="/demo/" class="mt-3 block rounded-lg border border-white/15 bg-white/5 px-5 py-3 text-center font-semibold hover:border-primary/40">{t.brand_try}</a>
+        <p class="mt-2 text-center text-xs text-white/50">{t.brand_demo_note}</p>
+      </aside>
+    </div>
+  </section>
+
+  {
+    articles.length > 0 && (
+      <section class="pt-0!">
+        <div class="container relative z-10">
+          <h2 class="mb-6 text-2xl!">{t.brand_articles}</h2>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="pt-0!">
+    <div class="container relative z-10">
+      <h2 class="mb-6 text-2xl!">{t.brand_related}</h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          related.map((b) => (
+            <a href={`/${lang}/integrations/${b.data.slug}/`} class="flex items-center gap-4 rounded-2xl border border-white/5 bg-darkmode p-4 transition-colors hover:border-primary/40">
+              <Logo id={leadOf(b)} name={b.data.title} />
+              <span class="font-medium text-white/90">{b.data.title}</span>
+            </a>
+          ))
+        }
+      </div>
+      <p class="mt-8"><a href={`/${lang}/integrations/`} class="text-primary hover:underline">{t.all_integrations}</a></p>
+    </div>
+  </section>
+</Base>
