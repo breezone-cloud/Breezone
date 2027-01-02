@@ -5,6 +5,7 @@ import {
   openingHolds,
   round,
   wallsOf,
+  type PlanLevel,
   type PlanOpening,
   type PlanRoom,
   type Point,
@@ -31,7 +32,12 @@ const DOOR = 1
 /** How far from the edge of a room the glass of its wall may be. */
 const THICK = 0.6
 
-export function windowsOf(shell: Part[], drawn: PlanRoom[]): PlanOpening[] {
+/** `narrow`: the glass of the doors between two rooms too. */
+export function windowsOf(
+  shell: Part[],
+  drawn: PlanRoom[],
+  narrow = false
+): PlanOpening[] {
   const rooms = normalize(drawn.filter((r) => !r.out))
   const glass = joined(glassOf(shell))
   const outer = fitted(glass, rooms)
@@ -40,23 +46,61 @@ export function windowsOf(shell: Part[], drawn: PlanRoom[]): PlanOpening[] {
       ? outer
       : fitted(joined(holesOf(shell, rooms)), rooms, { door: 1.2 })),
     // A balcony or a veranda may be drawn as a room.
-    ...fitted(glass, rooms, { between: true }),
+    ...fitted(glass, rooms, { between: true, narrow }),
   ]
 }
 
+const samePlace = (k: PlanOpening, o: PlanOpening) =>
+  k.kind !== "gap" &&
+  k.axis === o.axis &&
+  Math.abs(k.at + (k.off ?? 0) - o.at - (o.off ?? 0)) < THICK &&
+  k.from < o.from + o.w &&
+  o.from < k.from + k.w
+
 /** Those found where the plan has no door nor window yet. */
 export const missingWindows = (found: PlanOpening[], known: PlanOpening[]) =>
-  found.filter(
-    (o) =>
-      !known.some(
-        (k) =>
-          k.kind !== "gap" &&
-          k.axis === o.axis &&
-          Math.abs(k.at + (k.off ?? 0) - o.at - (o.off ?? 0)) < THICK &&
-          k.from < o.from + o.w &&
-          o.from < k.from + k.w
-      )
+  found.filter((o) => !known.some((k) => samePlace(k, o)))
+
+/** A window drawn on the plan, that the model does not have. */
+const drawnOn = (o: PlanOpening) => o.kind === "window" && o.off === undefined
+
+/** Those of the model the plan does not know, even when one was drawn over them. */
+export const unknownWindows = (found: PlanOpening[], known: PlanOpening[]) =>
+  missingWindows(
+    found,
+    known.filter((k) => !drawnOn(k))
   )
+
+/** A floor that knows these windows of its model: nothing is built again for them. */
+export function withWindows(l: PlanLevel, found: PlanOpening[]): PlanLevel {
+  const over = (k: PlanOpening) =>
+    drawnOn(k) && found.some((o) => samePlace(k, o))
+  return {
+    ...l,
+    openings: [...l.openings.filter((k) => !over(k)), ...found],
+    ...(l.built && {
+      built: {
+        ...l.built,
+        openings: [
+          ...l.built.openings,
+          ...missingWindows(found, l.built.openings),
+        ],
+      },
+    }),
+  }
+}
+
+/** The one a point of the plan is on. */
+export function windowAt(windows: PlanOpening[], p: Point) {
+  const far = (o: PlanOpening) =>
+    Math.abs((o.axis === "x" ? p[1] : p[0]) - o.at - (o.off ?? 0))
+  return windows
+    .filter((o) => {
+      const along = o.axis === "x" ? p[0] : p[1]
+      return along > o.from - 0.1 && along < o.from + o.w + 0.1 && far(o) < 0.5
+    })
+    .sort((a, b) => far(a) - far(b))[0]
+}
 
 function glassOf(shell: Part[]): Pane[] {
   const panes = new Map<string, Pane>()
@@ -221,7 +265,7 @@ function parts(rooms: PlanRoom[], ax: 0 | 1, at: number, along: number) {
 function fitted(
   panes: Pane[],
   rooms: PlanRoom[],
-  { door = 0, between = false } = {}
+  { door = 0, between = false, narrow = false } = {}
 ): PlanOpening[] {
   const segs = wallsOf(rooms).flatMap((w) => w.segs)
   const found: PlanOpening[] = []
@@ -229,7 +273,7 @@ function fitted(
     const [w, h] = [p.b - p.a, p.y1 - p.y0]
     const full = p.y0 < 0.35
     if (w * h < 0.15 || p.y1 < 1.2 || (full && w < door)) continue
-    if (between && w < DOOR) continue
+    if (between && !narrow && w < DOOR) continue
     const at = (p.at[0] + p.at[1]) / 2
     const along = (p.a + p.b) / 2
     const out = between ? 0 : outward(rooms, p.ax, at, along)

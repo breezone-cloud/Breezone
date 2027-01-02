@@ -1,8 +1,16 @@
 import * as THREE from "three"
 import { describe, expect, it } from "vitest"
-import { openingHolds, type PlanRoom } from "./home-plan"
+import { openingHolds, type PlanLevel, type PlanRoom } from "./home-plan"
 import type { Part } from "./model-import"
-import { missingWindows, movedWindows, windowsOf } from "./model-openings"
+import {
+  missingWindows,
+  movedWindows,
+  unknownWindows,
+  windowAt,
+  windowsOf,
+  withWindows,
+} from "./model-openings"
+import { builtAfter, reshaped } from "./model-walls"
 
 const box = (
   [w, h, d]: [number, number, number],
@@ -99,6 +107,45 @@ describe("the windows of an imported floor", () => {
     // The same one drawn on the other side of its wall.
     const other = { ...found[1], at: 4.1, off: undefined }
     expect(missingWindows([found[1]], [other])).toEqual([])
+  })
+
+  it("are picked on the plan, in place of one drawn over them", () => {
+    const shell = [...walls, box([0.02, 2.1, 1.8], [4, 0.05, 1], 0.4)]
+    const glass = windowsOf(shell, rooms).filter((o) => o.axis === "y")
+    const level = {
+      id: "l",
+      name: "l",
+      h: 2.5,
+      model: "m",
+      rooms,
+      openings: [],
+      items: [],
+    } as unknown as PlanLevel
+    const openings = [
+      {
+        id: "o",
+        kind: "window" as const,
+        axis: "y" as const,
+        at: 3.9,
+        from: 1.2,
+        w: 1.2,
+      },
+    ]
+    const drawn = {
+      ...level,
+      openings,
+      built: builtAfter(level, { rooms, openings }),
+    }
+    // The wall was built again around the one drawn.
+    expect(reshaped(shell, drawn)).not.toBeNull()
+    expect(unknownWindows(glass, drawn.openings)).toEqual(glass)
+    expect(windowAt(glass, [4.1, 2])).toBe(glass[0])
+    expect(windowAt(glass, [4.1, 3.5])).toBeUndefined()
+    const known = withWindows(drawn, glass)
+    expect(known.openings).toEqual(glass)
+    expect(unknownWindows(glass, known.openings)).toEqual([])
+    // As its file draws it.
+    expect(reshaped(shell, known)).toBeNull()
   })
 
   it("leave the outer holes to be found when only a partition has glass", () => {

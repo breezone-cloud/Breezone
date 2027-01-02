@@ -6,10 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0-beta.31] - 2027-01-02
+
 ### Fixed
 
 - 3D home, Rooms page: « Détecter les fenêtres » also finds the glass between two rooms, such as the one of a balcony drawn
   as a room, so that a shutter can be put on it. It can be used again at any time and only adds what is missing.
+- 3D home, Rooms page: over an imported floor, the « Fenêtre » tool shows the windows of the 3D file, and a click adds the
+  one pointed at as it is, without changing its wall. One drawn over it before goes, and the wall is as in the file again.
 
 ## [0.20.0-beta.30] - 2027-01-01
 

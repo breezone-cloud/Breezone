@@ -62,6 +62,7 @@ import {
   type Filling,
 } from "@/lib/home-plan"
 import { t } from "@/lib/i18n"
+import { windowAt } from "@/lib/model-openings"
 import { erasedWith } from "@/lib/model-walls"
 import {
   endOf,
@@ -158,7 +159,8 @@ type Chosen =
   | null
 
 type Ghost =
-  | { kind: "opening"; o: PlanOpening }
+  /** `glass`: a window its model already has. */
+  | { kind: "opening"; o: PlanOpening; glass?: boolean }
   | { kind: "cut"; w: Wall; at: number }
   | null
 
@@ -209,6 +211,7 @@ const ends = (w: { ax: 0 | 1; c: number; a: number; b: number }) =>
 const WALL = "color-mix(in oklab, var(--foreground) 72%, var(--card))"
 
 const NO_CUTS: Cut[] = []
+const NO_GLASS: PlanOpening[] = []
 
 const EYE = cn(FLOATING, "hover:bg-[oklch(0.25_0.03_262)]")
 
@@ -296,6 +299,8 @@ export function RoomsEditor({
   around,
   nameOf,
   cuts = NO_CUTS,
+  glass = NO_GLASS,
+  onGlass,
   erased,
   onErased,
   onChange,
@@ -313,6 +318,9 @@ export function RoomsEditor({
   nameOf: (r: PlanRoom) => string
   /** Where its walls are cut. */
   cuts?: Cut[]
+  /** The windows of its imported model that the plan does not know. */
+  glass?: PlanOpening[]
+  onGlass?: (o: PlanOpening) => void
   /** What was rubbed out of its imported model; none without a model. */
   erased?: Rubbed[]
   onErased?: (erased: Rubbed[]) => void
@@ -582,6 +590,8 @@ export function RoomsEditor({
   }
 
   const findGhost = (p: Point): Ghost => {
+    const own = tool === "window" && windowAt(glass, p)
+    if (own) return { kind: "opening", o: own, glass: true }
     if (tool === "door" || tool === "window") {
       const spot = openingSpot(
         indoor,
@@ -620,8 +630,9 @@ export function RoomsEditor({
 
   const place = (g: Ghost) => {
     if (g?.kind === "opening") {
-      const o = { ...g.o, id: newId("o") }
-      onChange({ openings: [...level.openings, o] })
+      const o = g.glass ? g.o : { ...g.o, id: newId("o") }
+      if (g.glass) onGlass?.(o)
+      else onChange({ openings: [...level.openings, o] })
       setChosen({ kind: "opening", id: o.id })
     } else if (g?.kind === "cut") return cutAt(g.w, g.at)
     else return
@@ -1227,6 +1238,10 @@ export function RoomsEditor({
             )
           })}
           <g pointerEvents="none">
+            {tool === "window" &&
+              glass.map((o) => (
+                <Opening key={o.id} o={o} color="var(--primary)" ghost />
+              ))}
             {ghost?.kind === "opening" && (
               <Opening o={ghost.o} color="var(--warning)" ghost />
             )}
@@ -1357,7 +1372,11 @@ export function RoomsEditor({
       </div>
       <Panel>
         <p className="text-sm text-muted-foreground">
-          {TOOLS.find((x) => x.id === tool)!.help}
+          {tool === "window" && glass.length > 0
+            ? t(
+                "Cliquez sur une fenêtre en couleur pour l’ajouter au plan telle quelle, ou ailleurs sur un mur pour en percer une."
+              )
+            : TOOLS.find((x) => x.id === tool)!.help}
         </p>
         {tool === "erase" && !!erased?.length && (
           <Button variant="outline" onClick={() => onErased?.([])}>

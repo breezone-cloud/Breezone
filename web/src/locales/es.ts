@@ -5978,6 +5978,7 @@ const es: Record<string, string> = {
   "Déposez-le sur le terrain.": "Suéltelo en el terreno.",
   "Meuble importé": "Mueble importado",
   "Séparer les meubles importés": "Separar los muebles importados",
+  "Cliquez sur une fenêtre en couleur pour l’ajouter au plan telle quelle, ou ailleurs sur un mur pour en percer une.": "Haga clic en una ventana en color para añadirla al plano tal cual, o en otro lugar de una pared para abrir una.",
   "Aucune autre fenêtre trouvée.": "No se ha encontrado ninguna otra ventana.",
   "Détecter les fenêtres": "Detectar las ventanas",
   "Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».": "No se ha encontrado ninguna ventana. Añádalas con la herramienta «Ventana».",

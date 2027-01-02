@@ -343,10 +343,11 @@ export async function separateFurniture(id: string) {
 }
 
 /** The windows of an imported floor. */
-export const windowsIn = (id: string, rooms: PlanRoom[]) =>
+export const windowsIn = (id: string, rooms: PlanRoom[], narrow = false) =>
   windowsOf(
     (modelOf(id) ?? []).filter((p) => p.layer === "shell").map(partOf),
-    rooms
+    rooms,
+    narrow
   )
 
 export function partOf({

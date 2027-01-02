@@ -5920,6 +5920,7 @@ const en: Record<string, string> = {
   "Déposez-le sur le terrain.": "Drop it on the land.",
   "Meuble importé": "Imported furniture",
   "Séparer les meubles importés": "Separate the imported furniture",
+  "Cliquez sur une fenêtre en couleur pour l’ajouter au plan telle quelle, ou ailleurs sur un mur pour en percer une.": "Click a coloured window to add it to the plan as it is, or elsewhere on a wall to open one.",
   "Aucune autre fenêtre trouvée.": "No other window found.",
   "Détecter les fenêtres": "Detect the windows",
   "Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».": "No window found. Add them with the “Window” tool.",

@@ -14,7 +14,7 @@ import {
 } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
 import { imageCorners, imageTransform } from "@/lib/plan-image"
-import { missingWindows } from "@/lib/model-openings"
+import { unknownWindows, withWindows } from "@/lib/model-openings"
 import { builtAfter } from "@/lib/model-walls"
 import { useOwnRooms } from "@/lib/selected-installation"
 import { Button } from "@/components/ui/button"
@@ -62,6 +62,12 @@ export function EditRooms() {
     () => (image ? imageCorners(image) : undefined),
     [image]
   )
+  /** What the window tool may point at; `model`: once it is read. */
+  const [file, drawn] = [level?.model, level?.rooms]
+  const glass = useMemo(
+    () => (model && file && drawn ? windowsIn(file, drawn, true) : []),
+    [model, file, drawn]
+  )
   if (!building || !level) return null
   const i = building.levels.indexOf(level)
   const under =
@@ -86,28 +92,14 @@ export function EditRooms() {
   )
   const detect = () => {
     const all = windowsIn(level.model!, level.rooms)
-    const found = missingWindows(all, level.openings)
+    const found = unknownWindows(all, level.openings)
     if (!found.length)
       return all.length
         ? toast.info(t("Aucune autre fenêtre trouvée."))
         : toast.error(
             t("Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».")
           )
-    change((p) =>
-      withLevel(p, level.id, (l) => ({
-        ...l,
-        openings: [...l.openings, ...found],
-        ...(l.built && {
-          built: {
-            ...l.built,
-            openings: [
-              ...l.built.openings,
-              ...missingWindows(found, l.built.openings),
-            ],
-          },
-        }),
-      }))
-    )
+    change((p) => withLevel(p, level.id, (l) => withWindows(l, found)))
     toast.success(
       tn(found.length, "{n} fenêtre trouvée.", "{n} fenêtres trouvées.")
     )
@@ -157,6 +149,10 @@ export function EditRooms() {
             <ScanSearch /> {t("Détecter les fenêtres")}
           </Button>
         )
+      }
+      glass={unknownWindows(glass, level.openings)}
+      onGlass={(o) =>
+        change((p) => withLevel(p, level.id, (l) => withWindows(l, [o])))
       }
       erased={level.model ? (level.built?.erased ?? []) : undefined}
       onErased={(erased) =>
