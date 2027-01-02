@@ -6,6 +6,11 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- 3D home, Rooms page: « Détecter les fenêtres » also finds the glass between two rooms, such as the one of a balcony drawn
+  as a room, so that a shutter can be put on it. It can be used again at any time and only adds what is missing.
+
 ## [0.20.0-beta.30] - 2027-01-01
 
 ### Added

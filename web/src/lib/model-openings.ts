@@ -11,8 +11,8 @@ import {
 } from "@/lib/home-plan"
 import { eachTriangle, filled, type Grid, type Part } from "@/lib/model-import"
 
-// Finds the windows of an imported floor: the glass of its outer walls or, in a file without glass,
-// the holes of these walls.
+// Finds the windows of an imported floor: the glass of its walls or, when the outer ones have none,
+// their holes.
 
 /** What lets the light through, flat along a wall: `ax` 0 from left to right, 1 from back to front. */
 type Pane = {
@@ -26,16 +26,37 @@ type Pane = {
 
 /** The panes of a window are not further apart than its frame is wide. */
 const FRAME = 0.25
+/** Narrower between two rooms, it is the glass of a door. */
+const DOOR = 1
 /** How far from the edge of a room the glass of its wall may be. */
 const THICK = 0.6
 
 export function windowsOf(shell: Part[], drawn: PlanRoom[]): PlanOpening[] {
   const rooms = normalize(drawn.filter((r) => !r.out))
-  const glass = fitted(joined(glassOf(shell)), rooms)
-  return glass.length
-    ? glass
-    : fitted(joined(holesOf(shell, rooms)), rooms, 1.2)
+  const glass = joined(glassOf(shell))
+  const outer = fitted(glass, rooms)
+  return [
+    ...(outer.length
+      ? outer
+      : fitted(joined(holesOf(shell, rooms)), rooms, { door: 1.2 })),
+    // A balcony or a veranda may be drawn as a room.
+    ...fitted(glass, rooms, { between: true }),
+  ]
 }
+
+/** Those found where the plan has no door nor window yet. */
+export const missingWindows = (found: PlanOpening[], known: PlanOpening[]) =>
+  found.filter(
+    (o) =>
+      !known.some(
+        (k) =>
+          k.kind !== "gap" &&
+          k.axis === o.axis &&
+          Math.abs(k.at + (k.off ?? 0) - o.at - (o.off ?? 0)) < THICK &&
+          k.from < o.from + o.w &&
+          o.from < k.from + k.w
+      )
+  )
 
 function glassOf(shell: Part[]): Pane[] {
   const panes = new Map<string, Pane>()
@@ -177,20 +198,46 @@ function outward(rooms: PlanRoom[], ax: 0 | 1, at: number, along: number) {
   return before === after ? 0 : before ? 1 : -1
 }
 
-/** The panes in the outer walls; `door`: narrower ones down to the floor are left out. */
-function fitted(panes: Pane[], rooms: PlanRoom[], door = 0): PlanOpening[] {
+/** Within a wall between two rooms, unlike the glass of a shower. */
+function parts(rooms: PlanRoom[], ax: 0 | 1, at: number, along: number) {
+  const roomAt = (p: number) =>
+    rooms.find((r) => inside(r.poly, ax ? [p, along] : [along, p]))
+  const beside = (side: number) =>
+    [0.15, 0.3, 0.45, THICK].map((d) => roomAt(at + side * d)).find(Boolean)
+  const [before, after] = [beside(-1), beside(1)]
+  const held = roomAt(at - 0.1)
+  return (
+    !!before &&
+    !!after &&
+    before !== after &&
+    !(held && held === roomAt(at + 0.1))
+  )
+}
+
+/**
+ * The panes in the outer walls, or in those `between` two rooms; `door`: narrower ones down to the
+ * floor are left out.
+ */
+function fitted(
+  panes: Pane[],
+  rooms: PlanRoom[],
+  { door = 0, between = false } = {}
+): PlanOpening[] {
   const segs = wallsOf(rooms).flatMap((w) => w.segs)
   const found: PlanOpening[] = []
   for (const p of panes.sort((p, q) => p.a - q.a)) {
     const [w, h] = [p.b - p.a, p.y1 - p.y0]
     const full = p.y0 < 0.35
     if (w * h < 0.15 || p.y1 < 1.2 || (full && w < door)) continue
+    if (between && w < DOOR) continue
     const at = (p.at[0] + p.at[1]) / 2
-    const out = outward(rooms, p.ax, at, (p.a + p.b) / 2)
-    if (!out) continue
+    const along = (p.a + p.b) / 2
+    const out = between ? 0 : outward(rooms, p.ax, at, along)
+    if (between ? !parts(rooms, p.ax, at, along) : !out) continue
     const own = (s: (typeof segs)[number]) =>
       Math.min(s.b, p.b) - Math.max(s.a, p.a)
-    const off = (s: (typeof segs)[number]) => (at - s.c) * out
+    const off = (s: (typeof segs)[number]) =>
+      between ? Math.abs(at - s.c) : (at - s.c) * out
     const [wall] = segs
       .filter(
         (s) =>

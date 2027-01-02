@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { describe, expect, it } from "vitest"
 import { openingHolds, type PlanRoom } from "./home-plan"
 import type { Part } from "./model-import"
-import { movedWindows, windowsOf } from "./model-openings"
+import { missingWindows, movedWindows, windowsOf } from "./model-openings"
 
 const box = (
   [w, h, d]: [number, number, number],
@@ -53,9 +53,9 @@ describe("the windows of an imported floor", () => {
       ...walls,
       box([0.65, 1.1, 0.02], [1.05, 0.95, 0.05], 0.4),
       box([0.65, 1.1, 0.02], [1.8, 0.95, 0.05], 0.4),
-      // Between two rooms, then in the middle of one: a partition, a shower.
-      box([0.02, 2, 1.5], [4, 0, 1], 0.4),
+      // In the middle of a room, then along a partition: showers.
       box([0.02, 2, 1], [6, 0, 1], 0.4),
+      box([0.02, 2, 1], [4.5, 0, 1], 0.4),
       // On the terrace.
       box([3, 1, 0.02], [1, 0, 5], 0.4),
     ]
@@ -78,6 +78,35 @@ describe("the windows of an imported floor", () => {
     const glass = box([0.02, 2.1, 1.8], [7.9, 0.05, 1], 0.4)
     const [o] = windowsOf([...walls, glass], rooms)
     expect(o).toMatchObject({ axis: "y", at: 7.8, full: true, off: 0.11 })
+  })
+
+  it("are also the glass between two rooms, as a balcony may be one", () => {
+    const shell = [
+      ...walls,
+      box([0.65, 1.1, 0.02], [1.05, 0.95, 0.05], 0.4),
+      box([0.02, 2.1, 1.8], [4, 0.05, 1], 0.4),
+      // The glass of a door.
+      box([0.02, 1, 0.7], [4, 0.95, 3], 0.4),
+    ]
+    const found = windowsOf(shell, rooms)
+    expect(found).toHaveLength(2)
+    expect(found[1]).toMatchObject({ axis: "y", full: true, from: 0.95 })
+    expect(found[1].at + found[1].off!).toBeCloseTo(4.01)
+    expect(openingHolds(rooms, found[1])).toBe(true)
+    // Found again, only what is not on the plan yet is added.
+    expect(missingWindows(found, [found[0]])).toEqual([found[1]])
+    expect(missingWindows(found, found)).toEqual([])
+    // The same one drawn on the other side of its wall.
+    const other = { ...found[1], at: 4.1, off: undefined }
+    expect(missingWindows([found[1]], [other])).toEqual([])
+  })
+
+  it("leave the outer holes to be found when only a partition has glass", () => {
+    const glass = box([0.02, 2.1, 1.8], [4, 0.05, 1], 0.4)
+    expect(windowsOf([...walls, glass], rooms).map((o) => o.axis)).toEqual([
+      "x",
+      "y",
+    ])
   })
 
   it("are the holes of the walls in a file without glass, but the doors", () => {

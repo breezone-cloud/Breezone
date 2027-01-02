@@ -14,6 +14,7 @@ import {
 } from "@/lib/home-plan"
 import { t, tn } from "@/lib/i18n"
 import { imageCorners, imageTransform } from "@/lib/plan-image"
+import { missingWindows } from "@/lib/model-openings"
 import { builtAfter } from "@/lib/model-walls"
 import { useOwnRooms } from "@/lib/selected-installation"
 import { Button } from "@/components/ui/button"
@@ -84,11 +85,14 @@ export function EditRooms() {
     )
   )
   const detect = () => {
-    const found = windowsIn(level.model!, level.rooms)
+    const all = windowsIn(level.model!, level.rooms)
+    const found = missingWindows(all, level.openings)
     if (!found.length)
-      return toast.error(
-        t("Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».")
-      )
+      return all.length
+        ? toast.info(t("Aucune autre fenêtre trouvée."))
+        : toast.error(
+            t("Aucune fenêtre trouvée. Ajoutez-les avec l’outil « Fenêtre ».")
+          )
     change((p) =>
       withLevel(p, level.id, (l) => ({
         ...l,
@@ -96,7 +100,10 @@ export function EditRooms() {
         ...(l.built && {
           built: {
             ...l.built,
-            openings: [...l.built.openings, ...found],
+            openings: [
+              ...l.built.openings,
+              ...missingWindows(found, l.built.openings),
+            ],
           },
         }),
       }))
@@ -145,8 +152,7 @@ export function EditRooms() {
       around={around}
       nameOf={roomName}
       actions={
-        model &&
-        !level.openings.some((o) => o.kind === "window") && (
+        model && (
           <Button variant="outline" onClick={detect}>
             <ScanSearch /> {t("Détecter les fenêtres")}
           </Button>
